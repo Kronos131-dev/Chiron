@@ -4,6 +4,7 @@ import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.model.Serie;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
+import com.kronos.chiron.seance.service.Soulevement;
 import com.kronos.chiron.exportation.model.ExportProgramme;
 import com.kronos.chiron.exportation.model.ExportProgrammeExclusion;
 import com.kronos.chiron.exportation.model.ExportProgrammeModele;
@@ -130,8 +131,13 @@ public class ChargeurDonneesExport {
 
     private ExerciceDonnees exerciceDonnees(Exercice exercice) {
         List<SerieDonnees> series = exercice.getSeries().stream().map(this::serieDonnees).toList();
-        return new ExerciceDonnees(cle(exercice), exercice.getNom(), exercice.getCommentaire(),
+        return new ExerciceDonnees(cle(exercice), nom(exercice), exercice.getCommentaire(),
                 genre(exercice, series), series);
+    }
+
+    private String nom(Exercice exercice) {
+        String convention = Soulevement.convention(exercice);
+        return convention.isEmpty() ? exercice.getNom() : exercice.getNom() + " (" + convention + ")";
     }
 
     private SerieDonnees serieDonnees(Serie serie) {

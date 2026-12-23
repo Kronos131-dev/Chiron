@@ -11,6 +11,7 @@ import java.time.Clock;
 import com.kronos.chiron.auth.service.EmailService;
 
 import com.kronos.chiron.auth.model.PasswordResetToken;
+import com.kronos.chiron.utilisateur.dto.ReposPrefsDto;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.auth.persistence.PasswordResetTokenRepository;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
@@ -42,22 +43,25 @@ public class SettingsServiceImpl implements SettingsService {
     @Value("${chiron.frontend-url}")
     private String frontendUrl;
 
+    @Transactional(readOnly = true)
     @Override
-    public com.kronos.chiron.utilisateur.dto.TrainingPrefsDto getTrainingPrefs(String username) {
+    public ReposPrefsDto getReposPrefs(String username) {
         Utilisateur user = utilisateurRepository.findByUsername(username)
                 .orElseThrow(() -> notFound("Utilisateur introuvable"));
-        return new com.kronos.chiron.utilisateur.dto.TrainingPrefsDto(
-                user.isPoidsHaltereParImplement(), user.isPoidsMachineParCote());
+        return new ReposPrefsDto(user.getReposDefautSecondes(), user.getReposLourdSecondes(),
+                user.getReposFinSecondes());
     }
 
     @Transactional
     @Override
-    public void updateTrainingPrefs(String username, boolean halteresParImplement, boolean machineParCote) {
+    public ReposPrefsDto updateReposPrefs(String username, ReposPrefsDto prefs) {
         Utilisateur user = utilisateurRepository.findByUsername(username)
                 .orElseThrow(() -> notFound("Utilisateur introuvable"));
-        user.setPoidsHaltereParImplement(halteresParImplement);
-        user.setPoidsMachineParCote(machineParCote);
+        user.setReposDefautSecondes(prefs.defaut());
+        user.setReposLourdSecondes(prefs.lourd());
+        user.setReposFinSecondes(prefs.fin());
         utilisateurRepository.save(user);
+        return prefs;
     }
 
     @Transactional

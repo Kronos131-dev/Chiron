@@ -5,6 +5,7 @@ import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.model.Serie;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.seance.service.SeanceResumeService;
+import com.kronos.chiron.seance.service.Soulevement;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,7 +45,8 @@ public class SeanceResumeServiceImpl implements SeanceResumeService {
     }
 
     private String decrireExercice(Exercice exercice) {
-        String label = exercice.isUnilateral() ? exercice.getNom() + " (unilatéral)" : exercice.getNom();
+        String convention = Soulevement.convention(exercice);
+        String label = convention.isEmpty() ? exercice.getNom() : exercice.getNom() + " (" + convention + ")";
         List<Serie> series = exercice.getSeries();
         if (series == null || series.isEmpty()) return label + " : aucune série";
         return label + " : " + series.stream().map(this::decrireSerie).collect(Collectors.joining(" | "));

@@ -1,10 +1,12 @@
 package com.kronos.chiron.seance.controller;
 
+import com.kronos.chiron.seance.dto.PassagePrecedentDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
+import com.kronos.chiron.seance.service.PassagePrecedentService;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import com.kronos.chiron.security.JwtService;
 import java.time.Clock;
@@ -15,11 +17,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -43,9 +47,31 @@ class JournalControllerTest {
     @MockitoBean
     private Clock clock;
     @MockitoBean
+    private PassagePrecedentService passagePrecedentService;
+    @MockitoBean
     private JwtService jwtService;
     @MockitoBean
     private UserDetailsService userDetailsService;
+
+    @Test
+    void passagePrecedent_exerciceDejaFait_litLeCompteConnecte() throws Exception {
+        when(passagePrecedentService.dernierPassage("alice", 7L)).thenReturn(Optional.of(
+                new PassagePrecedentDto(LocalDateTime.of(2026, 12, 22, 18, 0), null, 90, 105, 0)));
+
+        mockMvc.perform(get("/api/journal/passage-precedent").param("definitionId", "7")
+                .principal(new UsernamePasswordAuthenticationToken("alice", null)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.meilleur1Rm").value(105));
+    }
+
+    @Test
+    void passagePrecedent_exerciceJamaisFait_retourneSansContenu() throws Exception {
+        when(passagePrecedentService.dernierPassage("alice", 7L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/journal/passage-precedent").param("definitionId", "7")
+                .principal(new UsernamePasswordAuthenticationToken("alice", null)))
+                .andExpect(status().isNoContent());
+    }
 
     @Test
     void getHistorique_returnsListOfSessions() throws Exception {

@@ -1,10 +1,8 @@
 package com.kronos.chiron.utilisateur.service;
 
+import com.kronos.chiron.utilisateur.dto.ReposPrefsDto;
+
 public interface SettingsService {
-
-    com.kronos.chiron.utilisateur.dto.TrainingPrefsDto getTrainingPrefs(String username);
-
-    void updateTrainingPrefs(String username, boolean halteresParImplement, boolean machineParCote);
 
     void changePassword(String username, String currentPassword, String newPassword);
 
@@ -17,4 +15,8 @@ public interface SettingsService {
     void forgotPassword(String email);
 
     void resetPassword(String tokenValue, String newPassword);
+
+    ReposPrefsDto getReposPrefs(String username);
+
+    ReposPrefsDto updateReposPrefs(String username, ReposPrefsDto prefs);
 }

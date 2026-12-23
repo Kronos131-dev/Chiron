@@ -1,5 +1,6 @@
 package com.kronos.chiron.seance.persistence;
 
+import com.kronos.chiron.exercice.model.ExerciceDefinition;
 import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.model.Seance;
 
@@ -97,6 +98,35 @@ class ExerciceRepositoryTest {
 
         assertThat(result).isPresent();
         assertThat(result.get().getSeance().isHistorique()).isTrue();
+    }
+
+    @Test
+    void findAllHistoricExercises_exerciseRenamedByTheMerge_isFoundUnderEveryName() {
+        ExerciceDefinition fiche = em.persist(ExerciceDefinition.builder().nomFr("Développé couché à la barre")
+                .nomEn("Barbell Bench Press").alias(List.of("Bench classique")).build());
+        makeExercice("Développé couché barre prise moyenne", historicSession, LocalDateTime.now().minusDays(1))
+                .setDefinition(fiche);
+        em.flush();
+
+        assertThat(exerciceRepository.findAllHistoricExercises(user.getId(), "développé couché à la barre"))
+                .hasSize(1);
+        assertThat(exerciceRepository.findAllHistoricExercises(user.getId(), "Bench classique")).hasSize(1);
+        assertThat(exerciceRepository.findAllHistoricExercises(user.getId(), "prise moyenne")).hasSize(1);
+        assertThat(exerciceRepository.findAllHistoricExercises(user.getId(), "Squat")).isEmpty();
+    }
+
+    @Test
+    void findFirstHistoricExercise_loggedInTheAppWithoutItsOwnTime_followsTheSessionDate() {
+        Seance hier = new Seance();
+        hier.setHistorique(true);
+        hier.setStartTime(LocalDateTime.now().minusDays(1));
+        hier.setUtilisateur(user);
+        em.persist(hier);
+        Exercice recent = makeExercice("Squat", hier, null);
+        makeExercice("Squat", historicSession, null);
+
+        assertThat(exerciceRepository.findFirstHistoricExercise(user.getId(), "Squat")).contains(recent);
+        assertThat(recent.faitLe()).isEqualTo(hier.getStartTime());
     }
 
     @Test

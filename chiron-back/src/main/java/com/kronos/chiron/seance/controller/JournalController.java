@@ -2,15 +2,18 @@ package com.kronos.chiron.seance.controller;
 
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.dto.ExerciceDto;
+import com.kronos.chiron.seance.dto.PassagePrecedentDto;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
+import com.kronos.chiron.seance.service.PassagePrecedentService;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -33,6 +36,7 @@ public class JournalController {
     private final UtilisateurRepository utilisateurRepository;
     private final SeanceMapper seanceMapper;
     private final Clock clock;
+    private final PassagePrecedentService passagePrecedentService;
 
     @GetMapping("/historique")
     public ResponseEntity<List<SeanceDto>> getHistorique(@RequestParam String username) {
@@ -40,6 +44,13 @@ public class JournalController {
                 .findByUtilisateurUsernameAndHistoriqueTrueOrderByStartTimeDesc(username);
         List<SeanceDto> dtos = historique.stream().map(seanceMapper::toDto).collect(Collectors.toList());
         return ResponseEntity.ok(dtos);
+    }
+
+    @GetMapping("/passage-precedent")
+    public ResponseEntity<PassagePrecedentDto> passagePrecedent(@RequestParam Long definitionId, Authentication auth) {
+        return passagePrecedentService.dernierPassage(auth.getName(), definitionId)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @GetMapping("/last-performance")

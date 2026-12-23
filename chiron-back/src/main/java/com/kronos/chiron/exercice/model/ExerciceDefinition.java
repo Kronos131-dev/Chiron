@@ -62,10 +62,39 @@ public class ExerciceDefinition {
     @Column(name = "wod_type", length = 32)
     private WodType wodType;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 32)
+    private MouvementType mouvement;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean unilateral = false;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private int charges = 1;
+
+    @Column(columnDefinition = "TEXT")
+    private String resumeFr;
+
+    @Column(length = 100)
+    private String movekitSlug;
+
+    @ElementCollection
+    @CollectionTable(name = "exercice_definition_alias", joinColumns = @JoinColumn(name = "exercice_definition_id"))
+    @Column(name = "alias", nullable = false)
+    @BatchSize(size = 500)
+    @Builder.Default
+    private List<String> alias = new ArrayList<>();
+
     @Column(unique = true)
     private String externalId;
 
     @Column(name = "usage_count", nullable = false)
     @Builder.Default
     private Long usageCount = 0L;
+
+    public String nomAffiche() {
+        return nomFr != null ? nomFr : nomEn;
+    }
 }

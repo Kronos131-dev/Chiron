@@ -12,7 +12,6 @@ import java.time.Clock;
 
 import com.kronos.chiron.auth.service.EmailService;
 
-import com.kronos.chiron.utilisateur.dto.TrainingPrefsDto;
 import com.kronos.chiron.auth.model.PasswordResetToken;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.auth.persistence.PasswordResetTokenRepository;
@@ -79,38 +78,6 @@ class SettingsServiceTest {
 
     private void givenUserMissing() {
         when(utilisateurRepository.findByUsername(USERNAME)).thenReturn(Optional.empty());
-    }
-
-    @Test
-    void getTrainingPrefs_returnsTheStoredPreferences() {
-        user.setPoidsHaltereParImplement(false);
-        user.setPoidsMachineParCote(true);
-        givenUserExists();
-
-        TrainingPrefsDto prefs = settingsService.getTrainingPrefs(USERNAME);
-
-        assertThat(prefs.halteresParImplement()).isFalse();
-        assertThat(prefs.machineParCote()).isTrue();
-    }
-
-    @Test
-    void getTrainingPrefs_unknownUser_throwsNoSuchElement() {
-        givenUserMissing();
-
-        assertThatThrownBy(() -> settingsService.getTrainingPrefs(USERNAME))
-                .isInstanceOfSatisfying(ErrorResponseException.class,
-                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
-    }
-
-    @Test
-    void updateTrainingPrefs_persistsBothFlags() {
-        givenUserExists();
-
-        settingsService.updateTrainingPrefs(USERNAME, false, true);
-
-        assertThat(user.isPoidsHaltereParImplement()).isFalse();
-        assertThat(user.isPoidsMachineParCote()).isTrue();
-        verify(utilisateurRepository).save(user);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.kronos.chiron.exercice.service;
 
+import com.kronos.chiron.exercice.dto.ExerciceCatalogueDto;
 import com.kronos.chiron.exercice.dto.ExerciceDefinitionDto;
 import org.springframework.core.io.Resource;
 
@@ -9,7 +10,9 @@ public interface ExerciceDefinitionService {
 
     List<ExerciceDefinitionDto> search(String q, String muscle, String equipement, String difficulte);
 
+    List<ExerciceCatalogueDto> catalogue();
+
     ExerciceDefinitionDto getById(Long id);
 
-    Resource streamImage(Long id, int index);
+    Resource streamImage(Long id, int index, Integer largeur);
 }

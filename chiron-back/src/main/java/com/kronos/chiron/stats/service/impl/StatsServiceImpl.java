@@ -4,27 +4,32 @@ import java.time.Clock;
 
 import com.kronos.chiron.stats.dto.BodyCompositionPointDto;
 import com.kronos.chiron.stats.dto.BodyCompositionStatsDto;
+import com.kronos.chiron.stats.dto.BodyweightPointDto;
 import com.kronos.chiron.stats.dto.BodyweightStatsDto;
 import com.kronos.chiron.stats.dto.ExerciseListItemDto;
 import com.kronos.chiron.stats.dto.ExerciseProgressPointDto;
+import com.kronos.chiron.stats.dto.JourSemaineDto;
 import com.kronos.chiron.stats.dto.MuscleStatDto;
 import com.kronos.chiron.stats.dto.MuscleStatsDto;
 import com.kronos.chiron.stats.dto.NutritionPointDto;
 import com.kronos.chiron.stats.dto.NutritionStatsDto;
+import com.kronos.chiron.stats.dto.SeanceDuJourDto;
+import com.kronos.chiron.stats.dto.SemaineDto;
 import com.kronos.chiron.stats.dto.StatsOverviewDto;
 import com.kronos.chiron.stats.dto.WeeklyVolumePointDto;
 import com.kronos.chiron.stats.service.StatsService;
 
 import com.kronos.chiron.performance.dto.PerformanceSummaryDto;
-import com.kronos.chiron.seance.model.Degressif;
 import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.exercice.model.MuscleGroup;
+import com.kronos.chiron.exercice.service.EffortMusculaire;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.model.Serie;
-import com.kronos.chiron.exercice.model.TypeEquipement;
-import com.kronos.chiron.nutrition.service.NutritionService;
-import com.kronos.chiron.nutrition.persistence.OlympusNutritionDao;
+import com.kronos.chiron.nutrition.dto.MacrosDto;
+import com.kronos.chiron.nutrition.service.JournalAlimentaireService;
+import com.kronos.chiron.nutrition.service.PeseeService;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
+import com.kronos.chiron.seance.service.Soulevement;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import com.kronos.chiron.performance.service.PerformanceService;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
@@ -41,12 +46,15 @@ import java.time.temporal.WeekFields;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.TreeSet;
+import java.util.stream.IntStream;
 
 @Service
 @RequiredArgsConstructor
@@ -54,11 +62,12 @@ public class StatsServiceImpl implements StatsService {
 
     private static final DateTimeFormatter LABEL = DateTimeFormatter.ofPattern("dd/MM");
     private static final WeekFields ISO = WeekFields.ISO;
+    private static final int SEANCE_OUBLIEE_MIN = 300;
 
     private final SeanceRepository seanceRepository;
     private final PerformanceService performanceService;
-    private final NutritionService nutritionService;
-    private final OlympusNutritionDao olympusDao;
+    private final JournalAlimentaireService journalAlimentaire;
+    private final PeseeService peseeService;
     private final BodyCompositionRecordRepository bodyCompositionRepo;
     private final UtilisateurRepository utilisateurRepository;
 
@@ -74,12 +83,11 @@ public class StatsServiceImpl implements StatsService {
                 .filter(s -> s.getStartTime() != null && s.getStartTime().isAfter(now.minusDays(30)))
                 .count();
 
-        TonnagePrefs tp = tonnagePrefs(username);
         String currentWeekKey = weekKey(today);
         double tonnageSemaine = sessions.stream()
                 .filter(s -> s.getStartTime() != null)
                 .filter(s -> weekKey(s.getStartTime().toLocalDate()).equals(currentWeekKey))
-                .mapToDouble(s -> sessionTonnage(s, tp))
+                .mapToDouble(s -> sessionTonnage(s))
                 .sum();
 
         int streak = computeWeekStreak(sessions, today);
@@ -111,10 +119,58 @@ public class StatsServiceImpl implements StatsService {
 
     @Transactional(readOnly = true)
     @Override
+    public SemaineDto getSemaine(String username) {
+        List<Seance> sessions = realSessions(username);
+        Optional<Utilisateur> athlete = utilisateurRepository.findByUsername(username);
+        LocalDate aujourdHui = LocalDate.now(clock);
+        LocalDate lundi = aujourdHui.with(ISO.dayOfWeek(), 1);
+
+        List<JourSemaineDto> jours = joursDepuis(lundi, sessions);
+
+        return new SemaineDto(
+                aujourdHui,
+                athlete.map(Utilisateur::getFrequenceVisee).orElse(null),
+                jours.stream().mapToInt(jour -> jour.seances().size()).sum(),
+                round1(jours.stream().mapToDouble(JourSemaineDto::tonnage).sum()),
+                computeWeekStreak(sessions, aujourdHui),
+                jours,
+                joursDepuis(lundi.minusWeeks(1), sessions));
+    }
+
+    private List<JourSemaineDto> joursDepuis(LocalDate lundi, List<Seance> sessions) {
+        return IntStream.range(0, 7)
+                .mapToObj(lundi::plusDays)
+                .map(jour -> jourSemaine(jour, sessions))
+                .toList();
+    }
+
+    private JourSemaineDto jourSemaine(LocalDate jour, List<Seance> sessions) {
+        List<SeanceDuJourDto> seances = sessions.stream()
+                .filter(s -> s.getStartTime() != null && s.getStartTime().toLocalDate().equals(jour))
+                .filter(s -> !s.getExercices().isEmpty())
+                .sorted(Comparator.comparing(Seance::getStartTime))
+                .map(s -> seanceDuJour(s))
+                .toList();
+        double tonnage = seances.stream().mapToDouble(SeanceDuJourDto::tonnage).sum();
+        return new JourSemaineDto(jour, round1(tonnage), seances);
+    }
+
+    private SeanceDuJourDto seanceDuJour(Seance seance) {
+        Double duree = sessionDurationMin(seance);
+        return new SeanceDuJourDto(
+                seance.getId(),
+                seance.getTitre(),
+                round1(sessionTonnage(seance)),
+                sessionSeriesCount(seance),
+                duree == null ? null : duree.intValue(),
+                EffortMusculaire.musclesSollicites(seance.getExercices()));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public List<WeeklyVolumePointDto> getWeeklyVolume(String username, int weeks) {
         int n = Math.min(Math.max(weeks, 1), 52);
         List<Seance> sessions = realSessions(username);
-        TonnagePrefs tp = tonnagePrefs(username);
         LocalDate monday = LocalDate.now(clock).with(ISO.dayOfWeek(), 1);
 
         List<WeeklyVolumePointDto> result = new ArrayList<>();
@@ -131,7 +187,7 @@ public class StatsServiceImpl implements StatsService {
                 LocalDate d = s.getStartTime().toLocalDate();
                 if (d.isBefore(weekStart) || d.isAfter(weekEnd)) continue;
                 nbSeances++;
-                tonnage += sessionTonnage(s, tp);
+                tonnage += sessionTonnage(s);
                 nbSeries += sessionSeriesCount(s);
                 Double dm = sessionDurationMin(s);
                 if (dm != null) {
@@ -152,18 +208,19 @@ public class StatsServiceImpl implements StatsService {
         int n = Math.min(Math.max(days, 1), 365);
         LocalDateTime since = LocalDateTime.now(clock).minusDays(n);
         List<Seance> sessions = realSessions(username);
-        TonnagePrefs tp = tonnagePrefs(username);
 
         Map<MuscleGroup, double[]> tonnageAndSeries = new EnumMap<>(MuscleGroup.class);
+        Set<MuscleGroup> sollicites = EnumSet.noneOf(MuscleGroup.class);
         Map<MuscleGroup, Set<Long>> seancesByMuscle = new EnumMap<>(MuscleGroup.class);
 
         for (Seance s : sessions) {
             if (s.getStartTime() == null || !s.getStartTime().isAfter(since)) continue;
+            sollicites.addAll(EffortMusculaire.seriesParMuscle(s.getExercices()).keySet());
             for (Exercice e : s.getExercices()) {
                 MuscleGroup mg = (e.getDefinition() != null) ? e.getDefinition().getMusclePrincipal() : null;
                 if (mg == null) continue;
                 double[] acc = tonnageAndSeries.computeIfAbsent(mg, k -> new double[2]);
-                acc[0] += exerciseTonnage(e, tp);
+                acc[0] += Soulevement.tonnage(e);
                 acc[1] += e.getSeries().size();
                 seancesByMuscle.computeIfAbsent(mg, k -> new java.util.HashSet<>()).add(s.getId());
             }
@@ -182,7 +239,7 @@ public class StatsServiceImpl implements StatsService {
         List<String> negliges = new ArrayList<>();
         for (MuscleGroup mg : MuscleGroup.values()) {
             if (mg == MuscleGroup.CARDIO) continue;
-            if (!tonnageAndSeries.containsKey(mg)) negliges.add(mg.name());
+            if (!sollicites.contains(mg)) negliges.add(mg.name());
         }
 
         return new MuscleStatsDto(muscles, negliges);
@@ -192,22 +249,21 @@ public class StatsServiceImpl implements StatsService {
     @Override
     public List<ExerciseListItemDto> getExerciseList(String username) {
         List<Seance> sessions = realSessions(username);
-        Map<String, ExerciseAcc> byName = new LinkedHashMap<>();
+        Map<String, ExerciseAcc> parExercice = new LinkedHashMap<>();
 
         for (Seance s : sessions) {
             if (s.getStartTime() == null) continue;
             LocalDate date = s.getStartTime().toLocalDate();
             for (Exercice e : s.getExercices()) {
                 if (e.getNom() == null || e.getNom().isBlank()) continue;
-                String key = e.getNom().trim().toLowerCase();
-                ExerciseAcc acc = byName.computeIfAbsent(key, k -> new ExerciseAcc(e.getNom().trim()));
+                ExerciseAcc acc = parExercice.computeIfAbsent(identite(e), k -> new ExerciseAcc(e.getNom().trim()));
                 acc.seances.add(s.getId());
                 if (acc.derniere == null || date.isAfter(acc.derniere)) acc.derniere = date;
             }
         }
 
         List<ExerciseListItemDto> result = new ArrayList<>();
-        for (ExerciseAcc acc : byName.values()) {
+        for (ExerciseAcc acc : parExercice.values()) {
             result.add(new ExerciseListItemDto(acc.nom, acc.seances.size(), acc.derniere));
         }
         result.sort(Comparator.comparingInt(ExerciseListItemDto::nbSeances).reversed()
@@ -219,28 +275,26 @@ public class StatsServiceImpl implements StatsService {
     @Override
     public List<ExerciseProgressPointDto> getExerciseProgress(String username, String nom) {
         if (nom == null || nom.isBlank()) return List.of();
-        String target = nom.trim().toLowerCase();
         List<Seance> sessions = realSessions(username);
-        TonnagePrefs tp = tonnagePrefs(username);
+        Set<String> cibles = identitesPortantLeNom(sessions, nom.trim());
 
         // WHY: sessions arrive trié décroissant ; la progression se lit en ordre chronologique.
         List<Seance> chronological = new ArrayList<>(sessions);
         chronological.sort(Comparator.comparing(Seance::getStartTime,
                 Comparator.nullsLast(Comparator.naturalOrder())));
 
+        int reference = facteurDuDernier(chronological, cibles);
         List<ExerciseProgressPointDto> points = new ArrayList<>();
         for (Seance s : chronological) {
             if (s.getStartTime() == null) continue;
             double chargeMax = 0, e1rm = 0, volume = 0;
             boolean found = false;
             for (Exercice e : s.getExercices()) {
-                if (e.getNom() == null || !e.getNom().trim().toLowerCase().equals(target)) continue;
+                if (e.getNom() == null || !cibles.contains(identite(e))) continue;
                 found = true;
-                for (Serie serie : e.getSeries()) {
-                    chargeMax = Math.max(chargeMax, serie.getPoids());
-                    e1rm = Math.max(e1rm, epley(serie.getPoids(), serie.getNombreReps()));
-                }
-                volume += exerciseTonnage(e, tp);
+                chargeMax = Math.max(chargeMax, Soulevement.meilleur(e, reference, Serie::getPoids));
+                e1rm = Math.max(e1rm, Soulevement.meilleur1Rm(e, reference));
+                volume += Soulevement.tonnage(e);
             }
             if (found) {
                 points.add(new ExerciseProgressPointDto(
@@ -254,16 +308,16 @@ public class StatsServiceImpl implements StatsService {
     @Override
     public NutritionStatsDto getNutrition(String username, int days) {
         int n = Math.min(Math.max(days, 1), 365);
-        Optional<Long> userId = resolveOlympusUser(username);
-        if (userId.isEmpty()) return NutritionStatsDto.notLinked();
-
         LocalDate end = LocalDate.now(clock);
         LocalDate start = end.minusDays(n - 1L);
-        List<NutritionPointDto> jours = olympusDao.dailyNutrition(userId.get(), start, end);
+        List<NutritionPointDto> jours = journalAlimentaire.bilans(username, start, end).stream()
+                .filter(b -> b.total() != null)
+                .map(b -> point(b.jour(), b.total(), b.objectif()))
+                .toList();
 
         double sumK = 0, sumP = 0, sumG = 0, sumL = 0, sumT = 0;
         int nK = 0, nT = 0;
-        for (NutritionPointDto j : jours) {
+        for (NutritionPointDto j : joursComplets(jours, end)) {
             if (j.kcal() != null) {
                 sumK += j.kcal();
                 sumP += orZero(j.proteines());
@@ -290,12 +344,20 @@ public class StatsServiceImpl implements StatsService {
     @Override
     public BodyweightStatsDto getBodyweight(String username, int days) {
         int n = Math.min(Math.max(days, 1), 730);
-        Optional<Long> userId = resolveOlympusUser(username);
-        if (userId.isEmpty()) return BodyweightStatsDto.notLinked();
-
         LocalDate end = LocalDate.now(clock);
         LocalDate start = end.minusDays(n - 1L);
-        return new BodyweightStatsDto(true, olympusDao.weightHistory(userId.get(), start, end));
+        return new BodyweightStatsDto(true, peseeService.entre(username, start, end).stream()
+                .map(p -> new BodyweightPointDto(p.jour(), p.poidsKg())).toList());
+    }
+
+    private static List<NutritionPointDto> joursComplets(List<NutritionPointDto> jours, LocalDate aujourdHui) {
+        List<NutritionPointDto> passes = jours.stream().filter(j -> j.date().isBefore(aujourdHui)).toList();
+        return passes.isEmpty() ? jours : passes;
+    }
+
+    private NutritionPointDto point(LocalDate jour, MacrosDto total, MacrosDto objectif) {
+        return new NutritionPointDto(jour, total.kcal(), total.proteines(), total.glucides(), total.lipides(),
+                objectif == null ? null : objectif.kcal(), null);
     }
 
     @Transactional(readOnly = true)
@@ -327,53 +389,15 @@ public class StatsServiceImpl implements StatsService {
         return new BodyCompositionStatsDto(true, points);
     }
 
-    private Optional<Long> resolveOlympusUser(String username) {
-        String token;
-        try {
-            token = nutritionService.getValidToken(username);
-        } catch (NutritionService.NotLinkedException | NutritionService.ExpiredException e) {
-            return Optional.empty();
-        }
-        return olympusDao.resolveUserId(token);
-    }
-
     private List<Seance> realSessions(String username) {
         return seanceRepository.findByUtilisateurUsernameAndHistoriqueTrueOrderByStartTimeDesc(username);
     }
 
-    private record TonnagePrefs(boolean halteresX2, boolean machineX2) {
-    }
-
-    private TonnagePrefs tonnagePrefs(String username) {
-        return utilisateurRepository.findByUsername(username)
-                .map(u -> new TonnagePrefs(u.isPoidsHaltereParImplement(), u.isPoidsMachineParCote()))
-                .orElse(new TonnagePrefs(true, false));
-    }
-
-    private int tonnageFactor(Exercice e, TonnagePrefs p) {
-        TypeEquipement eq = (e.getDefinition() != null) ? e.getDefinition().getTypeEquipement() : null;
-        boolean doubler = e.isUnilateral()
-                || (eq == TypeEquipement.HALTERES && p.halteresX2())
-                || (eq == TypeEquipement.MACHINE && p.machineX2());
-        return doubler ? 2 : 1;
-    }
-
-    private double sessionTonnage(Seance s, TonnagePrefs p) {
+    private double sessionTonnage(Seance s) {
         double t = 0;
         for (Exercice e : s.getExercices())
-            t += exerciseTonnage(e, p);
+            t += Soulevement.tonnage(e);
         return t;
-    }
-
-    private double exerciseTonnage(Exercice e, TonnagePrefs p) {
-        double t = 0;
-        for (Serie serie : e.getSeries()) {
-            t += serie.getPoids() * serie.getNombreReps();
-            for (Degressif d : serie.getDegressifs()) {
-                t += d.getPoids() * d.getNombreReps();
-            }
-        }
-        return t * tonnageFactor(e, p);
     }
 
     private int sessionSeriesCount(Seance s) {
@@ -386,12 +410,7 @@ public class StatsServiceImpl implements StatsService {
     private Double sessionDurationMin(Seance s) {
         if (s.getStartTime() == null || s.getEndTime() == null) return null;
         long min = java.time.Duration.between(s.getStartTime(), s.getEndTime()).toMinutes();
-        return min > 0 ? (double) min : null;
-    }
-
-    private double epley(double poids, int reps) {
-        int r = Math.min(Math.max(reps, 1), 36);
-        return poids * (36.0 / (37 - r));
+        return min > 0 && min <= SEANCE_OUBLIEE_MIN ? (double) min : null;
     }
 
     private int computeWeekStreak(List<Seance> sessions, LocalDate today) {
@@ -400,7 +419,7 @@ public class StatsServiceImpl implements StatsService {
             if (s.getStartTime() != null) weeks.add(weekKey(s.getStartTime().toLocalDate()));
         }
         int streak = 0;
-        LocalDate cursor = today;
+        LocalDate cursor = weeks.contains(weekKey(today)) ? today : today.minusWeeks(1);
         while (weeks.contains(weekKey(cursor))) {
             streak++;
             cursor = cursor.minusWeeks(1);
@@ -418,6 +437,27 @@ public class StatsServiceImpl implements StatsService {
 
     private double orZero(Double v) {
         return v == null ? 0.0 : v;
+    }
+
+    private static int facteurDuDernier(List<Seance> chronologique, Set<String> cibles) {
+        return chronologique.stream()
+                .flatMap(s -> s.getExercices().stream())
+                .filter(e -> e.getNom() != null && cibles.contains(identite(e)))
+                .reduce((avant, apres) -> apres)
+                .map(Soulevement::facteur)
+                .orElse(1);
+    }
+
+    private static String identite(Exercice e) {
+        return e.getDefinition() != null ? "#" + e.getDefinition().getId() : e.getNom().trim().toLowerCase();
+    }
+
+    private static Set<String> identitesPortantLeNom(List<Seance> sessions, String nom) {
+        return sessions.stream()
+                .flatMap(s -> s.getExercices().stream())
+                .filter(e -> e.getNom() != null && e.getNom().trim().equalsIgnoreCase(nom))
+                .map(StatsServiceImpl::identite)
+                .collect(Collectors.toSet());
     }
 
     private static final class ExerciseAcc {

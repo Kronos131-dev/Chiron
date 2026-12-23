@@ -41,7 +41,7 @@ class SeanceResumeServiceImplTest {
         assertThat(result)
                 .contains("Contenu de la séance 'Push A'")
                 .contains("Développé couché : 10 reps @ 80,0kg | 8 reps @ 85,0kg")
-                .contains("Dips (unilatéral) : 12 reps @ 0,0kg")
+                .contains("Dips (reps de chaque côté) : 12 reps @ 0,0kg")
                 .contains("3 série(s) au total");
     }
 

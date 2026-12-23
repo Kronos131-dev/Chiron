@@ -17,6 +17,7 @@ import org.mapstruct.Mapping;
 @Mapper(config = CentralMapperConfig.class)
 public interface SeanceMapper {
 
+    @Mapping(target = "cleEnvoi", ignore = true)
     SeanceDto toDto(Seance seance);
 
     @Mapping(target = "exerciceDefinitionId", source = "definition.id")

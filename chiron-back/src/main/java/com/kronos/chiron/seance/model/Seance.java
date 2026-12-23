@@ -41,6 +41,9 @@ public class Seance {
     @Column(name = "modele_id")
     private Long modeleId;
 
+    @Column(name = "cle_envoi", length = 64)
+    private String cleEnvoi;
+
     @OneToMany(mappedBy = "seance", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("displayOrder ASC")
     @Builder.Default

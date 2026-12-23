@@ -1,5 +1,7 @@
 package com.kronos.chiron.programme.controller;
 
+import com.kronos.chiron.core.security.AuthenticatedUserService;
+import com.kronos.chiron.programme.dto.PropositionSeanceDto;
 import com.kronos.chiron.programme.service.ProgrammeService;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
@@ -17,6 +19,7 @@ public class ProgrammeController {
 
     private final ProgrammeService programmeService;
     private final SeanceMapper seanceMapper;
+    private final AuthenticatedUserService authenticatedUserService;
 
     @GetMapping
     public ResponseEntity<List<SeanceDto>> getProgrammes(@RequestParam String username) {
@@ -32,6 +35,12 @@ public class ProgrammeController {
             @RequestBody SeanceDto seanceDto) {
         Seance savedSeance = programmeService.sauvegarderProgramme(username, seanceDto, forUsername);
         return ResponseEntity.ok("Program saved with ID: " + savedSeance.getId());
+    }
+
+    @GetMapping("/propositions")
+    public ResponseEntity<List<PropositionSeanceDto>> getPropositions() {
+        return ResponseEntity.ok(
+                programmeService.getPropositions(authenticatedUserService.getAuthenticatedUsername()));
     }
 
     @GetMapping("/{id}")

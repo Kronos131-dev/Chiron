@@ -1,0 +1,52 @@
+# clé | nom français | nom anglais : traductions absentes de MoveKit ou fausses dans Chiron, homonymes à distinguer
+ankle-eversion | Éversion de la cheville à l'élastique
+band-d2-flexion | Diagonale d'épaule vers le haut à l'élastique
+shoulder-width-neutral-grip-bar-lat-pulldown | Tirage poitrine prise neutre largeur d'épaules à la poulie haute
+single-arm-reverse-pec-deck | Pec deck inversé à un bras
+teaser | Teaser
+thread-the-needle | Rotation thoracique bras sous le buste
+burpee | Burpee
+abdominals-stretch-variation-four | Étirement des abdominaux sur swiss ball
+Incline_Bench_Pull | Rowing à la barre sur banc incliné
+Chain_Press | Développé couché aux chaînes
+Wide-Grip_Decline_Barbell_Pullover | Pull-over décliné prise large à la barre
+Middle_Back_Shrug | Shrug buste en appui sur banc incliné aux haltères
+Power_Partials | Élévations latérales partielles aux haltères
+Dumbbell_Raise | Élévations latérales coudes fléchis aux haltères
+Single_Dumbbell_Raise | Élévation frontale à deux mains à l'haltère
+Vertical_Swing | Swing à l'haltère
+Adductor | Auto-massage des adducteurs
+Bottoms_Up | Relevé de bassin jambes tendues
+Cocoons | Crunch complet bras et jambes
+Fast_Skipping | Pas sautés rapides
+Star_Jump | Saut en étoile
+Looking_At_Ceiling | Étirement du quadriceps à genoux
+Clean_Deadlift | Tirage d'épaulé jusqu'aux genoux
+Jerk_Dip_Squat | Dip de jeté à la barre
+Rack_Delivery | Réception d'épaulé depuis le rack
+Car_Drivers | Rotation d'un disque bras tendus
+Weighted_Squat | Squat à la ceinture lestée
+Side_Wrist_Pull | Étirement de l'épaule en tirant le poignet
+Kettlebell_Seated_Press | Développé à un bras assis au sol à la kettlebell
+Cable_Incline_Pushdown | Tirage bras tendus sur banc incliné à la poulie
+Butt-Ups | Relevé de bassin en planche sur les coudes
+Spell_Caster | Rotation du buste bras tendus aux haltères
+Squats_-_With_Bands | Squat à l'élastique
+Lunge_Sprint | Fente de sprint à la barre guidée
+Smith_Incline_Shoulder_Raise | Élévation des épaules sur banc incliné à la barre guidée
+Barbell_Side_Split_Squat | Fente latérale à la barre
+Spider_Curl | Spider curl à la barre EZ
+Front_Raise_And_Pullover | Élévation frontale et pull-over à la barre
+Anti-Gravity_Press | Développé anti-gravité à la barre
+Reverse_Hyperextension | Hyperextension inversée à la machine
+Donkey_Calf_Raises | Donkey calf raise à la machine
+Stairmaster | Stepper
+Good_Morning | Good morning à la barre
+Plate_Twist | Russian twist avec disque
+Torso_Rotation | Rotation du buste avec ballon
+pallof-press | | Band Pallof Press
+seated-calf-raise | | Dumbbell Seated Calf Raise
+anti-gravity-press | | Dumbbell Anti-Gravity Press
+front-raise-and-pullover | | Dumbbell Front Raise and Pullover
+lunge-sprint | | Sprinter Lunge
+reverse-hyperextension | | Bench Reverse Hyperextension

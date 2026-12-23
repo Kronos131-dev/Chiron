@@ -10,11 +10,12 @@ import com.kronos.chiron.performance.dto.ExercisePerformanceDto;
 import com.kronos.chiron.performance.dto.PerformanceRecordDto;
 import com.kronos.chiron.performance.dto.PerformanceSummaryDto;
 import com.kronos.chiron.seance.model.ExerciseType;
+import com.kronos.chiron.seance.service.Soulevement;
 import com.kronos.chiron.performance.model.PerformanceRecord;
 import com.kronos.chiron.performance.model.PerformanceTier;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
-import com.kronos.chiron.nutrition.service.NutritionService;
-import com.kronos.chiron.nutrition.client.OlympusClient;
+import com.kronos.chiron.nutrition.dto.PeseeDto;
+import com.kronos.chiron.nutrition.service.PeseeService;
 import com.kronos.chiron.performance.persistence.PerformanceRecordRepository;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -37,8 +40,8 @@ public class PerformanceServiceImpl implements PerformanceService {
 
     private final PerformanceRecordRepository performanceRecordRepository;
     private final UtilisateurRepository utilisateurRepository;
-    private final NutritionService nutritionService;
-    private final OlympusClient olympusClient;
+    private final PeseeService peseeService;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     @Override
@@ -136,26 +139,8 @@ public class PerformanceServiceImpl implements PerformanceService {
     @Override
     public PerformanceSummaryDto updateBodyweight(String username, Double poidsCorps) {
         Utilisateur user = findUser(username);
-        user.setPoidsCorps(poidsCorps);
-        utilisateurRepository.save(user);
-        syncWeightToOlympus(username, poidsCorps);
+        peseeService.peser(user.getUsername(), new PeseeDto(LocalDate.now(clock), poidsCorps));
         return getSummary(username);
-    }
-
-    private void syncWeightToOlympus(String username, Double poidsCorps) {
-        if (poidsCorps == null) {
-            return;
-        }
-        try {
-            String token = nutritionService.getValidToken(username);
-            olympusClient.pushWeight(token, poidsCorps);
-            log.info("OLYMPUS_WEIGHT_SYNCED user={} poids={}", username, poidsCorps);
-        } catch (NutritionService.NotLinkedException | NutritionService.ExpiredException e) {
-        } catch (OlympusClient.OlympusUnauthorizedException e) {
-            log.warn("OLYMPUS_WEIGHT_SYNC_REJECTED user={} : token rejeté", username);
-        } catch (RuntimeException e) {
-            log.warn("OLYMPUS_WEIGHT_SYNC_FAILED user={} : {}", username, e.getMessage());
-        }
     }
 
     @Transactional(readOnly = true)
@@ -246,7 +231,7 @@ public class PerformanceServiceImpl implements PerformanceService {
         double effectiveWeight = (type.isBodyweightExercise() && poidsCorps != null)
                 ? poids + poidsCorps
                 : poids;
-        return effectiveWeight * (36.0 / (37 - effectiveReps));
+        return Soulevement.unRepMax(effectiveWeight, effectiveReps);
     }
 
     private double computeRatio(double rm1, double poidsCorps) {

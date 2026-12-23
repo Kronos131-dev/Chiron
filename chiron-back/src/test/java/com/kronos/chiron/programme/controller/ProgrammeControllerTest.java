@@ -1,6 +1,10 @@
 package com.kronos.chiron.programme.controller;
 
 import tools.jackson.databind.json.JsonMapper;
+import com.kronos.chiron.core.security.AuthenticatedUserService;
+import com.kronos.chiron.exercice.dto.MuscleSolliciteDto;
+import com.kronos.chiron.programme.dto.ApercuExerciceDto;
+import com.kronos.chiron.programme.dto.PropositionSeanceDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
@@ -42,6 +46,8 @@ class ProgrammeControllerTest {
     @MockitoBean
     private SeanceMapper seanceMapper;
     @MockitoBean
+    private AuthenticatedUserService authenticatedUserService;
+    @MockitoBean
     private JwtService jwtService;
     @MockitoBean
     private UserDetailsService userDetailsService;
@@ -70,6 +76,23 @@ class ProgrammeControllerTest {
         mockMvc.perform(get("/api/programmes").param("username", "alice"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void getPropositions_readsTheAuthenticatedAthlete() throws Exception {
+        when(authenticatedUserService.getAuthenticatedUsername()).thenReturn("alice");
+        when(programmeService.getPropositions("alice")).thenReturn(List.of(
+                new PropositionSeanceDto(3L, "Pull", 18, List.of(new ApercuExerciceDto("Tractions", 4, 6, 8, 0, 0)),
+                        List.of(new MuscleSolliciteDto("DOS", 4)),
+                        null,
+                        true)));
+
+        mockMvc.perform(get("/api/programmes/propositions"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].titre").value("Pull"))
+                .andExpect(jsonPath("$[0].exercices[0].nom").value("Tractions"))
+                .andExpect(jsonPath("$[0].muscles[0].muscle").value("DOS"))
+                .andExpect(jsonPath("$[0].suggeree").value(true));
     }
 
     @Test

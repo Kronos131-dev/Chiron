@@ -4,7 +4,10 @@ import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.badRequest;
 
 import com.kronos.chiron.exercice.service.ExerciceDefinitionService;
+import com.kronos.chiron.exercice.service.Miniature;
+import com.kronos.chiron.exercice.service.RechercheExercices;
 
+import com.kronos.chiron.exercice.dto.ExerciceCatalogueDto;
 import com.kronos.chiron.exercice.dto.ExerciceDefinitionDto;
 import com.kronos.chiron.exercice.model.ExerciceDefinition;
 import com.kronos.chiron.exercice.model.MuscleGroup;
@@ -18,13 +21,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class ExerciceDefinitionServiceImpl implements ExerciceDefinitionService {
 
+    private static final int RESULTATS_MAX = 50;
+    private static final int LARGEUR_MIN = 80;
+    private static final int LARGEUR_MAX = 960;
+
     private final ExerciceDefinitionRepository repository;
+    private final RechercheExercices recherche;
 
     @Transactional(readOnly = true)
     @Override
@@ -32,14 +45,27 @@ public class ExerciceDefinitionServiceImpl implements ExerciceDefinitionService 
         MuscleGroup muscleEnum = muscle != null ? MuscleGroup.valueOf(muscle) : null;
         TypeEquipement equipementEnum = equipement != null ? TypeEquipement.valueOf(equipement) : null;
         NiveauDifficulte difficulteEnum = difficulte != null ? NiveauDifficulte.valueOf(difficulte) : null;
-        String qTrimmed = (q != null && !q.isBlank()) ? q.trim().toLowerCase() : null;
-        String qPattern = qTrimmed != null ? "%" + qTrimmed + "%" : null;
-        String qPrefix = qTrimmed != null ? qTrimmed + "%" : "%";
-
-        return repository.search(qPattern, qPrefix, muscleEnum, equipementEnum, difficulteEnum)
+        List<Long> ids = recherche.chercher(q, muscleEnum, equipementEnum, difficulteEnum)
                 .stream()
-                .limit(50)
+                .limit(RESULTATS_MAX)
+                .toList();
+        Map<Long, ExerciceDefinition> parId = repository.findAllById(ids).stream()
+                .collect(Collectors.toMap(ExerciceDefinition::getId, Function.identity()));
+
+        return ids.stream()
+                .map(parId::get)
+                .filter(Objects::nonNull)
                 .map(this::toDto)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<ExerciceCatalogueDto> catalogue() {
+        return repository.findAll().stream()
+                .sorted(Comparator.comparing(ExerciceDefinition::getUsageCount).reversed()
+                        .thenComparing(ExerciceDefinition::nomAffiche, String.CASE_INSENSITIVE_ORDER))
+                .map(this::toCatalogue)
                 .toList();
     }
 
@@ -53,7 +79,7 @@ public class ExerciceDefinitionServiceImpl implements ExerciceDefinitionService 
 
     @Transactional(readOnly = true)
     @Override
-    public Resource streamImage(Long id, int index) {
+    public Resource streamImage(Long id, int index, Integer largeur) {
         if (index != 0 && index != 1) throw badRequest("Index image invalide : " + index);
 
         if (!repository.existsById(id))
@@ -63,7 +89,11 @@ public class ExerciceDefinitionServiceImpl implements ExerciceDefinitionService 
         if (data == null || data.length == 0)
             throw notFound("Pas d'image pour l'exercice : " + id + " index " + index);
 
-        return new ByteArrayResource(data);
+        return new ByteArrayResource(largeur == null ? data : Miniature.reduire(data, borner(largeur)));
+    }
+
+    private static int borner(int largeur) {
+        return Math.clamp(largeur, LARGEUR_MIN, LARGEUR_MAX);
     }
 
     private String buildBaseUrl() {
@@ -90,6 +120,29 @@ public class ExerciceDefinitionServiceImpl implements ExerciceDefinitionService 
                 e.getDifficulte(),
                 e.getDescriptionFr(),
                 e.getDescriptionEn(),
+                e.getCardioType(),
+                e.getWodType(),
+                e.getMouvement(),
+                e.isUnilateral(),
+                e.getCharges(),
+                e.getResumeFr(),
+                List.copyOf(e.getAlias()));
+    }
+
+    private ExerciceCatalogueDto toCatalogue(ExerciceDefinition e) {
+        return new ExerciceCatalogueDto(
+                e.getId(),
+                e.getNomFr(),
+                e.getNomEn(),
+                List.copyOf(e.getAlias()),
+                e.getMusclePrincipal(),
+                List.copyOf(e.getMusclesSecondaires()),
+                e.getTypeEquipement(),
+                e.getMouvement(),
+                e.getDifficulte(),
+                e.isUnilateral(),
+                e.getCharges(),
+                e.getGifPath() != null,
                 e.getCardioType(),
                 e.getWodType());
     }

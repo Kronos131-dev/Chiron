@@ -1,5 +1,12 @@
 package com.kronos.chiron.performance.service.impl;
 
+import java.time.ZoneId;
+import java.time.LocalDate;
+import java.time.Instant;
+import java.time.Clock;
+import org.mockito.Spy;
+import com.kronos.chiron.nutrition.service.PeseeService;
+import com.kronos.chiron.nutrition.dto.PeseeDto;
 import org.springframework.web.ErrorResponseException;
 
 import org.springframework.http.HttpStatus;
@@ -41,6 +48,11 @@ class PerformanceServiceTest {
     private PerformanceRecordRepository performanceRecordRepository;
     @Mock
     private UtilisateurRepository utilisateurRepository;
+
+    @Mock
+    private PeseeService peseeService;
+    @Spy
+    private Clock clock = Clock.fixed(Instant.parse("2026-08-16T10:00:00Z"), ZoneId.of("Europe/Paris"));
 
     @InjectMocks
     private PerformanceServiceImpl performanceService;
@@ -306,10 +318,10 @@ class PerformanceServiceTest {
     // --- updateBodyweight ---
 
     @Test
-    void updateBodyweight_updatesAndReturnsSummary() {
+    void updateBodyweight_recordsTodaysWeighIn() {
         PerformanceSummaryDto summary = performanceService.updateBodyweight("athlete", 85.0);
 
-        verify(utilisateurRepository).save(argThat(u -> u.getPoidsCorps() == 85.0));
+        verify(peseeService).peser("athlete", new PeseeDto(LocalDate.of(2026, 8, 16), 85.0));
         assertThat(summary).isNotNull();
     }
 

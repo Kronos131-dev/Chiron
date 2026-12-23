@@ -65,13 +65,15 @@ public class Utilisateur implements UserDetails {
     @Column(name = "poids_corps")
     private Double poidsCorps;
 
-    @Column(name = "poids_haltere_par_implement", nullable = false)
+    @Column(name = "repos_defaut_secondes", nullable = false)
     @Builder.Default
-    private boolean poidsHaltereParImplement = true;
+    private int reposDefautSecondes = 180;
 
-    @Column(name = "poids_machine_par_cote", nullable = false)
-    @Builder.Default
-    private boolean poidsMachineParCote = false;
+    @Column(name = "repos_lourd_secondes")
+    private Integer reposLourdSecondes;
+
+    @Column(name = "repos_fin_secondes")
+    private Integer reposFinSecondes;
 
     @Column(name = "date_naissance")
     private LocalDate dateNaissance;
@@ -127,6 +129,10 @@ public class Utilisateur implements UserDetails {
     @JsonIgnore
     private LocalDateTime olympusLinkedAt;
 
+    @Column(name = "nutrition_importee_le")
+    @JsonIgnore
+    private LocalDateTime nutritionImporteeLe;
+
     @Column(name = "fitbit_access_token_encrypted", columnDefinition = "TEXT")
     @JsonIgnore
     private String fitbitAccessTokenEncrypted;
@@ -150,6 +156,10 @@ public class Utilisateur implements UserDetails {
     @Column(name = "fitbit_linked_at")
     @JsonIgnore
     private LocalDateTime fitbitLinkedAt;
+
+    @Column(name = "fitbit_autorisation_expire_at")
+    @JsonIgnore
+    private LocalDateTime fitbitAutorisationExpireAt;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "user_coaches", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "coach_id"))

@@ -5,10 +5,11 @@ import com.kronos.chiron.utilisateur.dto.ChangeEmailRequest;
 import com.kronos.chiron.utilisateur.dto.ChangeIdentityRequest;
 import com.kronos.chiron.utilisateur.dto.ChangePasswordRequest;
 import com.kronos.chiron.utilisateur.dto.ChangeUsernameRequest;
-import com.kronos.chiron.utilisateur.dto.TrainingPrefsDto;
+import com.kronos.chiron.utilisateur.dto.ReposPrefsDto;
 import com.kronos.chiron.utilisateur.dto.UserInfoResponse;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.utilisateur.service.SettingsService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -62,17 +63,14 @@ public class SettingsController {
         return ResponseEntity.ok(new AuthenticationResponse(newToken));
     }
 
-    @GetMapping("/training-prefs")
-    public ResponseEntity<TrainingPrefsDto> getTrainingPrefs(@AuthenticationPrincipal UserDetails userDetails) {
-        return ResponseEntity.ok(settingsService.getTrainingPrefs(userDetails.getUsername()));
+    @GetMapping("/repos")
+    public ReposPrefsDto getReposPrefs(@AuthenticationPrincipal UserDetails userDetails) {
+        return settingsService.getReposPrefs(userDetails.getUsername());
     }
 
-    @PutMapping("/training-prefs")
-    public ResponseEntity<Void> updateTrainingPrefs(
-            @AuthenticationPrincipal UserDetails userDetails,
-            @RequestBody TrainingPrefsDto request) {
-        settingsService.updateTrainingPrefs(
-                userDetails.getUsername(), request.halteresParImplement(), request.machineParCote());
-        return ResponseEntity.ok().build();
+    @PutMapping("/repos")
+    public ReposPrefsDto updateReposPrefs(@AuthenticationPrincipal UserDetails userDetails,
+            @Valid @RequestBody ReposPrefsDto request) {
+        return settingsService.updateReposPrefs(userDetails.getUsername(), request);
     }
 }

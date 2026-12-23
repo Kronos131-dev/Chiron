@@ -10,8 +10,10 @@ import com.kronos.chiron.exercice.model.NiveauDifficulte;
 import com.kronos.chiron.exercice.model.TypeEquipement;
 import com.kronos.chiron.seance.model.WodType;
 
+import com.kronos.chiron.exercice.dto.ExerciceCatalogueDto;
 import com.kronos.chiron.exercice.dto.ExerciceDefinitionDto;
 import com.kronos.chiron.exercice.persistence.ExerciceDefinitionRepository;
+import com.kronos.chiron.exercice.service.RechercheExercices;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -31,6 +33,8 @@ class ExerciceDefinitionServiceTest {
 
     @Mock
     private ExerciceDefinitionRepository repository;
+    @Mock
+    private RechercheExercices recherche;
 
     @InjectMocks
     private ExerciceDefinitionServiceImpl service;
@@ -50,67 +54,71 @@ class ExerciceDefinitionServiceTest {
 
     // ── search ────────────────────────────────────────────────────────────────
 
+    private void trouver(ExerciceDefinition... defs) {
+        List<Long> ids = java.util.Arrays.stream(defs).map(ExerciceDefinition::getId).toList();
+        when(recherche.chercher(any(), any(), any(), any())).thenReturn(ids);
+        when(repository.findAllById(ids)).thenReturn(List.of(defs));
+    }
+
     @Test
-    void search_delegatesToRepository_andMapsToDto() {
-        ExerciceDefinition def = buildDef(1L, "Squat barre", "Barbell Squat", MuscleGroup.QUADRICEPS);
-        when(repository.search(null, "%", null, null, null)).thenReturn(List.of(def));
+    void search_resultatsTrouves_gardeLOrdreDePertinence() {
+        // Given
+        ExerciceDefinition squat = buildDef(1L, "Squat à la barre", "Barbell Squat", MuscleGroup.QUADRICEPS);
+        ExerciceDefinition presse = buildDef(2L, "Presse à cuisses", "Leg Press", MuscleGroup.QUADRICEPS);
+        when(recherche.chercher("cuisses", null, null, null)).thenReturn(List.of(2L, 1L));
+        when(repository.findAllById(List.of(2L, 1L))).thenReturn(List.of(squat, presse));
 
-        List<ExerciceDefinitionDto> results = service.search(null, null, null, null);
+        // When
+        List<ExerciceDefinitionDto> results = service.search("cuisses", null, null, null);
 
-        assertThat(results).hasSize(1);
-        assertThat(results.get(0).nomFr()).isEqualTo("Squat barre");
-        assertThat(results.get(0).nomEn()).isEqualTo("Barbell Squat");
-        assertThat(results.get(0).musclePrincipal()).isEqualTo(MuscleGroup.QUADRICEPS);
+        // Then
+        assertThat(results).extracting(ExerciceDefinitionDto::nomFr)
+                .containsExactly("Presse à cuisses", "Squat à la barre");
     }
 
     @Test
     void search_invalidMuscleName_throwsIllegalArgument() {
         assertThatThrownBy(() -> service.search(null, "INVALID_MUSCLE", null, null))
                 .isInstanceOf(IllegalArgumentException.class);
-        verifyNoInteractions(repository);
+        verifyNoInteractions(repository, recherche);
     }
 
     @Test
-    void search_parsesEnumFilters() {
-        when(repository.search("%squat%", "squat%", MuscleGroup.QUADRICEPS, TypeEquipement.BARRE,
-                NiveauDifficulte.INTERMEDIAIRE))
-                .thenReturn(List.of());
+    void search_filtresTextuels_transmetLesEnums() {
+        service.search("squat", "QUADRICEPS", "BARRE", "INTERMEDIAIRE");
 
-        List<ExerciceDefinitionDto> results = service.search("squat", "QUADRICEPS", "BARRE", "INTERMEDIAIRE");
-
-        assertThat(results).isEmpty();
-        verify(repository).search("%squat%", "squat%", MuscleGroup.QUADRICEPS, TypeEquipement.BARRE,
+        verify(recherche).chercher("squat", MuscleGroup.QUADRICEPS, TypeEquipement.BARRE,
                 NiveauDifficulte.INTERMEDIAIRE);
     }
 
     @Test
-    void search_limitsTo50Results() {
-        List<ExerciceDefinition> many = java.util.stream.IntStream.range(0, 60)
-                .mapToObj(i -> buildDef((long) i, "Exo " + i, "Exercise " + i, MuscleGroup.DOS))
-                .toList();
-        when(repository.search(null, "%", null, null, null)).thenReturn(many);
+    void search_plusDeCinquanteResultats_nEnChargeQueCinquante() {
+        // Given
+        List<Long> ids = java.util.stream.LongStream.range(0, 60).boxed().toList();
+        when(recherche.chercher(null, null, null, null)).thenReturn(ids);
 
-        List<ExerciceDefinitionDto> results = service.search(null, null, null, null);
+        // When
+        service.search(null, null, null, null);
 
-        assertThat(results).hasSize(50);
+        // Then
+        verify(repository).findAllById(ids.subList(0, 50));
     }
 
     @Test
-    void search_blankQuery_passedAsNullPattern() {
-        when(repository.search(null, "%", null, null, null)).thenReturn(List.of());
+    void catalogue_exercicesPlusOuMoinsPratiques_metLesPlusPratiquesEnTete() {
+        // Given
+        ExerciceDefinition rare = buildDef(1L, "Abdos", "Abs", MuscleGroup.ABDOMINAUX);
+        ExerciceDefinition courant = buildDef(2L, "Squat à la barre", "Barbell Squat", MuscleGroup.QUADRICEPS);
+        courant.setUsageCount(12L);
+        courant.setGifPath(null);
+        when(repository.findAll()).thenReturn(List.of(rare, courant));
 
-        service.search("  ", null, null, null);
+        // When
+        List<ExerciceCatalogueDto> catalogue = service.catalogue();
 
-        verify(repository).search(null, "%", null, null, null);
-    }
-
-    @Test
-    void search_nonBlankQuery_passedAsLowercasePattern() {
-        when(repository.search("%squat%", "squat%", null, null, null)).thenReturn(List.of());
-
-        service.search("Squat", null, null, null);
-
-        verify(repository).search("%squat%", "squat%", null, null, null);
+        // Then
+        assertThat(catalogue).extracting(ExerciceCatalogueDto::id).containsExactly(2L, 1L);
+        assertThat(catalogue).extracting(ExerciceCatalogueDto::photo).containsExactly(false, true);
     }
 
     // ── getById ───────────────────────────────────────────────────────────────
@@ -140,7 +148,7 @@ class ExerciceDefinitionServiceTest {
     @Test
     void toDto_withGifPath_buildsImageUrls() {
         ExerciceDefinition def = buildDef(5L, null, "Pull-Up", MuscleGroup.DOS);
-        when(repository.search(null, "%", null, null, null)).thenReturn(List.of(def));
+        trouver(def);
 
         ExerciceDefinitionDto dto = service.search(null, null, null, null).get(0);
 
@@ -156,7 +164,7 @@ class ExerciceDefinitionServiceTest {
                 .gifPath(null)
                 .musclesSecondaires(List.of())
                 .build();
-        when(repository.search(null, "%", null, null, null)).thenReturn(List.of(def));
+        trouver(def);
 
         ExerciceDefinitionDto dto = service.search(null, null, null, null).get(0);
 
@@ -176,7 +184,7 @@ class ExerciceDefinitionServiceTest {
                 .wodType(WodType.CINDY)
                 .musclesSecondaires(List.of())
                 .build();
-        when(repository.search(null, "%", null, null, null)).thenReturn(List.of(def));
+        trouver(def);
 
         ExerciceDefinitionDto dto = service.search(null, null, null, null).get(0);
 
@@ -187,7 +195,7 @@ class ExerciceDefinitionServiceTest {
     @Test
     void toDto_standardDefinition_wodTypeIsNull() {
         ExerciceDefinition def = buildDef(3L, "Squat barre", "Barbell Squat", MuscleGroup.QUADRICEPS);
-        when(repository.search(null, "%", null, null, null)).thenReturn(List.of(def));
+        trouver(def);
 
         ExerciceDefinitionDto dto = service.search(null, null, null, null).get(0);
 
@@ -198,17 +206,17 @@ class ExerciceDefinitionServiceTest {
 
     @Test
     void streamImage_invalidIndex_throwsIllegalArgument() {
-        assertThatThrownBy(() -> service.streamImage(10L, 2))
+        assertThatThrownBy(() -> service.streamImage(10L, 2, null))
                 .isInstanceOfSatisfying(ErrorResponseException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
-        verifyNoInteractions(repository);
+        verifyNoInteractions(repository, recherche);
     }
 
     @Test
     void streamImage_exerciceNotFound_throwsNoSuchElement() {
         when(repository.existsById(99L)).thenReturn(false);
 
-        assertThatThrownBy(() -> service.streamImage(99L, 0))
+        assertThatThrownBy(() -> service.streamImage(99L, 0, null))
                 .isInstanceOfSatisfying(ErrorResponseException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
     }
@@ -218,7 +226,7 @@ class ExerciceDefinitionServiceTest {
         when(repository.existsById(12L)).thenReturn(true);
         when(repository.findImage0ById(12L)).thenReturn(null);
 
-        assertThatThrownBy(() -> service.streamImage(12L, 0))
+        assertThatThrownBy(() -> service.streamImage(12L, 0, null))
                 .isInstanceOfSatisfying(ErrorResponseException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
     }
@@ -228,7 +236,7 @@ class ExerciceDefinitionServiceTest {
         when(repository.existsById(12L)).thenReturn(true);
         when(repository.findImage1ById(12L)).thenReturn(null);
 
-        assertThatThrownBy(() -> service.streamImage(12L, 1))
+        assertThatThrownBy(() -> service.streamImage(12L, 1, null))
                 .isInstanceOfSatisfying(ErrorResponseException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
     }
@@ -239,7 +247,7 @@ class ExerciceDefinitionServiceTest {
         when(repository.existsById(10L)).thenReturn(true);
         when(repository.findImage0ById(10L)).thenReturn(fakeData);
 
-        Resource res = service.streamImage(10L, 0);
+        Resource res = service.streamImage(10L, 0, null);
 
         assertThat(res).isNotNull();
         assertThat(res.isReadable()).isTrue();
@@ -251,7 +259,7 @@ class ExerciceDefinitionServiceTest {
         when(repository.existsById(11L)).thenReturn(true);
         when(repository.findImage1ById(11L)).thenReturn(fakeData);
 
-        Resource res = service.streamImage(11L, 1);
+        Resource res = service.streamImage(11L, 1, null);
 
         assertThat(res).isNotNull();
         assertThat(res.isReadable()).isTrue();

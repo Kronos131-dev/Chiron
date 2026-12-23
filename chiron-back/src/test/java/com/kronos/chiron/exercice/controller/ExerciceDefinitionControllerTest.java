@@ -3,7 +3,9 @@ package com.kronos.chiron.exercice.controller;
 import com.kronos.chiron.core.exceptions.ErrorFactory;
 
 import tools.jackson.databind.json.JsonMapper;
+import com.kronos.chiron.exercice.dto.ExerciceCatalogueDto;
 import com.kronos.chiron.exercice.dto.ExerciceDefinitionDto;
+import com.kronos.chiron.exercice.model.MouvementType;
 import com.kronos.chiron.exercice.model.MuscleGroup;
 import com.kronos.chiron.exercice.model.NiveauDifficulte;
 import com.kronos.chiron.exercice.model.TypeEquipement;
@@ -58,7 +60,20 @@ class ExerciceDefinitionControllerTest {
                 List.of(),
                 TypeEquipement.BARRE,
                 NiveauDifficulte.INTERMEDIAIRE,
-                null, null, null, null);
+                null, null, null, null, MouvementType.POUSSEE, false, 1, null, List.of());
+    }
+
+    @Test
+    void catalogue_retourneLesFichesLegeresEtAutoriseLeCache() throws Exception {
+        when(service.catalogue()).thenReturn(List.of(new ExerciceCatalogueDto(1L, "Squat à la barre", "Barbell Squat",
+                List.of("Back squat"), MuscleGroup.QUADRICEPS, List.of(), TypeEquipement.BARRE, MouvementType.SQUAT,
+                NiveauDifficulte.INTERMEDIAIRE, false, 1, true, null, null)));
+
+        mockMvc.perform(get("/api/exercices/catalogue"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "max-age=600, private"))
+                .andExpect(jsonPath("$[0].alias[0]").value("Back squat"))
+                .andExpect(jsonPath("$[0].mouvement").value("SQUAT"));
     }
 
     // ── GET /api/exercices ────────────────────────────────────────────────────
@@ -133,7 +148,7 @@ class ExerciceDefinitionControllerTest {
     @Test
     void streamImage_validRequest_returnsJpeg() throws Exception {
         Resource img = new ByteArrayResource(new byte[]{1, 2, 3});
-        when(service.streamImage(1L, 0)).thenReturn(img);
+        when(service.streamImage(1L, 0, null)).thenReturn(img);
 
         mockMvc.perform(get("/api/exercices/1/image/0"))
                 .andExpect(status().isOk())
@@ -142,7 +157,7 @@ class ExerciceDefinitionControllerTest {
 
     @Test
     void streamImage_imageNotFound_returns404() throws Exception {
-        when(service.streamImage(1L, 0)).thenThrow(ErrorFactory.notFound("no image"));
+        when(service.streamImage(1L, 0, null)).thenThrow(ErrorFactory.notFound("no image"));
 
         mockMvc.perform(get("/api/exercices/1/image/0"))
                 .andExpect(status().isNotFound());
@@ -150,7 +165,7 @@ class ExerciceDefinitionControllerTest {
 
     @Test
     void streamImage_invalidIndex_returns400() throws Exception {
-        when(service.streamImage(1L, 2)).thenThrow(ErrorFactory.badRequest("bad index"));
+        when(service.streamImage(1L, 2, null)).thenThrow(ErrorFactory.badRequest("bad index"));
 
         mockMvc.perform(get("/api/exercices/1/image/2"))
                 .andExpect(status().isBadRequest());

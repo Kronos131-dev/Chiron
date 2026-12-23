@@ -1,5 +1,7 @@
 package com.kronos.chiron.programme.service.impl;
 
+import com.kronos.chiron.programme.dto.ApercuExerciceDto;
+import com.kronos.chiron.programme.dto.PropositionSeanceDto;
 import com.kronos.chiron.programme.service.ProgrammeService;
 
 import java.time.Clock;
@@ -18,6 +20,7 @@ import com.kronos.chiron.seance.dto.SerieDto;
 import com.kronos.chiron.seance.dto.DegressifDto;
 import com.kronos.chiron.seance.model.CardioType;
 import com.kronos.chiron.seance.model.Exercice;
+import com.kronos.chiron.exercice.service.EffortMusculaire;
 import com.kronos.chiron.exercice.model.ExerciceDefinition;
 import com.kronos.chiron.utilisateur.model.Role;
 import com.kronos.chiron.seance.model.Seance;
@@ -25,19 +28,26 @@ import com.kronos.chiron.seance.model.Serie;
 import com.kronos.chiron.seance.model.Degressif;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.exercice.persistence.ExerciceDefinitionRepository;
+import com.kronos.chiron.seance.persistence.SeanceFaite;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
+import com.kronos.chiron.seance.service.Soulevement;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -46,6 +56,8 @@ import java.util.stream.Collectors;
 public class ProgrammeServiceImpl implements ProgrammeService {
 
     private static final Logger logger = LoggerFactory.getLogger(ProgrammeService.class);
+
+    private static final Limit HISTORIQUE_UTILE = Limit.of(60);
 
     private final SeanceRepository seanceRepository;
     private final UtilisateurRepository utilisateurRepository;
@@ -109,7 +121,11 @@ public class ProgrammeServiceImpl implements ProgrammeService {
             }
         }
 
+        Optional<Seance> dejaRecue = dejaRecue(seanceDto.cleEnvoi(), targetUser, isUpdate);
+        if (dejaRecue.isPresent()) return dejaRecue.get();
+
         if (!isUpdate) {
+            seance.setCleEnvoi(seanceDto.cleEnvoi());
             seance.setUtilisateur(targetUser);
             seance.setStartTime(seanceDto.startTime() != null ? seanceDto.startTime() : LocalDateTime.now(clock));
             seance.setEndTime(seanceDto.endTime());
@@ -144,12 +160,14 @@ public class ProgrammeServiceImpl implements ProgrammeService {
                 exercice.setDisplayOrder(position++);
                 exercice.setBlockId(exoDto.blockId());
                 exercice.setBlockType(exoDto.blockType());
+                exercice.setReposSecondes(exoDto.reposSecondes());
 
                 ExerciceDefinition definition = null;
                 if (exoDto.exerciceDefinitionId() != null) {
                     definition = exerciceDefinitionRepository.findById(exoDto.exerciceDefinitionId()).orElse(null);
                     if (definition != null) exercice.setDefinition(definition);
                 }
+                exercice.setCharges(chargesNotees(exoDto, definition));
                 CardioType cardioType = definition != null ? definition.getCardioType() : null;
                 double poidsCorps = targetUser.getPoidsCorps() != null ? targetUser.getPoidsCorps() : 0.0;
 
@@ -209,6 +227,20 @@ public class ProgrammeServiceImpl implements ProgrammeService {
         return saved;
     }
 
+    private static int chargesNotees(ExerciceDto exercice, ExerciceDefinition definition) {
+        return exercice.charges() != null
+                ? Math.clamp(exercice.charges(), 0, 2)
+                : Soulevement.chargesParDefaut(definition, exercice.unilateral());
+    }
+
+    // WHY: un téléphone qui perd le réseau juste après l'envoi ne sait pas si la séance est arrivée,
+    // et la renvoie. La clé qu'il a tirée une fois pour toutes fait du second envoi un simple accusé
+    // de réception, au lieu d'une séance en double dans le journal.
+    private Optional<Seance> dejaRecue(String cleEnvoi, Utilisateur proprietaire, boolean miseAJour) {
+        if (cleEnvoi == null || miseAJour) return Optional.empty();
+        return seanceRepository.findByUtilisateurIdAndCleEnvoi(proprietaire.getId(), cleEnvoi);
+    }
+
     // WHY: planifierEnrichissement écrit la ligne sante_activite dans la transaction de cette
     // méthode, qui n'est pas encore commitée. Le push est @Async : son thread ouvre sa propre
     // transaction, ne voit pas cette ligne, et le drapeau pousseGoogle qu'il doit y poser se
@@ -257,6 +289,75 @@ public class ProgrammeServiceImpl implements ProgrammeService {
                 .findByUtilisateurUsernameAndHistoriqueFalseOrderByDisplayOrderAscStartTimeDesc(username);
         logger.info("Found {} programmes for user {}", programmes.size(), username);
         return programmes;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<PropositionSeanceDto> getPropositions(String username) {
+        List<Seance> modeles = seanceRepository
+                .findByUtilisateurUsernameAndHistoriqueFalseOrderByDisplayOrderAscStartTimeDesc(username);
+        if (modeles.isEmpty()) return List.of();
+
+        List<SeanceFaite> faites = seanceRepository.findFaites(username, HISTORIQUE_UTILE);
+        List<Long> suite = new ArrayList<>();
+        Map<Long, LocalDateTime> derniereFois = new HashMap<>();
+        for (SeanceFaite faite : faites) {
+            modeleDOrigine(faite, modeles).ifPresent(modeleId -> {
+                suite.add(modeleId);
+                derniereFois.putIfAbsent(modeleId, faite.getStartTime());
+            });
+        }
+
+        Long suggeree = prochaineSeance(suite, modeles.stream().map(Seance::getId).toList());
+        return modeles.stream()
+                .map(modele -> proposition(modele, derniereFois.get(modele.getId()), suggeree))
+                .toList();
+    }
+
+    private Optional<Long> modeleDOrigine(SeanceFaite faite, List<Seance> modeles) {
+        Optional<Long> parLien = modeles.stream()
+                .map(Seance::getId)
+                .filter(id -> id.equals(faite.getModeleId()))
+                .findFirst();
+        if (parLien.isPresent() || faite.getTitre() == null) return parLien;
+        return modeles.stream()
+                .filter(modele -> modele.getTitre() != null
+                        && modele.getTitre().strip().equalsIgnoreCase(faite.getTitre().strip()))
+                .map(Seance::getId)
+                .findFirst();
+    }
+
+    // WHY: proposer la séance la plus ancienne ramènerait sans fin les programmes abandonnés. Ce
+    // que l'athlète a enchaîné la fois précédente décrit son cycle réel, quel que soit le découpage.
+    private Long prochaineSeance(List<Long> suite, List<Long> modeles) {
+        if (suite.isEmpty()) return modeles.getFirst();
+        Long derniere = suite.getFirst();
+        int fois = suite.subList(1, suite.size()).indexOf(derniere);
+        if (fois >= 0) return suite.get(fois);
+        return modeles.get((modeles.indexOf(derniere) + 1) % modeles.size());
+    }
+
+    private PropositionSeanceDto proposition(Seance modele, LocalDateTime derniereFois, Long suggeree) {
+        return new PropositionSeanceDto(
+                modele.getId(),
+                modele.getTitre(),
+                modele.getExercices().stream().mapToInt(exercice -> exercice.getSeries().size()).sum(),
+                modele.getExercices().stream().map(this::apercu).toList(),
+                EffortMusculaire.musclesSollicites(modele.getExercices()),
+                derniereFois,
+                modele.getId().equals(suggeree));
+    }
+
+    private ApercuExerciceDto apercu(Exercice exercice) {
+        List<Serie> series = exercice.getSeries();
+        return new ApercuExerciceDto(
+                exercice.getNom(),
+                series.size(),
+                series.stream().mapToInt(Serie::getNombreReps).min().orElse(0),
+                series.stream().mapToInt(Serie::getNombreReps).max().orElse(0),
+                series.stream().mapToDouble(Serie::getPoids).max().orElse(0),
+                series.stream().map(Serie::getDureeMin).filter(Objects::nonNull).mapToDouble(Double::doubleValue)
+                        .sum());
     }
 
     @Transactional
@@ -362,10 +463,12 @@ public class ProgrammeServiceImpl implements ProgrammeService {
             newExo.setNom(sourceExo.getNom());
             newExo.setCommentaire(sourceExo.getCommentaire());
             newExo.setUnilateral(sourceExo.isUnilateral());
+            newExo.setCharges(sourceExo.getCharges());
             newExo.setDefinition(sourceExo.getDefinition());
             newExo.setDisplayOrder(copyPosition++);
             newExo.setBlockId(sourceExo.getBlockId());
             newExo.setBlockType(sourceExo.getBlockType());
+            newExo.setReposSecondes(sourceExo.getReposSecondes());
 
             for (Serie sourceSerie : sourceExo.getSeries()) {
                 Serie newSerie = new Serie();

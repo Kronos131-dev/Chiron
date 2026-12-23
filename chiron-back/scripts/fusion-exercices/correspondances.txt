@@ -1,0 +1,255 @@
+# fiche gardée | fiches Chiron et MoveKit absorbées | nom français, s'il faut le corriger
+# Règle : même mouvement, même matériel, même angle, même prise = une seule fiche.
+# Un mouvement « alterné » est le même exercice ; « à un bras » ou « sur une jambe » en est un autre.
+
+# Barre
+Bent_Over_Barbell_Row | barbell-bent-over-row barbell-bent-over-row-overhand | Rowing buste penché à la barre
+Bent_Over_One-Arm_Long_Bar_Row | single-arm-landmine-row barbell-landmine-row One-Arm_Long_Bar_Row | Rowing unilatéral au landmine
+T-Bar_Row_with_Handle | landmine-t-bar-rows Bent_Over_Two-Arm_Long_Bar_Row | Rowing barre en T au landmine
+Bent-Arm_Barbell_Pullover | barbell-pullover
+Reverse_Grip_Bent-Over_Rows | underhand-barbell-row
+Drag_Curl | barbell-drag-curl
+Close-Grip_Standing_Barbell_Curl | close-grip-barbell-curl
+Wide-Grip_Standing_Barbell_Curl | wide-grip-barbell-curl
+Preacher_Curl | ez-bar-preacher-curl
+Reverse_Barbell_Preacher_Curls | ez-bar-reverse-preacher-curl
+Reverse_Barbell_Curl | reverse-grip-barbell-curl
+Seated_Palm-Up_Barbell_Wrist_Curl | barbell-wrist-curl Palms-Up_Barbell_Wrist_Curl_Over_A_Bench
+Seated_Palms-Down_Barbell_Wrist_Curl | Palms-Down_Wrist_Curl_Over_A_Bench | Extension des poignets à la barre
+Barbell_Bench_Press_-_Medium_Grip | barbell-bench-press Bench_Press_-_Powerlifting
+Barbell_Incline_Bench_Press_-_Medium_Grip | barbell-incline-bench-press
+Barbell_Guillotine_Bench_Press | Neck_Press | Développé couché guillotine à la barre
+Reverse_Triceps_Bench_Press | reverse-grip-barbell-bench-press
+Floor_Press | barbell-floor-press
+Lying_Triceps_Press | barbell-skullcrusher
+Barbell_Shoulder_Press | seated-barbell-military-press Seated_Barbell_Military_Press | Développé militaire assis à la barre
+Standing_Military_Press | barbell-overhead-press | Développé militaire debout à la barre
+Standing_Barbell_Press_Behind_Neck | behind-the-neck-press
+Bradford_Rocky_Presses | bradford-press Standing_Bradford_Press
+Barbell_Shrug_Behind_The_Back | barbell-behind-the-back-30-degree-shrug | Shrug derrière le dos à la barre
+Barbell_Squat | barbell-squat Barbell_Full_Squat Olympic_Squat
+Box_Squat | barbell-box-squats Barbell_Squat_To_A_Bench
+Squat_with_Bands | barbell-banded-back-squat
+Front_Barbell_Squat | front-squat Front_Squat_Clean_Grip
+Barbell_Lunge | barbell-forward-lunges barbell-lunge | Fente avant à la barre
+Romanian_Deadlift | barbell-romanian-deadlift
+Snatch_Deadlift | snatch-grip-deadlift
+Rack_Pulls | barbell-rack-pull
+Clean_and_Press | barbell-clean-and-press
+Clean_and_Jerk | barbell-clean-and-jerk
+Power_Clean | power-clean | Power clean à la barre
+Power_Snatch | barbell-power-snatch
+Snatch | barbell-snatch
+Muscle_Snatch | barbell-muscle-snatch
+Power_Jerk | push-jerk
+Floor_Glute-Ham_Raise | nordic-hamstring-curl Natural_Glute_Ham_Raise | Nordic curl
+
+# Haltères
+Dumbbell_Incline_Row | dumbbell-incline-row chest-supported-dumbbell-row | Rowing buste en appui sur banc incliné aux haltères
+Straight-Arm_Dumbbell_Pullover | dumbbell-pullover Bent-Arm_Dumbbell_Pullover
+Concentration_Curls | dumbbell-concentration-curl
+Dumbbell_Bicep_Curl | dumbbell-curl Dumbbell_Alternate_Bicep_Curl
+Hammer_Curls | dumbbell-hammer-curl alternating-hammer-curl Alternate_Hammer_Curl
+Incline_Hammer_Curls | dumbbell-incline-hammer-curl
+Incline_Dumbbell_Curl | dumbbell-incline-curl Alternate_Incline_Dumbbell_Curl Flexor_Incline_Dumbbell_Curls
+Dumbbell_Prone_Incline_Curl | spider-curl
+Two-Arm_Dumbbell_Preacher_Curl | dumbbell-preacher-curl
+Standing_One-Arm_Dumbbell_Curl_Over_Incline_Bench | dumbbell-single-arm-incline-bench-preacher-curl
+Dumbbell_Flyes | dumbbell-chest-fly
+Decline_Dumbbell_Flyes | dumbbell-decline-chest-fly
+Incline_Dumbbell_Flyes | dumbbell-incline-chest-fly
+Incline_Dumbbell_Press | dumbbell-incline-bench-press
+Incline_Dumbbell_Bench_With_Palms_Facing_In | Hammer_Grip_Incline_DB_Bench_Press | Développé incliné prise neutre aux haltères
+One_Arm_Dumbbell_Bench_Press | single-arm-dumbbell-bench-press dumbbell-single-arm-chest-press
+Dumbbell_Floor_Press | floor-press
+Farmers_Walk | dumbbell-farmer-carry
+Seated_Dumbbell_Palms-Up_Wrist_Curl | dumbbell-wrist-curl Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench
+Seated_Dumbbell_Palms-Down_Wrist_Curl | dumbbell-wrist-extension Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench
+Dumbbell_Lunges | dumbbell-alternating-forward-lunge | Fente avant aux haltères
+Split_Squat_with_Dumbbells | dumbbell-bulgarian-split-squat
+Plie_Dumbbell_Squat | dumbbell-sumo-squat
+Dumbbell_Step_Ups | dumbbell-step-up-low dumbbell-step-up-high | Step-up aux haltères
+Arnold_Dumbbell_Press | arnold-press
+Side_Lateral_Raise | dumbbell-lateral-raise
+Seated_Side_Lateral_Raise | dumbbell-seated-lateral-raises | Élévations latérales assises aux haltères
+One-Arm_Side_Laterals | leaning-single-arm-dumbbell-lateral-raise
+Reverse_Flyes | prone-lateral-raises Dumbbell_Lying_Rear_Lateral_Raise | Oiseau buste en appui sur banc incliné aux haltères
+Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench | dumbbell-rear-delt-fly | Oiseau buste penché aux haltères
+Seated_Bent-Over_Rear_Delt_Raise | dumbbell-seated-rear-delt-fly
+Seated_Dumbbell_Press | dumbbell-seated-overhead-press Dumbbell_Shoulder_Press
+Standing_Dumbbell_Press | standing-dumbbell-overhead-press standing-alternating-dumbbell-overhead-press Standing_Alternating_Dumbbell_Press
+Dumbbell_One-Arm_Shoulder_Press | single-arm-dumbbell-overhead-press
+Standing_Palm-In_One-Arm_Dumbbell_Press | dumbbell-single-arm-neutral-overhead-press
+Standing_Dumbbell_Upright_Row | dumbbell-upright-row
+Front_Dumbbell_Raise | dumbbell-front-raise Front_Two-Dumbbell_Raise
+Bent_Over_Two-Dumbbell_Row | dumbbell-row-bilateral
+One-Arm_Dumbbell_Row | dumbbell-single-arm-row dumbbell-row-unilateral | Rowing à un bras à l’haltère
+Decline_Dumbbell_Triceps_Extension | dumbbell-decline-skullcrusher
+Lying_Dumbbell_Tricep_Extension | dumbbell-skullcrusher
+Seated_Triceps_Press | dumbbell-seated-overhead-tricep-extension
+Dumbbell_One-Arm_Triceps_Extension | single-arm-tricep-extension | Extension triceps assise à un bras à l'haltère
+Tricep_Dumbbell_Kickback | dumbbell-tricep-kickback Standing_Bent-Over_Two-Arm_Dumbbell_Triceps_Extension
+
+# Poulie
+Wide-Grip_Lat_Pulldown | wide-grip-lat-pulldown lat-pulldown machine-pulldown | Tirage poitrine à la poulie haute
+Close-Grip_Front_Lat_Pulldown | narrow-pulldown
+V-Bar_Pulldown | neutral-grip-lat-pulldown | Tirage poitrine au triangle à la poulie haute
+Straight-Arm_Pulldown | straight-arm-lat-pulldown
+Rope_Straight-Arm_Pulldown | cable-rope-pullover straight-arm-rope-pulldown-light | Tirage bras tendus à la corde (poulie haute)
+Seated_Cable_Rows | machine-seated-cable-row
+Seated_One-arm_Cable_Pulley_Rows | cable-seated-single-arm-row
+Shotgun_Row | cable-supinating-row
+Standing_Biceps_Cable_Curl | cable-bar-curl
+Cable_Hammer_Curls_-_Rope_Attachment | cable-rope-hammer-curl
+Reverse_Cable_Curl | cable-bar-reverse-grip-curl cable-straight-bar-reverse-curl
+Flat_Bench_Cable_Flyes | cable-bench-chest-fly
+Cable_Chest_Press | cable-bench-press | Développé pectoraux assis à la poulie
+Standing_Cable_Chest_Press | cable-chest-press
+Incline_Cable_Chest_Press | cable-incline-bench-press
+Cable_Crossover | cable-high-to-low-fly
+Low_Cable_Crossover | cable-low-to-high-fly
+Single-Arm_Cable_Crossover | single-arm-cable-fly
+Cable_Crunch | kneeling-cable-crunch Rope_Crunch
+Pallof_Press | cable-pallof-press
+Standing_Cable_Wood_Chop | cable-chop standing-cable-chop
+Standing_Cable_Lift | cable-standing-low-to-high-wood-chopper
+One-Legged_Cable_Kickback | cable-kickback
+Pull_Through | cable-pull-through
+Face_Pull | machine-face-pulls | Face pull à la corde (poulie haute)
+Cable_Rear_Delt_Fly | cable-crossover-rear-delt-fly
+Standing_Low-Pulley_Deltoid_Raise | cable-low-single-arm-lateral-raise
+Cable_Shoulder_Press | cable-overhead-press Alternating_Cable_Shoulder_Press
+Cable_Shrugs | cable-30-degree-shrug | Shrug à la poulie basse
+Triceps_Pushdown | cable-bar-pushdown
+Triceps_Pushdown_-_Rope_Attachment | cable-rope-pushdown
+Triceps_Pushdown_-_V-Bar_Attachment | machine-cable-v-bar-push-downs
+Triceps_Overhead_Extension_with_Rope | cable-overhead-tricep-press Cable_Rope_Overhead_Triceps_Extension
+Standing_Low-Pulley_One-Arm_Triceps_Extension | single-arm-overhead-cable-extension
+
+# Machine
+Thigh_Adductor | machine-hip-adduction
+Thigh_Abductor | machine-hip-abduction
+Lying_T-Bar_Row | chest-supported-t-bar-row
+Leverage_High_Row | hammer-strength-high-row
+Leverage_Iso_Row | hammer-strength-iso-lateral-row
+Seated_Calf_Raise | machine-seated-calf-raises calf-raise-seated | Élévation des talons assis à la machine
+Standing_Calf_Raises | standing-calf-raise-machine
+Calf_Press | horizontal-leg-press-calf-press leg-press-calf-raise horizontal-calf-extension-machine | Extension des mollets à la presse horizontale
+Machine_Bench_Press | machine-chest-press
+Leverage_Chest_Press | hammer-strength-iso-lateral-bench-press
+Leverage_Decline_Chest_Press | decline-machine-chest-press
+Leverage_Incline_Chest_Press | incline-machine-chest-press
+Butterfly | machine-pec-fly
+Decline_Smith_Press | smith-machine-decline-bench-press Smith_Machine_Decline_Press
+Ab_Crunch_Machine | machine-crunch
+Leg_Press | machine-leg-press | Presse à cuisses
+Leg_Extensions | machine-leg-extension machine-plate-loaded-leg-extension | Leg extension
+Hack_Squat | machine-hack-squat
+Smith_Single-Leg_Split_Squat | smith-machine-bulgarian-split-squat
+Smith_Machine_Overhead_Shoulder_Press | smith-machine-overhead-press smith-machine-seated-overhead-press | Développé épaules assis à la barre guidée
+Leverage_Shoulder_Press | machine-front-military-press
+Machine_Shoulder_Military_Press | selectorized-overhead-press-machine
+Reverse_Machine_Flyes | reverse-pec-deck
+Calf-Machine_Shoulder_Shrug | standing-calf-raise-machine-shrug
++machine-lateral-raise | machine-seated-lateral-raise seated-machine-lateral-raise-elbow-pads | Élévations latérales à la machine
++cable-hip-abduction | standing-cable-hip-abduction | Abduction de hanche debout à la poulie basse
+
+# Cardio
+cardio_running | treadmill-run Running_Treadmill Jogging_Treadmill | Course sur tapis
+cardio_outdoor_running | long-run trail-run tempo-run running-intervals running-cooldown Trail_Running_Walking | Course en extérieur
+cardio_incline_walk | incline-treadmill-walk | Marche inclinée sur tapis
+cardio_rower | rowing-machine-steady-state rowing-intervals rowing-sprint Rowing_Stationary | Rameur
+cardio_skierg | ski-erg | SkiErg
+Bicycling | steady-state-ride cycling-intervals cycling-sprint cycling-warmup cycling-cooldown hill-climb-repeats | Vélo
+Bicycling_Stationary | indoor-cycling-spin | Vélo d'appartement
+Elliptical_Trainer | elliptical
+Step_Mill | stair-climber
+Rope_Jumping | jump-rope
+Battling_Ropes | battle-ropes
++freestyle-swim | swim-sprint-intervals | Crawl
++assault-bike | | Air bike
+
+# Kettlebell et élastique
+Alternating_Kettlebell_Row | kettlebell-gorilla-row
+Alternating_Renegade_Row | kettlebell-renegade-rows
+Two-Arm_Kettlebell_Row | kettlebell-row
+One-Arm_Kettlebell_Row | kettlebell-single-arm-row kettlebell-row-single | Rowing à un bras à la kettlebell
+Alternating_Floor_Press | kettlebell-floor-press
+Two-Arm_Kettlebell_Military_Press | two-arm-kettlebell-military-press Alternating_Kettlebell_Press
+Double_Kettlebell_Push_Press | kettlebell-push-press
+Two-Arm_Kettlebell_Jerk | Double_Kettlebell_Jerk
+Alternating_Hang_Clean | Double_Kettlebell_Alternating_Hang_Clean | Épaulé suspendu alterné avec deux kettlebells
+Kettlebell_Turkish_Get-Up_Lunge_style | turkish-get-up kettlebell-turkish-get-up | Turkish get-up à la kettlebell
+Goblet_Squat | kettlebell-goblet-squat
++prying-goblet-squat | goblet-squat-prying-hold
+Monster_Walk | banded-monster-walk
+Shoulder_Press_-_With_Bands | band-overhead-press
+Internal_Rotation_with_Band | band-internal-rotation-endurance-test | Rotation interne de l'épaule à l'élastique
+
+# Poids du corps et sangles
+Pushups | push-up
+Push-Up_Wide | wide-push-up wide-push-ups Pushups_Close_and_Wide_Hand_Positions | Pompe prise large
+Push-Ups_-_Close_Triceps_Position | diamond-push-ups
+Close-Grip_Push-Up_off_of_a_Dumbbell | dumbbell-close-grip-push-up
+Decline_Push-Up | decline-push-up Push-Ups_With_Feet_Elevated
+Incline_Push-Up | incline-push-up Incline_Push-Up_Medium
+Incline_Push-Up_Depth_Jump | incline-push-up-depth-jump
+Plyo_Push-up | plyometric-push-up-test | Pompe pliométrique
+Suspended_Push-Up | suspension-chest-press
+Suspended_Row | suspension-row
+Inverted_Row_with_Straps | suspension-inverted-row
+Suspended_Split_Squat | suspension-lunge
+Suspended_Fallout | suspension-kneeling-rollout
+Dips_-_Triceps_Version | parralel-bar-dips Parallel_Bar_Dip | Dips aux barres parallèles
+Air_Bike | bicycle-crunches
+Russian_Twist | bodyweight-russian-twist
+Plank | front-plank
+Side_Bridge | elbow-side-plank
+Jackknife_Sit-Up | v-up
+Hanging_Pike | toes-to-bar
+Knee_Hip_Raise_On_Parallel_Bars | captains-chair-knee-raise
+Flat_Bench_Lying_Leg_Raise | lying-straight-leg-raise
+Flat_Bench_Leg_Pull-In | Leg_Pull-In | Ramené de genoux allongé
+Seated_Flat_Bench_Leg_Pull-In | Seated_Leg_Tucks | Ramené de genoux assis sur banc
+Mountain_Climbers | mountain-climber
+Overhead_Slam | medicine-ball-slam | Slam au médecine-ball
+Catch_and_Overhead_Throw | medicine-ball-throw
+Standing_Hip_Circles | hip-circles
+Side_Leg_Raises | bodyweight-hip-abduction
+Butt_Lift_Bridge | glute-bridge
+Single_Leg_Glute_Bridge | single-leg-glute-bridge single-leg-hip-thrust
+Glute_Kickback | quadruped-bent-knee-hip-extension
+Bodyweight_Walking_Lunge | lunge-walking | Fente marchée au poids du corps
+Scissors_Jump | Split_Squats | Fentes sautées alternées
+Step-up_with_Knee_Raise | step-up
+Front_Box_Jump | box-jump
+Freehand_Jump_Squat | jump-squats
+Knee_Tuck_Jump | tuck-jump
+Standing_Long_Jump | broad-jump
+Lateral_Bound | skater-bound
+Alternate_Leg_Diagonal_Bound | bounds
+Ball_Leg_Curl | stability-ball-leg-curl
+Platform_Hamstring_Slides | towel-slide-leg-curl slider-leg-curl | Leg curl glissé au sol
+Hyperextensions_Back_Extensions | back-extension machine-45-degree-back-extension | Extension lombaire sur banc à 45°
+Superman | supermans
+Lying_Face_Up_Plate_Neck_Resistance | neck-curl
+Plate_Pinch | plate-pinch
++dumbbell-front-squat | dumbbell-front-squat-tempo
++dumbbell-leg-curl | hamstring-curl | Leg curl allongé à l'haltère
++single-leg-standing-calf-raise | dumbbell-single-leg-calf-raise | Élévation des talons sur une jambe à l'haltère
++bodyweight-reverse-lunge | bodyweight-alternating-reverse-lunges
+
+# Mobilité et étirements
+Ankle_Circles | seated-ankle-circles | Cercles de chevilles
+Arm_Circles | arm-circles-front-back
+Cat_Stretch | cat-camel
+Front_Leg_Raises | leg-swings-front-to-back leg-swings
+Kneeling_Hip_Flexor | half-kneeling-hip-flexor-rock
+Overhead_Stretch | abdominals-stretch-variation-two Upward_Stretch | Étirement des abdominaux debout, bras levés
+Standing_Lateral_Stretch | abdominals-stretch-variation-three | Étirement latéral du buste debout
+Round_The_World_Shoulder_Stretch | broomstick-pass-throughs
+Side_Neck_Stretch | seated-lateral-neck-flexion-hold
+The_Straddle | adductor-groin-stretch
+Worlds_Greatest_Stretch | worlds-greatest-stretch
++open-book-rotation | open-book-rotations
++prone-press-up-spinal-extension | abdominals-stretch-variation-one | Étirement du cobra

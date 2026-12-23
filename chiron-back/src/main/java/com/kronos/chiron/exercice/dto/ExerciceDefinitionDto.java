@@ -2,6 +2,7 @@ package com.kronos.chiron.exercice.dto;
 
 import com.kronos.chiron.seance.model.CardioType;
 import com.kronos.chiron.seance.model.WodType;
+import com.kronos.chiron.exercice.model.MouvementType;
 import com.kronos.chiron.exercice.model.MuscleGroup;
 import com.kronos.chiron.exercice.model.NiveauDifficulte;
 import com.kronos.chiron.exercice.model.TypeEquipement;
@@ -21,5 +22,10 @@ public record ExerciceDefinitionDto(
         String descriptionFr,
         String descriptionEn,
         CardioType cardioType,
-        WodType wodType) {
+        WodType wodType,
+        MouvementType mouvement,
+        boolean unilateral,
+        int charges,
+        String resumeFr,
+        List<String> alias) {
 }

@@ -12,5 +12,14 @@ public record ExerciceDto(
         String blockType,
         String cardioType,
         String wodType,
-        boolean unilateral) {
+        boolean unilateral,
+        Integer reposSecondes,
+        Integer charges) {
+
+    public ExerciceDto(Long id, String nom, String commentaire, Long exerciceDefinitionId, List<SerieDto> series,
+            Long blockId, String blockType, String cardioType, String wodType, boolean unilateral,
+            Integer reposSecondes) {
+        this(id, nom, commentaire, exerciceDefinitionId, series, blockId, blockType, cardioType, wodType, unilateral,
+                reposSecondes, null);
+    }
 }

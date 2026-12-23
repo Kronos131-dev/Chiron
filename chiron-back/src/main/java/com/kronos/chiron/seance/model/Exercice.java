@@ -29,6 +29,10 @@ public class Exercice {
     @Builder.Default
     private boolean unilateral = false;
 
+    @Column(name = "charges", nullable = false)
+    @Builder.Default
+    private int charges = 1;
+
     @Column(name = "display_order", nullable = false)
     private int displayOrder;
 
@@ -37,6 +41,9 @@ public class Exercice {
 
     @Column(name = "block_type", length = 16)
     private String blockType;
+
+    @Column(name = "repos_secondes")
+    private Integer reposSecondes;
 
     private LocalDateTime startTime;
 
@@ -55,6 +62,10 @@ public class Exercice {
     @org.hibernate.annotations.BatchSize(size = 30)
     @Builder.Default
     private List<Serie> series = new ArrayList<>();
+
+    public LocalDateTime faitLe() {
+        return startTime != null || seance == null ? startTime : seance.getStartTime();
+    }
 
     public void addSerie(Serie serie) {
         if (this.series == null) {

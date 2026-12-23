@@ -1,5 +1,6 @@
 package com.kronos.chiron.programme.service;
 
+import com.kronos.chiron.programme.dto.PropositionSeanceDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.model.Seance;
 
@@ -12,6 +13,8 @@ public interface ProgrammeService {
     Seance sauvegarderProgramme(String username, SeanceDto seanceDto, String forUsername);
 
     List<Seance> getProgrammes(String username);
+
+    List<PropositionSeanceDto> getPropositions(String username);
 
     void reorderProgrammes(String username, List<Long> orderedIds);
 

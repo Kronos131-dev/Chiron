@@ -22,6 +22,9 @@ import com.kronos.chiron.fitbit.service.FitbitPushService;
 import com.kronos.chiron.seance.dto.ExerciceDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.dto.SerieDto;
+import com.kronos.chiron.programme.dto.ApercuExerciceDto;
+import com.kronos.chiron.programme.dto.PropositionSeanceDto;
+import com.kronos.chiron.seance.persistence.SeanceFaite;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +39,7 @@ import org.mockito.quality.Strictness;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -85,13 +89,47 @@ class ProgrammeServiceTest {
                 List.of(new ExerciceDto(null, "Squat", null, null,
                         List.of(new SerieDto(100.0, 5, null, null, null, null, null, null, null, null)), null, null,
                         null,
-                        null, false)));
+                        null, false, null)));
 
         Seance result = programmeService.sauvegarderProgramme("owner", dto);
 
         verify(seanceRepository).save(argThat(s -> s.getTitre().equals("Leg Day") &&
                 s.getUtilisateur().equals(owner) &&
                 !s.isHistorique()));
+    }
+
+    @Test
+    void sauvegarderProgramme_sameKeyTwice_returnsFirstWithoutSaving() {
+        // Given
+        owner.setId(1L);
+        Seance recue = new Seance();
+        recue.setId(42L);
+        when(utilisateurRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
+        when(seanceRepository.findByUtilisateurIdAndCleEnvoi(1L, "cle-1")).thenReturn(Optional.of(recue));
+
+        // When
+        Seance result = programmeService.sauvegarderProgramme("owner", seanceEnvoyee("cle-1"));
+
+        // Then
+        assertThat(result.getId()).isEqualTo(42L);
+        verify(seanceRepository, never()).save(any());
+    }
+
+    @Test
+    void sauvegarderProgramme_newKey_keepsItOnTheSession() {
+        // Given
+        when(utilisateurRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
+
+        // When
+        programmeService.sauvegarderProgramme("owner", seanceEnvoyee("cle-2"));
+
+        // Then
+        verify(seanceRepository).save(argThat(s -> "cle-2".equals(s.getCleEnvoi())));
+    }
+
+    private SeanceDto seanceEnvoyee(String cle) {
+        return new SeanceDto(null, "Push", null, LocalDateTime.now(clock), LocalDateTime.now(clock), 1, false, null,
+                List.of(), null, cle);
     }
 
     @Test
@@ -141,9 +179,9 @@ class ProgrammeServiceTest {
 
         SeanceDto dto = new SeanceDto(7L, "Push", null, null, null, null, false, null,
                 List.of(
-                        new ExerciceDto(null, "Dips", null, null, List.of(), null, null, null, null, false),
-                        new ExerciceDto(null, "Bench", null, null, List.of(), null, null, null, null, false),
-                        new ExerciceDto(null, "Squat", null, null, List.of(), null, null, null, null, false)));
+                        new ExerciceDto(null, "Dips", null, null, List.of(), null, null, null, null, false, null),
+                        new ExerciceDto(null, "Bench", null, null, List.of(), null, null, null, null, false, null),
+                        new ExerciceDto(null, "Squat", null, null, List.of(), null, null, null, null, false, null)));
 
         programmeService.sauvegarderProgramme("owner", dto);
 
@@ -669,5 +707,106 @@ class ProgrammeServiceTest {
         programmeService.copyProgramme(1L, "owner");
 
         verify(seanceRepository).save(any());
+    }
+
+    // --- getPropositions ---
+
+    private static Seance modele(long id, String titre) {
+        return Seance.builder().id(id).titre(titre).historique(false).build();
+    }
+
+    private static SeanceFaite faite(Long modeleId, String titre, int joursAvant) {
+        LocalDateTime debut = LocalDateTime.of(2026, 12, 20, 18, 0).minusDays(joursAvant);
+        return new SeanceFaite() {
+            @Override
+            public Long getModeleId() {
+                return modeleId;
+            }
+
+            @Override
+            public String getTitre() {
+                return titre;
+            }
+
+            @Override
+            public LocalDateTime getStartTime() {
+                return debut;
+            }
+        };
+    }
+
+    private String titreSuggere(List<Seance> modeles, List<SeanceFaite> faites) {
+        when(seanceRepository.findByUtilisateurUsernameAndHistoriqueFalseOrderByDisplayOrderAscStartTimeDesc("owner"))
+                .thenReturn(modeles);
+        when(seanceRepository.findFaites(eq("owner"), any())).thenReturn(faites);
+        return programmeService.getPropositions("owner").stream()
+                .filter(PropositionSeanceDto::suggeree)
+                .map(PropositionSeanceDto::titre)
+                .collect(Collectors.joining(","));
+    }
+
+    @Test
+    void getPropositions_noProgramme_returnsEmptyList() {
+        assertThat(programmeService.getPropositions("owner")).isEmpty();
+    }
+
+    @Test
+    void getPropositions_nothingDoneYet_suggestsTheFirstProgramme() {
+        assertThat(titreSuggere(List.of(modele(1, "Push"), modele(2, "Pull")), List.of())).isEqualTo("Push");
+    }
+
+    @Test
+    void getPropositions_lastDoneForTheFirstTime_suggestsTheNextInTheList() {
+        assertThat(titreSuggere(
+                List.of(modele(1, "Push"), modele(2, "Pull"), modele(3, "Legs")),
+                List.of(faite(2L, "Pull", 1), faite(1L, "Push", 3)))).isEqualTo("Legs");
+    }
+
+    @Test
+    void getPropositions_lastOfTheList_wrapsAroundToTheFirst() {
+        assertThat(titreSuggere(
+                List.of(modele(1, "Push"), modele(2, "Pull")),
+                List.of(faite(2L, "Pull", 1)))).isEqualTo("Push");
+    }
+
+    @Test
+    void getPropositions_lastAlreadyDoneBefore_suggestsWhatFollowedIt() {
+        assertThat(titreSuggere(
+                List.of(modele(1, "Push"), modele(2, "Pull"), modele(3, "Legs")),
+                List.of(faite(1L, "Push", 1), faite(2L, "Pull", 3), faite(3L, "Legs", 5), faite(1L, "Push", 7))))
+                .isEqualTo("Legs");
+    }
+
+    @Test
+    void getPropositions_sessionWithoutLink_isMatchedByTitle() {
+        assertThat(titreSuggere(
+                List.of(modele(1, "Push"), modele(2, "Pull")),
+                List.of(faite(null, " push ", 1)))).isEqualTo("Pull");
+    }
+
+    @Test
+    void getPropositions_keepsTheMostRecentDateOfEachProgramme() {
+        titreSuggere(List.of(modele(1, "Push")), List.of(faite(1L, "Push", 2), faite(1L, "Push", 9)));
+
+        assertThat(programmeService.getPropositions("owner").getFirst().derniereFois())
+                .isEqualTo(LocalDateTime.of(2026, 12, 18, 18, 0));
+    }
+
+    @Test
+    void getPropositions_describesTheSetsOfEachExercise() {
+        Exercice developpe = Exercice.builder().nom("Développé couché").series(List.of(
+                Serie.builder().poids(70).nombreReps(8).build(),
+                Serie.builder().poids(72.5).nombreReps(6).build())).build();
+        Exercice course = Exercice.builder().nom("Course").series(List.of(
+                Serie.builder().dureeMin(10.0).build(),
+                Serie.builder().dureeMin(20.0).build())).build();
+        Seance push = Seance.builder().id(1L).titre("Push").historique(false).exercices(List.of(developpe, course))
+                .build();
+
+        titreSuggere(List.of(push), List.of());
+
+        assertThat(programmeService.getPropositions("owner").getFirst().exercices()).containsExactly(
+                new ApercuExerciceDto("Développé couché", 2, 6, 8, 72.5, 0),
+                new ApercuExerciceDto("Course", 2, 0, 0, 0, 30));
     }
 }
