@@ -1,0 +1,30 @@
+<ol class="grid tranche-7 gap-1">
+  @for (colonne of colonnes(); track colonne.jour) {
+    <li>
+      <button
+        type="button"
+        class="flex w-full flex-col items-center gap-2 rounded-2xl pt-2 pb-1.5 transition-colors"
+        [class]="colonne.jour === choisi() ? 'bg-white/8' : 'hover:bg-white/4'"
+        [attr.aria-label]="colonne.description"
+        [attr.aria-pressed]="colonne.jour === choisi()"
+        (click)="choisi.set(colonne.jour)"
+      >
+        <span class="flex h-28 w-full items-end justify-center gap-0.5" aria-hidden="true">
+          @for (barre of colonne.barres; track $index) {
+            <span
+              class="w-[26%] max-w-3.5 min-w-2 rounded-t-[4px] transition-[height] duration-700 ease-sortie starting:h-0"
+              [class]="barre.hauteur ? barre.teinte : 'bg-surface-haute'"
+              [style.height]="barre.hauteur ? barre.hauteur + '%' : '2px'"
+            ></span>
+          }
+        </span>
+        <span
+          class="text-sm"
+          [class]="colonne.jour === choisi() ? 'font-bold' : 'text-encre-douce'"
+          aria-hidden="true"
+          >{{ colonne.lettre }}</span
+        >
+      </button>
+    </li>
+  }
+</ol>

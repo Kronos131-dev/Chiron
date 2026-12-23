@@ -6,7 +6,7 @@ import {
   phosphorPlus,
 } from '@ng-icons/phosphor-icons/regular';
 import { Observable, Subscription } from 'rxjs';
-import { ChironApi } from '../../service/chiron-api';
+import { ChironApi, DepenseJour } from '../../service/chiron-api';
 import { DialogueService } from '../../service/dialogue.service';
 import { vibrerLegerement } from '../../service/haptique';
 import { I18nService } from '../../service/i18n.service';
@@ -30,29 +30,27 @@ import { Chargement, EN_ATTENTE, suivre } from '../../util/chargement';
 import { decalerLeJour, jourIso, lundiDe } from '../../util/dates';
 import { nombreLisible } from '../../util/nombre';
 import { HeaderComponent } from '../shared/header/header';
-import { Anneau } from '../ui/anneau/anneau';
 import { BarreMacro } from '../ui/barre-macro/barre-macro';
 import { Bouton } from '../ui/bouton/bouton';
-import { ChiffreVivant } from '../ui/chiffre-vivant/chiffre-vivant';
 import { Etat } from '../ui/etat/etat';
 import { ListeVivante } from '../ui/liste-vivante/liste-vivante';
 import { AjoutRepas, RepasAjoute } from './ajout-repas/ajout-repas';
 import { EditionConsommation } from './edition-consommation/edition-consommation';
 import { Micronutriments } from './micronutriments/micronutriments';
+import { RoueEnergie } from './roue-energie/roue-energie';
 
 const JOURS = 7;
 
 @Component({
   selector: 'app-nutrition',
   imports: [
-    Anneau,
     BarreMacro,
     Bouton,
-    ChiffreVivant,
     Etat,
     HeaderComponent,
     ListeVivante,
     NgIcon,
+    RoueEnergie,
     TranslatePipe,
   ],
   providers: [provideIcons({ phosphorCaretLeft, phosphorCaretRight, phosphorPlus })],
@@ -64,6 +62,7 @@ export class Nutrition implements OnInit {
   protected readonly journee = signal<Chargement<Journee>>(EN_ATTENTE);
   protected readonly validation = signal<number | null>(null);
   private readonly bilans = signal<BilanDuJour[]>([]);
+  private readonly depenses = signal<DepenseJour[]>([]);
   private lecture: Subscription | null = null;
 
   protected readonly aujourdhui = jourIso(new Date());
@@ -128,6 +127,16 @@ export class Nutrition implements OnInit {
           kcal: this.nombre(sommeDesMacros(lignes.map(({ macros }) => macros)).kcal),
         };
       }),
+    };
+  });
+
+  protected readonly depense = computed(() => {
+    const depense = this.depenses().find(({ jour }) => jour === this.jour());
+    if (!depense) return null;
+    const releveA = this.format({ hour: '2-digit', minute: '2-digit' });
+    return {
+      kcal: depense.totales,
+      releveA: this.estAujourdhui() ? releveA.format(new Date(depense.releveA)) : null,
     };
   });
 
@@ -260,8 +269,13 @@ export class Nutrition implements OnInit {
 
   private chargerLaSemaine(): void {
     const lundi = lundiDe(this.jour());
-    this.api.getBilans(lundi, decalerLeJour(lundi, JOURS - 1)).subscribe({
+    const dimanche = decalerLeJour(lundi, JOURS - 1);
+    this.api.getBilans(lundi, dimanche).subscribe({
       next: (bilans) => this.bilans.set(bilans),
+      error: () => undefined,
+    });
+    this.api.getDepenses(lundi, dimanche).subscribe({
+      next: (depenses) => this.depenses.set(depenses),
       error: () => undefined,
     });
   }

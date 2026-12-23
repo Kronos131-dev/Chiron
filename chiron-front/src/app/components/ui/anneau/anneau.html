@@ -1,27 +1,70 @@
 <svg viewBox="0 0 100 100" class="size-full" role="img" [attr.aria-label]="libelle()">
   <circle
-    cx="50"
-    cy="50"
+    [attr.cx]="centre"
+    [attr.cy]="centre"
     [attr.r]="rayon"
     fill="none"
-    stroke-width="7"
+    [attr.stroke-width]="largeur()"
     class="stroke-surface-haute"
   />
-  @if (part() > 0) {
+  @if (brulees()) {
     <circle
-      cx="50"
-      cy="50"
+      [attr.cx]="centre"
+      [attr.cy]="centre"
       [attr.r]="rayon"
+      [attr.pathLength]="tour"
       fill="none"
-      stroke-width="7"
+      [attr.stroke-width]="largeur()"
       stroke-linecap="round"
       transform="rotate(-90 50 50)"
-      class="transition-[stroke-dashoffset] duration-700 ease-sortie starting:[stroke-dashoffset:276.46px]"
+      class="stroke-brulees transition-[stroke-dashoffset] duration-700 ease-sortie starting:[stroke-dashoffset:100px]"
+      [attr.stroke-dasharray]="tour"
+      [attr.stroke-dashoffset]="resteBrulees()"
+    />
+  }
+  @if (resteMangees() < tour) {
+    @if (brulees()) {
+      <circle
+        [attr.cx]="centre"
+        [attr.cy]="centre"
+        [attr.r]="rayon"
+        [attr.pathLength]="tour"
+        fill="none"
+        stroke-width="8"
+        stroke-linecap="round"
+        transform="rotate(-90 50 50)"
+        class="stroke-fond transition-[stroke-dashoffset] delay-150 duration-700 ease-sortie starting:[stroke-dashoffset:100px]"
+        [attr.stroke-dasharray]="tour"
+        [attr.stroke-dashoffset]="resteMangees()"
+      />
+    }
+    <circle
+      [attr.cx]="centre"
+      [attr.cy]="centre"
+      [attr.r]="rayon"
+      [attr.pathLength]="tour"
+      fill="none"
+      [attr.stroke-width]="brulees() ? 5 : largeur()"
+      stroke-linecap="round"
+      transform="rotate(-90 50 50)"
+      class="transition-[stroke-dashoffset] duration-700 ease-sortie starting:[stroke-dashoffset:100px]"
+      [class.delay-150]="brulees()"
       [class.stroke-kcal]="!depasse()"
       [class.drop-shadow-[0_0_5px_var(--color-kcal)]]="atteint()"
       [class.stroke-effort]="depasse()"
-      [attr.stroke-dasharray]="perimetre"
-      [attr.stroke-dashoffset]="reste()"
+      [attr.stroke-dasharray]="tour"
+      [attr.stroke-dashoffset]="resteMangees()"
+    />
+  }
+  @if (angleObjectif(); as angle) {
+    <line
+      [attr.x1]="centre"
+      [attr.x2]="centre"
+      [attr.y1]="bordDuRepere()"
+      [attr.y2]="bordDuRepere() + largeur()"
+      stroke-width="1.75"
+      class="stroke-encre"
+      [attr.transform]="'rotate(' + angle + ' 50 50)'"
     />
   }
 </svg>

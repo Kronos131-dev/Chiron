@@ -65,6 +65,10 @@ export class Aujourdhui implements OnInit, OnDestroy {
   protected readonly propositions = signal<Chargement<PropositionSeance[]>>(EN_ATTENTE);
   protected readonly nutrition = signal<Chargement<NutritionStats>>(EN_ATTENTE);
   protected readonly sante = signal<Chargement<SanteResume>>(EN_ATTENTE);
+  protected readonly brulees = computed(() => {
+    const sante = this.sante();
+    return sante.etat === 'pret' ? sante.valeur.caloriesTotales : null;
+  });
   protected readonly recuperation = signal<Chargement<MuscleRecuperation[]>>(EN_ATTENTE);
   protected readonly briefings = signal<Chargement<NoctuaBriefing[]>>(EN_ATTENTE);
   private readonly maintenant = signal(new Date());

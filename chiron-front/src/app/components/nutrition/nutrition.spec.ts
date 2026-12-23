@@ -37,6 +37,9 @@ describe('Nutrition', () => {
   const api = {
     getJournee: vi.fn(() => of(VIDE)),
     getBilans: vi.fn(() => of([{ jour: JOUR, total: null, objectif: null }])),
+    getDepenses: vi.fn(() =>
+      of([{ jour: JOUR, totales: 1870, actives: 540, releveA: `${JOUR}T14:30:00` }]),
+    ),
     getImportOlympus: vi.fn(() => of({ disponible: false, pseudo: null, importeLe: null })),
     importerOlympus: vi.fn(() => of({ disponible: false, pseudo: 'danae', importeLe: JOUR })),
     ajouterRepas: vi.fn(() =>
@@ -67,6 +70,12 @@ describe('Nutrition', () => {
       .click();
     fixture.detectChanges();
   };
+
+  it('montre les calories brûlées du jour affiché', () => {
+    fixture.detectChanges();
+
+    expect(texte()).toContain('brûlées à 14:30');
+  });
 
   it('valide un repas prévu avec sa recette et ses portions', () => {
     fixture.detectChanges();

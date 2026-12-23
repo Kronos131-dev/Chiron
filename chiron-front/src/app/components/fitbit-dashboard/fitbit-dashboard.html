@@ -1,157 +1,141 @@
-<!-- Top Navigation Header via Shared Component -->
-<app-header [title]="'nav.sante' | t"></app-header>
+<app-header [title]="'nav.sante' | t" />
 
-<main class="min-h-screen sous-entete pb-32 heroic-texture px-4 md:px-8">
-  <div class="max-w-4xl mx-auto">
-    <!-- Loading Spinner -->
-    @if (isLoading()) {
-      <div class="flex justify-center mt-20">
-        <span
-          class="w-12 h-12 border-4 border-cyan-500/20 border-t-cyan-400 rounded-full animate-spin"
-        ></span>
-      </div>
+<main
+  class="sous-entete mx-auto max-w-6xl px-5 pb-[calc(var(--hauteur-barre-onglets)+2rem)] lg:px-12"
+>
+  @let etat = tableau();
+  @if (etat.etat === 'pret' && (!etat.valeur.linked || etat.valeur.needsReconnect)) {
+    <app-etat
+      class="mb-6"
+      [titre]="(etat.valeur.needsReconnect ? 'fitbit.expiredTitle' : 'fitbit.notLinkedTitle') | t"
+      [message]="(etat.valeur.needsReconnect ? 'sante.expire' : 'sante.nonLie') | t"
+    >
+      <a appBouton taille="moyen" routerLink="/settings">
+        {{ (etat.valeur.needsReconnect ? 'sante.reconnecter' : 'sante.relier') | t }}
+      </a>
+    </app-etat>
+  }
+
+  <div class="grid gap-4 lg:grid-cols-2 lg:items-start">
+    @if (energie(); as jour) {
+      <section class="carte p-5 lg:row-span-2 lg:p-6" aria-labelledby="titre-energie">
+        <h2 id="titre-energie" class="sous-titre">{{ 'sante.energie.titre' | t }}</h2>
+        <p class="text-encre-douce first-letter:uppercase" aria-live="polite">{{ jour.titre }}</p>
+
+        <dl class="mt-4 flex flex-wrap gap-x-8 gap-y-3">
+          <div class="flex flex-col-reverse">
+            <dt class="flex items-center gap-1.5 text-encre-douce">
+              <span class="flex text-brulees" aria-hidden="true"
+                ><ng-icon name="phosphorFlameFill" size="1.125rem"
+              /></span>
+              {{ 'nutrition.brulees' | t }}
+            </dt>
+            <dd class="chiffres text-5xl leading-none font-extrabold text-brulees">
+              @if (jour.totales) {
+                <app-chiffre-vivant [valeur]="jour.totales" />
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+          <div class="flex flex-col-reverse">
+            <dt class="flex items-center gap-1.5 text-encre-douce">
+              <span class="size-2.5 rounded-full bg-kcal" aria-hidden="true"></span>
+              {{ 'nutrition.mangees' | t }}
+            </dt>
+            <dd class="chiffres text-5xl leading-none font-extrabold text-kcal">
+              @if (jour.mangees) {
+                <app-chiffre-vivant [valeur]="jour.mangees" />
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+        </dl>
+
+        @if (jour.mouvement) {
+          <div class="mt-5 flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+            <span class="bg-brulees/35" [style.flex-grow]="jour.repos"></span>
+            <span class="bg-brulees" [style.flex-grow]="jour.mouvement"></span>
+          </div>
+          <p class="mt-2 flex flex-wrap justify-between gap-x-4 text-[0.9375rem] text-encre-douce">
+            <span
+              >{{ 'sante.energie.repos' | t }}
+              <strong class="text-encre">{{ nombre(jour.repos) }}</strong></span
+            >
+            <span
+              >{{ 'sante.energie.mouvement' | t }}
+              <strong class="text-encre">{{ nombre(jour.mouvement) }}</strong></span
+            >
+          </p>
+        }
+
+        <app-barres-semaine
+          class="mt-6"
+          [jours]="barresEnergie()"
+          [teintes]="['bg-brulees', 'bg-kcal']"
+          [(choisi)]="jourChoisi"
+        />
+        @if (moyenne(); as phrase) {
+          <p class="mt-4 leading-snug font-medium">{{ phrase }}</p>
+        }
+        @if (jour.releve) {
+          <p class="mt-1 text-[0.9375rem] text-encre-douce">{{ jour.releve }}</p>
+        }
+      </section>
     }
 
-    @if (!isLoading() && error()) {
-      <div class="text-center p-10 bg-slate-900/50 rounded-xl border border-red-500/20">
-        <span class="material-symbols-outlined text-5xl text-red-400/60 mb-3">error</span>
-        <p class="text-on-surface-variant">{{ error() }}</p>
-        <button
-          (click)="load()"
-          class="mt-4 bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 px-5 py-2 rounded-lg text-xs font-bold hover:bg-cyan-500/25 transition-colors"
-        >
-          {{ 'common.retry' | t }}
-        </button>
-      </div>
-    }
-
-    @if (!isLoading() && !error() && dashboard(); as d) {
-      <!-- Pas connecté -->
-      @if (!d.linked) {
-        <div class="text-center p-12 bg-slate-900/50 rounded-xl border border-cyan-500/10">
-          <span class="material-symbols-outlined text-6xl text-cyan-400/40 mb-4">watch_off</span>
-          <h2 class="text-xl font-headline text-on-surface">{{ 'fitbit.notLinkedTitle' | t }}</h2>
-          <p class="text-on-surface-variant mb-5">{{ 'fitbit.notLinkedText' | t }}</p>
-          <button
-            (click)="goToProfile()"
-            class="bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 px-6 py-2.5 rounded-lg text-xs font-bold hover:bg-cyan-500/25 transition-colors"
-          >
-            {{ 'fitbit.goToProfile' | t }}
+    @switch (etat.etat) {
+      @case ('attente') {
+        <div class="h-64 animate-attente rounded-panneau bg-surface" aria-hidden="true"></div>
+      }
+      @case ('echec') {
+        <app-etat alerte [titre]="'fitbit.loadError' | t">
+          <button appBouton type="button" ton="contour" taille="moyen" (click)="charger()">
+            {{ 'common.retry' | t }}
           </button>
-        </div>
-      } @else if (d.needsReconnect) {
-        <div class="text-center p-12 bg-slate-900/50 rounded-xl border border-amber-500/20">
-          <span class="material-symbols-outlined text-6xl text-amber-400/50 mb-4">link_off</span>
-          <h2 class="text-xl font-headline text-on-surface">{{ 'fitbit.expiredTitle' | t }}</h2>
-          <p class="text-on-surface-variant mb-5">{{ 'fitbit.expiredText' | t }}</p>
-          <button
-            (click)="goToProfile()"
-            class="bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 px-6 py-2.5 rounded-lg text-xs font-bold hover:bg-cyan-500/25 transition-colors"
-          >
-            {{ 'fitbit.reconnect' | t }}
-          </button>
-        </div>
-      } @else if (!d.dataAvailable) {
-        <div class="text-center p-12 bg-slate-900/50 rounded-xl border border-cyan-500/10">
-          <span class="material-symbols-outlined text-6xl text-cyan-400/40 mb-4">cloud_off</span>
-          <h2 class="text-xl font-headline text-on-surface">{{ 'fitbit.unavailableTitle' | t }}</h2>
-          <p class="text-on-surface-variant mb-5">{{ 'fitbit.unavailableText' | t }}</p>
-          <button
-            (click)="load()"
-            class="bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 px-6 py-2.5 rounded-lg text-xs font-bold hover:bg-cyan-500/25 transition-colors"
-          >
-            Réessayer
-          </button>
-        </div>
-      } @else {
-        <!-- Cartes du jour -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          <div class="bg-slate-900/40 border border-cyan-500/15 rounded-xl p-5">
-            <div class="flex items-center gap-2 mb-1">
-              <span class="material-symbols-outlined text-cyan-400 text-lg">footprint</span>
-              <span class="text-xs font-bold text-on-surface-variant">{{
-                'fitbit.stepsToday' | t
-              }}</span>
-            </div>
-            <p class="text-3xl font-semibold text-white">{{ d.stepsToday ?? '—' }}</p>
-          </div>
-
-          <div class="bg-slate-900/40 border border-cyan-500/15 rounded-xl p-5">
-            <div class="flex items-center gap-2 mb-1">
-              <span class="material-symbols-outlined text-cyan-400 text-lg">bedtime</span>
-              <span class="text-xs font-bold text-on-surface-variant">{{
-                'fitbit.sleepNight' | t
-              }}</span>
-            </div>
-            <p class="text-3xl font-semibold text-white">
-              {{ d.sleepHoursLastNight != null ? d.sleepHoursLastNight + ' h' : '—' }}
-            </p>
-          </div>
-
-          <div class="bg-slate-900/40 border border-cyan-500/15 rounded-xl p-5">
-            <div class="flex items-center gap-2 mb-1">
-              <span class="material-symbols-outlined text-cyan-400 text-lg">cardiology</span>
-              <span class="text-xs font-bold text-on-surface-variant">{{
-                'fitbit.restingHr' | t
-              }}</span>
-            </div>
-            <p class="text-3xl font-semibold text-white">
-              {{ d.restingHeartRate != null ? d.restingHeartRate + ' bpm' : '—' }}
-            </p>
-          </div>
-        </div>
-
-        <!-- Graphe des pas -->
-        <div class="bg-slate-900/40 border border-white/5 rounded-xl p-4 min-[400px]:p-6 mb-6">
-          <h2 class="text-sm font-bold text-on-surface-variant mb-4">
-            {{ 'fitbit.steps7d' | t }}
-          </h2>
-          @if (d.days.length > 0) {
-            <div class="flex items-stretch gap-1 min-[400px]:gap-2 h-40">
-              @for (day of d.days; track day.date) {
-                <div class="flex-1 min-w-0 flex flex-col items-center">
-                  <span class="text-xs text-on-surface-variant mb-1">{{ day.steps ?? 0 }}</span>
-                  <div class="flex-1 w-full flex items-end">
-                    <div
-                      class="w-full rounded-t bg-gradient-to-t from-cyan-500/60 to-cyan-400/30"
-                      [style.height]="barHeight(day.steps, maxSteps())"
-                    ></div>
-                  </div>
-                  <span class="text-xs text-on-surface-variant mt-1">{{ dayLabel(day.date) }}</span>
-                </div>
-              }
-            </div>
-          } @else {
-            <p class="text-on-surface-variant text-sm">{{ 'fitbit.noStepsData' | t }}</p>
+        </app-etat>
+      }
+      @case ('pret') {
+        @if (etat.valeur.dataAvailable) {
+          @for (suivi of suivis(); track suivi.cle) {
+            <section class="carte p-5 lg:p-6" [attr.aria-labelledby]="suivi.cle">
+              <div class="flex items-center gap-2.5">
+                <ng-icon [name]="suivi.icone" size="1.5rem" aria-hidden="true" />
+                <h2 class="sous-titre flex-1" [id]="suivi.cle">{{ suivi.cle | t }}</h2>
+                <p class="chiffres text-3xl leading-none font-extrabold">
+                  {{ suivi.valeur }}
+                  @if (suivi.unite) {
+                    <span class="text-base font-normal text-encre-douce">{{ suivi.unite }}</span>
+                  }
+                </p>
+              </div>
+              <app-barres-semaine
+                class="mt-3"
+                [jours]="suivi.jours"
+                [teintes]="suivi.teintes"
+                [(choisi)]="jourChoisi"
+              />
+            </section>
           }
-        </div>
-
-        <!-- Graphe du sommeil -->
-        <div class="bg-slate-900/40 border border-white/5 rounded-xl p-4 min-[400px]:p-6">
-          <h2 class="text-sm font-bold text-on-surface-variant mb-4">
-            {{ 'fitbit.sleep7n' | t }}
-          </h2>
-          @if (d.days.length > 0) {
-            <div class="flex items-stretch gap-1 min-[400px]:gap-2 h-40">
-              @for (day of d.days; track day.date) {
-                <div class="flex-1 min-w-0 flex flex-col items-center">
-                  <span class="text-xs text-on-surface-variant mb-1">
-                    {{ day.sleepHours != null ? day.sleepHours + 'h' : '—' }}
-                  </span>
-                  <div class="flex-1 w-full flex items-end">
-                    <div
-                      class="w-full rounded-t bg-gradient-to-t from-indigo-500/60 to-indigo-400/30"
-                      [style.height]="barHeight(day.sleepHours, maxSleep())"
-                    ></div>
-                  </div>
-                  <span class="text-xs text-on-surface-variant mt-1">{{ dayLabel(day.date) }}</span>
-                </div>
-              }
-            </div>
-          } @else {
-            <p class="text-on-surface-variant text-sm">{{ 'fitbit.noSleepData' | t }}</p>
-          }
-        </div>
+          <section class="carte flex items-center gap-2.5 p-5 lg:p-6" aria-labelledby="titre-coeur">
+            <ng-icon name="phosphorHeartbeat" size="1.5rem" aria-hidden="true" />
+            <h2 id="titre-coeur" class="sous-titre flex-1">{{ 'sante.fcRepos' | t }}</h2>
+            <p class="chiffres text-3xl leading-none font-extrabold">
+              {{ nombre(etat.valeur.restingHeartRate) }}
+              <span class="text-base font-normal text-encre-douce">bpm</span>
+            </p>
+          </section>
+        } @else if (etat.valeur.linked && !etat.valeur.needsReconnect) {
+          <app-etat
+            [titre]="'fitbit.unavailableTitle' | t"
+            [message]="'fitbit.unavailableText' | t"
+          >
+            <button appBouton type="button" ton="contour" taille="moyen" (click)="charger()">
+              {{ 'common.retry' | t }}
+            </button>
+          </app-etat>
+        }
       }
     }
   </div>

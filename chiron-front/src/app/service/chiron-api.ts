@@ -811,6 +811,13 @@ export class ChironApi {
 
   // --- Liaison Fitbit (données santé) ---
 
+  getDepenses(debut: string, fin: string): Observable<DepenseJour[]> {
+    return this.http.get<DepenseJour[]>(`${this.apiUrl}/sante/depenses`, {
+      ...deMemoireDabord(),
+      params: { debut, fin },
+    });
+  }
+
   getSanteResume(): Observable<SanteResume> {
     return this.http.get<SanteResume>(`${this.apiUrl}/sante/resume`, deMemoireDabord());
   }
@@ -1160,6 +1167,13 @@ export interface PropositionSeance {
   muscles: MuscleSollicite[];
   derniereFois: string | null;
   suggeree: boolean;
+}
+
+export interface DepenseJour {
+  jour: string;
+  totales: number;
+  actives: number | null;
+  releveA: string;
 }
 
 export interface SanteResume {

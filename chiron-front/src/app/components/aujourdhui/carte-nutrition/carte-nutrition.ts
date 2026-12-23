@@ -6,19 +6,19 @@ import { TranslatePipe } from '../../../service/translate.pipe';
 import { MACROS_AFFICHEES } from '../../../shared/nutrition';
 import { Chargement } from '../../../util/chargement';
 import { jourIso } from '../../../util/dates';
-import { Anneau } from '../../ui/anneau/anneau';
 import { BarreMacro } from '../../ui/barre-macro/barre-macro';
 import { Bouton } from '../../ui/bouton/bouton';
-import { ChiffreVivant } from '../../ui/chiffre-vivant/chiffre-vivant';
+import { RoueEnergie } from '../../nutrition/roue-energie/roue-energie';
 
 @Component({
   selector: 'app-carte-nutrition',
-  imports: [Anneau, BarreMacro, Bouton, ChiffreVivant, RouterLink, TranslatePipe],
+  imports: [BarreMacro, Bouton, RoueEnergie, RouterLink, TranslatePipe],
   templateUrl: './carte-nutrition.html',
   host: { class: 'block' },
 })
 export class CarteNutrition {
   readonly nutrition = input.required<Chargement<NutritionStats>>();
+  readonly brulees = input<number | null>(null);
   readonly reessayer = output<void>();
 
   protected readonly jour = computed<NutritionPoint | null>(() => {

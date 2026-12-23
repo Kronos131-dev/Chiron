@@ -610,21 +610,9 @@ export const en: Record<string, string> = {
   // Fitbit dashboard
   'fitbit.loadError': 'Unable to load Fitbit data.',
   'fitbit.notLinkedTitle': 'Fitbit account not connected',
-  'fitbit.notLinkedText':
-    "Chiron reads your activity, sleep and heart rate to show your statistics, assess your recovery and adapt the coach's advice. Nothing is read without your consent.",
-  'fitbit.goToProfile': 'Go to profile',
   'fitbit.expiredTitle': 'Fitbit connection expired',
-  'fitbit.expiredText': 'Reconnect your account to resume syncing.',
-  'fitbit.reconnect': 'Reconnect',
   'fitbit.unavailableTitle': 'Fitbit temporarily unavailable',
   'fitbit.unavailableText': 'Data could not be loaded. Try again later.',
-  'fitbit.stepsToday': 'Steps today',
-  'fitbit.sleepNight': 'Sleep last night',
-  'fitbit.restingHr': 'Resting HR',
-  'fitbit.steps7d': 'Steps over 7 days',
-  'fitbit.noStepsData': 'No step data for this period.',
-  'fitbit.sleep7n': 'Sleep over 7 nights',
-  'fitbit.noSleepData': 'No sleep data for this period.',
 
   // Agora
   'agora.title': 'Agora',
@@ -1101,6 +1089,13 @@ export const en: Record<string, string> = {
   'nutrition.rien': 'Nothing logged today',
   'nutrition.sansObjectif': 'No calorie goal set',
   'nutrition.anneau': '{{kcal}} kcal out of {{objectif}}',
+  'nutrition.anneauBrulees': '{{kcal}} kcal burned',
+  'nutrition.mangees': 'Eaten',
+  'nutrition.brulees': 'Burned',
+  'nutrition.bruleesA': 'burned by {{heure}}',
+  'nutrition.ecart.deficit': '{{kcal}} more than eaten',
+  'nutrition.ecart.surplus': '{{kcal}} less than eaten',
+  'nutrition.ecart.nul': 'Same as eaten',
   'nutrition.proteines': 'Protein',
   'nutrition.glucides': 'Carbs',
   'nutrition.lipides': 'Fat',
@@ -1185,6 +1180,15 @@ export const en: Record<string, string> = {
   'sante.reconnecter': 'Reconnect Fitbit',
   'sante.vide': 'No data received today. Sync your watch to see it here.',
   'sante.echec': 'Your data could not be loaded.',
+  'sante.energie.titre': 'Calories burned',
+  'sante.energie.repos': 'At rest',
+  'sante.energie.mouvement': 'Moving',
+  'sante.energie.releve': 'Last reading from your watch at {{heure}}.',
+  'sante.energie.jour': '{{jour}}, burned: {{brulees}}, eaten: {{mangees}}',
+  'sante.energie.deficit':
+    'On average, you burn {{kcal}} kcal more than you eat, over {{jours}} full days.',
+  'sante.energie.surplus':
+    'On average, you eat {{kcal}} kcal more than you burn, over {{jours}} full days.',
 
   'catalogue.titre': 'Exercises',
   'catalogue.fiche': 'Exercise',

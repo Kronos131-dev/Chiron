@@ -1,0 +1,42 @@
+<app-anneau
+  class="shrink-0"
+  [class]="brulees() ? 'size-40' : 'size-32'"
+  [valeur]="mangees()"
+  [objectif]="objectif()"
+  [brulees]="brulees()"
+  [libelle]="libelle()"
+>
+  <span
+    class="chiffres leading-none font-extrabold text-kcal"
+    [class]="brulees() ? 'text-[2.125rem]' : 'text-[2.25rem]'"
+  >
+    <app-chiffre-vivant [valeur]="mangees()" />
+  </span>
+  <span class="mt-0.5 text-xs text-encre-douce">
+    {{ objectif() ? '/ ' + nombre(objectif()!) : '' }} kcal
+  </span>
+</app-anneau>
+<div class="min-w-28 flex-1">
+  @if (brulees(); as depense) {
+    <p class="flex items-center gap-1.5 text-brulees">
+      <ng-icon name="phosphorFlameFill" size="1.375rem" aria-hidden="true" />
+      <span class="chiffres text-[1.75rem] leading-none font-extrabold">
+        <app-chiffre-vivant [valeur]="depense" />
+      </span>
+    </p>
+    <p class="mt-0.5 text-[0.9375rem] text-encre-douce">
+      {{
+        releveA() ? ('nutrition.bruleesA' | t: { heure: releveA()! }) : ('nutrition.brulees' | t)
+      }}
+    </p>
+    @if (comparaison(); as ecart) {
+      <p class="mt-2 leading-snug font-semibold">{{ ecart }}</p>
+    }
+  }
+  <p
+    class="leading-snug"
+    [class]="brulees() ? 'mt-1 text-[0.9375rem] text-encre-douce' : 'font-medium'"
+  >
+    {{ phrase() }}
+  </p>
+</div>

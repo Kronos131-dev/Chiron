@@ -64,25 +64,13 @@
 
     @if (resume(); as jourRempli) {
       <section class="carte mt-4 p-5" [attr.aria-label]="'nutrition.bilan' | t">
-        <div class="flex items-center gap-5">
-          <app-anneau
-            class="size-32 shrink-0"
-            [valeur]="jourRempli.kcal"
-            [objectif]="jourRempli.objectif"
-            [libelle]="
-              'nutrition.anneau'
-                | t: { kcal: jourRempli.kcal, objectif: jourRempli.objectif ?? '?' }
-            "
-          >
-            <span class="chiffres text-[2.25rem] leading-none font-extrabold text-kcal">
-              <app-chiffre-vivant [valeur]="jourRempli.kcal" />
-            </span>
-            <span class="mt-0.5 text-xs text-encre-douce">
-              {{ jourRempli.objectif ? '/ ' + nombre(jourRempli.objectif) : '' }} kcal
-            </span>
-          </app-anneau>
-          <p class="min-w-0 flex-1 leading-snug font-medium">{{ jourRempli.phrase }}</p>
-        </div>
+        <app-roue-energie
+          [mangees]="jourRempli.kcal"
+          [objectif]="jourRempli.objectif"
+          [brulees]="depense()?.kcal ?? null"
+          [releveA]="depense()?.releveA ?? null"
+          [phrase]="jourRempli.phrase"
+        />
         <dl class="mt-5 space-y-3">
           @for (macro of jourRempli.macros; track macro.cle) {
             <div

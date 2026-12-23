@@ -612,21 +612,9 @@ export const fr: Record<string, string> = {
   // Fitbit dashboard
   'fitbit.loadError': 'Impossible de charger les données Fitbit.',
   'fitbit.notLinkedTitle': 'Compte Fitbit non connecté',
-  'fitbit.notLinkedText':
-    "Chiron lit ton activité, ton sommeil et ta fréquence cardiaque pour afficher tes statistiques, évaluer ta récupération et adapter les conseils du coach. Rien n'est lu sans ton accord.",
-  'fitbit.goToProfile': 'Aller au profil',
   'fitbit.expiredTitle': 'Connexion Fitbit expirée',
-  'fitbit.expiredText': 'Reconnecte ton compte pour réactiver la synchronisation.',
-  'fitbit.reconnect': 'Reconnecter',
   'fitbit.unavailableTitle': 'Fitbit momentanément injoignable',
   'fitbit.unavailableText': "Les données n'ont pas pu être chargées. Réessaie plus tard.",
-  'fitbit.stepsToday': "Pas aujourd'hui",
-  'fitbit.sleepNight': 'Sommeil nuit',
-  'fitbit.restingHr': 'FC repos',
-  'fitbit.steps7d': 'Pas sur 7 jours',
-  'fitbit.noStepsData': 'Aucune donnée de pas sur la période.',
-  'fitbit.sleep7n': 'Sommeil sur 7 nuits',
-  'fitbit.noSleepData': 'Aucune donnée de sommeil sur la période.',
 
   // Agora
   'agora.title': 'Agora',
@@ -1109,6 +1097,13 @@ export const fr: Record<string, string> = {
   'nutrition.rien': "Rien d'enregistré aujourd'hui",
   'nutrition.sansObjectif': 'Aucun objectif calorique défini',
   'nutrition.anneau': '{{kcal}} kcal sur {{objectif}}',
+  'nutrition.anneauBrulees': '{{kcal}} kcal brûlées',
+  'nutrition.mangees': 'Mangées',
+  'nutrition.brulees': 'Brûlées',
+  'nutrition.bruleesA': 'brûlées à {{heure}}',
+  'nutrition.ecart.deficit': '{{kcal}} de plus que mangées',
+  'nutrition.ecart.surplus': '{{kcal}} de moins que mangées',
+  'nutrition.ecart.nul': 'Autant que mangées',
   'nutrition.proteines': 'Protéines',
   'nutrition.glucides': 'Glucides',
   'nutrition.lipides': 'Lipides',
@@ -1194,6 +1189,15 @@ export const fr: Record<string, string> = {
   'sante.reconnecter': 'Reconnecter Fitbit',
   'sante.vide': "Aucune mesure reçue aujourd'hui. Synchronise ta montre pour les voir ici.",
   'sante.echec': "Tes mesures n'ont pas pu être chargées.",
+  'sante.energie.titre': 'Calories brûlées',
+  'sante.energie.repos': 'Au repos',
+  'sante.energie.mouvement': 'En mouvement',
+  'sante.energie.releve': 'Dernier relevé de ta montre à {{heure}}.',
+  'sante.energie.jour': '{{jour}}, brûlées : {{brulees}}, mangées : {{mangees}}',
+  'sante.energie.deficit':
+    'En moyenne, tu brûles {{kcal}} kcal de plus que tu ne manges, sur {{jours}} jours complets.',
+  'sante.energie.surplus':
+    'En moyenne, tu manges {{kcal}} kcal de plus que tu ne brûles, sur {{jours}} jours complets.',
 
   'catalogue.titre': 'Exercices',
   'catalogue.fiche': 'Exercice',

@@ -1,2 +1,3 @@
-/* Le style du tableau de bord Fitbit repose entièrement sur les classes
-   utilitaires Tailwind du template ; aucun style local n'est nécessaire. */
+:host {
+  display: block;
+}
