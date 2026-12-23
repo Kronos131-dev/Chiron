@@ -1,0 +1,49 @@
+@if (semaines().etat === 'echec') {
+  <p class="mt-3 text-encre-douce">{{ 'sante.echec' | t }}</p>
+} @else if (graphe(); as graphe) {
+  <p class="chiffres mt-2 text-5xl leading-none font-extrabold">
+    {{ lire.nombre(derniere()?.chargeCardio) }}
+  </p>
+  <p class="mt-1.5 text-sm text-encre-douce">{{ 'sante.charge.septJours' | t }}</p>
+  @if (situation(); as cle) {
+    <p class="mt-2 leading-snug font-medium">
+      {{
+        cle
+          | t
+            : {
+                bas: lire.nombre(derniere()?.cibleBasse),
+                haut: lire.nombre(derniere()?.cibleHaute),
+              }
+      }}
+    </p>
+  }
+  <div class="relative mt-5 flex h-28 items-end text-effort" aria-hidden="true">
+    @if (graphe.cible; as cible) {
+      <span
+        class="absolute inset-x-0 rounded-md bg-reussite/18"
+        [style.bottom.%]="cible.bas"
+        [style.height.%]="cible.hauteur"
+      ></span>
+    }
+    @for (barre of graphe.barres; track barre.semaineDebut) {
+      <span class="relative flex h-full flex-1 items-end justify-center">
+        <span
+          class="w-[60%] max-w-6 rounded-t-[4px] bg-current"
+          [class.opacity-45]="!barre.derniere"
+          [style.height]="barre.hauteur ? barre.hauteur + '%' : '2px'"
+        ></span>
+      </span>
+    }
+  </div>
+  <div class="mt-1.5 flex justify-between text-xs text-encre-douce" aria-hidden="true">
+    <span>{{ graphe.barres[0]?.nom }}</span>
+    @if (graphe.cible) {
+      <span class="flex items-center gap-1.5">
+        <span class="h-2.5 w-4 rounded-sm bg-reussite/35"></span>{{ 'sante.charge.cible' | t }}
+      </span>
+    }
+    <span>{{ 'nav.aujourdhui' | t }}</span>
+  </div>
+} @else {
+  <div class="mt-3 h-44 animate-attente rounded-2xl bg-surface-haute" aria-hidden="true"></div>
+}

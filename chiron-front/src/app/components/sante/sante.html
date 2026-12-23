@@ -1,0 +1,335 @@
+<app-header [title]="'nav.sante' | t" />
+
+<main
+  class="sous-entete mx-auto max-w-6xl px-5 pb-[calc(var(--hauteur-barre-onglets)+2rem)] lg:px-12"
+>
+  @let etat = donnees();
+  @if (etat.etat === 'attente' || disposition().etat === 'attente') {
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4" aria-hidden="true">
+      <div class="col-span-2 h-56 animate-attente rounded-panneau bg-surface lg:col-span-4"></div>
+      <div class="col-span-2 h-64 animate-attente rounded-panneau bg-surface"></div>
+      <div class="h-48 animate-attente rounded-panneau bg-surface"></div>
+      <div class="h-48 animate-attente rounded-panneau bg-surface"></div>
+    </div>
+    <p class="sr-only" role="status">{{ 'common.loading' | t }}</p>
+  } @else if (etat.etat === 'echec') {
+    <app-etat alerte [titre]="'sante.echec' | t">
+      <button appBouton type="button" ton="contour" taille="moyen" (click)="charger()">
+        {{ 'common.retry' | t }}
+      </button>
+    </app-etat>
+  } @else {
+    @if (lien(); as situation) {
+      <app-etat
+        class="mb-6"
+        [titre]="(situation === 'expire' ? 'fitbit.expiredTitle' : 'fitbit.notLinkedTitle') | t"
+        [message]="'sante.' + situation | t"
+      >
+        <a appBouton taille="moyen" routerLink="/settings">
+          {{ (situation === 'expire' ? 'sante.reconnecter' : 'sante.relier') | t }}
+        </a>
+      </app-etat>
+    }
+
+    @if (affichees().length || masquees().length) {
+      <div class="flex items-center gap-1">
+        <h2
+          class="titre min-w-0 flex-1 text-[clamp(1.25rem,6.6vw,1.75rem)] first-letter:uppercase"
+          aria-live="polite"
+        >
+          {{ lire.jour(jour()) }}
+        </h2>
+        <button
+          appBouton
+          type="button"
+          ton="contour"
+          taille="icone"
+          [attr.aria-label]="'sante.jourPrecedent' | t"
+          [disabled]="jour() === premierJour"
+          (click)="decaler(-1)"
+        >
+          <ng-icon name="phosphorCaretLeft" size="1.25rem" aria-hidden="true" />
+        </button>
+        <span
+          class="relative grid size-11 shrink-0 place-items-center rounded-full bg-white/8 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-azur hover:bg-white/12"
+        >
+          <ng-icon name="phosphorCalendarBlank" size="1.25rem" aria-hidden="true" />
+          <input
+            #date
+            type="date"
+            class="absolute inset-0 size-full cursor-pointer opacity-0"
+            [attr.aria-label]="'sante.choisirDate' | t"
+            [min]="premierJour"
+            [max]="aujourdhui"
+            [value]="jour()"
+            (click)="date.showPicker()"
+            (change)="choisirLaDate($event)"
+          />
+        </span>
+        <button
+          appBouton
+          type="button"
+          ton="contour"
+          taille="icone"
+          [attr.aria-label]="'sante.jourSuivant' | t"
+          [disabled]="jour() === aujourdhui"
+          (click)="decaler(1)"
+        >
+          <ng-icon name="phosphorCaretRight" size="1.25rem" aria-hidden="true" />
+        </button>
+      </div>
+
+      @if (!lien()) {
+        <div class="mt-1 flex min-h-11 flex-wrap items-center justify-between gap-x-4">
+          <p class="text-[0.9375rem] text-encre-douce">{{ derniereSynchro() }}</p>
+          <button
+            type="button"
+            class="flex min-h-11 items-center gap-2 font-semibold text-action disabled:opacity-60"
+            [disabled]="synchronisation()"
+            (click)="synchroniser()"
+          >
+            <ng-icon
+              name="phosphorArrowsClockwise"
+              size="1.125rem"
+              aria-hidden="true"
+              [class.animate-tour]="synchronisation()"
+            />
+            {{ (synchronisation() ? 'sante.synchro.enCours' : 'sante.synchro.action') | t }}
+          </button>
+        </div>
+      }
+
+      <section
+        class="carte mt-3 grid grid-cols-3 gap-3 p-4 sm:gap-8 sm:p-6 lg:px-24"
+        [attr.aria-label]="'sante.enBref' | t"
+      >
+        @for (cadran of cadrans(); track cadran.cle) {
+          <button
+            type="button"
+            class="mx-auto w-full max-w-40 rounded-2xl text-center"
+            (click)="ouvrirLeDetail(cadran.cle)"
+          >
+            <app-cadran class="w-full" [part]="cadran.part" [teinte]="cadran.teinte">
+              <span class="chiffres text-[clamp(1.75rem,9vw,3rem)] leading-none font-extrabold">{{
+                lire.valeur(cadran.cle, cadran.valeur)
+              }}</span>
+            </app-cadran>
+            <span class="mt-2 block font-semibold">{{ 'sante.cadran.' + cadran.cle | t }}</span>
+          </button>
+        }
+      </section>
+
+      <div class="mt-5 mb-3 flex min-h-11 items-center justify-between gap-4">
+        <h2 class="sous-titre">{{ 'sante.mesMesures' | t }}</h2>
+        @if (disposition().etat === 'pret') {
+          <button
+            appBouton
+            type="button"
+            taille="moyen"
+            [ton]="modification() ? 'principal' : 'contour'"
+            (click)="modification.set(!modification())"
+          >
+            @if (!modification()) {
+              <ng-icon name="phosphorSlidersHorizontal" size="1.125rem" aria-hidden="true" />
+            }
+            {{ (modification() ? 'sante.modifier.terminer' : 'sante.modifier.action') | t }}
+          </button>
+        }
+      </div>
+      @if (modification()) {
+        <p class="mb-3 text-encre-douce">{{ 'sante.modifier.aide' | t }}</p>
+      }
+
+      <ul
+        class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4"
+        cdkDropList
+        cdkDropListOrientation="mixed"
+        appListeVivante
+        [cdkDropListDisabled]="!modification()"
+        (cdkDropListDropped)="deposer($event)"
+      >
+        @for (carte of affichees(); track carte.cle; let rang = $index) {
+          <li
+            class="flex min-w-0 rounded-panneau"
+            [class.col-span-2]="carte.large"
+            [class.cursor-grab]="modification()"
+            cdkDrag
+            [cdkDragDisabled]="!modification()"
+            [cdkDragStartDelay]="{ touch: 180, mouse: 0 }"
+          >
+            <section
+              class="carte relative flex min-w-0 flex-1 flex-col p-4 sm:p-5"
+              [attr.aria-labelledby]="'carte-' + carte.cle"
+            >
+              <h3
+                class="flex items-center gap-1.5 leading-tight font-semibold max-[22.5rem]:text-sm sm:gap-2"
+              >
+                <ng-icon
+                  [name]="icone(carte.cle)"
+                  size="1.25rem"
+                  class="shrink-0"
+                  aria-hidden="true"
+                />
+                @if (modification()) {
+                  <span [id]="'carte-' + carte.cle">{{ 'sante.carte.' + carte.cle | t }}</span>
+                } @else {
+                  <button
+                    type="button"
+                    class="min-w-0 text-left after:absolute after:inset-0 after:rounded-panneau"
+                    [id]="'carte-' + carte.cle"
+                    (click)="ouvrirLaCarte(carte.cle)"
+                  >
+                    {{ 'sante.carte.' + carte.cle | t }}
+                  </button>
+                }
+              </h3>
+              <div
+                class="flex flex-1 flex-col transition-opacity"
+                [class.opacity-20]="modification()"
+                [attr.inert]="modification() ? '' : null"
+              >
+                @if (estSimple(carte.cle)) {
+                  <app-carte-mesure [cle]="carte.cle" [jours]="jours()" [jour]="jour()" />
+                } @else {
+                  @switch (carte.cle) {
+                    @case ('stades') {
+                      <app-carte-stades [jours]="jours()" [jour]="jour()" />
+                    }
+                    @case ('scoreSommeil') {
+                      <app-carte-score [jours]="jours()" [jour]="jour()" />
+                    }
+                    @case ('regularite') {
+                      <app-carte-regularite [jours]="jours()" [jour]="jour()" />
+                    }
+                    @case ('coeur') {
+                      <app-carte-coeur [jours]="jours()" [jour]="jour()" />
+                    }
+                    @case ('zones') {
+                      <app-carte-zones [jours]="jours()" [jour]="jour()" />
+                    }
+                    @case ('chargeHebdo') {
+                      <app-carte-charge />
+                    }
+                    @case ('energie') {
+                      <app-carte-energie [jours]="jours()" [jour]="jour()" />
+                    }
+                    @case ('activites') {
+                      <app-carte-activites [jours]="jours()" [jour]="jour()" />
+                    }
+                  }
+                }
+              </div>
+              @if (modification()) {
+                @let nom = 'sante.carte.' + carte.cle | t;
+                <div
+                  class="absolute inset-0 top-10 flex flex-wrap content-center items-center justify-center gap-2 px-3"
+                >
+                  <button
+                    appBouton
+                    type="button"
+                    ton="verre"
+                    taille="icone"
+                    [attr.aria-label]="'sante.modifier.avant' | t: { carte: nom }"
+                    [disabled]="rang === 0"
+                    (click)="deplacer(rang, rang - 1)"
+                  >
+                    <ng-icon name="phosphorCaretLeft" size="1.25rem" aria-hidden="true" />
+                  </button>
+                  <button
+                    appBouton
+                    type="button"
+                    ton="verre"
+                    taille="icone"
+                    [attr.aria-label]="'sante.modifier.apres' | t: { carte: nom }"
+                    [disabled]="rang === affichees().length - 1"
+                    (click)="deplacer(rang, rang + 1)"
+                  >
+                    <ng-icon name="phosphorCaretRight" size="1.25rem" aria-hidden="true" />
+                  </button>
+                  @if (estSimple(carte.cle)) {
+                    <button
+                      appBouton
+                      type="button"
+                      ton="verre"
+                      taille="icone"
+                      [attr.aria-label]="
+                        (carte.large ? 'sante.modifier.reduire' : 'sante.modifier.agrandir')
+                          | t: { carte: nom }
+                      "
+                      (click)="basculer(carte.cle, 'large')"
+                    >
+                      <ng-icon
+                        [name]="carte.large ? 'phosphorArrowsInSimple' : 'phosphorArrowsOutSimple'"
+                        size="1.25rem"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  }
+                  <button
+                    appBouton
+                    type="button"
+                    ton="verre"
+                    taille="icone"
+                    [attr.aria-label]="'sante.modifier.masquer' | t: { carte: nom }"
+                    (click)="basculer(carte.cle, 'visible')"
+                  >
+                    <ng-icon name="phosphorEyeSlash" size="1.25rem" aria-hidden="true" />
+                  </button>
+                </div>
+              }
+            </section>
+          </li>
+        }
+      </ul>
+      @if (!affichees().length && !modification()) {
+        <p class="text-encre-douce">{{ 'sante.modifier.toutMasque' | t }}</p>
+      }
+
+      @if (modification()) {
+        <section class="mt-6" aria-labelledby="titre-masquees">
+          <h3 id="titre-masquees" class="sous-titre">{{ 'sante.modifier.masquees' | t }}</h3>
+          <div class="mt-3 flex flex-wrap gap-2">
+            @for (carte of masquees(); track carte.cle) {
+              <button
+                appBouton
+                type="button"
+                ton="contour"
+                taille="moyen"
+                (click)="basculer(carte.cle, 'visible')"
+              >
+                <ng-icon name="phosphorPlus" size="1.125rem" aria-hidden="true" />
+                {{ 'sante.carte.' + carte.cle | t }}
+              </button>
+            } @empty {
+              <p class="text-encre-douce">{{ 'sante.modifier.rienMasque' | t }}</p>
+            }
+          </div>
+          <button
+            appBouton
+            type="button"
+            ton="discret"
+            taille="moyen"
+            class="mt-5 -ml-4"
+            (click)="retablir()"
+          >
+            <ng-icon name="phosphorArrowCounterClockwise" size="1.125rem" aria-hidden="true" />
+            {{ 'sante.modifier.retablir' | t }}
+          </button>
+        </section>
+      }
+    } @else if (!lien()) {
+      <app-etat [titre]="'sante.aucuneDonnee' | t" [message]="'sante.vide' | t">
+        <button
+          appBouton
+          type="button"
+          ton="contour"
+          taille="moyen"
+          [occupe]="synchronisation()"
+          (click)="synchroniser()"
+        >
+          {{ 'sante.synchro.action' | t }}
+        </button>
+      </app-etat>
+    }
+  }
+</main>

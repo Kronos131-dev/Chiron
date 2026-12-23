@@ -1,0 +1,20 @@
+<p class="chiffres mt-2 text-4xl leading-none font-extrabold">
+  {{ lire.valeur(cle(), valeur()) }}
+  @if (valeur() !== null && mesure().unite) {
+    <span class="text-base font-normal text-encre-douce">{{ mesure().unite }}</span>
+  }
+</p>
+<p class="mt-1.5 min-h-10 text-sm leading-5 text-encre-douce">
+  @if (ecart(); as difference) {
+    <strong [class]="difference.ton">{{ difference.texte }}</strong>
+  }
+  @if (moyenne() !== null) {
+    {{ 'sante.moyenne' | t: { valeur: lire.valeur(cle(), moyenne()) } }}
+  }
+</p>
+<app-graphe-mesure
+  class="mt-2 min-h-14 flex-1"
+  [cle]="cle()"
+  [points]="points()"
+  [moyenne]="moyenne()"
+/>

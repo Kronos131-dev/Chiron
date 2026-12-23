@@ -1,0 +1,19 @@
+<dl class="mt-3 space-y-3">
+  @for (zone of zones(); track zone.cle) {
+    <div>
+      <div class="flex justify-between gap-3">
+        <dt class="text-encre-douce">{{ 'journal.activite.' + zone.cle | t }}</dt>
+        <dd class="font-semibold">{{ lire.valeur('dureeSommeil', zone.minutes ?? 0) }}</dd>
+      </div>
+      <div class="mt-1 h-3 overflow-hidden rounded-full bg-surface-haute" aria-hidden="true">
+        <span
+          class="block h-full rounded-full transition-[width] duration-500 ease-sortie motion-reduce:transition-none"
+          [class]="zone.teinte"
+          [style.width.%]="zone.part"
+        ></span>
+      </div>
+    </div>
+  } @empty {
+    <p class="text-encre-douce">{{ 'sante.sansMesure' | t }}</p>
+  }
+</dl>

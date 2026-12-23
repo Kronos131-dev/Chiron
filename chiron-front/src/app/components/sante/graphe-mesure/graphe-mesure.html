@@ -1,0 +1,55 @@
+<div class="absolute inset-0" aria-hidden="true">
+  @if (enBarres()) {
+    <div class="flex size-full items-end">
+      @for (barre of barres(); track barre.jour) {
+        <span class="flex h-full min-w-0 flex-1 items-end justify-center">
+          <span
+            class="w-[68%] max-w-6 min-w-px rounded-t-[4px] transition-[height,opacity] duration-500 ease-sortie motion-reduce:transition-none starting:h-0"
+            [class]="barre.hauteur ? 'bg-current' : 'bg-surface-haute'"
+            [class.opacity-45]="barre.estompee"
+            [style.height]="barre.hauteur ? barre.hauteur + '%' : '2px'"
+          ></span>
+        </span>
+      }
+    </div>
+  } @else {
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="size-full overflow-visible">
+      <path
+        [attr.d]="trace()"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        vector-effect="non-scaling-stroke"
+      />
+    </svg>
+  }
+  @if (hauteurMoyenne(); as bas) {
+    <span
+      class="absolute inset-x-0 border-t-[1.5px] border-dashed border-encre-douce/70"
+      [style.bottom.%]="bas"
+    ></span>
+  }
+  @if (repere(); as point) {
+    <span
+      class="absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-current ring-2 ring-surface"
+      [style.left.%]="point.gauche"
+      [style.bottom.%]="point.bas"
+    ></span>
+  }
+</div>
+@if (interactif()) {
+  <input
+    type="range"
+    min="0"
+    step="1"
+    class="absolute inset-0 size-full cursor-crosshair touch-pan-y opacity-0"
+    [max]="points().length - 1"
+    [value]="rang()"
+    [attr.aria-label]="'sante.detail.choisirJour' | t"
+    [attr.aria-valuetext]="lecture()"
+    (input)="choisirLeRang($event)"
+    (pointermove)="survoler($event)"
+  />
+}

@@ -1,0 +1,38 @@
+@if (detail(); as jour) {
+  <p class="mt-1 text-sm text-encre-douce first-letter:uppercase" aria-live="polite">
+    {{ lire.jour(jour.jour) }}
+  </p>
+  <dl class="mt-2 flex flex-wrap gap-x-8 gap-y-3">
+    <div class="flex flex-col-reverse">
+      <dt class="flex items-center gap-1.5 text-sm text-encre-douce">
+        <span class="size-2.5 rounded-full bg-brulees" aria-hidden="true"></span>
+        {{ 'nutrition.brulees' | t }}
+      </dt>
+      <dd class="chiffres text-4xl leading-none font-extrabold">{{ lire.nombre(jour.brulees) }}</dd>
+    </div>
+    <div class="flex flex-col-reverse">
+      <dt class="flex items-center gap-1.5 text-sm text-encre-douce">
+        <span class="size-2.5 rounded-full bg-kcal" aria-hidden="true"></span>
+        {{ 'nutrition.mangees' | t }}
+      </dt>
+      <dd class="chiffres text-4xl leading-none font-extrabold">{{ lire.nombre(jour.mangees) }}</dd>
+    </div>
+  </dl>
+  @if (jour.mouvement) {
+    <p class="mt-3 text-sm text-encre-douce">
+      {{ 'sante.energie.repos' | t }}
+      <strong class="text-encre">{{ lire.nombre(jour.repos) }}</strong> ·
+      {{ 'sante.energie.mouvement' | t }}
+      <strong class="text-encre">{{ lire.nombre(jour.mouvement) }}</strong>
+    </p>
+  }
+}
+<app-barres-semaine
+  class="relative z-10 mt-4"
+  [jours]="barres()"
+  [teintes]="['bg-brulees', 'bg-kcal']"
+  [(choisi)]="choisi"
+/>
+@if (bilan(); as phrase) {
+  <p class="mt-3 leading-snug font-medium">{{ phrase }}</p>
+}

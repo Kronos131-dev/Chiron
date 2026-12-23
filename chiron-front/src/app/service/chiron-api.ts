@@ -822,6 +822,46 @@ export class ChironApi {
     return this.http.get<SanteResume>(`${this.apiUrl}/sante/resume`, deMemoireDabord());
   }
 
+  getSanteJours(jours: number): Observable<SanteJour[]> {
+    return this.lireLaSante<SanteJour[]>('jours', { jours });
+  }
+
+  getSanteSommeil(jours: number): Observable<SanteSommeil[]> {
+    return this.lireLaSante<SanteSommeil[]>('sommeil', { jours });
+  }
+
+  getSantePreparations(jours: number): Observable<SantePreparationJour[]> {
+    return this.lireLaSante<SantePreparationJour[]>('preparations', { jours });
+  }
+
+  getSanteCardioHebdo(semaines: number): Observable<SanteCardioHebdo[]> {
+    return this.lireLaSante<SanteCardioHebdo[]>('cardio-hebdo', { semaines });
+  }
+
+  getSanteFrequenceCardiaque(date: string): Observable<SanteFcPoint[]> {
+    return this.lireLaSante<SanteFcPoint[]>('frequence-cardiaque', { date });
+  }
+
+  getSanteSyncEtat(): Observable<SanteSyncEtat[]> {
+    return this.http.get<SanteSyncEtat[]>(`${this.apiUrl}/sante/sync`);
+  }
+
+  synchroniserLaSante(): Observable<SanteSyncEtat[]> {
+    return this.http.post<SanteSyncEtat[]>(`${this.apiUrl}/sante/sync`, {});
+  }
+
+  getSanteDisposition(): Observable<SanteCarte[]> {
+    return this.http.get<SanteCarte[]>(`${this.apiUrl}/sante/disposition`);
+  }
+
+  enregistrerSanteDisposition(cartes: SanteCarte[]): Observable<SanteCarte[]> {
+    return this.http.put<SanteCarte[]>(`${this.apiUrl}/sante/disposition`, cartes);
+  }
+
+  private lireLaSante<T>(chemin: string, params: Record<string, string | number>): Observable<T> {
+    return this.http.get<T>(`${this.apiUrl}/sante/${chemin}`, { ...deMemoireDabord(), params });
+  }
+
   getFitbitStatus(): Observable<FitbitLinkStatus> {
     return this.http.get<FitbitLinkStatus>(`${this.apiUrl}/fitbit/status`);
   }
@@ -1185,6 +1225,81 @@ export interface SanteResume {
   scoreSommeil: number | null;
   chargeCardioHebdo: number | null;
   scorePreparation: number | null;
+}
+
+export interface SanteJour {
+  date: string;
+  pas: number | null;
+  distanceM: number | null;
+  caloriesTotales: number | null;
+  caloriesActives: number | null;
+  minutesZoneActive: number | null;
+  minutesZoneBruleuse: number | null;
+  minutesZoneCardio: number | null;
+  minutesZonePic: number | null;
+  fcRepos: number | null;
+  fcMin: number | null;
+  fcMoyenne: number | null;
+  fcMax: number | null;
+  vfcMs: number | null;
+  chargeCardio: number | null;
+  frequenceRespiratoire: number | null;
+}
+
+export interface SanteSommeil {
+  date: string;
+  debut: string;
+  fin: string | null;
+  sieste: boolean;
+  stadesDisponibles: boolean;
+  minutesEndormi: number | null;
+  minutesEveille: number | null;
+  minutesAvantEndormissement: number | null;
+  minutesApresReveil: number | null;
+  minutesProfond: number | null;
+  minutesLeger: number | null;
+  minutesParadoxal: number | null;
+  minutesAgite: number | null;
+  nbReveils: number | null;
+  fcSommeilMoyenne: number | null;
+  score: number | null;
+  scoreDuree: number | null;
+  scoreComposition: number | null;
+  scoreRestauration: number | null;
+}
+
+export interface SanteFcPoint {
+  horodatage: string;
+  fcMin: number | null;
+  fcMoyenne: number | null;
+  fcMax: number | null;
+}
+
+export interface SanteCardioHebdo {
+  semaineDebut: string;
+  chargeCardio: number | null;
+  cibleBasse: number | null;
+  cibleHaute: number | null;
+  minutesZoneActive: number | null;
+}
+
+export interface SantePreparationJour {
+  date: string;
+  score: number;
+}
+
+export interface SanteSyncEtat {
+  typeDonnee: string;
+  derniereDateSynchronisee: string | null;
+  derniereExecution: string | null;
+  statut: 'OK' | 'VIDE' | 'INDISPONIBLE' | 'NON_AUTORISE' | 'QUOTA';
+  message: string | null;
+}
+
+export interface SanteCarte {
+  cle: string;
+  large: boolean;
+  visible: boolean;
 }
 
 export interface WeeklyVolumePoint {

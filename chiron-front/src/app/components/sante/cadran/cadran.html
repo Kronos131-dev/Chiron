@@ -1,0 +1,29 @@
+<svg viewBox="0 0 100 100" class="col-start-1 row-start-1 size-full" aria-hidden="true">
+  <circle
+    cx="50"
+    cy="50"
+    [attr.r]="rayon"
+    fill="none"
+    stroke-width="7"
+    class="stroke-surface-haute"
+  />
+  @if (part()) {
+    <circle
+      cx="50"
+      cy="50"
+      [attr.r]="rayon"
+      fill="none"
+      stroke-width="7"
+      stroke-linecap="round"
+      stroke="currentColor"
+      transform="rotate(-90 50 50)"
+      class="transition-[stroke-dashoffset] duration-700 ease-sortie motion-reduce:transition-none starting:[stroke-dashoffset:276.46px]"
+      [class]="teinte()"
+      [attr.stroke-dasharray]="perimetre"
+      [attr.stroke-dashoffset]="reste()"
+    />
+  }
+</svg>
+<div class="col-start-1 row-start-1 grid place-content-center text-center">
+  <ng-content />
+</div>

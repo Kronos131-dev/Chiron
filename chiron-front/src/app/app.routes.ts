@@ -170,10 +170,8 @@ export const routes: Routes = [
   {
     path: 'fitbit',
     title: titre('nav.sante'),
-    loadComponent: () =>
-      import('./components/fitbit-dashboard/fitbit-dashboard').then((m) => m.FitbitDashboard),
+    loadComponent: () => import('./components/sante/sante').then((m) => m.Sante),
     canActivate: [authGuard],
-    providers: graphiques,
   },
   {
     path: 'agora',

@@ -1,0 +1,38 @@
+@if (regularite(); as rythme) {
+  <p class="mt-2 leading-snug font-medium">
+    {{ 'sante.regularite.ecart' | t: { duree: lire.valeur('dureeSommeil', rythme.ecart) } }}
+  </p>
+  <div class="relative mt-5 h-32 text-azur" aria-hidden="true">
+    <div class="flex size-full gap-1">
+      @for (nuit of graphe().nuits; track nuit.jour) {
+        <span class="relative flex-1">
+          <span
+            class="absolute left-1/2 w-[60%] max-w-4 -translate-x-1/2 rounded-full bg-current"
+            [style.top.%]="nuit.haut"
+            [style.height.%]="nuit.hauteur"
+          ></span>
+        </span>
+      }
+    </div>
+    <span
+      class="absolute inset-x-0 border-t-[1.5px] border-dashed border-encre-douce/70"
+      [style.top.%]="graphe().coucher"
+    ></span>
+    <span
+      class="absolute inset-x-0 border-t-[1.5px] border-dashed border-encre-douce/70"
+      [style.top.%]="graphe().lever"
+    ></span>
+  </div>
+  <dl class="mt-4 flex gap-8">
+    <div>
+      <dt class="text-sm text-encre-douce">{{ 'sante.regularite.coucher' | t }}</dt>
+      <dd class="font-semibold">{{ lire.valeur('coucher', rythme.coucher) }}</dd>
+    </div>
+    <div>
+      <dt class="text-sm text-encre-douce">{{ 'sante.regularite.lever' | t }}</dt>
+      <dd class="font-semibold">{{ lire.valeur('coucher', rythme.lever) }}</dd>
+    </div>
+  </dl>
+} @else {
+  <p class="mt-3 text-encre-douce">{{ 'sante.regularite.vide' | t }}</p>
+}
