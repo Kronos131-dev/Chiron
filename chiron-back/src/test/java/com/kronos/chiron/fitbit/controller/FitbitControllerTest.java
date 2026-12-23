@@ -47,7 +47,8 @@ class FitbitControllerTest {
     void callback_liaisonAcceptee_renvoieLaPageDeSucces() throws Exception {
         // Given
         when(fitbitService.handleCallback(anyString(), anyString()))
-                .thenReturn(new FitbitLinkStatus(true, false, "me", "scope", LocalDateTime.of(2026, 9, 1, 11, 41)));
+                .thenReturn(
+                        new FitbitLinkStatus(true, false, "me", "scope", LocalDateTime.of(2026, 9, 1, 11, 41), null));
 
         // When / Then
         mockMvc.perform(get("/api/fitbit/callback").param("code", "c").param("state", "s"))

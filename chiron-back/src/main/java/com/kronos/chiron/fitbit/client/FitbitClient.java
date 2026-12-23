@@ -83,7 +83,10 @@ public class FitbitClient {
                     body.hasNonNull("refresh_token") ? body.get("refresh_token").asText() : null,
                     body.hasNonNull("expires_in") ? body.get("expires_in").asLong() : 3600L,
                     body.hasNonNull("scope") ? body.get("scope").asText() : null,
-                    null);
+                    null,
+                    body.hasNonNull("refresh_token_expires_in")
+                            ? body.get("refresh_token_expires_in").asLong()
+                            : null);
         } catch (HttpClientErrorException e) {
             HttpStatusCode status = e.getStatusCode();
             if (status.value() == 400 || status.value() == 401) {
@@ -282,8 +285,10 @@ public class FitbitClient {
         return new FitbitUnavailableException("Google Health a renvoyé " + status + " : " + tronquer(corps));
     }
 
+    // WHY: refresh_token_expires_in n'est envoyé que pour une autorisation temporaire. C'est le cas
+    // des sept jours d'un projet Google Cloud resté en « Testing » ; publié, le champ disparaît.
     public record TokenResponse(String accessToken, String refreshToken, long expiresInSeconds,
-            String scope, String fitbitUserId) {
+            String scope, String fitbitUserId, Long refreshExpiresInSeconds) {
     }
 
     public static class FitbitUnavailableException extends RuntimeException {

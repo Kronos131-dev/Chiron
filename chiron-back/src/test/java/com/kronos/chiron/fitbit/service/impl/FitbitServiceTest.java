@@ -104,7 +104,7 @@ class FitbitServiceTest {
         when(tokenCipher.encrypt("new-access")).thenReturn("enc-new-access");
         when(tokenCipher.encrypt("new-refresh")).thenReturn("enc-new-refresh");
         when(fitbitClient.refresh("old-refresh")).thenReturn(
-                new FitbitClient.TokenResponse("new-access", "new-refresh", 28800L, "activity", "FBUSER"));
+                new FitbitClient.TokenResponse("new-access", "new-refresh", 28800L, "activity", "FBUSER", null));
 
         String token = fitbitService.getValidToken("athlete");
 
@@ -149,7 +149,7 @@ class FitbitServiceTest {
                 .thenReturn(new FitbitAuthSessionStore.PendingAuth(1L, "verifier", java.time.Instant.now()));
         when(utilisateurRepository.findById(1L)).thenReturn(Optional.of(user));
         when(fitbitClient.exchangeCode("code", "verifier"))
-                .thenReturn(new FitbitClient.TokenResponse("access", "refresh", 28800L, "activity", null));
+                .thenReturn(new FitbitClient.TokenResponse("access", "refresh", 28800L, "activity", null, null));
         when(tokenCipher.encrypt(anyString())).thenReturn("enc");
 
         fitbitService.handleCallback("code", "good-state");
@@ -158,12 +158,47 @@ class FitbitServiceTest {
     }
 
     @Test
+    void handleCallback_autorisationTemporaire_annonceSaDateDeFin() {
+        // Given
+        relier(604_800L);
+
+        // When
+        FitbitLinkStatus status = fitbitService.handleCallback("code", "good-state");
+
+        // Then
+        assertThat(status.expireLe()).isCloseTo(LocalDateTime.now(clock).plusDays(7),
+                within(1, java.time.temporal.ChronoUnit.MINUTES));
+    }
+
+    @Test
+    void handleCallback_autorisationDurable_effaceLAncienneDateDeFin() {
+        // Given
+        user.setFitbitAutorisationExpireAt(LocalDateTime.now(clock));
+        relier(null);
+
+        // When
+        FitbitLinkStatus status = fitbitService.handleCallback("code", "good-state");
+
+        // Then
+        assertThat(status.expireLe()).isNull();
+    }
+
+    private void relier(Long finDansSecondes) {
+        when(authSessionStore.consume("good-state"))
+                .thenReturn(new FitbitAuthSessionStore.PendingAuth(1L, "verifier", java.time.Instant.now()));
+        when(utilisateurRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(fitbitClient.exchangeCode("code", "verifier"))
+                .thenReturn(new FitbitClient.TokenResponse("a", "r", 28800L, "activity", null, finDansSecondes));
+        when(tokenCipher.encrypt(anyString())).thenReturn("enc");
+    }
+
+    @Test
     void handleCallback_noSanteSyncServiceAvailable_doesNotThrow() {
         when(authSessionStore.consume("good-state"))
                 .thenReturn(new FitbitAuthSessionStore.PendingAuth(1L, "verifier", java.time.Instant.now()));
         when(utilisateurRepository.findById(1L)).thenReturn(Optional.of(user));
         when(fitbitClient.exchangeCode("code", "verifier"))
-                .thenReturn(new FitbitClient.TokenResponse("access", "refresh", 28800L, "activity", null));
+                .thenReturn(new FitbitClient.TokenResponse("access", "refresh", 28800L, "activity", null, null));
         when(tokenCipher.encrypt(anyString())).thenReturn("enc");
         when(santeSyncServiceProvider.getIfAvailable()).thenReturn(null);
 

@@ -51,6 +51,18 @@ class FitbitClientTest {
     }
 
     @Test
+    void exchangeCode_autorisationTemporaire_litSaDuree() {
+        // Given
+        mockServer.expect(requestTo("https://oauth2.googleapis.com/token")).andRespond(withSuccess(
+                "{\"access_token\":\"a\",\"refresh_token\":\"r\",\"expires_in\":3599,"
+                        + "\"refresh_token_expires_in\":604799}",
+                MediaType.APPLICATION_JSON));
+
+        // When / Then
+        assertThat(fitbitClient.exchangeCode("code", "verifier").refreshExpiresInSeconds()).isEqualTo(604_799L);
+    }
+
+    @Test
     void rollUpDailySteps_sendsCivilTimeIntervalWithExclusiveEndPlusOneDay() {
         mockServer.expect(requestTo(BASE_URL + "/v4/users/me/dataTypes/steps/dataPoints:dailyRollUp"))
                 .andExpect(method(HttpMethod.POST))

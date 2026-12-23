@@ -88,7 +88,7 @@ class SanteQueryServiceImplTest {
     @Test
     void getResume_notLinked_returnsNotLinkedDto() {
         when(fitbitService.getStatus("athlete"))
-                .thenReturn(new FitbitLinkStatus(false, false, null, null, null));
+                .thenReturn(new FitbitLinkStatus(false, false, null, null, null, null));
 
         SanteResumeDto dto = santeQueryService.getResume(user);
 
@@ -99,7 +99,7 @@ class SanteQueryServiceImplTest {
     @Test
     void getResume_needsReconnect_returnsReconnectDto() {
         when(fitbitService.getStatus("athlete"))
-                .thenReturn(new FitbitLinkStatus(true, true, null, null, null));
+                .thenReturn(new FitbitLinkStatus(true, true, null, null, null, null));
 
         SanteResumeDto dto = santeQueryService.getResume(user);
 
@@ -111,7 +111,7 @@ class SanteQueryServiceImplTest {
     @Test
     void getResume_linkedWithTodayData_returnsFilledDto() {
         when(fitbitService.getStatus("athlete"))
-                .thenReturn(new FitbitLinkStatus(true, false, "FBUSER", "activity", null));
+                .thenReturn(new FitbitLinkStatus(true, false, "FBUSER", "activity", null, null));
         SanteJour jourAujourdhui = SanteJour.builder().utilisateur(user).date(today).pas(8500).fcRepos(58).build();
         when(santeJourRepository.findByUtilisateurAndDate(user, today)).thenReturn(Optional.of(jourAujourdhui));
 
@@ -125,7 +125,7 @@ class SanteQueryServiceImplTest {
     @Test
     void getResume_linkedNoDataYet_returnsNullMetricsWithoutError() {
         when(fitbitService.getStatus("athlete"))
-                .thenReturn(new FitbitLinkStatus(true, false, "FBUSER", "activity", null));
+                .thenReturn(new FitbitLinkStatus(true, false, "FBUSER", "activity", null, null));
         when(santeJourRepository.findByUtilisateurAndDate(user, today)).thenReturn(Optional.empty());
 
         SanteResumeDto dto = santeQueryService.getResume(user);

@@ -101,6 +101,9 @@ public class FitbitServiceImpl implements FitbitService {
 
         applyTokens(user, tr);
         user.setFitbitLinkedAt(LocalDateTime.now(clock));
+        user.setFitbitAutorisationExpireAt(tr.refreshExpiresInSeconds() == null
+                ? null
+                : LocalDateTime.now(clock).plusSeconds(tr.refreshExpiresInSeconds()));
         utilisateurRepository.save(user);
         log.info("FITBIT_LINKED user={} fitbitUserId={}", user.getUsername(), tr.fitbitUserId());
         SanteSyncService santeSyncService = santeSyncServiceProvider.getIfAvailable();
@@ -248,6 +251,7 @@ public class FitbitServiceImpl implements FitbitService {
         user.setFitbitUserId(null);
         user.setFitbitScope(null);
         user.setFitbitLinkedAt(null);
+        user.setFitbitAutorisationExpireAt(null);
         utilisateurRepository.save(user);
     }
 
@@ -261,7 +265,7 @@ public class FitbitServiceImpl implements FitbitService {
                 && (user.getFitbitTokenExpiresAt() == null
                         || user.getFitbitTokenExpiresAt().isBefore(LocalDateTime.now(clock)));
         return new FitbitLinkStatus(true, needsReconnect, user.getFitbitUserId(),
-                user.getFitbitScope(), user.getFitbitLinkedAt());
+                user.getFitbitScope(), user.getFitbitLinkedAt(), user.getFitbitAutorisationExpireAt());
     }
 
     private String generateCodeVerifier() {

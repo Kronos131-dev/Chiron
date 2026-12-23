@@ -7,8 +7,9 @@ public record FitbitLinkStatus(
         boolean needsReconnect,
         String fitbitUserId,
         String scope,
-        LocalDateTime linkedAt) {
+        LocalDateTime linkedAt,
+        LocalDateTime expireLe) {
     public static FitbitLinkStatus notLinked() {
-        return new FitbitLinkStatus(false, false, null, null, null);
+        return new FitbitLinkStatus(false, false, null, null, null, null);
     }
 }
