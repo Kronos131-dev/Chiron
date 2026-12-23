@@ -13,7 +13,7 @@
       </p>
       <form class="mt-6 space-y-5" novalidate (ngSubmit)="creer()">
         <app-champ
-          [libelle]="'login.username' | t"
+          [libelle]="'login.pseudoVoulu' | t"
           [aide]="'login.usernameHint' | t"
           [erreur]="manquePseudo()"
         >
@@ -24,6 +24,7 @@
             autocomplete="username"
             autocapitalize="none"
             spellcheck="false"
+            [placeholder]="exemple()"
             [ngModel]="pseudo()"
             (ngModelChange)="pseudo.set($event)"
           />

@@ -70,15 +70,15 @@ describe('Login', () => {
 
     cliquer('Se connecter');
 
-    expect(alertes()).toEqual(["Écris ton nom d'utilisateur.", 'Écris ton mot de passe.']);
-    expect(champ("Nom d'utilisateur").getAttribute('aria-invalid')).toBe('true');
+    expect(alertes()).toEqual(['Écris ton pseudo.', 'Écris ton mot de passe.']);
+    expect(champ('Pseudo').getAttribute('aria-invalid')).toBe('true');
     expect(authService.login).not.toHaveBeenCalled();
   });
 
   it('efface l erreur dès que le champ est rempli', () => {
     cliquer('Se connecter');
 
-    remplir("Nom d'utilisateur", 'alice');
+    remplir('Pseudo', 'alice');
     fixture.detectChanges();
 
     expect(alertes()).toEqual(['Écris ton mot de passe.']);
@@ -86,7 +86,7 @@ describe('Login', () => {
 
   it('ouvre Aujourd hui une fois connecté', () => {
     authService.login.mockReturnValue(of({}));
-    remplir("Nom d'utilisateur", 'alice');
+    remplir('Pseudo', 'alice');
     remplir('Mot de passe', 'secret');
 
     cliquer('Se connecter');
@@ -96,18 +96,37 @@ describe('Login', () => {
   });
 
   it.each([
-    [401, "Nom d'utilisateur ou mot de passe incorrect."],
+    [401, 'Pseudo ou mot de passe incorrect.'],
     [0, 'Le serveur est injoignable. Vérifie ta connexion, puis réessaie.'],
     [500, 'Le serveur a répondu 500. Réessaie dans un instant.'],
   ])('explique un refus %i', (status, message) => {
     authService.login.mockReturnValue(throwError(() => new HttpErrorResponse({ status })));
-    remplir("Nom d'utilisateur", 'alice');
+    remplir('Pseudo', 'alice');
     remplir('Mot de passe', 'secret');
 
     cliquer('Se connecter');
 
     expect(alertes()).toEqual([message]);
     expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it("demande le pseudo voulu à la création et dit s'il est déjà pris", () => {
+    authService.register.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
+    cliquer('Créer un compte');
+    remplir('Le pseudo que tu veux', '  ');
+    remplir('Adresse email', 'zoe@test.fr');
+    remplir('Mot de passe', 'secret');
+    remplir('Confirme', 'secret');
+    cliquer('Créer mon compte');
+    expect(alertes()).toEqual(['Écris ton pseudo.']);
+
+    remplir('Le pseudo que tu veux', ' zoe_m ');
+    cliquer('Créer mon compte');
+
+    expect(authService.register).toHaveBeenCalledWith(
+      expect.objectContaining({ username: 'zoe_m' }),
+    );
+    expect(alertes()).toEqual(['Ce pseudo est déjà pris. Choisis-en un autre.']);
   });
 
   it('ne révèle pas si une adresse a un compte', () => {
@@ -139,7 +158,7 @@ describe('Login', () => {
   ])('après connexion, « %s » mène à « %s »', (retour, attendu) => {
     authService.login.mockReturnValue(of({}));
     fixture.componentRef.setInput('retour', retour);
-    remplir("Nom d'utilisateur", 'athlete');
+    remplir('Pseudo', 'athlete');
     remplir('Mot de passe', 'secret');
 
     cliquer('Se connecter');

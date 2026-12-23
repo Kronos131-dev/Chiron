@@ -66,7 +66,10 @@ export class Login implements OnInit {
 
   protected readonly inscription = new FormGroup(
     {
-      username: new FormControl('', { nonNullable: true, validators: Validators.required }),
+      username: new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.required, Validators.pattern(/\S/)],
+      }),
       email: new FormControl('', {
         nonNullable: true,
         validators: [Validators.required, Validators.email],
@@ -144,10 +147,12 @@ export class Login implements OnInit {
     const formulaire = inscription ? this.inscription : this.connexion;
     if (formulaire.invalid) return;
 
-    const identifiants = formulaire.getRawValue();
     const requete = inscription
-      ? this.authService.register(identifiants)
-      : this.authService.login(identifiants);
+      ? this.authService.register({
+          ...this.inscription.getRawValue(),
+          username: this.inscription.controls.username.value.trim(),
+        })
+      : this.authService.login(this.connexion.getRawValue());
 
     // WHY: une requête n'a pas de délai maximum. Un serveur qui accepte la connexion sans répondre
     // laisserait le bouton tourner sans fin ; le délai transforme l'attente en message.
@@ -191,6 +196,9 @@ export class Login implements OnInit {
   private messageDErreur(erreur: unknown): string {
     if (!(erreur instanceof HttpErrorResponse)) return this.i18n.t('login.networkError');
     if (erreur.status === 0) return this.i18n.t('login.networkError');
+    if (this.mode() === 'inscription' && erreur.status === 409) {
+      return this.i18n.t('google.erreur.pseudoPris');
+    }
     if (this.mode() === 'inscription') return this.i18n.t('login.registerError');
     if (erreur.status === 401 || erreur.status === 403) return this.i18n.t('login.badCreds');
     return this.i18n.t('login.serverError', { statut: String(erreur.status) });

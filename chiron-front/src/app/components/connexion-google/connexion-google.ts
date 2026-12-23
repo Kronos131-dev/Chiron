@@ -61,6 +61,10 @@ export class ConnexionGoogle implements OnInit {
       ? 'google.rattachement.aideExistant'
       : 'google.rattachement.aide';
   });
+  protected readonly exemple = computed(() => {
+    const pseudo = this.inscription()?.pseudoPropose;
+    return pseudo ? this.i18n.t('login.pseudoExemple', { pseudo }) : '';
+  });
   protected readonly sortie = signal('/login');
 
   constructor(
@@ -95,8 +99,7 @@ export class ConnexionGoogle implements OnInit {
     this.etape.set(etape);
     this.message.set('');
     this.tentative.set(false);
-    const { pseudoPropose, pseudoExistant } = this.inscription() ?? {};
-    this.pseudo.set((etape === 'inscription' ? pseudoPropose : pseudoExistant) ?? '');
+    this.pseudo.set((etape === 'rattachement' && this.inscription()?.pseudoExistant) || '');
     this.motDePasse.set('');
   }
 

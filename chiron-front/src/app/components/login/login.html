@@ -36,7 +36,7 @@
       </div>
       <form class="space-y-5" novalidate [formGroup]="inscription" (ngSubmit)="envoyer()">
         <app-champ
-          [libelle]="'login.username' | t"
+          [libelle]="'login.pseudoVoulu' | t"
           [aide]="'login.usernameHint' | t"
           [erreur]="manques()['username']"
         >

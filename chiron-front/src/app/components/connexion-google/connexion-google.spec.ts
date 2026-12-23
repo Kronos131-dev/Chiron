@@ -101,7 +101,7 @@ describe('ConnexionGoogle', () => {
     expect(localStorage.getItem('chiron_google')).toBeNull();
   });
 
-  it('propose un nom à un nouvel athlète, puis crée le compte', async () => {
+  it('fait choisir son pseudo à un nouvel athlète, puis crée le compte', async () => {
     demander('connexion');
     chironApi.ouvrirSessionGoogle.mockReturnValue(of(session()));
     chironApi.inscrireAvecGoogle
@@ -111,7 +111,11 @@ describe('ConnexionGoogle', () => {
     await fixture.whenStable();
 
     cliquer('Créer mon compte');
-    expect(texte()).toContain('Ce nom est déjà pris');
+    expect(texte()).toContain('Écris ton pseudo.');
+    expect(chironApi.inscrireAvecGoogle).not.toHaveBeenCalled();
+    saisir('pseudo', 'Zoé');
+    cliquer('Créer mon compte');
+    expect(texte()).toContain('Ce pseudo est déjà pris');
     saisir('pseudo', 'zoe_m');
     cliquer('Créer mon compte');
 
@@ -134,7 +138,7 @@ describe('ConnexionGoogle', () => {
     saisir('motDePasse', 'faux');
     cliquer('Lier et me connecter');
 
-    expect(texte()).toContain("Nom d'utilisateur ou mot de passe incorrect");
+    expect(texte()).toContain('Pseudo ou mot de passe incorrect');
     expect(authService.saveToken).not.toHaveBeenCalled();
   });
 

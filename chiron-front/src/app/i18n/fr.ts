@@ -143,7 +143,7 @@ export const fr: Record<string, string> = {
   'login.backToLogin': 'Retour à la connexion',
   'login.title.login': 'Connexion',
   'login.title.register': 'Crée ton compte',
-  'login.username': "Nom d'utilisateur",
+  'login.username': 'Pseudo',
   'login.password': 'Mot de passe',
   'login.confirmPassword': 'Confirmer le mot de passe',
   'login.signIn': 'Se connecter',
@@ -155,13 +155,14 @@ export const fr: Record<string, string> = {
   'login.passwordMismatch': 'Les deux mots de passe sont différents.',
   'login.networkError': 'Le serveur est injoignable. Vérifie ta connexion, puis réessaie.',
   'login.serverError': 'Le serveur a répondu {{statut}}. Réessaie dans un instant.',
-  'login.badCreds': "Nom d'utilisateur ou mot de passe incorrect.",
-  'login.registerError':
-    "Ce compte n'a pas pu être créé. Ce nom ou cet email est peut-être déjà pris.",
+  'login.badCreds': 'Pseudo ou mot de passe incorrect.',
+  'login.registerError': "Ce compte n'a pas pu être créé. Cet email est peut-être déjà pris.",
   'login.accroche': "Le coach qui lit ton carnet d'entraînement.",
   'login.register': 'Créer mon compte',
   'login.usernameHint': "C'est le nom que verront les autres athlètes.",
-  'login.usernameRequired': "Écris ton nom d'utilisateur.",
+  'login.usernameRequired': 'Écris ton pseudo.',
+  'login.pseudoVoulu': 'Le pseudo que tu veux',
+  'login.pseudoExemple': 'Par exemple {{pseudo}}',
   'login.passwordRequired': 'Écris ton mot de passe.',
   'login.emailInvalid': 'Écris une adresse email complète, comme prenom@exemple.fr.',
 
@@ -1681,7 +1682,7 @@ export const fr: Record<string, string> = {
   'google.ouEmail': 'ou avec une adresse email',
   'google.attente': 'Connexion avec Google…',
   'google.departImpossible': "Google n'a pas pu s'ouvrir. Vérifie ta connexion, puis réessaie.",
-  'google.inscription.titre': 'Choisis ton nom',
+  'google.inscription.titre': 'Choisis ton pseudo',
   'google.inscription.aide': 'Ton compte Chiron sera lié à {{email}}.',
   'google.dejaUnCompte': "J'ai déjà un compte Chiron",
   'google.pasDeCompte': "Je n'ai pas encore de compte",
@@ -1702,7 +1703,7 @@ export const fr: Record<string, string> = {
   'google.reglages.sansMotDePasse':
     "Pour pouvoir le délier, crée d'abord un mot de passe ci-dessous.",
   'google.delier.titre': 'Délier Google ?',
-  'google.delier.message': "Tu te connecteras avec ton nom d'utilisateur et ton mot de passe.",
+  'google.delier.message': 'Tu te connecteras avec ton pseudo et ton mot de passe.',
   'google.delier.action': 'Délier Google',
   'google.delier.erreur': 'Impossible de délier Google. Réessaie dans un instant.',
   'google.erreur.titre': 'Connexion interrompue',
@@ -1712,6 +1713,6 @@ export const fr: Record<string, string> = {
   'google.erreur.echec': "Google n'a pas confirmé la connexion. Réessaie dans un instant.",
   'google.erreur.deconnecte':
     "Ta session Chiron s'est fermée. Reconnecte-toi, puis relance la liaison.",
-  'google.erreur.pseudoPris': 'Ce nom est déjà pris. Choisis-en un autre.',
+  'google.erreur.pseudoPris': 'Ce pseudo est déjà pris. Choisis-en un autre.',
   'google.erreur.dejaLie': 'Ce compte Google ou ce compte Chiron est déjà lié ailleurs.',
 };

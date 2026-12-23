@@ -153,8 +153,7 @@ export const en: Record<string, string> = {
   'login.networkError': 'The server is unreachable. Check your connection and try again.',
   'login.serverError': 'The server answered {{statut}}. Try again in a moment.',
   'login.badCreds': 'Wrong username or password.',
-  'login.registerError':
-    'This account could not be created. The name or email may already be taken.',
+  'login.registerError': 'This account could not be created. The email may already be taken.',
   'login.accroche': 'The coach who reads your training log.',
   'login.register': 'Create my account',
   'login.usernameHint': 'This is the name other athletes will see.',
@@ -162,6 +161,8 @@ export const en: Record<string, string> = {
   'login.passwordRequired': 'Enter your password.',
   'login.emailInvalid': 'Enter a full email address, like name@example.com.',
 
+  'login.pseudoVoulu': 'The username you want',
+  'login.pseudoExemple': 'For example {{pseudo}}',
   // ── Password reset ──
   'reset.invalidLink': 'This link is incomplete. Request a new one from the sign-in page.',
   'reset.invalidOrExpired':
@@ -1669,7 +1670,7 @@ export const en: Record<string, string> = {
   'google.ouEmail': 'or with an email address',
   'google.attente': 'Signing in with Google…',
   'google.departImpossible': "Google couldn't open. Check your connection, then try again.",
-  'google.inscription.titre': 'Choose your name',
+  'google.inscription.titre': 'Choose your username',
   'google.inscription.aide': 'Your Chiron account will be linked to {{email}}.',
   'google.dejaUnCompte': 'I already have a Chiron account',
   'google.pasDeCompte': "I don't have an account yet",
@@ -1698,7 +1699,7 @@ export const en: Record<string, string> = {
   'google.erreur.echec': "Google didn't confirm the sign-in. Try again in a moment.",
   'google.erreur.deconnecte':
     'Your Chiron session has ended. Sign in again, then restart the link.',
-  'google.erreur.pseudoPris': 'That name is taken. Choose another one.',
+  'google.erreur.pseudoPris': 'That username is taken. Choose another one.',
   'google.erreur.dejaLie':
     'This Google account or this Chiron account is already linked elsewhere.',
 };
