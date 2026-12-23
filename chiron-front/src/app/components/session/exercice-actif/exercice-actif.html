@@ -169,26 +169,26 @@
 
               @if (genre() === 'force') {
                 <div class="paysage:flex paysage:gap-6 paysage:*:flex-1">
-                <app-compteur
-                  geant
-                  class="mt-3"
-                  [libelle]="'exCard.aria.poids' | t: { n: rang + 1 }"
-                  [unite]="unitePoids() | t"
-                  [pas]="pas()"
-                  [max]="1000"
-                  [depart]="poidsDeDepart()"
-                  [valeur]="serie.poids"
-                  (valeurChange)="seance().regler(serie.id, { poids: $event })"
-                />
-                <app-compteur
-                  geant
-                  class="mt-2.5 paysage:mt-3"
-                  [libelle]="'exCard.aria.reps' | t: { n: rang + 1 }"
-                  [unite]="uniteReps() | t"
-                  [depart]="repsDeDepart"
-                  [valeur]="serie.reps"
-                  (valeurChange)="seance().regler(serie.id, { reps: $event })"
-                />
+                  <app-compteur
+                    geant
+                    class="mt-3"
+                    [libelle]="'exCard.aria.poids' | t: { n: rang + 1 }"
+                    [unite]="unitePoids() | t"
+                    [pas]="pas()"
+                    [max]="1000"
+                    [depart]="poidsDeDepart()"
+                    [valeur]="serie.poids"
+                    (valeurChange)="seance().regler(serie.id, { poids: $event })"
+                  />
+                  <app-compteur
+                    geant
+                    class="mt-2.5 paysage:mt-3"
+                    [libelle]="'exCard.aria.reps' | t: { n: rang + 1 }"
+                    [unite]="uniteReps() | t"
+                    [depart]="repsDeDepart"
+                    [valeur]="serie.reps"
+                    (valeurChange)="seance().regler(serie.id, { reps: $event })"
+                  />
                 </div>
                 @for (degressif of serie.degressifs; track degressif.id) {
                   <div class="mt-3 flex items-end gap-2 border-t border-trait pt-3">
