@@ -15,6 +15,8 @@ import java.util.List;
 // adultes, multipliée par le facteur d'activité usuel. Les protéines partent du poids de corps.
 public final class CalculObjectif {
 
+    public static final double FIBRES_PAR_JOUR_G = 30;
+
     private static final double PART_DES_LIPIDES = 0.25;
     private static final double KCAL_PAR_G_DE_LIPIDES = 9;
     private static final double KCAL_PAR_G = 4;
@@ -40,7 +42,8 @@ public final class CalculObjectif {
         double proteines = poids * proteinesParKilo(but);
         double lipides = kcal * PART_DES_LIPIDES / KCAL_PAR_G_DE_LIPIDES;
         double glucides = Math.max(0, (kcal * (1 - PART_DES_LIPIDES) - proteines * KCAL_PAR_G) / KCAL_PAR_G);
-        return new MacrosDto(Math.round(kcal), Math.round(proteines), Math.round(glucides), Math.round(lipides));
+        return new MacrosDto(Math.round(kcal), Math.round(proteines), Math.round(glucides), Math.round(lipides),
+                FIBRES_PAR_JOUR_G);
     }
 
     public static ButNutrition butPour(ObjectifPrincipal objectif) {

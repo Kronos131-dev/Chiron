@@ -27,6 +27,7 @@ import { Saisie } from '../../ui/champ/saisie';
 import { Compteur } from '../../ui/compteur/compteur';
 import { Etat } from '../../ui/etat/etat';
 import { OptionSegment, Segments } from '../../ui/segments/segments';
+import { TotalMacros } from '../../ui/total-macros/total-macros';
 
 const FENETRE_JOURS = 90;
 const PESEES_VISIBLES = 8;
@@ -47,6 +48,7 @@ const MARGE = 8;
     RouterLink,
     Saisie,
     Segments,
+    TotalMacros,
     TranslatePipe,
   ],
   providers: [provideIcons({ phosphorTrash })],
@@ -60,7 +62,6 @@ export class ObjectifsNutrition implements OnInit {
     { valeur: 'PRISE', cle: 'objectifs.but.PRISE' },
   ];
   protected readonly champs = ['kcal', ...MACROS_DETAILLEES] as const;
-  protected readonly macros = MACROS_DETAILLEES;
   protected readonly largeur = LARGEUR;
   protected readonly hauteur = HAUTEUR;
 

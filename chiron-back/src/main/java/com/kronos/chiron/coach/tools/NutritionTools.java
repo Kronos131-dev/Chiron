@@ -168,7 +168,8 @@ public class NutritionTools {
 
     private String macros(MacrosDto m) {
         return entier(m.kcal()) + " kcal, " + entier(m.proteines()) + " g protéines, " + entier(m.glucides())
-                + " g glucides, " + entier(m.lipides()) + " g lipides";
+                + " g glucides, " + entier(m.lipides()) + " g lipides"
+                + (m.fibres() == null ? "" : ", " + entier(m.fibres()) + " g fibres");
     }
 
     private String ecart(double kcal) {

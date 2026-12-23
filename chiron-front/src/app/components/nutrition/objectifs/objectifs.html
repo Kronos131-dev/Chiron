@@ -54,18 +54,11 @@
         @if (etat.valeur.automatique) {
           @if (etat.valeur.cible; as cible) {
             <div class="carte mt-4 p-5">
-              <p class="chiffres text-[3rem] leading-none font-extrabold">
+              <p class="chiffres text-[3rem] leading-none font-extrabold text-kcal">
                 {{ nombre(cible.kcal) }}
                 <span class="text-xl font-semibold text-encre-douce">kcal</span>
               </p>
-              <dl class="mt-4 grid grid-cols-3 gap-3">
-                @for (champ of macros; track champ) {
-                  <div class="flex flex-col-reverse">
-                    <dt class="text-sm text-encre-douce">{{ 'nutrition.' + champ | t }}</dt>
-                    <dd class="chiffres text-2xl font-bold">{{ nombre(cible[champ]) }} g</dd>
-                  </div>
-                }
-              </dl>
+              <app-total-macros class="mt-4" [macros]="cible" />
             </div>
           } @else {
             <app-etat

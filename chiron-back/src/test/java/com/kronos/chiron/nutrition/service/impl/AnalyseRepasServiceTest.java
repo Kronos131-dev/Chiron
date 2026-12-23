@@ -45,7 +45,7 @@ class AnalyseRepasServiceTest {
 
     @Test
     void analyser_numberFromTheTable_givesThatFood() {
-        repond(new Ligne("riz", "brut", 1, false, 80, false, 0, 0, 0, 0));
+        repond(new Ligne("riz", "brut", 1, false, 80, false, 0, 0, 0, 0, 0));
 
         assertThat(analyser()).singleElement().satisfies(l -> {
             assertThat(l.aliment().id()).isEqualTo(31L);
@@ -55,7 +55,7 @@ class AnalyseRepasServiceTest {
 
     @Test
     void analyser_numberOutsideTheTable_isAnEstimateNotAWrongFood() {
-        repond(new Ligne("feta", "brut", 999, true, 60, false, 5000, 14, 4, 21));
+        repond(new Ligne("feta", "brut", 999, true, 60, false, 5000, 14, 4, 21, 0));
 
         assertThat(analyser()).singleElement().satisfies(l -> {
             assertThat(l.aliment()).isNull();
@@ -68,7 +68,7 @@ class AnalyseRepasServiceTest {
         when(recherche.chercher(eq("Snickers"), eq(7L), any(), anyInt()))
                 .thenReturn(List.of(Aliment.builder().id(90L).nom("Snickers").kcal(480)
                         .source(SourceAliment.OPEN_FOOD_FACTS).build()));
-        repond(new Ligne("Snickers", "emballe", 0, true, 50, false, 480, 8, 60, 24));
+        repond(new Ligne("Snickers", "emballe", 0, true, 50, false, 480, 8, 60, 24, 0));
 
         assertThat(analyser()).singleElement().satisfies(l -> {
             assertThat(l.aliment().id()).isEqualTo(90L);
@@ -78,14 +78,14 @@ class AnalyseRepasServiceTest {
 
     @Test
     void analyser_unknownPackagedProduct_asksForAScan() {
-        repond(new Ligne("Lasagnes", "emballe", 0, true, 300, false, 150, 8, 14, 7));
+        repond(new Ligne("Lasagnes", "emballe", 0, true, 300, false, 150, 8, 14, 7, 0));
 
         assertThat(analyser()).singleElement().satisfies(l -> assertThat(l.aScanner()).isTrue());
     }
 
     @Test
     void analyser_photoWithoutAnyFigure_marksQuantitiesAsEstimated() {
-        repond(new Ligne("riz", "brut", 1, false, 100, false, 0, 0, 0, 0));
+        repond(new Ligne("riz", "brut", 1, false, 100, false, 0, 0, 0, 0, 0));
 
         assertThat(service.analyser("athlete", new AnalyseRepasRequest("avec de l'huile", "data:image/png;base64,AA")))
                 .singleElement().satisfies(l -> assertThat(l.quantiteEstimee()).isTrue());
@@ -93,7 +93,7 @@ class AnalyseRepasServiceTest {
 
     @Test
     void analyser_restaurantDish_isEstimatedWithoutAskingForAScan() {
-        repond(new Ligne("Burger Mexico XL", "restaurant", 0, false, 350, false, 260, 13, 20, 14));
+        repond(new Ligne("Burger Mexico XL", "restaurant", 0, false, 350, false, 260, 13, 20, 14, 1.8));
 
         assertThat(analyser()).singleElement().satisfies(l -> {
             assertThat(l.aScanner()).isFalse();
@@ -104,8 +104,8 @@ class AnalyseRepasServiceTest {
 
     @Test
     void analyser_firstAnswerLeftAtZero_asksAgain() {
-        Ligne vide = new Ligne("Menu XL", "emballe", 0, true, 0, false, 0, 0, 0, 0);
-        Ligne estimee = new Ligne("Menu XL", "restaurant", 0, true, 400, false, 250, 12, 22, 13);
+        Ligne vide = new Ligne("Menu XL", "emballe", 0, true, 0, false, 0, 0, 0, 0, 0);
+        Ligne estimee = new Ligne("Menu XL", "restaurant", 0, true, 400, false, 250, 12, 22, 13, 0);
         when(modele.demander(any(), any(), any(), any(), eq(Reponse.class)))
                 .thenReturn(new Reponse(List.of(vide)), new Reponse(List.of(estimee)));
 
@@ -114,14 +114,14 @@ class AnalyseRepasServiceTest {
 
     @Test
     void analyser_stillAtZeroAfterAskingAgain_failsInsteadOfShowingZero() {
-        repond(new Ligne("Menu XL", "restaurant", 0, true, 400, false, 0, 0, 0, 0));
+        repond(new Ligne("Menu XL", "restaurant", 0, true, 400, false, 0, 0, 0, 0, 0));
 
         assertThatThrownBy(this::analyser).hasMessageContaining("estimé");
     }
 
     @Test
     void analyser_drinkWithoutCalories_isAcceptedAtZero() {
-        repond(new Ligne("Coca Zéro", "restaurant", 0, true, 330, true, 0, 0, 0, 0));
+        repond(new Ligne("Coca Zéro", "restaurant", 0, true, 330, true, 0, 0, 0, 0, 0));
 
         assertThat(analyser()).singleElement().satisfies(l -> assertThat(l.estimation().kcal()).isZero());
     }
@@ -130,7 +130,7 @@ class AnalyseRepasServiceTest {
     void analyser_knownFoodSavedAtZero_isNotReused() {
         when(recherche.chercher(eq("Menu XL"), eq(7L), any(), anyInt()))
                 .thenReturn(List.of(aliment(90, "Menu XL", SourceAliment.ESTIMATION)));
-        repond(new Ligne("Menu XL", "restaurant", 0, true, 400, false, 250, 12, 22, 13));
+        repond(new Ligne("Menu XL", "restaurant", 0, true, 400, false, 250, 12, 22, 13, 0));
 
         assertThat(analyser()).singleElement().satisfies(l -> assertThat(l.aliment()).isNull());
     }

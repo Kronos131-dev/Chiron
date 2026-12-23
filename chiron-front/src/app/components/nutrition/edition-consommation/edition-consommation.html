@@ -20,7 +20,10 @@
   <dl class="mt-5 grid grid-cols-2 gap-x-8 gap-y-2">
     @for (ligne of valeurs(); track ligne.cle) {
       <div class="flex items-baseline justify-between gap-2">
-        <dt class="text-encre-douce">{{ ligne.cle | t }}</dt>
+        <dt class="flex items-center gap-2 text-encre-douce">
+          <span class="size-2.5 rounded-full" [class]="ligne.teinte" aria-hidden="true"></span>
+          {{ ligne.cle | t }}
+        </dt>
         <dd class="chiffres text-xl font-bold">{{ ligne.valeur }}</dd>
       </div>
     }

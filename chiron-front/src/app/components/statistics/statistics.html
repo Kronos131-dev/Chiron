@@ -661,7 +661,7 @@
               <p class="text-xs font-bold text-on-surface-variant mb-1">
                 {{ 'stats.avgCal' | t }}
               </p>
-              <p class="text-2xl font-semibold text-white">
+              <p class="text-2xl font-semibold text-kcal">
                 {{ n.moyKcal != null ? (n.moyKcal | number: '1.0-0') : '—' }}
               </p>
             </div>
@@ -669,7 +669,7 @@
               <p class="text-xs font-bold text-on-surface-variant mb-1">
                 {{ 'stats.avgProt' | t }}
               </p>
-              <p class="text-2xl font-semibold text-red-300">
+              <p class="text-2xl font-semibold text-proteines">
                 {{ n.moyProteines != null ? (n.moyProteines | number: '1.0-0') + ' g' : '—' }}
               </p>
             </div>
@@ -677,7 +677,7 @@
               <p class="text-xs font-bold text-on-surface-variant mb-1">
                 {{ 'stats.avgCarbs' | t }}
               </p>
-              <p class="text-2xl font-semibold text-amber-300">
+              <p class="text-2xl font-semibold text-glucides">
                 {{ n.moyGlucides != null ? (n.moyGlucides | number: '1.0-0') + ' g' : '—' }}
               </p>
             </div>
@@ -685,7 +685,7 @@
               <p class="text-xs font-bold text-on-surface-variant mb-1">
                 {{ 'stats.avgFat' | t }}
               </p>
-              <p class="text-2xl font-semibold text-indigo-300">
+              <p class="text-2xl font-semibold text-lipides">
                 {{ n.moyLipides != null ? (n.moyLipides | number: '1.0-0') + ' g' : '—' }}
               </p>
             </div>

@@ -357,7 +357,7 @@ public class StatsServiceImpl implements StatsService {
 
     private NutritionPointDto point(LocalDate jour, MacrosDto total, MacrosDto objectif) {
         return new NutritionPointDto(jour, total.kcal(), total.proteines(), total.glucides(), total.lipides(),
-                objectif == null ? null : objectif.kcal(), null);
+                total.fibres(), objectif == null ? null : objectif.kcal(), objectif, null);
     }
 
     @Transactional(readOnly = true)

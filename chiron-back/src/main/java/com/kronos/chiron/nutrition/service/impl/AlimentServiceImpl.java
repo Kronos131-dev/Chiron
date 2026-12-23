@@ -98,12 +98,13 @@ public class AlimentServiceImpl implements AlimentService {
                 .orElseGet(() -> repository.save(Aliment.builder()
                         .nom(demande.nom().trim()).source(source).proprietaire(u)
                         .kcal(demande.kcal()).proteines(demande.proteines()).glucides(demande.glucides())
-                        .lipides(demande.lipides()).portionG(demande.portionG()).build())));
+                        .lipides(demande.lipides()).fibres(demande.fibres()).portionG(demande.portionG()).build())));
     }
 
     private static boolean memesValeurs(Aliment connu, NouvelAlimentRequest demande) {
         return connu.getKcal() == demande.kcal() && connu.getProteines() == demande.proteines()
                 && connu.getGlucides() == demande.glucides() && connu.getLipides() == demande.lipides()
+                && Objects.equals(connu.getFibres(), demande.fibres())
                 && Objects.equals(connu.getPortionG(), demande.portionG());
     }
 

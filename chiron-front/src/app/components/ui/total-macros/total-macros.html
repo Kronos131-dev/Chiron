@@ -1,0 +1,15 @@
+<dl class="grid grid-cols-2 gap-3 min-[26rem]:grid-cols-4">
+  @for (ligne of lignes(); track ligne.cle) {
+    <div class="flex flex-col-reverse justify-end">
+      <dt class="flex items-center gap-1.5 text-sm text-encre-douce">
+        <span
+          class="size-2.5 shrink-0 rounded-full"
+          [class]="ligne.teinte"
+          aria-hidden="true"
+        ></span>
+        {{ 'nutrition.' + ligne.cle | t }}
+      </dt>
+      <dd class="chiffres text-2xl font-bold">{{ ligne.valeur }}</dd>
+    </div>
+  }
+</dl>

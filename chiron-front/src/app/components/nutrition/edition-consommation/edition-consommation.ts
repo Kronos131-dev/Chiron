@@ -7,10 +7,11 @@ import { TranslatePipe } from '../../../service/translate.pipe';
 import {
   Consommation,
   Journee,
-  MACROS_DETAILLEES,
+  MACROS_AFFICHEES,
   MOMENTS,
   MomentRepas,
   Quantite,
+  TEINTES_DES_MACROS,
   macrosPour,
 } from '../../../shared/nutrition';
 import { nombreLisible } from '../../../util/nombre';
@@ -39,11 +40,19 @@ export class EditionConsommation {
     const macros = macrosPour(this.donnees.consommation.aliment, this.quantite().quantiteG);
     const langue = this.i18n.lang();
     return [
-      { cle: 'nutrition.energie', valeur: `${nombreLisible(macros.kcal, langue)} kcal` },
-      ...MACROS_DETAILLEES.map((cle) => ({
-        cle: `nutrition.${cle}`,
-        valeur: `${nombreLisible(macros[cle], langue, 1)} g`,
-      })),
+      {
+        cle: 'nutrition.energie',
+        teinte: 'bg-kcal',
+        valeur: `${nombreLisible(macros.kcal, langue)} kcal`,
+      },
+      ...MACROS_AFFICHEES.map((cle) => {
+        const grammes = macros[cle];
+        return {
+          cle: `nutrition.${cle}`,
+          teinte: TEINTES_DES_MACROS[cle],
+          valeur: grammes == null ? '—' : `${nombreLisible(grammes, langue, 1)} g`,
+        };
+      }),
     ];
   });
 

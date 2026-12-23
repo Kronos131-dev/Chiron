@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   Aliment,
   Recette,
+  fibresPartielles,
   lignesDUnePortion,
+  macrosPour,
   momentPour,
   quantiteHabituelle,
+  sommeDesMacros,
   unitesPour,
 } from './nutrition';
 
@@ -70,5 +73,20 @@ describe('momentPour', () => {
     [20, 'DINER'],
   ])('à %i h, propose %s', (heure, moment) => {
     expect(momentPour(new Date(2026, 0, 5, heure))).toBe(moment);
+  });
+});
+
+describe('fibres', () => {
+  const pois = { kcal: 80, proteines: 5, glucides: 14, lipides: 0.4, fibres: 5 };
+  const plat = { kcal: 150, proteines: 8, glucides: 14, lipides: 7, fibres: null };
+
+  it('additionne ce qui est connu et signale ce qui manque', () => {
+    expect(sommeDesMacros([macrosPour(pois, 200), macrosPour(plat, 300)]).fibres).toBe(10);
+    expect(fibresPartielles([pois, plat])).toBe(true);
+    expect(fibresPartielles([pois])).toBe(false);
+  });
+
+  it('reste inconnue quand rien ne la donne', () => {
+    expect(sommeDesMacros([plat]).fibres).toBeNull();
   });
 });

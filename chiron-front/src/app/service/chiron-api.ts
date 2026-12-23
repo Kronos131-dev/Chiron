@@ -10,6 +10,7 @@ import {
   Journee,
   LigneAnalysee,
   LigneRepas,
+  Macros,
   MomentRepas,
   NouvelAliment,
   Nutriment,
@@ -991,6 +992,7 @@ export interface InscriptionGoogle {
   email: string;
   pseudoPropose: string;
   compteExistant: boolean;
+  pseudoExistant: string | null;
 }
 
 export interface SessionGoogle {
@@ -1224,7 +1226,9 @@ export interface NutritionPoint {
   proteines: number | null;
   glucides: number | null;
   lipides: number | null;
+  fibres: number | null;
   targetKcal: number | null;
+  objectif: Macros | null;
   pas: number | null;
 }
 
@@ -1329,6 +1333,29 @@ export interface RecoveryPoint {
   stress: number | null;
   energie: number | null;
   notes: string | null;
+}
+
+export interface SeanceResume {
+  id: number;
+  titre: string;
+  startTime: string | null;
+  numberOfExercises: number;
+  totalSeries: number;
+}
+
+export interface Profil {
+  username: string;
+  icon: string | null;
+  isPublic: boolean;
+  isMyCoach: boolean;
+  amICoach: boolean;
+  isAdmin: boolean;
+  totalSessions: number;
+  averageSeriesPerMonth: number;
+  performanceTier: string | null;
+  performanceTierLevel: number;
+  programmes: SeanceResume[];
+  historiqueRecent: SeanceResume[];
 }
 
 export interface PerformanceExercise {

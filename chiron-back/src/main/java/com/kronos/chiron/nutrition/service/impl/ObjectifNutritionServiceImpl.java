@@ -105,7 +105,7 @@ public class ObjectifNutritionServiceImpl implements ObjectifNutritionService {
         if (d.kcal() == null || d.proteines() == null || d.glucides() == null || d.lipides() == null) {
             throw badRequest("Un objectif manuel demande les calories, les protéines, les glucides et les lipides");
         }
-        return new MacrosDto(d.kcal(), d.proteines(), d.glucides(), d.lipides());
+        return new MacrosDto(d.kcal(), d.proteines(), d.glucides(), d.lipides(), CalculObjectif.FIBRES_PAR_JOUR_G);
     }
 
     private ObjectifNutritionDto dto(Utilisateur u, NiveauActivite activite, ButNutrition but, boolean automatique,
@@ -115,7 +115,8 @@ public class ObjectifNutritionServiceImpl implements ObjectifNutritionService {
     }
 
     private MacrosDto macros(ObjectifNutrition o) {
-        return new MacrosDto(o.getKcal(), o.getProteines(), o.getGlucides(), o.getLipides());
+        return new MacrosDto(o.getKcal(), o.getProteines(), o.getGlucides(), o.getLipides(),
+                CalculObjectif.FIBRES_PAR_JOUR_G);
     }
 
     private Utilisateur utilisateur(String username) {

@@ -79,7 +79,7 @@ class AlimentServiceTest {
     }
 
     private static NouvelAlimentRequest estimation(double kcal) {
-        return new NouvelAlimentRequest("Snickers", kcal, 8.0, 60.0, 24.0, null, true);
+        return new NouvelAlimentRequest("Snickers", kcal, 8.0, 60.0, 24.0, null, null, true);
     }
 
     private static Aliment snickers(Long id, double kcal) {

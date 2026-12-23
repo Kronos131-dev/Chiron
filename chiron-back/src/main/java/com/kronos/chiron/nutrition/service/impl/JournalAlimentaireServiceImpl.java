@@ -133,7 +133,7 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
         Function<LocalDate, MacrosDto> cibles = objectifs.cibles(u);
         Map<LocalDate, MacrosDto> totaux = consommations.totauxParJour(u.getId(), debut, fin).stream()
                 .collect(Collectors.toMap(t -> t.getJour(), t -> new MacrosDto(t.getKcal(), t.getProteines(),
-                        t.getGlucides(), t.getLipides()).arrondis()));
+                        t.getGlucides(), t.getLipides(), t.getFibres()).arrondis()));
         return debut.datesUntil(fin.plusDays(1))
                 .map(jour -> new BilanDuJourDto(jour, totaux.get(jour), cibles.apply(jour)))
                 .toList();

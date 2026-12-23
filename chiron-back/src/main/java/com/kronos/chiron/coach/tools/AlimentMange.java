@@ -9,7 +9,8 @@ public record AlimentMange(@Description("Nom français simple de l'aliment brut 
         @Description("Énergie de la portion en kcal, pour un plat préparé ou transformé") @JsonProperty(required = false) Double kcal,
         @Description("Protéines de la portion en g") @JsonProperty(required = false) Double proteines,
         @Description("Glucides de la portion en g") @JsonProperty(required = false) Double glucides,
-        @Description("Lipides de la portion en g") @JsonProperty(required = false) Double lipides) {
+        @Description("Lipides de la portion en g") @JsonProperty(required = false) Double lipides,
+        @Description("Fibres de la portion en g") @JsonProperty(required = false) Double fibres) {
 
     boolean porteSesValeurs() {
         return kcal != null && proteines != null && glucides != null && lipides != null;

@@ -16,12 +16,13 @@ import {
   BilanDuJour,
   Consommation,
   Journee,
-  MACROS_DETAILLEES,
+  MACROS_AFFICHEES,
   MOMENTS,
   MomentRepas,
   Quantite,
   RepasPrevu,
   cleUnique,
+  fibresPartielles,
   momentPour,
   sommeDesMacros,
 } from '../../shared/nutrition';
@@ -30,6 +31,7 @@ import { decalerLeJour, jourIso, lundiDe } from '../../util/dates';
 import { nombreLisible } from '../../util/nombre';
 import { HeaderComponent } from '../shared/header/header';
 import { Anneau } from '../ui/anneau/anneau';
+import { BarreMacro } from '../ui/barre-macro/barre-macro';
 import { Bouton } from '../ui/bouton/bouton';
 import { ChiffreVivant } from '../ui/chiffre-vivant/chiffre-vivant';
 import { Etat } from '../ui/etat/etat';
@@ -44,6 +46,7 @@ const JOURS = 7;
   selector: 'app-nutrition',
   imports: [
     Anneau,
+    BarreMacro,
     Bouton,
     ChiffreVivant,
     Etat,
@@ -106,13 +109,16 @@ export class Nutrition implements OnInit {
         : this.i18n.t(reste >= 0 ? 'nutrition.reste' : 'nutrition.depasse', {
             kcal: this.nombre(Math.abs(reste)),
           }),
-      macros: MACROS_DETAILLEES.map((cle) => ({
-        cle: `nutrition.${cle}`,
-        texte: objectif
-          ? `${this.nombre(total[cle])} / ${this.nombre(objectif[cle])} g`
-          : `${this.nombre(total[cle])} g`,
-        part: objectif?.[cle] ? Math.min(100, (total[cle] / objectif[cle]) * 100) : 0,
-      })),
+      macros: MACROS_AFFICHEES.map((cle) => {
+        const partielle =
+          cle === 'fibres' && fibresPartielles(consommations.map(({ aliment }) => aliment));
+        return {
+          cle,
+          valeur: total[cle] ?? (partielle ? null : 0),
+          objectif: objectif?.[cle] ?? null,
+          partielle,
+        };
+      }),
       repas: MOMENTS.map((moment) => {
         const lignes = consommations.filter((ligne) => ligne.moment === moment);
         return {

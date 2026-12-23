@@ -18,7 +18,8 @@ public interface ConsommationRepository extends JpaRepository<Consommation, Long
 
     @Query("""
             select c.jour as jour, sum(c.quantiteG * a.kcal) / 100 as kcal, sum(c.quantiteG * a.proteines) / 100 as proteines,
-                   sum(c.quantiteG * a.glucides) / 100 as glucides, sum(c.quantiteG * a.lipides) / 100 as lipides
+                   sum(c.quantiteG * a.glucides) / 100 as glucides, sum(c.quantiteG * a.lipides) / 100 as lipides,
+                   sum(c.quantiteG * a.fibres) / 100 as fibres
             from Consommation c join c.aliment a
             where c.utilisateur.id = ?1 and c.jour between ?2 and ?3
             group by c.jour order by c.jour
@@ -39,5 +40,7 @@ public interface ConsommationRepository extends JpaRepository<Consommation, Long
         double getGlucides();
 
         double getLipides();
+
+        Double getFibres();
     }
 }

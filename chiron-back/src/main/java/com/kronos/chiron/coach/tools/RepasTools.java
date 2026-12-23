@@ -139,7 +139,8 @@ public class RepasTools {
         if (aliment.alimentId() != null || !aliment.porteSesValeurs()) return null;
         NouvelAlimentRequest pour100 = pourCentGrammes(aliment);
         boolean plausible = entre(pour100.kcal(), KCAL_MAX) && entre(pour100.proteines(), MACRO_MAX)
-                && entre(pour100.glucides(), MACRO_MAX) && entre(pour100.lipides(), MACRO_MAX);
+                && entre(pour100.glucides(), MACRO_MAX) && entre(pour100.lipides(), MACRO_MAX)
+                && (pour100.fibres() == null || entre(pour100.fibres(), MACRO_MAX));
         return plausible
                 ? null
                 : "Valeurs impossibles pour " + aliment.nom() + " : donne celles de la portion entière.";
@@ -152,7 +153,8 @@ public class RepasTools {
     private static NouvelAlimentRequest pourCentGrammes(AlimentMange aliment) {
         double facteur = 100 / aliment.grammes();
         return new NouvelAlimentRequest(aliment.nom().strip(), aliment.kcal() * facteur, aliment.proteines() * facteur,
-                aliment.glucides() * facteur, aliment.lipides() * facteur, aliment.grammes(), true);
+                aliment.glucides() * facteur, aliment.lipides() * facteur,
+                aliment.fibres() == null ? null : aliment.fibres() * facteur, aliment.grammes(), true);
     }
 
     // WHY: un assistant rejoue parfois un appel dont la réponse s'est perdue. Dans la même minute, un
@@ -175,7 +177,7 @@ public class RepasTools {
 
     private static String decrire(MacrosDto macros) {
         return macros.kcal() + " kcal, P " + macros.proteines() + " g, G " + macros.glucides() + " g, L "
-                + macros.lipides() + " g";
+                + macros.lipides() + " g" + (macros.fibres() == null ? "" : ", fibres " + macros.fibres() + " g");
     }
 
     private LocalDate lireJour(String date) {

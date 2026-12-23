@@ -82,6 +82,9 @@ export class Statistics implements OnInit {
       grid: couleurDuTheme('trait'),
       text: couleurDuTheme('encre-douce'),
       fond: couleurDuTheme('fond'),
+      proteines: couleurDuTheme('proteines'),
+      glucides: couleurDuTheme('glucides'),
+      lipides: couleurDuTheme('lipides'),
     };
   });
 
@@ -759,7 +762,7 @@ export class Statistics implements OnInit {
         {
           data: j.map((p) => p.proteines),
           label: this.i18n.t('stats.chart.proteinsG'),
-          borderColor: this.COL.red,
+          borderColor: this.COL.proteines,
           backgroundColor: 'transparent',
           tension: 0.3,
           pointRadius: 0,
@@ -768,7 +771,7 @@ export class Statistics implements OnInit {
         {
           data: j.map((p) => p.glucides),
           label: this.i18n.t('stats.chart.carbsG'),
-          borderColor: this.COL.amber,
+          borderColor: this.COL.glucides,
           backgroundColor: 'transparent',
           tension: 0.3,
           pointRadius: 0,
@@ -777,7 +780,7 @@ export class Statistics implements OnInit {
         {
           data: j.map((p) => p.lipides),
           label: this.i18n.t('stats.chart.fatsG'),
-          borderColor: this.COL.indigo,
+          borderColor: this.COL.lipides,
           backgroundColor: 'transparent',
           tension: 0.3,
           pointRadius: 0,
@@ -801,7 +804,7 @@ export class Statistics implements OnInit {
       datasets: [
         {
           data: [p, g, l],
-          backgroundColor: [this.COL.red, this.COL.amber, this.COL.indigo],
+          backgroundColor: [this.COL.proteines, this.COL.glucides, this.COL.lipides],
           borderColor: this.COL.fond,
           borderWidth: 2,
         },

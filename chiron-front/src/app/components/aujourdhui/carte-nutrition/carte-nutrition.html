@@ -34,31 +34,32 @@
       </button>
     }
     @case ('pret') {
-      <div class="mt-4 flex items-center gap-5">
+      <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-4">
         <app-anneau
           class="size-28 shrink-0"
           [valeur]="kcal()"
           [objectif]="objectif()"
           [libelle]="'nutrition.anneau' | t: { kcal: kcal(), objectif: objectif() ?? '?' }"
         >
-          <span class="chiffres text-[2rem] leading-none font-extrabold">
+          <span class="chiffres text-[2rem] leading-none font-extrabold text-kcal">
             <app-chiffre-vivant [valeur]="kcal()" />
           </span>
           <span class="mt-0.5 text-xs text-encre-douce">
             {{ objectif() ? '/ ' + nombre(objectif()!) : '' }} kcal
           </span>
         </app-anneau>
-        <div class="min-w-0 flex-1">
-          <p class="leading-snug font-medium">{{ phrase() }}</p>
-          <dl class="mt-3 space-y-1 text-[0.9375rem]">
-            @for (macro of macros(); track macro.cle) {
-              <div class="flex justify-between gap-3">
-                <dt class="text-encre-douce">{{ macro.cle | t }}</dt>
-                <dd class="chiffres text-xl leading-6 font-bold">{{ nombre(macro.grammes) }} g</dd>
-              </div>
-            }
-          </dl>
-        </div>
+        <p class="min-w-0 flex-1 leading-snug font-medium">{{ phrase() }}</p>
+        <dl class="grid w-full grid-cols-2 gap-x-5 gap-y-3">
+          @for (macro of macros(); track macro.cle) {
+            <div
+              appBarreMacro
+              serree
+              [macro]="macro.cle"
+              [valeur]="macro.valeur"
+              [objectif]="macro.objectif"
+            ></div>
+          }
+        </dl>
       </div>
     }
   }

@@ -74,7 +74,7 @@ class RepasToolsTest {
         when(aliments.creer(eq("athlete"), any())).thenReturn(aliment(90, "Lasagnes"));
 
         outils.enregistrerRepas("compte:7", "DINER",
-                List.of(new AlimentMange("Lasagnes", 300.0, null, 450.0, 24.0, 42.0, 21.0)), null);
+                List.of(new AlimentMange("Lasagnes", 300.0, null, 450.0, 24.0, 42.0, 21.0, null)), null);
 
         ArgumentCaptor<NouvelAlimentRequest> cree = ArgumentCaptor.forClass(NouvelAlimentRequest.class);
         verify(aliments).creer(eq("athlete"), cree.capture());
@@ -95,7 +95,7 @@ class RepasToolsTest {
     @Test
     void enregistrerRepas_impossibleValues_areRefused() {
         String reponse = outils.enregistrerRepas("compte:7", "DINER",
-                List.of(new AlimentMange("Huile", 10.0, null, 900.0, 0.0, 0.0, 100.0)), null);
+                List.of(new AlimentMange("Huile", 10.0, null, 900.0, 0.0, 0.0, 100.0, null)), null);
 
         assertThat(reponse).contains("Valeurs impossibles");
     }
@@ -107,7 +107,7 @@ class RepasToolsTest {
     }
 
     private static AlimentMange brut(String nom, double grammes) {
-        return new AlimentMange(nom, grammes, null, null, null, null, null);
+        return new AlimentMange(nom, grammes, null, null, null, null, null, null);
     }
 
     private static AlimentDto aliment(long id, String nom) {

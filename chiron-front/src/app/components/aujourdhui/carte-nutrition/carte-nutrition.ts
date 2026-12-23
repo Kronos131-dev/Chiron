@@ -3,15 +3,17 @@ import { RouterLink } from '@angular/router';
 import { NutritionPoint, NutritionStats } from '../../../service/chiron-api';
 import { I18nService } from '../../../service/i18n.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
+import { MACROS_AFFICHEES } from '../../../shared/nutrition';
 import { Chargement } from '../../../util/chargement';
 import { jourIso } from '../../../util/dates';
 import { Anneau } from '../../ui/anneau/anneau';
+import { BarreMacro } from '../../ui/barre-macro/barre-macro';
 import { Bouton } from '../../ui/bouton/bouton';
 import { ChiffreVivant } from '../../ui/chiffre-vivant/chiffre-vivant';
 
 @Component({
   selector: 'app-carte-nutrition',
-  imports: [Anneau, Bouton, ChiffreVivant, RouterLink, TranslatePipe],
+  imports: [Anneau, BarreMacro, Bouton, ChiffreVivant, RouterLink, TranslatePipe],
   templateUrl: './carte-nutrition.html',
   host: { class: 'block' },
 })
@@ -46,11 +48,11 @@ export class CarteNutrition {
 
   protected readonly macros = computed(() => {
     const jour = this.jour();
-    return [
-      { cle: 'nutrition.proteines', grammes: jour?.proteines ?? 0 },
-      { cle: 'nutrition.glucides', grammes: jour?.glucides ?? 0 },
-      { cle: 'nutrition.lipides', grammes: jour?.lipides ?? 0 },
-    ];
+    return MACROS_AFFICHEES.map((cle) => ({
+      cle,
+      valeur: jour ? jour[cle] : 0,
+      objectif: jour?.objectif?.[cle] ?? null,
+    }));
   });
 
   constructor(private i18n: I18nService) {}

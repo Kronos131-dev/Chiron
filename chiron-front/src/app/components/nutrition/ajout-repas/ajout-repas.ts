@@ -34,6 +34,7 @@ import { nombreLisible } from '../../../util/nombre';
 import { Bouton } from '../../ui/bouton/bouton';
 import { Saisie } from '../../ui/champ/saisie';
 import { Feuille } from '../../ui/feuille/feuille';
+import { TotalMacros } from '../../ui/total-macros/total-macros';
 import { LignesRepas } from '../lignes-repas/lignes-repas';
 import { RechercheAliment } from '../recherche-aliment/recherche-aliment';
 import { Scanner } from '../scanner/scanner';
@@ -52,7 +53,16 @@ const MOTS_D_UNE_RECHERCHE = 3;
 
 @Component({
   selector: 'app-ajout-repas',
-  imports: [Bouton, Feuille, LignesRepas, NgIcon, RechercheAliment, Saisie, TranslatePipe],
+  imports: [
+    Bouton,
+    Feuille,
+    LignesRepas,
+    NgIcon,
+    RechercheAliment,
+    Saisie,
+    TotalMacros,
+    TranslatePipe,
+  ],
   providers: [
     provideIcons({
       phosphorBarcode,
@@ -90,9 +100,8 @@ export class AjoutRepas implements OnDestroy {
       !this.photo() &&
       (!!this.recherche() || (!this.texte() && !this.lignes().length)),
   );
-  protected readonly total = computed(() =>
-    nombreLisible(sommeDesMacros(this.lignes().map(macrosDeLaLigne)).kcal, this.i18n.lang()),
-  );
+  protected readonly macros = computed(() => sommeDesMacros(this.lignes().map(macrosDeLaLigne)));
+  protected readonly total = computed(() => nombreLisible(this.macros().kcal, this.i18n.lang()));
 
   private readonly reconnaissance = creerReconnaissance();
   private readonly cle = cleUnique();

@@ -110,6 +110,14 @@ class JournalAlimentairePersistenceTest {
     }
 
     @Test
+    void bilans_fibres_sumsWhatIsKnownAndIgnoresWhatIsNot() {
+        riz.setFibres(3.0);
+        journal.ajouter("athlete", lignes("f1", ligne(riz, 200), ligne(oeuf, 100)));
+
+        assertThat(journal.bilans("athlete", MERCREDI, MERCREDI).getFirst().total().fibres()).isEqualTo(6);
+    }
+
+    @Test
     void ajouter_recipePortions_expandsIngredientsInOneLot() {
         RecetteDto recette = recettes.creer("athlete",
                 new RecetteRequest("Riz sauté", 2.0, List.of(ligne(riz, 200), ligne(oeuf, 100))));

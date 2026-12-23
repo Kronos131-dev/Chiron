@@ -1,0 +1,16 @@
+<span class="size-2.5 rounded-full" [class]="teinte()" aria-hidden="true"></span>
+<dt class="min-w-0" [class.text-[0.9375rem]]="serree()">{{ 'nutrition.' + macro() | t }}</dt>
+<dd class="chiffres font-bold" [class]="serree() ? 'text-lg leading-5' : 'text-xl'">
+  {{ texte() }}
+</dd>
+<dd
+  class="col-span-3 overflow-hidden rounded-full bg-surface-haute"
+  [class]="serree() ? 'h-2' : 'h-2.5'"
+  aria-hidden="true"
+>
+  <span
+    class="block h-full rounded-full transition-[width] duration-700 ease-sortie starting:w-0"
+    [class]="teinte()"
+    [style.width.%]="part()"
+  ></span>
+</dd>

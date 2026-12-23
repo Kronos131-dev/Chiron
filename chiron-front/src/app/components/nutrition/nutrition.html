@@ -53,7 +53,7 @@
             >
               <span
                 class="block h-full rounded-full"
-                [class]="case.jour === jour() ? 'bg-fond' : 'bg-encre'"
+                [class]="case.jour === jour() ? 'bg-fond' : 'bg-kcal'"
                 [style.width.%]="case.part * 100"
               ></span>
             </span>
@@ -74,7 +74,7 @@
                 | t: { kcal: jourRempli.kcal, objectif: jourRempli.objectif ?? '?' }
             "
           >
-            <span class="chiffres text-[2.25rem] leading-none font-extrabold">
+            <span class="chiffres text-[2.25rem] leading-none font-extrabold text-kcal">
               <app-chiffre-vivant [valeur]="jourRempli.kcal" />
             </span>
             <span class="mt-0.5 text-xs text-encre-douce">
@@ -85,19 +85,13 @@
         </div>
         <dl class="mt-5 space-y-3">
           @for (macro of jourRempli.macros; track macro.cle) {
-            <div class="grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1">
-              <dt class="text-encre-douce">{{ macro.cle | t }}</dt>
-              <dd class="chiffres text-lg font-bold">{{ macro.texte }}</dd>
-              <dd
-                class="col-span-2 h-1.5 overflow-hidden rounded-full bg-surface-haute"
-                aria-hidden="true"
-              >
-                <span
-                  class="block h-full rounded-full bg-encre transition-[width] duration-500 ease-sortie"
-                  [style.width.%]="macro.part"
-                ></span>
-              </dd>
-            </div>
+            <div
+              appBarreMacro
+              [macro]="macro.cle"
+              [valeur]="macro.valeur"
+              [objectif]="macro.objectif"
+              [partielle]="macro.partielle"
+            ></div>
           }
         </dl>
         @if (!jourRempli.vide) {
@@ -143,9 +137,7 @@
                   {{ 'nutrition.moment.' + repas.moment | t }}
                 </h3>
                 @if (repas.lignes.length) {
-                  <p class="chiffres text-lg font-semibold text-encre-douce">
-                    {{ repas.kcal }} kcal
-                  </p>
+                  <p class="chiffres text-lg font-semibold text-kcal">{{ repas.kcal }} kcal</p>
                 }
                 <button
                   appBouton

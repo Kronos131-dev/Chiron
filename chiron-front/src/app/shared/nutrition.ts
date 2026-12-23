@@ -17,6 +17,7 @@ export interface Macros {
   proteines: number;
   glucides: number;
   lipides: number;
+  fibres?: number | null;
 }
 
 export interface Aliment extends Macros {
@@ -186,6 +187,14 @@ export const JOURS_SEMAINE: JourSemaine[] = [
 ];
 export const MACROS_VIDES: Macros = { kcal: 0, proteines: 0, glucides: 0, lipides: 0 };
 export const MACROS_DETAILLEES = ['proteines', 'glucides', 'lipides'] as const;
+export const MACROS_AFFICHEES = [...MACROS_DETAILLEES, 'fibres'] as const;
+export type MacroAffichee = (typeof MACROS_AFFICHEES)[number];
+export const TEINTES_DES_MACROS: Record<MacroAffichee, string> = {
+  proteines: 'bg-proteines',
+  glucides: 'bg-glucides',
+  lipides: 'bg-lipides',
+  fibres: 'bg-fibres',
+};
 
 const QUANTITE_PAR_DEFAUT_G = 100;
 const POIDS_D_UN_OEUF_G = 50;
@@ -241,7 +250,16 @@ export function macrosPour(pour100: Macros | null, grammes: number): Macros {
     proteines: pour100.proteines * part,
     glucides: pour100.glucides * part,
     lipides: pour100.lipides * part,
+    fibres: pour100.fibres == null ? null : pour100.fibres * part,
   };
+}
+
+function sommeConnue(a?: number | null, b?: number | null): number | null {
+  return a == null && b == null ? null : (a ?? 0) + (b ?? 0);
+}
+
+export function fibresPartielles(aliments: (Macros | null)[]): boolean {
+  return aliments.some((aliment) => aliment?.fibres == null);
 }
 
 export function sommeDesMacros(liste: Macros[]): Macros {
@@ -251,6 +269,7 @@ export function sommeDesMacros(liste: Macros[]): Macros {
       proteines: total.proteines + macros.proteines,
       glucides: total.glucides + macros.glucides,
       lipides: total.lipides + macros.lipides,
+      fibres: sommeConnue(total.fibres, macros.fibres),
     }),
     MACROS_VIDES,
   );

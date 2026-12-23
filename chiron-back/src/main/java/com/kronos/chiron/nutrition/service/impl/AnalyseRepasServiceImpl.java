@@ -125,7 +125,7 @@ public class AnalyseRepasServiceImpl implements AnalyseRepasService {
         }
         return new LigneAnalyseeDto(lue.nom(), grammes, estimee, emballe, null,
                 new MacrosDto(borne(lue.kcal(), 900), borne(lue.proteines(), 100), borne(lue.glucides(), 100),
-                        borne(lue.lipides(), 100)));
+                        borne(lue.lipides(), 100), borne(lue.fibres(), 100)));
     }
 
     private Aliment dejaConnu(Ligne lue, Long utilisateurId) {
@@ -165,6 +165,7 @@ public class AnalyseRepasServiceImpl implements AnalyseRepasService {
         champs.put("proteines", nombre);
         champs.put("glucides", nombre);
         champs.put("lipides", nombre);
+        champs.put("fibres", nombre);
         Map<String, Object> ligne = Map.of("type", "object", "additionalProperties", false, "properties", champs,
                 "required", List.copyOf(champs.keySet()));
         return Map.of("type", "object", "additionalProperties", false, "required", List.of("aliments"),
@@ -175,7 +176,7 @@ public class AnalyseRepasServiceImpl implements AnalyseRepasService {
     }
 
     record Ligne(String nom, String type, int numero, boolean estime, double grammes, boolean sansCalories, double kcal,
-            double proteines, double glucides, double lipides) {
+            double proteines, double glucides, double lipides, double fibres) {
     }
 
     private record Table(List<Aliment> produits, String texte) {

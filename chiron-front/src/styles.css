@@ -57,6 +57,14 @@
   --color-azur: #93b7ff;
   --color-coeur: #f0604d;
 
+  /* WHY: ces teintes restent distinctes pour un œil daltonien sur ce fond (écart d'au moins 7,8 en
+     OKLab). Rapprocher les lipides des glucides les confondrait. */
+  --color-kcal: #f7c65b;
+  --color-proteines: #e0453c;
+  --color-glucides: #4a86f7;
+  --color-lipides: #cf9af5;
+  --color-fibres: #4fd39b;
+
   --color-serie-1: #c08e28;
   --color-serie-2: #5b8def;
   --color-serie-3: #e0633b;
@@ -284,67 +292,60 @@
   }
 
   .tier-1 {
-    --tier-color: color-mix(in oklab, #9c7c4f var(--part-de-tier), var(--color-encre));
-    --tier-bg: rgba(156, 124, 79, 0.12);
-    --tier-border: rgba(156, 124, 79, 0.38);
-    --tier-accent: color-mix(in oklab, #c2a06a var(--part-de-tier), var(--color-encre));
-    --tier-metal: linear-gradient(135deg, #4f3d22 0%, #8a6c42 46%, #b89360 54%, #6b5230 100%);
+    --tier-color: color-mix(in oklab, #c4693f var(--part-de-tier), var(--color-encre));
+    --tier-bg: rgba(196, 105, 63, 0.12);
+    --tier-border: rgba(196, 105, 63, 0.38);
+    --tier-accent: color-mix(in oklab, #e8a27a var(--part-de-tier), var(--color-encre));
+    --tier-metal: linear-gradient(135deg, #5a2413 0%, #b5562f 46%, #e08a5a 54%, #7a3219 100%);
   }
   .tier-2 {
-    --tier-color: color-mix(in oklab, #9aa3ab var(--part-de-tier), var(--color-encre));
-    --tier-bg: rgba(154, 163, 171, 0.12);
-    --tier-border: rgba(154, 163, 171, 0.4);
-    --tier-accent: color-mix(in oklab, #cdd4da var(--part-de-tier), var(--color-encre));
-    --tier-metal: linear-gradient(135deg, #5b636b 0%, #98a1a9 46%, #cdd4da 54%, #717a82 100%);
+    --tier-color: color-mix(in oklab, #4fa293 var(--part-de-tier), var(--color-encre));
+    --tier-bg: rgba(79, 162, 147, 0.12);
+    --tier-border: rgba(79, 162, 147, 0.4);
+    --tier-accent: color-mix(in oklab, #94d3c4 var(--part-de-tier), var(--color-encre));
+    --tier-metal: linear-gradient(135deg, #1f4a44 0%, #3f8a7c 46%, #8fcfbe 54%, #2c625a 100%);
   }
   .tier-3 {
-    --tier-color: color-mix(in oklab, #a86a55 var(--part-de-tier), var(--color-encre));
-    --tier-bg: rgba(168, 106, 85, 0.13);
-    --tier-border: rgba(168, 106, 85, 0.42);
-    --tier-accent: color-mix(in oklab, #c98e76 var(--part-de-tier), var(--color-encre));
-    --tier-metal: linear-gradient(135deg, #5a3026 0%, #93503e 46%, #be7259 54%, #6c3a2c 100%);
+    --tier-color: color-mix(in oklab, #c98d4a var(--part-de-tier), var(--color-encre));
+    --tier-bg: rgba(201, 141, 74, 0.13);
+    --tier-border: rgba(201, 141, 74, 0.42);
+    --tier-accent: color-mix(in oklab, #ecbd80 var(--part-de-tier), var(--color-encre));
+    --tier-metal: linear-gradient(135deg, #5c3a16 0%, #a8702f 46%, #e6b068 54%, #74491d 100%);
   }
   .tier-4 {
-    --tier-color: color-mix(in oklab, #a35260 var(--part-de-tier), var(--color-encre));
-    --tier-bg: rgba(140, 66, 80, 0.15);
-    --tier-border: rgba(140, 66, 80, 0.44);
-    --tier-accent: color-mix(in oklab, #c47e8c var(--part-de-tier), var(--color-encre));
-    --tier-metal: linear-gradient(135deg, #4d222c 0%, #82394a 46%, #ab5a6c 54%, #5d2935 100%);
+    --tier-color: color-mix(in oklab, #b9505c var(--part-de-tier), var(--color-encre));
+    --tier-bg: rgba(185, 80, 92, 0.15);
+    --tier-border: rgba(185, 80, 92, 0.44);
+    --tier-accent: color-mix(in oklab, #e59a9f var(--part-de-tier), var(--color-encre));
+    --tier-metal: linear-gradient(135deg, #1d1c20 0%, #4a474e 46%, #97666b 54%, #2a282d 100%);
   }
   .tier-5 {
-    --tier-color: color-mix(in oklab, #8472a6 var(--part-de-tier), var(--color-encre));
-    --tier-bg: rgba(132, 114, 166, 0.15);
-    --tier-border: rgba(132, 114, 166, 0.46);
-    --tier-accent: color-mix(in oklab, #a99cc4 var(--part-de-tier), var(--color-encre));
-    --tier-metal: linear-gradient(135deg, #3c3055 0%, #6e5f93 46%, #9384b4 54%, #463a63 100%);
+    --tier-color: color-mix(in oklab, #d0432f var(--part-de-tier), var(--color-encre));
+    --tier-bg: rgba(208, 67, 47, 0.15);
+    --tier-border: rgba(208, 67, 47, 0.46);
+    --tier-accent: color-mix(in oklab, #f29a7e var(--part-de-tier), var(--color-encre));
+    --tier-metal: linear-gradient(135deg, #3a140c 0%, #8f2a1c 46%, #cf5a3c 54%, #4e1a10 100%);
   }
   .tier-6 {
-    --tier-color: color-mix(in oklab, #b0904a var(--part-de-tier), var(--color-encre));
-    --tier-bg: rgba(176, 144, 74, 0.14);
-    --tier-border: rgba(176, 144, 74, 0.44);
-    --tier-accent: color-mix(in oklab, #d0b06a var(--part-de-tier), var(--color-encre));
-    --tier-metal: linear-gradient(135deg, #5f4716 0%, #9a7a36 46%, #c4a25a 54%, #6f5420 100%);
+    --tier-color: color-mix(in oklab, #d08468 var(--part-de-tier), var(--color-encre));
+    --tier-bg: rgba(208, 132, 104, 0.14);
+    --tier-border: rgba(208, 132, 104, 0.44);
+    --tier-accent: color-mix(in oklab, #f5c4ac var(--part-de-tier), var(--color-encre));
+    --tier-metal: linear-gradient(135deg, #6a3326 0%, #b96a52 46%, #f0b49c 54%, #86453a 100%);
   }
   .tier-7 {
-    --tier-color: color-mix(in oklab, #c6a24e var(--part-de-tier), var(--color-encre));
-    --tier-bg: rgba(198, 162, 78, 0.16);
-    --tier-border: rgba(198, 162, 78, 0.5);
-    --tier-accent: color-mix(in oklab, #e2c277 var(--part-de-tier), var(--color-encre));
-    --tier-metal: linear-gradient(135deg, #6f521a 0%, #b08e3c 46%, #d8b765 54%, #7e5f22 100%);
+    --tier-color: color-mix(in oklab, #d3b566 var(--part-de-tier), var(--color-encre));
+    --tier-bg: rgba(211, 181, 102, 0.16);
+    --tier-border: rgba(211, 181, 102, 0.5);
+    --tier-accent: color-mix(in oklab, #f1e3b8 var(--part-de-tier), var(--color-encre));
+    --tier-metal: linear-gradient(135deg, #6f521a 0%, #b08e3c 46%, #ece6d4 54%, #7e5f22 100%);
   }
   .tier-8 {
-    --tier-color: color-mix(in oklab, #d4b86a var(--part-de-tier), var(--color-encre));
-    --tier-bg: rgba(212, 184, 106, 0.18);
-    --tier-border: rgba(212, 184, 106, 0.56);
-    --tier-accent: color-mix(in oklab, #efe6cf var(--part-de-tier), var(--color-encre));
-    --tier-metal: linear-gradient(
-      135deg,
-      #7c5f24 0%,
-      #c4a455 42%,
-      #e8d59a 54%,
-      #efe6cf 62%,
-      #8a6c2c 100%
-    );
+    --tier-color: color-mix(in oklab, #f0be4a var(--part-de-tier), var(--color-encre));
+    --tier-bg: rgba(240, 190, 74, 0.18);
+    --tier-border: rgba(240, 190, 74, 0.56);
+    --tier-accent: color-mix(in oklab, #ffe9ae var(--part-de-tier), var(--color-encre));
+    --tier-metal: linear-gradient(135deg, #7a5410 0%, #d09a28 46%, #ffe9a8 54%, #8e6418 100%);
   }
 }
 
