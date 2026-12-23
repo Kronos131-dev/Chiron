@@ -1,9 +1,15 @@
 package com.kronos.chiron.coach.tools;
 
-import com.kronos.chiron.nutrition.client.OlympusClient;
-import com.kronos.chiron.nutrition.service.NutritionService;
+import com.kronos.chiron.nutrition.dto.BilanDuJourDto;
+import com.kronos.chiron.nutrition.dto.JourneeDto;
+import com.kronos.chiron.nutrition.dto.MacrosDto;
+import com.kronos.chiron.nutrition.dto.PeseeDto;
+import com.kronos.chiron.nutrition.service.JournalAlimentaireService;
+import com.kronos.chiron.nutrition.service.ObjectifNutritionService;
+import com.kronos.chiron.nutrition.service.PeseeService;
+import com.kronos.chiron.nutrition.service.RecetteService;
+import com.kronos.chiron.nutrition.service.SemaineTypeService;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
-import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,81 +19,79 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class NutritionToolsTest {
 
+    private static final String MEMORY_ID = "42";
+    private static final LocalDate AUJOURDHUI = LocalDate.of(2026, 8, 16);
+
     @Mock
-    private UtilisateurRepository utilisateurRepository;
+    private JournalAlimentaireService journal;
     @Mock
-    private NutritionService nutritionService;
+    private ObjectifNutritionService objectifs;
     @Mock
-    private OlympusClient olympusClient;
+    private PeseeService pesees;
+    @Mock
+    private RecetteService recettes;
+    @Mock
+    private SemaineTypeService semaineType;
     @Mock
     private ToolUserResolver toolUserResolver;
-
     @Spy
     private Clock clock = Clock.fixed(Instant.parse("2026-08-16T10:00:00Z"), ZoneId.of("Europe/Paris"));
-
     @InjectMocks
     private NutritionTools nutritionTools;
 
-    private final JsonMapper json = new JsonMapper();
-
-    /** Id de conversation, volontairement différent de l'id de l'utilisateur lié (7L) :
-     * reproduit le bug historique où le coach interprétait le memoryId comme un id utilisateur
-     * et retombait sur un utilisateur sans liaison Olympus. */
-    private static final String MEMORY_ID = "42";
-
-    private Utilisateur linkedUser;
-
     @BeforeEach
     void setUp() {
-        linkedUser = Utilisateur.builder().id(7L).username("athlete").build();
-        when(toolUserResolver.load(MEMORY_ID)).thenReturn(linkedUser);
+        when(toolUserResolver.load(MEMORY_ID)).thenReturn(Utilisateur.builder().id(7L).username("athlete").build());
     }
 
     @Test
-    void getPlanningRepas_userLinked_returnsPlanningNotNotLinkedMessage() {
-        when(nutritionService.getValidToken("athlete")).thenReturn("olympus-token");
-        JsonNode plan = json.readTree("{\"entries\": []}");
-        JsonNode presets = json.readTree("[]");
-        when(olympusClient.getWeeklyPlan("olympus-token")).thenReturn(plan);
-        when(olympusClient.getMealPresets("olympus-token")).thenReturn(presets);
+    void getApportJournalier_noDate_readsTodayAndGivesTheGap() {
+        when(journal.journee("athlete", AUJOURDHUI)).thenReturn(new JourneeDto(AUJOURDHUI,
+                new MacrosDto(2500, 160, 300, 70), new MacrosDto(2000, 150, 200, 60), List.of(), List.of()));
 
-        String result = nutritionTools.getPlanningRepas(MEMORY_ID);
-
-        assertThat(result).contains("Planning hebdomadaire");
-        assertThat(result).doesNotContain("n'a pas lié son compte Olympus");
+        assertThat(nutritionTools.getApportJournalier(MEMORY_ID, null)).contains("500 kcal en dessous");
     }
 
     @Test
-    void getPlanningRepas_userNotLinked_returnsNotLinkedMessage() {
-        when(nutritionService.getValidToken("athlete")).thenThrow(new NutritionService.NotLinkedException());
-
-        String result = nutritionTools.getPlanningRepas(MEMORY_ID);
-
-        assertThat(result).contains("n'a pas lié son compte Olympus");
+    void getApportJournalier_unreadableDate_asksForAnotherFormat() {
+        assertThat(nutritionTools.getApportJournalier(MEMORY_ID, "hier")).contains("Date invalide");
+        verifyNoInteractions(journal);
     }
 
     @Test
-    void getPlanningRepas_olympusRejectsToken_returnsExpiredMessage() {
-        when(nutritionService.getValidToken("athlete")).thenReturn("olympus-token");
-        when(olympusClient.getWeeklyPlan("olympus-token"))
-                .thenThrow(new OlympusClient.OlympusUnauthorizedException("401"));
+    void analyserEquilibreMacros_onlyCountsDaysWithData() {
+        when(journal.bilans("athlete", AUJOURDHUI.minusDays(6), AUJOURDHUI)).thenReturn(List.of(
+                new BilanDuJourDto(AUJOURDHUI.minusDays(1), null, null),
+                new BilanDuJourDto(AUJOURDHUI, new MacrosDto(2000, 150, 200, 60), new MacrosDto(2500, 1, 1, 1))));
 
-        String result = nutritionTools.getPlanningRepas(MEMORY_ID);
+        assertThat(nutritionTools.analyserEquilibreMacros(MEMORY_ID, null)).contains("dont 1 renseigné", "20 %");
+    }
 
-        assertThat(result).contains("liaison Olympus").contains("expiré");
+    @Test
+    void getEvolutionPoids_weightGoingDown_saysLoss() {
+        when(pesees.entre("athlete", AUJOURDHUI.minusDays(29), AUJOURDHUI)).thenReturn(List.of(
+                new PeseeDto(AUJOURDHUI.minusDays(20), 84.0), new PeseeDto(AUJOURDHUI, 82.0)));
+
+        assertThat(nutritionTools.getEvolutionPoids(MEMORY_ID, null)).contains("-2,0 kg (perte)");
+    }
+
+    @Test
+    void getPlanningRepas_nothingPlanned_saysSo() {
+        assertThat(nutritionTools.getPlanningRepas(MEMORY_ID)).contains("Aucun repas prévu", "Aucune recette");
     }
 }

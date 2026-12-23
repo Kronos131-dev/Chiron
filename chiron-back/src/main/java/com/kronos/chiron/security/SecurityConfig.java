@@ -14,6 +14,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.http.HttpMethod;
+import java.time.Duration;
 import java.util.List;
 
 @Configuration
@@ -44,6 +45,10 @@ public class SecurityConfig {
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
+        // WHY: l'application Android vit sur https://localhost et demande donc l'autorisation avant
+        // chaque adresse. Deux heures est le plafond de Chrome : au-delà il rabote, en deçà chaque
+        // écran paie un aller-retour de plus.
+        configuration.setMaxAge(Duration.ofHours(2));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
@@ -67,6 +72,12 @@ public class SecurityConfig {
                                 "/images/**",
                                 "/api/exercices/*/image/*",
                                 "/actuator/health",
+                                "/.well-known/oauth-protected-resource/**",
+                                "/.well-known/oauth-authorization-server",
+                                "/api/mcp",
+                                "/api/mcp/oauth/inscription",
+                                "/api/mcp/oauth/jeton",
+                                "/api/mcp/oauth/revocation",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html")

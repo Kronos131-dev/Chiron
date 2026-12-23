@@ -15,6 +15,7 @@ import com.kronos.chiron.sante.persistence.SanteSyncStateRepository;
 import com.kronos.chiron.sante.service.SanteQueryService;
 import com.kronos.chiron.seance.service.SeanceResumeService;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
+import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolMemoryId;
 import lombok.RequiredArgsConstructor;
@@ -45,7 +46,8 @@ public class SanteTools {
     private final Clock clock;
 
     @Tool("Récupère le résumé du jour : pas, distance, calories, minutes actives, FC de repos, score de sommeil, score de préparation. Date optionnelle (AAAA-MM-JJ ; null ou vide = aujourd'hui).")
-    public String getResumeDuJour(@ToolMemoryId String memoryId, String date) {
+    public String getResumeDuJour(@ToolMemoryId String memoryId,
+            @P(value = "AAAA-MM-JJ, aujourd'hui par défaut", required = false) String date) {
         Utilisateur user = toolUserResolver.load(memoryId);
         LocalDate target = parseDateOuAujourdhui(date);
         if (target.equals(LocalDate.now(clock))) {
@@ -66,7 +68,8 @@ public class SanteTools {
     }
 
     @Tool("Récupère la nuit principale (hors sieste) d'une date : durée, stades de sommeil, réveils, FC de sommeil, score et sous-scores. Date optionnelle (AAAA-MM-JJ ; null ou vide = aujourd'hui).")
-    public String getNuit(@ToolMemoryId String memoryId, String date) {
+    public String getNuit(@ToolMemoryId String memoryId,
+            @P(value = "AAAA-MM-JJ, aujourd'hui par défaut", required = false) String date) {
         Utilisateur user = toolUserResolver.load(memoryId);
         LocalDate target = parseDateOuAujourdhui(date);
         Optional<SanteSommeil> nuitOpt = santeSommeilRepository
@@ -118,7 +121,8 @@ public class SanteTools {
     }
 
     @Tool("Compare la FC de repos, la VFC, la charge cardio et le score de sommeil du jour à leur médiane sur les N derniers jours (défaut 30), pour repérer une dérive.")
-    public String getTendanceSante(@ToolMemoryId String memoryId, Integer nbJours) {
+    public String getTendanceSante(@ToolMemoryId String memoryId,
+            @P(value = "Nombre de jours", required = false) Integer nbJours) {
         Utilisateur user = toolUserResolver.load(memoryId);
         int window = (nbJours != null && nbJours > 0) ? nbJours : HISTORIQUE_JOURS_DEFAUT;
         LocalDate today = LocalDate.now(clock);
@@ -160,7 +164,8 @@ public class SanteTools {
     }
 
     @Tool("Récupère le détail de la fréquence cardiaque d'une journée : minimum, moyenne, maximum et minutes passées dans chaque zone. Date optionnelle (AAAA-MM-JJ ; null ou vide = aujourd'hui).")
-    public String getFrequenceCardiaqueDuJour(@ToolMemoryId String memoryId, String date) {
+    public String getFrequenceCardiaqueDuJour(@ToolMemoryId String memoryId,
+            @P(value = "AAAA-MM-JJ, aujourd'hui par défaut", required = false) String date) {
         Utilisateur user = toolUserResolver.load(memoryId);
         LocalDate target = parseDateOuAujourdhui(date);
         Optional<SanteJour> jourOpt = santeJourRepository.findByUtilisateurAndDate(user, target);

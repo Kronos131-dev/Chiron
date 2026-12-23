@@ -23,7 +23,7 @@ public class AppGuideTools {
                         +
                         "• Échanger dans l'Agora avec d'autres athlètes, ou nommer un coach qui peut éditer tes programmes.\n"
                         +
-                        "• Lier Olympus (nutrition) et Fitbit (sommeil/activité) pour un suivi complet.");
+                        "• Noter tes repas dans l'onglet Nutrition et lier Fitbit (sommeil/activité) pour un suivi complet.");
 
         GUIDES.put("chat",
                 "Le chat est ta porte d'entrée pour tout. Tu peux me parler en langage naturel :\n" +
@@ -80,7 +80,8 @@ public class AppGuideTools {
                         "« Éditer » sur ses programmes : tu deviens responsable de sa planif.");
 
         GUIDES.put("nutrition",
-                "Si tu lies ton compte Olympus (réglages → intégrations), je peux lire :\n" +
+                "L'onglet Nutrition (Olympus) fait partie de Chiron, avec le même compte. Les produits bruts se cherchent par leur nom, les produits préparés s'ajoutent par leur code-barres. Tu peux créer tes recettes et ta semaine type. Je peux lire :\n"
+                        +
                         "• Tes apports journaliers (kcal, protéines, glucides, lipides).\n" +
                         "• Tes objectifs nutritionnels.\n" +
                         "• L'équilibre de tes macros et l'évolution de ton poids.\n" +

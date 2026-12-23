@@ -1,394 +1,186 @@
 package com.kronos.chiron.coach.tools;
 
-import java.time.Clock;
-
-import tools.jackson.databind.JsonNode;
-import com.kronos.chiron.utilisateur.model.Utilisateur;
-import com.kronos.chiron.nutrition.service.NutritionService;
-import com.kronos.chiron.nutrition.client.OlympusClient;
-import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
+import com.kronos.chiron.nutrition.dto.BilanDuJourDto;
+import com.kronos.chiron.nutrition.dto.ConsommationDto;
+import com.kronos.chiron.nutrition.dto.JourneeDto;
+import com.kronos.chiron.nutrition.dto.MacrosDto;
+import com.kronos.chiron.nutrition.dto.ObjectifNutritionDto;
+import com.kronos.chiron.nutrition.dto.PeseeDto;
+import com.kronos.chiron.nutrition.dto.RecetteDto;
+import com.kronos.chiron.nutrition.dto.RepasPrevuDto;
+import com.kronos.chiron.nutrition.model.MomentRepas;
+import com.kronos.chiron.nutrition.service.JournalAlimentaireService;
+import com.kronos.chiron.nutrition.service.ObjectifNutritionService;
+import com.kronos.chiron.nutrition.service.PeseeService;
+import com.kronos.chiron.nutrition.service.RecetteService;
+import com.kronos.chiron.nutrition.service.SemaineTypeService;
+import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolMemoryId;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.time.format.TextStyle;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
-@Slf4j
 public class NutritionTools {
 
-    private static final String MSG_NON_LIE = "L'utilisateur n'a pas lié son compte Olympus à Chiron. Demande-lui de le faire depuis la page Profil.";
-    private static final String MSG_EXPIRE = "La liaison Olympus de l'utilisateur a expiré. Demande-lui de se relier depuis la page Profil.";
-    private static final String MSG_INDISPO = "Le service Olympus est temporairement injoignable. Réessaie plus tard.";
+    private static final int JOURS_PAR_DEFAUT = 7;
+    private static final int JOURS_DE_POIDS_PAR_DEFAUT = 30;
+    private static final int JOURS_MAX = 365;
+    private static final double POIDS_STABLE_KG = 0.3;
 
-    private final UtilisateurRepository utilisateurRepository;
-    private final NutritionService nutritionService;
-    private final OlympusClient olympusClient;
-
+    private final JournalAlimentaireService journal;
+    private final ObjectifNutritionService objectifs;
+    private final PeseeService pesees;
+    private final RecetteService recettes;
+    private final SemaineTypeService semaineType;
+    private final ToolUserResolver toolUserResolver;
     private final Clock clock;
 
-    private final ToolUserResolver toolUserResolver;
-    @Tool("Récupère l'apport nutritionnel de l'utilisateur pour une date donnée (format YYYY-MM-DD ; null ou vide = aujourd'hui). Retourne calories, protéines, glucides, lipides consommés + cibles + delta + activité du jour. Nécessite que l'utilisateur ait lié son compte Olympus.")
-    public String getApportJournalier(@ToolMemoryId String memoryId, String date) {
-        Utilisateur user = toolUserResolver.load(memoryId);
-        LocalDate target;
-        if (date == null || date.isBlank()) {
-            target = LocalDate.now(clock);
+    @Tool("Récupère l'apport nutritionnel de l'utilisateur pour une date donnée (format YYYY-MM-DD ; null ou vide = aujourd'hui) : aliments consommés par repas, calories et macros, cibles, écart, et repas prévus pas encore pris.")
+    public String getApportJournalier(@ToolMemoryId String memoryId,
+            @P(value = "AAAA-MM-JJ, aujourd'hui par défaut", required = false) String date) {
+        LocalDate jour;
+        try {
+            jour = date == null || date.isBlank() ? LocalDate.now(clock) : LocalDate.parse(date.trim());
+        } catch (DateTimeParseException e) {
+            return "Date invalide '" + date + "'. Utilise le format AAAA-MM-JJ ou laisse vide pour aujourd'hui.";
+        }
+        JourneeDto journee = journal.journee(username(memoryId), jour);
+        StringBuilder res = new StringBuilder("Apport du " + jour + " :\n");
+        if (journee.consommations().isEmpty()) res.append("Rien n'est enregistré ce jour-là.\n");
+        for (MomentRepas moment : MomentRepas.values()) {
+            String aliments = journee.consommations().stream().filter(c -> c.moment() == moment)
+                    .map(this::prise).collect(Collectors.joining(", "));
+            if (!aliments.isEmpty()) res.append("- ").append(moment).append(" : ").append(aliments).append("\n");
+        }
+        res.append("Total : ").append(macros(journee.total())).append("\n");
+        if (journee.objectif() == null) {
+            res.append("Aucune cible : le profil est incomplet.\n");
         } else {
-            try {
-                target = LocalDate.parse(date.trim());
-            } catch (DateTimeParseException e) {
-                return "Date invalide '" + date + "'. Utilise le format AAAA-MM-JJ ou laisse vide pour aujourd'hui.";
-            }
+            res.append("Cible : ").append(macros(journee.objectif())).append("\nÉcart : ")
+                    .append(ecart(journee.total().kcal() - journee.objectif().kcal())).append("\n");
         }
-
-        try {
-            String token = nutritionService.getValidToken(user.getUsername());
-            JsonNode log = olympusClient.getDailyLog(token, target);
-            JsonNode profile = olympusClient.getUserProfile(token);
-
-            double consoKcal = asDouble(log, "totalKcal");
-            double consoProt = asDouble(log, "totalProteins");
-            double consoGlu = asDouble(log, "totalCarbs");
-            double consoLip = asDouble(log, "totalFats");
-            Integer pas = log.hasNonNull("stepCount") ? log.get("stepCount").asInt() : null;
-            Integer dureeMin = log.hasNonNull("workoutDurationMinutes")
-                    ? log.get("workoutDurationMinutes").asInt()
-                    : null;
-            double extraBrul = asDouble(log, "extraKcalBurned");
-
-            double cibleKcal = asDouble(profile, "targetKcal");
-            double cibleProt = asDouble(profile, "targetProteins");
-            double cibleGlu = asDouble(profile, "targetCarbs");
-            double cibleLip = asDouble(profile, "targetFats");
-            String goal = profile.hasNonNull("goal") ? profile.get("goal").asText() : null;
-
-            StringBuilder res = new StringBuilder();
-            res.append("Apport du ").append(target).append(" :\n");
-            res.append("- Calories : ").append(fmt(consoKcal)).append(" / ").append(fmt(cibleKcal))
-                    .append(" kcal (").append(formatDelta(consoKcal - cibleKcal, "kcal")).append(")\n");
-            res.append("- Protéines : ").append(fmt(consoProt)).append(" / ").append(fmt(cibleProt)).append(" g\n");
-            res.append("- Glucides : ").append(fmt(consoGlu)).append(" / ").append(fmt(cibleGlu)).append(" g\n");
-            res.append("- Lipides : ").append(fmt(consoLip)).append(" / ").append(fmt(cibleLip)).append(" g\n");
-            if (goal != null) {
-                res.append("Objectif déclaré : ").append(goal).append("\n");
-            }
-            if (pas != null) {
-                res.append("Activité : ").append(pas).append(" pas");
-                if (dureeMin != null && dureeMin > 0) {
-                    res.append(", ").append(dureeMin).append(" min d'entraînement");
-                }
-                if (extraBrul > 0) {
-                    res.append(", ~").append(fmt(extraBrul)).append(" kcal brûlées en plus");
-                }
-                res.append("\n");
-            }
-            return res.toString();
-        } catch (NutritionService.NotLinkedException e) {
-            return MSG_NON_LIE;
-        } catch (NutritionService.ExpiredException e) {
-            return MSG_EXPIRE;
-        } catch (OlympusClient.OlympusUnauthorizedException e) {
-            log.warn("OLYMPUS_TOKEN_REJECTED user={}", user.getUsername());
-            return MSG_EXPIRE;
-        } catch (OlympusClient.OlympusUnavailableException e) {
-            return MSG_INDISPO;
+        if (!journee.prevus().isEmpty()) {
+            res.append("Prévus, pas encore pris : ").append(noms(journee.prevus())).append("\n");
         }
+        return res.toString();
     }
 
-    @Tool("Récupère les objectifs nutritionnels de l'utilisateur : type d'objectif (perte / maintien / prise), cibles calories et macros, poids actuel. Nécessite la liaison Olympus.")
+    @Tool("Récupère les objectifs nutritionnels de l'utilisateur : type d'objectif (perte / maintien / prise), niveau d'activité, cibles calories et macros.")
     public String getObjectifsNutritionnels(@ToolMemoryId String memoryId) {
-        Utilisateur user = toolUserResolver.load(memoryId);
-        try {
-            String token = nutritionService.getValidToken(user.getUsername());
-            JsonNode profile = olympusClient.getUserProfile(token);
-
-            String goal = profile.hasNonNull("goal") ? profile.get("goal").asText() : "non défini";
-            String activity = profile.hasNonNull("activityLevel") ? profile.get("activityLevel").asText() : null;
-            double poids = asDouble(profile, "currentWeightKg");
-            double taille = asDouble(profile, "heightCm");
-            double cibleKcal = asDouble(profile, "targetKcal");
-            double cibleProt = asDouble(profile, "targetProteins");
-            double cibleGlu = asDouble(profile, "targetCarbs");
-            double cibleLip = asDouble(profile, "targetFats");
-
-            StringBuilder res = new StringBuilder("Profil nutritionnel :\n");
-            res.append("- Objectif : ").append(goal).append("\n");
-            if (poids > 0) res.append("- Poids actuel : ").append(fmt(poids)).append(" kg\n");
-            if (taille > 0) res.append("- Taille : ").append(fmt(taille)).append(" cm\n");
-            if (activity != null) res.append("- Niveau d'activité : ").append(activity).append("\n");
-            res.append("Cibles journalières :\n");
-            res.append("- Calories : ").append(fmt(cibleKcal)).append(" kcal\n");
-            res.append("- Protéines : ").append(fmt(cibleProt)).append(" g\n");
-            res.append("- Glucides : ").append(fmt(cibleGlu)).append(" g\n");
-            res.append("- Lipides : ").append(fmt(cibleLip)).append(" g");
-            return res.toString();
-        } catch (NutritionService.NotLinkedException e) {
-            return MSG_NON_LIE;
-        } catch (NutritionService.ExpiredException e) {
-            return MSG_EXPIRE;
-        } catch (OlympusClient.OlympusUnauthorizedException e) {
-            log.warn("OLYMPUS_TOKEN_REJECTED user={}", user.getUsername());
-            return MSG_EXPIRE;
-        } catch (OlympusClient.OlympusUnavailableException e) {
-            return MSG_INDISPO;
+        ObjectifNutritionDto objectif = objectifs.lire(username(memoryId));
+        if (objectif.cible() == null) {
+            return "Aucune cible calculable. Il manque au profil : " + String.join(", ", objectif.manquants()) + ".";
         }
+        return "Objectif : " + objectif.but() + ", activité : " + objectif.activite()
+                + (objectif.automatique() ? " (calculé depuis le profil)" : " (saisi à la main)")
+                + "\nCibles par jour : " + macros(objectif.cible());
     }
 
-    @Tool("Analyse l'équilibre nutritionnel de l'utilisateur sur les N derniers jours (défaut 7) : moyenne calorique vs cible, répartition moyenne en macros, écart à l'objectif. Détecte les déficits/surplus marqués. Nécessite la liaison Olympus.")
-    public String analyserEquilibreMacros(@ToolMemoryId String memoryId, Integer nbJours) {
-        Utilisateur user = toolUserResolver.load(memoryId);
-        int window = (nbJours != null && nbJours > 0) ? nbJours : 7;
-
-        try {
-            String token = nutritionService.getValidToken(user.getUsername());
-            LocalDate end = LocalDate.now(clock);
-            LocalDate start = end.minusDays(window - 1L);
-            JsonNode analytics = olympusClient.getAnalytics(token, start, end);
-
-            double avgKcal = asDouble(analytics, "averageKcal");
-            double avgWeight = asDouble(analytics, "averageWeight");
-            double fatLossG = asDouble(analytics, "estimatedFatLossGrams");
-
-            JsonNode daily = analytics.get("dailyData");
-            int joursAvecDonnees = 0;
-            double sumProt = 0, sumGlu = 0, sumLip = 0;
-            double sumCibleKcal = 0;
-            int joursAvecCible = 0;
-            if (daily != null && daily.isArray()) {
-                for (JsonNode pt : daily) {
-                    boolean hasIntake = pt.hasNonNull("totalKcal");
-                    if (hasIntake) {
-                        sumProt += asDouble(pt, "totalProteins");
-                        sumGlu += asDouble(pt, "totalCarbs");
-                        sumLip += asDouble(pt, "totalFats");
-                        joursAvecDonnees++;
-                    }
-                    if (pt.hasNonNull("targetKcal")) {
-                        sumCibleKcal += pt.get("targetKcal").asDouble();
-                        joursAvecCible++;
-                    }
-                }
-            }
-
-            if (joursAvecDonnees == 0) {
-                return "Aucun apport enregistré sur les " + window + " derniers jours.";
-            }
-
-            double avgProt = sumProt / joursAvecDonnees;
-            double avgGlu = sumGlu / joursAvecDonnees;
-            double avgLip = sumLip / joursAvecDonnees;
-            double totalGrammes = avgProt + avgGlu + avgLip;
-            double pctProt = totalGrammes > 0 ? (avgProt * 4.0) / (avgProt * 4 + avgGlu * 4 + avgLip * 9) * 100 : 0;
-            double pctGlu = totalGrammes > 0 ? (avgGlu * 4.0) / (avgProt * 4 + avgGlu * 4 + avgLip * 9) * 100 : 0;
-            double pctLip = totalGrammes > 0 ? (avgLip * 9.0) / (avgProt * 4 + avgGlu * 4 + avgLip * 9) * 100 : 0;
-
-            StringBuilder res = new StringBuilder();
-            res.append("Bilan nutrition sur ").append(window).append(" jours (")
-                    .append(joursAvecDonnees).append(" jour(s) avec données) :\n");
-            res.append("- Apport moyen : ").append(fmt(avgKcal)).append(" kcal/jour");
-            if (joursAvecCible > 0) {
-                double avgCible = sumCibleKcal / joursAvecCible;
-                double ecart = avgKcal - avgCible;
-                double ecartPct = avgCible > 0 ? Math.abs(ecart) / avgCible * 100.0 : 0;
-                res.append(" (cible ~").append(fmt(avgCible)).append(", ")
-                        .append(formatDelta(ecart, "kcal")).append(", ")
-                        .append(String.format(java.util.Locale.FRANCE, "%.0f", ecartPct))
-                        .append(" %)");
-            }
-            res.append("\n");
-            res.append("- Répartition moyenne : ")
-                    .append(String.format(java.util.Locale.FRANCE, "%.0f", pctProt)).append(" % prot / ")
-                    .append(String.format(java.util.Locale.FRANCE, "%.0f", pctGlu)).append(" % glu / ")
-                    .append(String.format(java.util.Locale.FRANCE, "%.0f", pctLip)).append(" % lip\n");
-            res.append("- Macros moyens : ").append(fmt(avgProt)).append(" g prot, ")
-                    .append(fmt(avgGlu)).append(" g glu, ").append(fmt(avgLip)).append(" g lip / jour\n");
-            if (avgWeight > 0) res.append("- Poids moyen : ").append(fmt(avgWeight)).append(" kg\n");
-            if (Math.abs(fatLossG) > 0.1) {
-                res.append("- Perte de graisse estimée sur la période : ").append(fmt(fatLossG)).append(" g");
-            }
-            return res.toString();
-        } catch (NutritionService.NotLinkedException e) {
-            return MSG_NON_LIE;
-        } catch (NutritionService.ExpiredException e) {
-            return MSG_EXPIRE;
-        } catch (OlympusClient.OlympusUnauthorizedException e) {
-            log.warn("OLYMPUS_TOKEN_REJECTED user={}", user.getUsername());
-            return MSG_EXPIRE;
-        } catch (OlympusClient.OlympusUnavailableException e) {
-            return MSG_INDISPO;
-        }
+    @Tool("Analyse l'équilibre nutritionnel de l'utilisateur sur les N derniers jours (défaut 7) : moyenne calorique comparée à la cible, répartition moyenne en macros. Seuls les jours renseignés comptent.")
+    public String analyserEquilibreMacros(@ToolMemoryId String memoryId,
+            @P(value = "Nombre de jours", required = false) Integer nbJours) {
+        int fenetre = fenetre(nbJours, JOURS_PAR_DEFAUT);
+        LocalDate fin = LocalDate.now(clock);
+        List<BilanDuJourDto> renseignes = journal.bilans(username(memoryId), fin.minusDays(fenetre - 1L), fin).stream()
+                .filter(b -> b.total() != null).toList();
+        if (renseignes.isEmpty()) return "Aucun apport enregistré sur les " + fenetre + " derniers jours.";
+        MacrosDto moyenne = renseignes.stream().map(BilanDuJourDto::total).reduce(MacrosDto.AUCUN, MacrosDto::plus)
+                .fois(1.0 / renseignes.size());
+        double energie = Math.max(1, moyenne.proteines() * 4 + moyenne.glucides() * 4 + moyenne.lipides() * 9);
+        StringBuilder res = new StringBuilder("Bilan sur " + fenetre + " jours, dont " + renseignes.size()
+                + " renseigné(s) :\n- Moyenne par jour : " + macros(moyenne) + "\n");
+        renseignes.stream().filter(b -> b.objectif() != null).mapToDouble(b -> b.objectif().kcal()).average()
+                .ifPresent(cible -> res.append("- Cible moyenne : ").append(entier(cible)).append(" kcal, ")
+                        .append(ecart(moyenne.kcal() - cible)).append(" (")
+                        .append(entier(Math.abs(moyenne.kcal() - cible) / cible * 100)).append(" %)\n"));
+        return res.append("- Répartition : ").append(entier(moyenne.proteines() * 400 / energie))
+                .append(" % protéines, ")
+                .append(entier(moyenne.glucides() * 400 / energie)).append(" % glucides, ")
+                .append(entier(moyenne.lipides() * 900 / energie)).append(" % lipides").toString();
     }
 
-    @Tool("Récupère l'évolution du poids de l'utilisateur sur les N derniers jours (défaut 30) : première et dernière mesure, tendance (perte / prise / stable). Nécessite la liaison Olympus et que l'utilisateur se pèse régulièrement dans Olympus.")
-    public String getEvolutionPoids(@ToolMemoryId String memoryId, Integer nbJours) {
-        Utilisateur user = toolUserResolver.load(memoryId);
-        int window = (nbJours != null && nbJours > 0) ? nbJours : 30;
-
-        try {
-            String token = nutritionService.getValidToken(user.getUsername());
-            LocalDate end = LocalDate.now(clock);
-            LocalDate start = end.minusDays(window - 1L);
-            JsonNode analytics = olympusClient.getAnalytics(token, start, end);
-
-            JsonNode daily = analytics.get("dailyData");
-            if (daily == null || !daily.isArray() || daily.isEmpty()) {
-                return "Aucune mesure de poids enregistrée sur les " + window + " derniers jours.";
-            }
-
-            String premiereDate = null, derniereDate = null;
-            double premierPoids = 0, dernierPoids = 0;
-            int nbMesures = 0;
-            double sommePoids = 0;
-            double poidsMin = Double.MAX_VALUE, poidsMax = -Double.MAX_VALUE;
-
-            for (JsonNode pt : daily) {
-                if (!pt.hasNonNull("weightKg")) continue;
-                double w = pt.get("weightKg").asDouble();
-                String d = pt.hasNonNull("date") ? pt.get("date").asText() : null;
-                if (premiereDate == null) {
-                    premiereDate = d;
-                    premierPoids = w;
-                }
-                derniereDate = d;
-                dernierPoids = w;
-                sommePoids += w;
-                nbMesures++;
-                if (w < poidsMin) poidsMin = w;
-                if (w > poidsMax) poidsMax = w;
-            }
-
-            if (nbMesures == 0) {
-                return "Aucune mesure de poids enregistrée sur les " + window + " derniers jours.";
-            }
-
-            double delta = dernierPoids - premierPoids;
-            String tendance;
-            if (Math.abs(delta) < 0.3) tendance = "stable";
-            else if (delta < 0) tendance = "perte";
-            else
-                tendance = "prise";
-
-            StringBuilder res = new StringBuilder();
-            res.append("Évolution du poids sur ").append(window).append(" jours (")
-                    .append(nbMesures).append(" mesure(s)) :\n");
-            res.append("- Première mesure : ").append(fmtKg(premierPoids))
-                    .append(premiereDate != null ? " (le " + premiereDate + ")" : "").append("\n");
-            res.append("- Dernière mesure : ").append(fmtKg(dernierPoids))
-                    .append(derniereDate != null ? " (le " + derniereDate + ")" : "").append("\n");
-            res.append("- Variation : ").append(formatDeltaKg(delta)).append(" (").append(tendance).append(")\n");
-            if (nbMesures >= 3) {
-                res.append("- Moyenne période : ").append(fmtKg(sommePoids / nbMesures)).append("\n");
-                res.append("- Min/Max : ").append(fmtKg(poidsMin)).append(" / ").append(fmtKg(poidsMax));
-            }
-            return res.toString();
-        } catch (NutritionService.NotLinkedException e) {
-            return MSG_NON_LIE;
-        } catch (NutritionService.ExpiredException e) {
-            return MSG_EXPIRE;
-        } catch (OlympusClient.OlympusUnauthorizedException e) {
-            log.warn("OLYMPUS_TOKEN_REJECTED user={}", user.getUsername());
-            return MSG_EXPIRE;
-        } catch (OlympusClient.OlympusUnavailableException e) {
-            return MSG_INDISPO;
-        }
+    @Tool("Récupère l'évolution du poids de l'utilisateur sur les N derniers jours (défaut 30) : première et dernière pesée, tendance (perte / prise / stable), minimum et maximum.")
+    public String getEvolutionPoids(@ToolMemoryId String memoryId,
+            @P(value = "Nombre de jours", required = false) Integer nbJours) {
+        int fenetre = fenetre(nbJours, JOURS_DE_POIDS_PAR_DEFAUT);
+        LocalDate fin = LocalDate.now(clock);
+        List<PeseeDto> mesures = pesees.entre(username(memoryId), fin.minusDays(fenetre - 1L), fin);
+        if (mesures.isEmpty()) return "Aucune pesée enregistrée sur les " + fenetre + " derniers jours.";
+        PeseeDto premiere = mesures.getFirst();
+        PeseeDto derniere = mesures.getLast();
+        double variation = derniere.poidsKg() - premiere.poidsKg();
+        String tendance = Math.abs(variation) < POIDS_STABLE_KG ? "stable" : variation < 0 ? "perte" : "prise";
+        var bornes = mesures.stream().mapToDouble(PeseeDto::poidsKg).summaryStatistics();
+        return "Poids sur " + fenetre + " jours, " + mesures.size() + " pesée(s) :\n- Première : "
+                + kilos(premiere.poidsKg()) + " (" + premiere.jour() + ")\n- Dernière : " + kilos(derniere.poidsKg())
+                + " (" + derniere.jour() + ")\n- Variation : " + kilos(variation) + " (" + tendance + ")\n- Bornes : "
+                + kilos(bornes.getMin()) + " à " + kilos(bornes.getMax());
     }
 
-    @Tool("Récupère le planning de repas hebdomadaire de l'utilisateur (repas prévus jour par jour) ainsi que la liste de ses repas pré-enregistrés avec leurs valeurs nutritionnelles. Nécessite la liaison Olympus.")
+    @Tool("Récupère la semaine type de l'utilisateur (repas prévus jour par jour) et la liste de ses recettes avec leurs valeurs par portion.")
     public String getPlanningRepas(@ToolMemoryId String memoryId) {
-        Utilisateur user = toolUserResolver.load(memoryId);
-        try {
-            String token = nutritionService.getValidToken(user.getUsername());
-            JsonNode plan = olympusClient.getWeeklyPlan(token);
-            JsonNode presets = olympusClient.getMealPresets(token);
-
-            StringBuilder res = new StringBuilder("Planning hebdomadaire des repas :\n");
-            JsonNode entries = (plan != null) ? plan.get("entries") : null;
-            if (entries == null || !entries.isArray() || entries.isEmpty()) {
-                res.append("Aucun repas planifié pour le moment.\n");
-            } else {
-                String[] jours = {"MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"};
-                String[] joursFr = {"Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"};
-                for (int i = 0; i < jours.length; i++) {
-                    StringBuilder ligne = new StringBuilder();
-                    for (JsonNode e : entries) {
-                        String jour = e.hasNonNull("dayOfWeek") ? e.get("dayOfWeek").asText() : "";
-                        if (!jours[i].equals(jour)) continue;
-                        if (ligne.length() > 0) ligne.append(", ");
-                        ligne.append(nomEntreePlanifiee(e));
-                    }
-                    if (ligne.length() > 0) {
-                        res.append("- ").append(joursFr[i]).append(" : ").append(ligne).append("\n");
-                    }
-                }
-            }
-
-            res.append("\nRepas pré-enregistrés :\n");
-            if (presets == null || !presets.isArray() || presets.isEmpty()) {
-                res.append("Aucun repas pré-enregistré.");
-            } else {
-                for (JsonNode p : presets) {
-                    String nom = p.hasNonNull("name") ? p.get("name").asText() : "Repas";
-                    res.append("- ").append(nom).append(" : ")
-                            .append(fmt(asDouble(p, "totalKcal"))).append(" kcal, ")
-                            .append(fmt(asDouble(p, "totalProteins"))).append(" g prot, ")
-                            .append(fmt(asDouble(p, "totalCarbs"))).append(" g glu, ")
-                            .append(fmt(asDouble(p, "totalFats"))).append(" g lip\n");
-                }
-            }
-            return res.toString();
-        } catch (NutritionService.NotLinkedException e) {
-            return MSG_NON_LIE;
-        } catch (NutritionService.ExpiredException e) {
-            return MSG_EXPIRE;
-        } catch (OlympusClient.OlympusUnauthorizedException e) {
-            log.warn("OLYMPUS_TOKEN_REJECTED user={}", user.getUsername());
-            return MSG_EXPIRE;
-        } catch (OlympusClient.OlympusUnavailableException e) {
-            return MSG_INDISPO;
-        }
+        String username = username(memoryId);
+        Map<DayOfWeek, List<RepasPrevuDto>> parJour = semaineType.lister(username).stream()
+                .collect(Collectors.groupingBy(RepasPrevuDto::jourSemaine, TreeMap::new, Collectors.toList()));
+        StringBuilder res = new StringBuilder("Semaine type :\n");
+        if (parJour.isEmpty()) res.append("Aucun repas prévu.\n");
+        parJour.forEach((jour, prevus) -> res.append("- ").append(jour.getDisplayName(TextStyle.FULL, Locale.FRANCE))
+                .append(" : ").append(noms(prevus)).append("\n"));
+        List<RecetteDto> siennes = recettes.lister(username);
+        res.append("Recettes, par portion :\n");
+        if (siennes.isEmpty()) res.append("Aucune recette.");
+        siennes.forEach(
+                r -> res.append("- ").append(r.nom()).append(" : ").append(macros(r.parPortion())).append("\n"));
+        return res.toString();
     }
 
-    private String nomEntreePlanifiee(JsonNode entry) {
-        JsonNode food = entry.get("foodItem");
-        if (food != null && food.hasNonNull("name")) {
-            String n = food.get("name").asText();
-            return entry.hasNonNull("quantityGrams")
-                    ? n + " (" + fmt(entry.get("quantityGrams").asDouble()) + " g)"
-                    : n;
-        }
-        JsonNode preset = entry.get("mealPreset");
-        if (preset != null && preset.hasNonNull("name")) {
-            return preset.get("name").asText();
-        }
-        return "Repas";
+    private String username(String memoryId) {
+        return toolUserResolver.load(memoryId).getUsername();
     }
 
-    private String fmtKg(double kg) {
-        return String.format(java.util.Locale.FRANCE, "%.1f kg", kg);
+    private int fenetre(Integer nbJours, int parDefaut) {
+        return nbJours == null || nbJours <= 0 ? parDefaut : Math.min(nbJours, JOURS_MAX);
     }
 
-    private String formatDeltaKg(double delta) {
-        if (Math.abs(delta) < 0.05) return "0 kg";
-        String sign = delta > 0 ? "+" : "";
-        return sign + String.format(java.util.Locale.FRANCE, "%.1f kg", delta);
+    private String prise(ConsommationDto c) {
+        return c.aliment().nom() + " " + entier(c.quantiteG()) + " g";
     }
 
-    private double asDouble(JsonNode node, String field) {
-        return (node != null && node.hasNonNull(field)) ? node.get(field).asDouble() : 0.0;
+    private String noms(List<RepasPrevuDto> prevus) {
+        return prevus.stream()
+                .map(p -> p.nom() + (p.quantiteG() == null ? "" : " " + entier(p.quantiteG()) + " g") + " ("
+                        + p.moment() + ")")
+                .collect(Collectors.joining(", "));
     }
 
-    private String fmt(double v) {
-        return String.format(java.util.Locale.FRANCE, "%.0f", v);
+    private String macros(MacrosDto m) {
+        return entier(m.kcal()) + " kcal, " + entier(m.proteines()) + " g protéines, " + entier(m.glucides())
+                + " g glucides, " + entier(m.lipides()) + " g lipides";
     }
 
-    private String formatDelta(double delta, String unit) {
-        if (Math.abs(delta) < 0.5) return "à la cible";
-        String sign = delta > 0 ? "+" : "";
-        return sign + String.format(java.util.Locale.FRANCE, "%.0f", delta) + " " + unit;
+    private String ecart(double kcal) {
+        if (Math.abs(kcal) < 1) return "à la cible";
+        return entier(Math.abs(kcal)) + (kcal > 0 ? " kcal au-dessus" : " kcal en dessous");
+    }
+
+    private String entier(double valeur) {
+        return String.format(Locale.FRANCE, "%.0f", valeur);
+    }
+
+    private String kilos(double valeur) {
+        return String.format(Locale.FRANCE, "%.1f kg", valeur);
     }
 }

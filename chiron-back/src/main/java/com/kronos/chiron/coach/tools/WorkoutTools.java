@@ -20,6 +20,7 @@ import java.time.Period;
 import com.kronos.chiron.exercice.persistence.ExerciceDefinitionRepository;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
+import com.kronos.chiron.seance.service.Soulevement;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import com.kronos.chiron.performance.dto.ExercisePerformanceDto;
 import com.kronos.chiron.performance.dto.PerformanceSummaryDto;
@@ -28,6 +29,7 @@ import com.kronos.chiron.performance.service.PerformanceService;
 import com.kronos.chiron.programme.service.ProgrammeService;
 import com.kronos.chiron.sante.service.ActiviteEnrichissementService;
 import com.kronos.chiron.fitbit.service.FitbitPushService;
+import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolMemoryId;
 import lombok.RequiredArgsConstructor;
@@ -73,7 +75,8 @@ public class WorkoutTools {
     }
 
     @Tool("Récupère la liste des modèles de programmes d'entraînement (presets) de l'utilisateur ou d'un autre utilisateur spécifié.")
-    public String getUserProgrammes(@ToolMemoryId String memoryId, String targetUsername) {
+    public String getUserProgrammes(@ToolMemoryId String memoryId,
+            @P(value = "Autre athlète ; vide pour l'utilisateur", required = false) String targetUsername) {
         Utilisateur requestUser = toolUserResolver.load(memoryId);
 
         String searchUsername = (targetUsername != null && !targetUsername.isBlank())
@@ -118,7 +121,8 @@ public class WorkoutTools {
     }
 
     @Tool("Récupère l'historique complet ou récent des séances réellement effectuées par l'utilisateur ou un autre utilisateur spécifié.")
-    public String getUserHistory(@ToolMemoryId String memoryId, String targetUsername) {
+    public String getUserHistory(@ToolMemoryId String memoryId,
+            @P(value = "Autre athlète ; vide pour l'utilisateur", required = false) String targetUsername) {
         Utilisateur requestUser = toolUserResolver.load(memoryId);
 
         String searchUsername = (targetUsername != null && !targetUsername.isBlank())
@@ -234,10 +238,19 @@ public class WorkoutTools {
                 .stream().findFirst()
                 .flatMap(dto -> exerciceDefinitionRepository.findById(dto.id()))
                 .orElse(null);
+        Optional<Exercice> derniereFois = definition == null
+                ? Optional.empty()
+                : exerciceRepository.findPassages(activeSeance.getUtilisateur().getUsername(), definition.getId())
+                        .stream().findFirst();
+        boolean unilateral = derniereFois.map(Exercice::isUnilateral)
+                .orElse(definition != null && definition.isUnilateral());
 
         Exercice exercice = Exercice.builder()
                 .nom(nomExercice)
                 .definition(definition)
+                .unilateral(unilateral)
+                .charges(derniereFois.map(Exercice::getCharges)
+                        .orElseGet(() -> Soulevement.chargesParDefaut(definition, unilateral)))
                 .startTime(LocalDateTime.now(clock))
                 .displayOrder(nextPosition)
                 .build();
@@ -246,13 +259,14 @@ public class WorkoutTools {
 
         activeSeance.addExercice(exercice);
         seanceRepository.save(activeSeance);
-        return "Exercice '" + nomExercice
+        return "Exercice '" + exoLabel(exercice)
                 + "' ajouté à la séance. Tu peux maintenant utiliser [addSet] pour cet exercice.";
     }
 
-    @Tool("Enregistre une série (poids, répétitions, commentaire) pour l'exercice en cours.")
-    public String addSet(@ToolMemoryId String memoryId, double poids, int reps, String commentaire,
-            String nomExercice) {
+    @Tool("Enregistre une série (poids, répétitions, commentaire) pour l'exercice en cours. Le poids suit la façon de noter indiquée par [startExercise] : par haltère, par côté, ou au total sinon.")
+    public String addSet(@ToolMemoryId String memoryId, double poids, int reps,
+            @P(value = "Commentaire", required = false) String commentaire,
+            @P(value = "Exercice ; vide pour celui en cours", required = false) String nomExercice) {
         Seance activeSeance = getActiveSeance(memoryId);
 
         if (activeSeance == null) {
@@ -275,13 +289,16 @@ public class WorkoutTools {
 
         activeExercice.addSerie(serie);
         seanceRepository.save(activeSeance);
-        return "Succès : Série enregistrée (" + reps + "x" + poids + "kg).";
+        return "Succès : Série enregistrée (" + reps + "x" + poids + "kg) pour " + exoLabel(activeExercice) + ".";
     }
 
     @Tool("Modifie une série déjà enregistrée de l'exercice en cours : change le poids et/ou le nombre "
             + "de répétitions. Cible la dernière série par défaut, ou une série précise via son numéro (1 = première).")
-    public String modifySet(@ToolMemoryId String memoryId, Integer numeroSerie, Double nouveauPoids,
-            Integer nouvellesReps, String nomExercice) {
+    public String modifySet(@ToolMemoryId String memoryId,
+            @P(value = "Numéro de série ; vide pour la dernière", required = false) Integer numeroSerie,
+            @P(value = "Nouveau poids en kg", required = false) Double nouveauPoids,
+            @P(value = "Nouvelles répétitions", required = false) Integer nouvellesReps,
+            @P(value = "Exercice ; vide pour celui en cours", required = false) String nomExercice) {
         Seance activeSeance = getActiveSeance(memoryId);
 
         if (activeSeance == null) {
@@ -310,7 +327,8 @@ public class WorkoutTools {
         if (nouvellesReps != null) targetSerie.setNombreReps(nouvellesReps);
 
         seanceRepository.save(activeSeance);
-        return "Succès : Série " + (targetIndex + 1) + " modifiée (" + nouvellesReps + "x" + nouveauPoids + "kg).";
+        return "Succès : Série " + (targetIndex + 1) + " modifiée (" + targetSerie.getNombreReps() + "x"
+                + targetSerie.getPoids() + "kg).";
     }
 
     @Tool("Termine la séance d'entraînement en cours.")
@@ -375,12 +393,15 @@ public class WorkoutTools {
 
         StringBuilder reponse = new StringBuilder();
 
-        if (exo.getStartTime() != null) {
+        if (exo.faitLe() != null) {
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd MMMM yyyy à HH:mm", Locale.FRANCE);
-            reponse.append("Dernière performance trouvée le ").append(exo.getStartTime().format(formatter))
+            reponse.append("Dernière performance trouvée le ").append(exo.faitLe().format(formatter))
                     .append(".\n");
         } else {
             reponse.append("Dernière performance trouvée (date inconnue).\n");
+        }
+        if (!Soulevement.convention(exo).isEmpty()) {
+            reponse.append("Façon de noter : ").append(Soulevement.convention(exo)).append(".\n");
         }
 
         if (exo.getSeries() == null || exo.getSeries().isEmpty()) {
@@ -561,8 +582,9 @@ public class WorkoutTools {
                 "Historique complet de '" + nomExercice + "' [std] (" + stdExercises.size() + " séance(s)) :\n");
 
         for (Exercice exo : stdExercises) {
-            String dateStr = exo.getStartTime() != null ? exo.getStartTime().format(formatter) : "Date inconnue";
-            res.append("- ").append(dateStr).append(" : ");
+            String dateStr = exo.faitLe() != null ? exo.faitLe().format(formatter) : "Date inconnue";
+            String convention = Soulevement.convention(exo);
+            res.append("- ").append(dateStr).append(convention.isEmpty() ? "" : " (" + convention + ")").append(" : ");
             if (exo.getSeries() != null && !exo.getSeries().isEmpty()) {
                 String seriesDetails = exo.getSeries().stream()
                         .map(s -> s.getNombreReps() + " reps @ " + s.getPoids() + "kg")
@@ -576,7 +598,7 @@ public class WorkoutTools {
         return res.toString();
     }
 
-    @Tool("Trouve le record personnel d'un exercice : meilleure série réalisée et 1RM estimé (formule d'Epley).")
+    @Tool("Trouve le record personnel d'un exercice : meilleure série réalisée et 1RM estimé (formule de Brzycki).")
     public String getPersonalRecord(@ToolMemoryId String memoryId, String nomExercice) {
         List<Exercice> exercises = exerciceRepository.findAllHistoricExercises(toolUserResolver.loadId(memoryId),
                 nomExercice);
@@ -594,30 +616,41 @@ public class WorkoutTools {
 
         Serie bestSet = null;
         LocalDateTime bestDate = null;
+        Exercice bestExo = null;
         double best1RM = 0;
+        double meilleurEffort = 0;
 
         for (Exercice exo : exercises) {
-            if (exo.getSeries() == null) continue;
+            if (exo.getSeries() == null || exo.getCharges() == 0) continue;
             for (Serie serie : exo.getSeries()) {
-                double rm1 = serie.getPoids() * (1 + serie.getNombreReps() / 30.0);
-                if (rm1 > best1RM) {
+                double rm1 = Soulevement.unRepMax(serie.getPoids(), serie.getNombreReps());
+                double effort = rm1 * Soulevement.facteur(exo);
+                if (effort > meilleurEffort) {
+                    meilleurEffort = effort;
                     best1RM = rm1;
+                    bestExo = exo;
                     bestSet = serie;
-                    bestDate = exo.getStartTime();
+                    bestDate = exo.faitLe();
                 }
             }
         }
 
         if (bestSet == null) {
-            return "Aucune série enregistrée pour l'exercice '" + nomExercice + "'.";
+            int reps = exercises.stream().flatMap(e -> e.getSeries().stream()).mapToInt(Serie::getNombreReps).max()
+                    .orElse(0);
+            return reps == 0
+                    ? "Aucune série enregistrée pour l'exercice '" + nomExercice + "'."
+                    : "Record personnel pour '" + nomExercice + "' : " + reps
+                            + " reps, sans charge ajoutée (pas de 1RM à estimer).";
         }
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.FRANCE);
         String dateStr = bestDate != null ? bestDate.format(formatter) : "date inconnue";
 
         return String.format(
-                "Record personnel pour '%s' :\n- Meilleure série : %d reps @ %.1f kg (le %s)\n- 1RM estimé (formule d'Epley) : %.1f kg",
-                nomExercice, bestSet.getNombreReps(), bestSet.getPoids(), dateStr, best1RM);
+                "Record personnel pour '%s' :\n- Meilleure série : %d reps @ %.1f kg (le %s)\n- 1RM estimé (formule de Brzycki) : %.1f kg%s",
+                nomExercice, bestSet.getNombreReps(), bestSet.getPoids(), dateStr, best1RM,
+                Soulevement.convention(bestExo).isEmpty() ? "" : " — " + Soulevement.convention(bestExo));
     }
 
     @Tool("Récupère la fiche technique d'un exercice de la bibliothèque standardisée : muscles ciblés, équipement, difficulté, exécution (en français).")
@@ -650,14 +683,17 @@ public class WorkoutTools {
         if (e.difficulte() != null) {
             res.append("Difficulté : ").append(formatDifficulte(e.difficulte())).append("\n");
         }
-        if (e.descriptionFr() != null && !e.descriptionFr().isBlank()) {
-            res.append("Exécution : ").append(e.descriptionFr().trim());
+        String execution = e.descriptionFr() != null && !e.descriptionFr().isBlank() ? e.descriptionFr() : e.resumeFr();
+        if (execution != null && !execution.isBlank()) {
+            res.append("Exécution : ").append(execution.trim());
         }
         return res.toString();
     }
 
-    @Tool("Recherche dans la bibliothèque standardisée des exercices selon des critères : groupe musculaire, équipement disponible, niveau de difficulté. Tous les paramètres sont optionnels. Valeurs muscle : PECTORAUX, DOS, EPAULES, BICEPS, TRICEPS, ABDOMINAUX, QUADRICEPS, ISCHIO_JAMBIERS, FESSIERS, MOLLETS, AVANT_BRAS, TRAPEZES, LOMBAIRES, ADDUCTEURS, ABDUCTEURS, CARDIO. Valeurs équipement : POIDS_DU_CORPS, HALTERES, BARRE, MACHINE, POULIE, KETTLEBELL, ELASTIQUE, BARRE_FIXE, ANNEAUX, AUTRE. Valeurs difficulté : DEBUTANT, INTERMEDIAIRE, AVANCE.")
-    public String rechercherExercices(String muscle, String equipement, String difficulte) {
+    @Tool("Recherche dans la bibliothèque standardisée des exercices selon des critères : groupe musculaire, équipement disponible, niveau de difficulté. Tous les paramètres sont optionnels. Valeurs muscle : PECTORAUX, DOS, EPAULES, BICEPS, TRICEPS, ABDOMINAUX, QUADRICEPS, ISCHIO_JAMBIERS, FESSIERS, MOLLETS, AVANT_BRAS, TRAPEZES, LOMBAIRES, ADDUCTEURS, ABDUCTEURS, CARDIO. Valeurs équipement : POIDS_DU_CORPS, HALTERES, BARRE, MACHINE, POULIE, KETTLEBELL, ELASTIQUE, BARRE_FIXE, ANNEAUX, SANGLES, DISQUE, MEDECINE_BALL, SWISS_BALL, ROULEAU, CARDIO, AUTRE. Valeurs difficulté : DEBUTANT, INTERMEDIAIRE, AVANCE.")
+    public String rechercherExercices(@P(value = "Muscle", required = false) String muscle,
+            @P(value = "Équipement", required = false) String equipement,
+            @P(value = "Difficulté", required = false) String difficulte) {
         String muscleArg = (muscle != null && !muscle.isBlank()) ? muscle.trim().toUpperCase() : null;
         String equipArg = (equipement != null && !equipement.isBlank()) ? equipement.trim().toUpperCase() : null;
         String diffArg = (difficulte != null && !difficulte.isBlank()) ? difficulte.trim().toUpperCase() : null;
@@ -740,7 +776,8 @@ public class WorkoutTools {
 
             String nomCanonique = def.nomFr() != null ? def.nomFr() : def.nomEn();
             exerciceDtos
-                    .add(new ExerciceDto(null, nomCanonique, null, def.id(), series, null, null, null, null, false));
+                    .add(new ExerciceDto(null, nomCanonique, null, def.id(), series, null, null, null, null,
+                            def.unilateral(), null));
             resumeExos.add(nomCanonique + " (" + nbSeries + "x" + reps + ")");
         }
 
@@ -763,7 +800,8 @@ public class WorkoutTools {
     }
 
     @Tool("Analyse la couverture musculaire des derniers jours : par groupe musculaire, nombre de séances et de séries au total, et muscles négligés.")
-    public String analyserCouvertureMusculaire(@ToolMemoryId String memoryId, Integer nbJours) {
+    public String analyserCouvertureMusculaire(@ToolMemoryId String memoryId,
+            @P(value = "Nombre de jours", required = false) Integer nbJours) {
         Utilisateur user = toolUserResolver.load(memoryId);
 
         int window = (nbJours != null && nbJours > 0) ? nbJours : 7;
@@ -985,6 +1023,7 @@ public class WorkoutTools {
 
     private String exoLabel(Exercice e) {
         String base = e.getDefinition() != null ? e.getNom() + " [std]" : e.getNom();
-        return e.isUnilateral() ? base + " (unilatéral)" : base;
+        String convention = Soulevement.convention(e);
+        return convention.isEmpty() ? base : base + " (" + convention + ")";
     }
 }

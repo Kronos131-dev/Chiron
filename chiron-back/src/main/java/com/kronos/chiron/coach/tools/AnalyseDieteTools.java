@@ -9,6 +9,7 @@ import com.kronos.chiron.stats.dto.StatsOverviewDto;
 import com.kronos.chiron.stats.service.StatsService;
 import com.kronos.chiron.visbody.model.BodyCompositionRecord;
 import com.kronos.chiron.visbody.persistence.BodyCompositionRecordRepository;
+import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolMemoryId;
 import lombok.RequiredArgsConstructor;
@@ -91,7 +92,8 @@ public class AnalyseDieteTools {
     }
 
     @Tool("Récupère un bilan de la charge d'entraînement récente de l'utilisateur : nombre de séances sur 30 jours, tonnage de la semaine, durée moyenne, série de semaines actives, et groupes musculaires négligés sur la période. Sert à estimer la dépense énergétique liée à l'activité.")
-    public String getChargeEntrainement(@ToolMemoryId String memoryId, Integer nbJours) {
+    public String getChargeEntrainement(@ToolMemoryId String memoryId,
+            @P(value = "Nombre de jours", required = false) Integer nbJours) {
         Utilisateur u = toolUserResolver.load(memoryId);
         int window = (nbJours != null && nbJours > 0) ? nbJours : 30;
         StatsOverviewDto overview = statsService.getOverview(u.getUsername());

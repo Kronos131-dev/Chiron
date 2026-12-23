@@ -3,7 +3,9 @@ package com.kronos.chiron.coach.tools;
 import java.time.Clock;
 
 import com.kronos.chiron.exercice.dto.ExerciceDefinitionDto;
+import com.kronos.chiron.exercice.model.TypeEquipement;
 import com.kronos.chiron.seance.model.Exercice;
+import com.kronos.chiron.seance.service.Soulevement;
 import com.kronos.chiron.exercice.model.ExerciceDefinition;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
@@ -11,6 +13,7 @@ import com.kronos.chiron.seance.model.Serie;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.exercice.service.ExerciceDefinitionService;
+import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolMemoryId;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +21,6 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -71,8 +73,13 @@ public class AdaptiveTools {
         boolean repsStables = (maxReps - minReps) <= 1;
 
         Exercice precedente = std.size() >= 2 ? std.get(1) : null;
-        double max1RMderniere = best1RM(seriesD);
-        Double max1RMprec = precedente != null ? best1RM(precedente.getSeries()) : null;
+        int reference = Soulevement.facteur(derniere);
+        if (maxCharge == 0 || derniere.getCharges() == 0) {
+            return progressionSansCharge(derniere, nomExercice, maxCharge, minReps, maxReps);
+        }
+        double max1RMderniere = Soulevement.meilleur1Rm(derniere, reference);
+        Double max1RMprec = precedente != null ? Soulevement.meilleur1Rm(precedente, reference) : null;
+        String convention = Soulevement.convention(derniere);
 
         StringBuilder res = new StringBuilder();
         res.append("Dernière séance de '").append(nomExercice).append("' : ")
@@ -88,6 +95,7 @@ public class AdaptiveTools {
         } else {
             res.append(minReps).append("→").append(maxReps);
         }
+        if (!convention.isEmpty()) res.append(" (").append(convention).append(")");
         res.append(". 1RM estimé ").append(String.format("%.1f", max1RMderniere)).append(" kg.\n");
 
         if (max1RMprec != null) {
@@ -106,7 +114,8 @@ public class AdaptiveTools {
 
         if (chargeStable && repsStables && minReps >= 8) {
             res.append(
-                    "Recommandation : +2.5 kg sur la charge de travail dès la prochaine séance (séries propres, reps cible atteinte).");
+                    "Recommandation : " + palier(derniere)
+                            + " dès la prochaine séance (séries propres, reps cible atteinte).");
         } else if (chargeStable && repsStables && minReps >= 5) {
             res.append("Recommandation : viser +1 à +2 reps sur chaque série avant de monter la charge.");
         } else if (!chargeStable || !repsStables) {
@@ -118,7 +127,7 @@ public class AdaptiveTools {
         return res.toString();
     }
 
-    @Tool("Analyse la périodisation sur un exercice : 1RM estimé (Epley) des 6 dernières séances, moyenne des 3 récentes vs 3 anciennes. Diagnostique progression, plateau (< 2 %) ou régression (deload conseillé).")
+    @Tool("Analyse la périodisation sur un exercice : 1RM estimé (Brzycki) des 6 dernières séances, moyenne des 3 récentes vs 3 anciennes. Diagnostique progression, plateau (< 2 %) ou régression (deload conseillé).")
     public String analyserPeriodisation(@ToolMemoryId String memoryId, String nomExercice) {
         if (nomExercice == null || nomExercice.isBlank()) {
             return "Nom d'exercice manquant.";
@@ -137,10 +146,14 @@ public class AdaptiveTools {
 
         List<Exercice> window = std.stream().limit(PERIODISATION_SESSIONS_WINDOW).collect(Collectors.toList());
 
-        List<Double> rms = new ArrayList<>();
-        for (Exercice e : window) {
-            rms.add(best1RM(e.getSeries()));
+        int reference = Soulevement.facteur(window.get(0));
+        List<Double> rms = window.stream().map(e -> Soulevement.meilleur1Rm(e, reference)).toList();
+        boolean sansCharge = rms.stream().allMatch(rm -> rm == 0);
+        if (sansCharge) {
+            rms = window.stream().map(e -> (double) repsMax(e)).toList();
         }
+        String mesure = sansCharge ? "Reps max moyennes" : "1RM moyen";
+        String unite = sansCharge ? " reps\n" : " kg\n";
 
         int n = rms.size();
         int half = n / 2;
@@ -151,10 +164,12 @@ public class AdaptiveTools {
 
         StringBuilder res = new StringBuilder();
         res.append("Périodisation sur '").append(nomExercice).append("' (").append(n).append(" séances analysées) :\n");
-        res.append("- 1RM moyen ").append(half).append(" récentes : ").append(String.format("%.1f", avgRecent))
-                .append(" kg\n");
-        res.append("- 1RM moyen ").append(half).append(" anciennes : ").append(String.format("%.1f", avgEarly))
-                .append(" kg\n");
+        res.append("- ").append(mesure).append(" ").append(half).append(" récentes : ")
+                .append(String.format("%.1f", avgRecent))
+                .append(unite);
+        res.append("- ").append(mesure).append(" ").append(half).append(" anciennes : ")
+                .append(String.format("%.1f", avgEarly))
+                .append(unite);
         res.append("- Variation : ").append(String.format("%+.1f", deltaPct)).append(" %\n");
 
         if (deltaPct > 5) {
@@ -173,7 +188,8 @@ public class AdaptiveTools {
     }
 
     @Tool("Identifie les exercices pratiqués de longue date (> 8 semaines) et propose 1-2 alternatives par exercice, même muscle et équipement compatible. nomProgramme optionnel pour cibler un programme (sinon tous).")
-    public String proposerRotation(@ToolMemoryId String memoryId, String nomProgramme) {
+    public String proposerRotation(@ToolMemoryId String memoryId,
+            @P(value = "Programme ; vide pour tous", required = false) String nomProgramme) {
         Utilisateur user = toolUserResolver.load(memoryId);
 
         List<Seance> programmes = seanceRepository
@@ -266,15 +282,28 @@ public class AdaptiveTools {
         return res.toString();
     }
 
-    private static double best1RM(List<Serie> series) {
-        if (series == null || series.isEmpty()) return 0;
-        double best = 0;
-        for (Serie s : series) {
-            if (s.getNombreReps() <= 0) continue;
-            double rm = s.getPoids() * (1 + s.getNombreReps() / 30.0);
-            if (rm > best) best = rm;
+    private static String progressionSansCharge(Exercice derniere, String nom, double aide, int minReps, int maxReps) {
+        String reps = minReps == maxReps ? maxReps + " reps" : minReps + " à " + maxReps + " reps";
+        String debut = "Dernière séance de '" + nom + "' : " + derniere.getSeries().size() + " séries de " + reps;
+        if (derniere.getCharges() == 0 && aide > 0) {
+            return debut + ", " + aide + " kg d'assistance. Recommandation : "
+                    + (minReps >= 8 ? "enlever 5 kg d'assistance." : "garder la même assistance et viser 8 reps.");
         }
-        return best;
+        return debut + ", sans charge ajoutée. Recommandation : "
+                + (minReps >= 12
+                        ? "ajouter un lest léger ou passer à une variante plus difficile."
+                        : "viser une répétition de plus par série.");
+    }
+
+    private static String palier(Exercice exercice) {
+        TypeEquipement materiel = exercice.getDefinition().getTypeEquipement();
+        if (exercice.getCharges() == 2 && materiel == TypeEquipement.HALTERES) return "+2 kg par haltère";
+        if (materiel == TypeEquipement.KETTLEBELL) return "la kettlebell au-dessus (+4 kg)";
+        return "+2.5 kg sur la charge de travail";
+    }
+
+    private static int repsMax(Exercice exercice) {
+        return exercice.getSeries().stream().mapToInt(Serie::getNombreReps).max().orElse(0);
     }
 
     private static double avg(List<Double> values) {

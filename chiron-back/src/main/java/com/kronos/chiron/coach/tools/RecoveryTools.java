@@ -6,6 +6,7 @@ import com.kronos.chiron.journalier.model.EtatJournalier;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import com.kronos.chiron.journalier.service.RecoveryService;
+import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolMemoryId;
 import lombok.RequiredArgsConstructor;
@@ -27,13 +28,13 @@ public class RecoveryTools {
     private final ToolUserResolver toolUserResolver;
     @Tool("Enregistre/met à jour l'état du jour : sommeil (heures), fatigue/courbatures/stress/énergie (1-5 ; 1=au mieux→5=au pire pour fatigue/courbatures/stress, inverse pour energie : 1=vide→5=à fond), notes. Date optionnelle (AAAA-MM-JJ, défaut aujourd'hui). Tous les champs sont optionnels — n'enregistre que ce qui est mentionné.")
     public String enregistrerEtatJournalier(@ToolMemoryId String memoryId,
-            String date,
-            Double sommeilHeures,
-            Integer fatigue,
-            Integer courbatures,
-            Integer stress,
-            Integer energie,
-            String notes) {
+            @P(value = "AAAA-MM-JJ, aujourd'hui par défaut", required = false) String date,
+            @P(value = "Heures de sommeil", required = false) Double sommeilHeures,
+            @P(value = "1 au mieux, 5 au pire", required = false) Integer fatigue,
+            @P(value = "1 au mieux, 5 au pire", required = false) Integer courbatures,
+            @P(value = "1 au mieux, 5 au pire", required = false) Integer stress,
+            @P(value = "1 vide, 5 à fond", required = false) Integer energie,
+            @P(value = "Remarques", required = false) String notes) {
         Utilisateur user = toolUserResolver.load(memoryId);
         LocalDate target;
         if (date == null || date.isBlank()) {
@@ -50,7 +51,8 @@ public class RecoveryTools {
     }
 
     @Tool("Récupère l'état journalier (sommeil, fatigue, courbatures, stress, énergie) sur les N derniers jours (défaut 7, max 90).")
-    public String getEtatRecent(@ToolMemoryId String memoryId, Integer nbJours) {
+    public String getEtatRecent(@ToolMemoryId String memoryId,
+            @P(value = "Nombre de jours", required = false) Integer nbJours) {
         Utilisateur user = toolUserResolver.load(memoryId);
         int window = (nbJours != null && nbJours > 0) ? nbJours : 7;
         List<EtatJournalier> etats = recoveryService.getRecent(user, window);
