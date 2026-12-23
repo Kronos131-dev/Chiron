@@ -1,0 +1,53 @@
+<app-feuille [titre]="'repos.titre' | t">
+  <div class="divide-y divide-trait">
+    @if (exercice(); as exercice) {
+      <app-choix-repos
+        class="pb-5"
+        facultatif
+        [libelle]="exercice.nom"
+        [aide]="'repos.exerciceAide' | t"
+        [valeur]="exercice.reposSecondes ?? null"
+        [repli]="repos.prefs().defaut"
+        (choisie)="choisirPourLExercice($event)"
+      />
+    }
+    <app-choix-repos
+      class="py-5 first:pt-0"
+      [libelle]="'repos.defaut' | t"
+      [aide]="'repos.defautAide' | t"
+      [valeur]="repos.prefs().defaut"
+      (choisie)="repos.regler({ defaut: $event! })"
+    />
+    <app-choix-repos
+      class="py-5"
+      facultatif
+      [libelle]="'repos.lourd' | t"
+      [aide]="'repos.lourdAide' | t: { reps: repsLourdes }"
+      [valeur]="repos.prefs().lourd"
+      [repli]="repos.prefs().defaut + 60"
+      (choisie)="repos.regler({ lourd: $event })"
+    />
+    <app-choix-repos
+      class="pt-5"
+      facultatif
+      [libelle]="'repos.fin' | t"
+      [aide]="'repos.finAide' | t"
+      [valeur]="repos.prefs().fin"
+      [repli]="90"
+      (choisie)="repos.regler({ fin: $event })"
+    />
+    <label class="mt-5 flex cursor-pointer items-center justify-between gap-4 pt-5">
+      <span>
+        <span class="block font-semibold">{{ 'repos.ecran' | t }}</span>
+        <span class="block text-[0.9375rem] text-encre-douce">{{ 'repos.ecranAide' | t }}</span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        class="interrupteur"
+        [checked]="ecran.voulu()"
+        (change)="ecran.regler(!ecran.voulu())"
+      />
+    </label>
+  </div>
+</app-feuille>

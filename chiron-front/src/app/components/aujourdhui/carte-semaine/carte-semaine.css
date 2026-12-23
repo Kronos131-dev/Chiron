@@ -1,0 +1,20 @@
+.metal {
+  background-image: linear-gradient(
+    to top,
+    #4a1206 0,
+    #a82f0a 2rem,
+    #f2691f 4.25rem,
+    #ffb45f 6rem,
+    #ffe2ad 7rem
+  );
+  background-position: bottom;
+  background-size: 100% 7rem;
+  transform-origin: bottom;
+  animation: pousser 620ms var(--ease-sortie) both;
+}
+
+@keyframes pousser {
+  from {
+    transform: scaleY(0);
+  }
+}

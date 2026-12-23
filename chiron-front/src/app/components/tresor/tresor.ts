@@ -1,3 +1,4 @@
+import { unRepMax } from '../../shared/soulevement';
 import { Component, OnInit, signal, computed, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -169,7 +170,7 @@ export class Tresor implements OnInit {
     // Mirror backend cap: bodyweight exercise with no added weight → cap reps at 10
     const effectiveReps = meta?.isBodyweight && w === 0 ? Math.min(r, 10) : r;
     const effectiveWeight = meta?.isBodyweight && bw ? w + bw : w;
-    return Math.round(effectiveWeight * (36 / (37 - effectiveReps)) * 100) / 100;
+    return Math.round(unRepMax({ poids: effectiveWeight, reps: effectiveReps }) * 100) / 100;
   });
 
   previewVitesse = computed(() => {
@@ -433,10 +434,6 @@ export class Tresor implements OnInit {
 
   backRoute = computed(() => {
     const id = this.route.snapshot.paramMap.get('id');
-    return id ? `/profile/${id}` : '/profile';
+    return id ? `/profile/${id}` : null;
   });
-
-  goBack() {
-    this.router.navigateByUrl(this.backRoute());
-  }
 }

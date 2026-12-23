@@ -1,0 +1,38 @@
+<div
+  class="pointer-events-none fixed inset-x-0 bottom-[calc(var(--hauteur-barre-onglets)+0.75rem)] z-[80] flex flex-col items-center gap-2 px-4 lg:bottom-6 lg:left-[var(--largeur-rail)]"
+  aria-live="polite"
+>
+  @for (notification of service.visibles(); track notification.id) {
+    <div
+      animate.enter="monte"
+      animate.leave="descend"
+      class="notification pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-encre py-2 pr-2 pl-4 text-fond"
+      [attr.role]="notification.ton === 'erreur' ? 'alert' : null"
+    >
+      <ng-icon
+        [name]="icones[notification.ton]"
+        size="1.375rem"
+        class="shrink-0"
+        aria-hidden="true"
+      />
+      <p class="min-w-0 flex-1 py-2 text-[0.9375rem] leading-snug">{{ notification.texte }}</p>
+      @if (notification.action; as action) {
+        <button
+          type="button"
+          class="min-h-11 shrink-0 rounded-xl px-3 font-semibold underline underline-offset-4"
+          (click)="agir(notification)"
+        >
+          {{ action.libelle }}
+        </button>
+      }
+      <button
+        type="button"
+        class="grid size-11 shrink-0 place-items-center rounded-xl"
+        [attr.aria-label]="'common.close' | t"
+        (click)="service.fermer(notification.id)"
+      >
+        <ng-icon name="phosphorX" size="1.125rem" />
+      </button>
+    </div>
+  }
+</div>

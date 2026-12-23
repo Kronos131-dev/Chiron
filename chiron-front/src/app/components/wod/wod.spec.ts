@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Wod } from './wod';
 import { ActiveSessionService } from '../../service/active-session.service';
 import { ChironApi } from '../../service/chiron-api';
+import { DialogueService } from '../../service/dialogue.service';
 import { AuthService } from '../../service/auth.service';
 import { ExerciceForm } from '../../shared/exercise-forms';
 
@@ -15,6 +16,7 @@ describe('Wod', () => {
   let component: Wod;
   let fixture: ComponentFixture<Wod>;
   let router: { navigate: ReturnType<typeof vi.fn> };
+  const dialogue = { confirmer: vi.fn() };
   let activeSession: {
     exercices: ReturnType<typeof signal<ExerciceForm[]>>;
     snapshot: ReturnType<typeof vi.fn>;
@@ -43,6 +45,7 @@ describe('Wod', () => {
       providers: [
         { provide: Router, useValue: router },
         { provide: ActiveSessionService, useValue: activeSession },
+        { provide: DialogueService, useValue: dialogue },
         {
           provide: ChironApi,
           useValue: { getProfile: vi.fn().mockReturnValue({ subscribe: () => {} }) },
@@ -66,7 +69,7 @@ describe('Wod', () => {
     vi.stubGlobal('AudioContext', undefined);
     vi.stubGlobal('webkitAudioContext', undefined);
     Object.defineProperty(navigator, 'vibrate', { value: vi.fn(), configurable: true });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    dialogue.confirmer.mockReset().mockResolvedValue(true);
     vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockRejectedValue(new Error('absent'));
   });
 
@@ -125,6 +128,18 @@ describe('Wod', () => {
       component.ajouterTour();
 
       expect(component.tours()).toBe(3);
+    });
+
+    it('compte aussi depuis le clavier, sans doubler l’appui du doigt', () => {
+      component.demarrer();
+      fixture.detectChanges();
+      const cible = fixture.nativeElement.querySelector('.wod-target') as HTMLButtonElement;
+
+      cible.dispatchEvent(new MouseEvent('click', { detail: 0 }));
+      cible.dispatchEvent(new Event('pointerdown'));
+      cible.dispatchEvent(new MouseEvent('click', { detail: 1 }));
+
+      expect(component.tours()).toBe(2);
     });
 
     it('le bouton moins retire un tour sans jamais passer sous zéro', () => {
@@ -289,6 +304,22 @@ describe('Wod', () => {
 
       expect(exo.series[0].reps).toBe(12);
       expect(activeSession.snapshot).not.toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalledWith(['/session', '7']);
+    });
+
+    it('reste sur le WOD en cours si l’athlète refuse de l’arrêter', async () => {
+      dialogue.confirmer.mockResolvedValue(false);
+      component.demarrer();
+
+      await component.quitter();
+
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('quitte sans question un WOD jamais lancé', async () => {
+      await component.quitter();
+
+      expect(dialogue.confirmer).not.toHaveBeenCalled();
       expect(router.navigate).toHaveBeenCalledWith(['/session', '7']);
     });
   });

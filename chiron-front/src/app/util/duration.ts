@@ -27,3 +27,18 @@ export function formatDuration(min: number | null): string {
   if (min == null || min <= 0) return '—';
   return `${Math.round(min)} min`;
 }
+
+export function dureeLisible(minutes: number): string {
+  const total = Math.round(minutes);
+  if (total < 60) return `${total}\u00a0min`;
+  return `${Math.floor(total / 60)}\u00a0h\u00a0${String(total % 60).padStart(2, '0')}`;
+}
+
+export function chronometre(secondes: number): string {
+  const total = Math.max(0, Math.floor(secondes));
+  const heures = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const deux = (n: number) => String(n).padStart(2, '0');
+  const reste = `${deux(minutes)}:${deux(total % 60)}`;
+  return heures > 0 ? `${heures}:${reste}` : reste;
+}

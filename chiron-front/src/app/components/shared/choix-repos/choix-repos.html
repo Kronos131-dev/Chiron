@@ -1,0 +1,47 @@
+@if (facultatif()) {
+  <label class="flex min-h-13 cursor-pointer items-center justify-between gap-4">
+    <span>
+      <span class="block font-semibold">{{ libelle() }}</span>
+      <span class="block text-[0.9375rem] text-encre-douce">{{ aide() }}</span>
+    </span>
+    <input
+      type="checkbox"
+      role="switch"
+      class="interrupteur"
+      [checked]="valeur() !== null"
+      (change)="basculer()"
+    />
+  </label>
+} @else {
+  <p class="font-semibold">{{ libelle() }}</p>
+  @if (aide()) {
+    <p class="text-[0.9375rem] text-encre-douce">{{ aide() }}</p>
+  }
+}
+@if (!facultatif() || valeur() !== null) {
+  <div class="mt-2 flex items-center gap-3" role="group" [attr.aria-label]="libelle()">
+    <button
+      appBouton
+      type="button"
+      ton="contour"
+      taille="moyen"
+      [attr.aria-label]="'execution.moinsQuinze' | t"
+      (click)="changer(-1)"
+    >
+      −15
+    </button>
+    <output class="chiffres flex-1 text-center text-[2.25rem] leading-none font-bold">
+      {{ affichee() }}
+    </output>
+    <button
+      appBouton
+      type="button"
+      ton="contour"
+      taille="moyen"
+      [attr.aria-label]="'execution.plusQuinze' | t"
+      (click)="changer(1)"
+    >
+      +15
+    </button>
+  </div>
+}

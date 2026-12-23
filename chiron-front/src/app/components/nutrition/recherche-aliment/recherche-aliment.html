@@ -1,0 +1,69 @@
+@if (requete()) {
+  <ul aria-live="polite">
+    @for (recette of recettesVisibles(); track recette.id) {
+      <li>
+        <button type="button" class="ligne-choix" (click)="choisirRecette(recette)">
+          <span class="min-w-0 flex-1 wrap-anywhere">{{ recette.nom }}</span>
+          <span class="shrink-0 text-[0.9375rem] text-encre-douce">{{
+            'nutrition.recetteUnePortion' | t: { kcal: kcal(recette.parPortion.kcal) }
+          }}</span>
+        </button>
+      </li>
+    }
+    @for (aliment of trouves(); track aliment.id) {
+      <li>
+        <button type="button" class="ligne-choix" (click)="choisir(aliment)">
+          <span class="min-w-0 flex-1 wrap-anywhere">{{ aliment.nom }}</span>
+          <span class="shrink-0 text-[0.9375rem] text-encre-douce">{{
+            'nutrition.pour100' | t: { kcal: kcal(aliment.kcal) }
+          }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+  @if (echec()) {
+    <p role="alert" class="py-2 text-encre-douce">{{ 'nutrition.rechercheImpossible' | t }}</p>
+  }
+  <button
+    appBouton
+    type="button"
+    ton="discret"
+    taille="moyen"
+    class="-ml-3 text-action"
+    [occupe]="cherche()"
+    (click)="chercherDesProduits()"
+  >
+    {{ 'nutrition.chercherProduits' | t }}
+  </button>
+} @else {
+  @if (recents().length) {
+    <h3 class="font-semibold text-encre-douce">{{ 'nutrition.recents' | t }}</h3>
+    <ul>
+      @for (recent of recents(); track recent.aliment.id) {
+        <li>
+          <button type="button" class="ligne-choix" (click)="prendre(recent)">
+            <span class="min-w-0 flex-1 wrap-anywhere">{{ recent.aliment.nom }}</span>
+            <span class="chiffres shrink-0 text-lg font-semibold text-encre-douce">
+              {{ quantite(recent) }}
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  @if (recettes().length) {
+    <h3 class="mt-4 font-semibold text-encre-douce first:mt-0">{{ 'nav.recettes' | t }}</h3>
+    <ul>
+      @for (recette of recettes(); track recette.id) {
+        <li>
+          <button type="button" class="ligne-choix" (click)="choisirRecette(recette)">
+            <span class="min-w-0 flex-1 wrap-anywhere">{{ recette.nom }}</span>
+            <span class="shrink-0 text-[0.9375rem] text-encre-douce">{{
+              'nutrition.recetteUnePortion' | t: { kcal: kcal(recette.parPortion.kcal) }
+            }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+}

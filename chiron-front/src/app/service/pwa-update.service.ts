@@ -1,40 +1,65 @@
 import { Injectable, inject } from '@angular/core';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { filter } from 'rxjs';
+import { estImmersif } from '../shared/navigation';
+import { I18nService } from './i18n.service';
+import { NavigationService } from './navigation.service';
+import { NotificationService } from './notification.service';
 
-/**
- * Applique automatiquement les nouvelles versions de la PWA.
- *
- * Sans ça, le service worker Angular sert indéfiniment la version mise en cache et
- * l'utilisateur doit désinstaller/réinstaller. Ici : dès qu'une nouvelle version est
- * prête, on l'active et on recharge ; on vérifie aussi régulièrement et au retour en
- * avant-plan (les en-têtes no-cache sur ngsw.json/index.html rendent la détection fiable).
- */
+const HEURE_MS = 3_600_000;
+
 @Injectable({ providedIn: 'root' })
 export class PwaUpdateService {
-  private readonly swUpdate = inject(SwUpdate);
+  private readonly versions = inject(SwUpdate);
+  private readonly navigation = inject(NavigationService);
+  private readonly notifications = inject(NotificationService);
+  private readonly i18n = inject(I18nService);
+  private prete = false;
 
   init(): void {
-    if (!this.swUpdate.isEnabled) return;
+    if (!this.versions.isEnabled) return;
 
-    // Nouvelle version téléchargée → on l'active et on recharge.
-    this.swUpdate.versionUpdates
+    this.versions.versionUpdates
       .pipe(filter((e): e is VersionReadyEvent => e.type === 'VERSION_READY'))
-      .subscribe(() => {
-        this.swUpdate.activateUpdate().then(() => document.location.reload());
-      });
+      .subscribe(() => this.proposer());
+    this.versions.unrecoverable.subscribe(() => this.recharger());
 
-    // Vérifie au démarrage, puis périodiquement et au retour en avant-plan.
-    this.check();
-    setInterval(() => this.check(), 60 * 1000);
+    this.verifier();
+    setInterval(() => this.verifier(), HEURE_MS);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') this.check();
+      if (document.visibilityState === 'visible') this.verifier();
+      else this.appliquerEnSilence();
     });
   }
 
-  private check(): void {
-    this.swUpdate.checkForUpdate().catch(() => {
-      /* hors-ligne ou SW indisponible : on réessaiera au prochain tick. */
+  private proposer(): void {
+    this.prete = true;
+    if (document.visibilityState === 'hidden') {
+      this.appliquerEnSilence();
+      return;
+    }
+    if (estImmersif(this.navigation.url())) return;
+    this.notifications.info(this.i18n.t('maj.prete'), {
+      libelle: this.i18n.t('maj.appliquer'),
+      executer: () => this.recharger(),
     });
+  }
+
+  // WHY: recharger la page efface ce qui est en train d'être saisi. La nouvelle version attend donc
+  // que l'app passe à l'arrière-plan sans séance ni champ ouvert.
+  private appliquerEnSilence(): void {
+    const enSaisie = document.activeElement?.matches('input, textarea, [contenteditable]') ?? false;
+    if (this.prete && !enSaisie && !estImmersif(this.navigation.url())) this.recharger();
+  }
+
+  private recharger(): void {
+    this.versions
+      .activateUpdate()
+      .catch(() => false)
+      .then(() => document.location.reload());
+  }
+
+  private verifier(): void {
+    this.versions.checkForUpdate().catch(() => undefined);
   }
 }

@@ -1,0 +1,11 @@
+<app-feuille [titre]="'header.discover' | t">
+  <p class="text-encre-douce">{{ guide().accroche }}</p>
+  <dl class="mt-5 space-y-4">
+    @for (rubrique of guide().rubriques; track rubrique.titre) {
+      <div>
+        <dt class="font-semibold">{{ rubrique.titre }}</dt>
+        <dd class="text-encre-douce">{{ rubrique.texte }}</dd>
+      </div>
+    }
+  </dl>
+</app-feuille>

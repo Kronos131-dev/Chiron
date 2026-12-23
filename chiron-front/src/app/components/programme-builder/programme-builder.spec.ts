@@ -1,216 +1,166 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { By } from '@angular/platform-browser';
+import { Router, provideRouter } from '@angular/router';
+import { EMPTY, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-import { ProgrammeBuilder } from './programme-builder';
-import { ChironApi, ExerciceDefinitionDto } from '../../service/chiron-api';
 import { AuthService } from '../../service/auth.service';
-import { I18nService } from '../../service/i18n.service';
+import { ChironApi, ExerciceDefinitionDto } from '../../service/chiron-api';
+import { DialogueService } from '../../service/dialogue.service';
+import { ExercisePickerComponent } from '../shared/exercise-picker/exercise-picker';
+import { ProgrammeBuilder } from './programme-builder';
+
+const serie = (poids: number, reps: number) => ({ poids, reps, degressifs: [] });
+const PROGRAMME = {
+  id: 7,
+  titre: 'Push',
+  utilisateur: { username: 'alice' },
+  exercices: [
+    { id: 31, nom: 'Développé couché', series: [serie(80, 8), serie(80, 8)] },
+    { id: 32, nom: 'Dips', series: [serie(0, 10)] },
+  ],
+};
+const definition = (id: number, nomFr: string, typeEquipement: string) =>
+  ({
+    id,
+    nomFr,
+    nomEn: nomFr,
+    typeEquipement,
+    cardioType: null,
+    wodType: null,
+  }) as unknown as ExerciceDefinitionDto;
 
 describe('ProgrammeBuilder', () => {
-  let component: ProgrammeBuilder;
   let fixture: ComponentFixture<ProgrammeBuilder>;
-  let chironApi: {
-    getProgrammeById: ReturnType<typeof vi.fn>;
-    sauvegarderProgramme: ReturnType<typeof vi.fn>;
-    searchExercices: ReturnType<typeof vi.fn>;
-    getLastPerformance: ReturnType<typeof vi.fn>;
+  let page: HTMLElement;
+  let naviguer: ReturnType<typeof vi.spyOn>;
+  const api = {
+    getProfile: () => EMPTY,
+    getCatalogue: () => of([]),
+    getExerciceImageUrl: () => '',
+    getProgrammeById: vi.fn(),
+    getPassagePrecedent: vi.fn(),
+    sauvegarderProgramme: vi.fn(),
   };
-  let auth: { getUsername: ReturnType<typeof vi.fn> };
-  let router: { navigate: ReturnType<typeof vi.fn> };
+  const dialogue = { confirmer: vi.fn() };
 
-  function makeDef(id: number, nom: string): ExerciceDefinitionDto {
-    return {
-      id,
-      nomFr: nom,
-      nomEn: nom,
-      imageUrl: null,
-      imageUrl2: null,
-      musclePrincipal: null,
-      musclesSecondaires: [],
-      typeEquipement: null,
-      difficulte: null,
-      descriptionFr: null,
-      descriptionEn: null,
-      cardioType: null,
-      wodType: null,
-    };
-  }
-
-  async function bootWith(
-    params: Record<string, string> = {},
-    queryParams: Record<string, string> = {},
-  ) {
-    chironApi = {
-      getProgrammeById: vi
-        .fn()
-        .mockReturnValue(
-          of({ titre: 'Push', modele: false, exercices: [], utilisateur: { username: 'alice' } }),
-        ),
-      sauvegarderProgramme: vi.fn().mockReturnValue(of('Program saved with ID: 99')),
-      searchExercices: vi.fn().mockReturnValue(of([])),
-      getLastPerformance: vi.fn().mockReturnValue(of({ series: [] })),
-    };
-    auth = { getUsername: vi.fn().mockReturnValue('alice') };
-    router = { navigate: vi.fn() };
-    const route = {
-      paramMap: of(convertToParamMap(params)),
-      queryParamMap: of(convertToParamMap(queryParams)),
-    };
-
-    await TestBed.configureTestingModule({
+  beforeEach(() => {
+    localStorage.setItem('chiron_lang', 'fr');
+    api.getProgrammeById.mockReset().mockReturnValue(of(structuredClone(PROGRAMME)));
+    api.getPassagePrecedent.mockReset().mockReturnValue(of(null));
+    api.sauvegarderProgramme.mockReset().mockReturnValue(of('ID: 9'));
+    dialogue.confirmer.mockReset().mockResolvedValue(false);
+    TestBed.configureTestingModule({
       imports: [ProgrammeBuilder],
       providers: [
-        { provide: ChironApi, useValue: chironApi },
-        { provide: AuthService, useValue: auth },
-        { provide: Router, useValue: router },
-        { provide: ActivatedRoute, useValue: route },
+        provideRouter([]),
+        { provide: ChironApi, useValue: api },
+        { provide: DialogueService, useValue: dialogue },
+        { provide: AuthService, useValue: { getUsername: () => 'alice' } },
       ],
-    }).compileComponents();
+    });
+    naviguer = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  });
 
+  function ouvrir(entrees: Record<string, string> = {}): void {
     fixture = TestBed.createComponent(ProgrammeBuilder);
-    component = fixture.componentInstance;
-    component.ngOnInit();
+    Object.entries(entrees).forEach(([nom, valeur]) => fixture.componentRef.setInput(nom, valeur));
+    fixture.detectChanges();
+    page = fixture.nativeElement;
   }
 
-  describe('new programme mode', () => {
-    beforeEach(() => bootWith({}, {}));
+  function choisir(def: ExerciceDefinitionDto): void {
+    fixture.debugElement
+      .query(By.directive(ExercisePickerComponent))
+      .componentInstance.addFromDefinition.emit(def);
+    fixture.detectChanges();
+  }
 
-    it('starts empty with the default title', () => {
-      expect(component.exercices()).toEqual([]);
-      expect(component.titre()).toBe(TestBed.inject(I18nService).t('builder.defaultTitle'));
-      expect(component.programmeId).toBeNull();
-      expect(component.isCoachMode()).toBe(false);
-    });
+  function saisir(libelle: string, valeur: string): void {
+    const champ = page.querySelector<HTMLInputElement>(`[aria-label="${libelle}"]`)!;
+    champ.value = valeur;
+    champ.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
 
-    it('adds an exercise from the library when a card is tapped', () => {
-      component.addExerciceFromDefinition(makeDef(7, 'Bench Press'));
-      expect(component.exercices()).toHaveLength(1);
-      expect(component.exercices()[0].nom).toBe('Bench Press');
-      expect(component.exercices()[0].definitionId).toBe(7);
-      expect(component.addedExercises()).toHaveLength(1);
-    });
+  const enregistrer = () =>
+    [...page.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Enregistrer')!;
+  const envoye = () => api.sauvegarderProgramme.mock.calls[0];
 
-    it('tracks every library pick in the picker session list', () => {
-      component.openPicker();
-      component.addExerciceFromDefinition(makeDef(1, 'A'));
-      component.addExerciceFromDefinition(makeDef(2, 'B'));
-      component.addExerciceFromDefinition(makeDef(3, 'C'));
-      expect(component.addedExercises().map((e) => e.nom)).toEqual(['A', 'B', 'C']);
-    });
-
-    it('removeAddedFromPicker drops the exo from both the programme and the picker list', () => {
-      component.openPicker();
-      component.addExerciceFromDefinition(makeDef(1, 'A'));
-      component.addExerciceFromDefinition(makeDef(2, 'B'));
-      const toRemove = component.addedExercises()[0];
-
-      component.removeAddedFromPicker(toRemove);
-
-      expect(component.exercices().map((e) => e.nom)).toEqual(['B']);
-      expect(component.addedExercises().map((e) => e.nom)).toEqual(['B']);
-    });
-
-    it('adds a custom (free-text) exercise and closes the picker', () => {
-      component.openPicker();
-      component.addCustomExercice();
-      expect(component.exercices()).toHaveLength(1);
-      expect(component.exercices()[0].definitionId).toBeUndefined();
-      expect(component.pickerOpen()).toBe(false);
-    });
-
-    it('closePicker clears the picker session list but keeps the programme intact', () => {
-      component.openPicker();
-      component.addExerciceFromDefinition(makeDef(1, 'A'));
-
-      component.closePicker();
-
-      expect(component.pickerOpen()).toBe(false);
-      expect(component.addedExercises()).toHaveLength(0);
-      // The exercise stays in the programme; only the picker session list resets.
-      expect(component.exercices()).toHaveLength(1);
-    });
-
-    it('save posts with id=null and stores the returned id', () => {
-      component.titre.set('Push Day');
-      component.addExerciceFromDefinition(makeDef(5, 'Bench'));
-
-      component.save();
-
-      expect(chironApi.sauvegarderProgramme).toHaveBeenCalledWith(
-        'alice',
-        expect.objectContaining({ id: null, titre: 'Push Day' }),
-        undefined,
-      );
-      expect(component.programmeId).toBe('99');
-    });
+  it('ne laisse pas enregistrer un programme vide', () => {
+    ouvrir();
+    expect(enregistrer().disabled).toBe(true);
   });
 
-  describe('coach mode (create for athlete)', () => {
-    beforeEach(() => bootWith({}, { asUser: 'bob' }));
+  it('crée un programme avec des valeurs prêtes à servir', () => {
+    ouvrir();
+    choisir(definition(1, 'Squat', 'BARRE'));
+    choisir(definition(2, 'Pompes', 'POIDS_DU_CORPS'));
+    enregistrer().click();
 
-    it('flags coach mode and exposes the target username', () => {
-      expect(component.isCoachMode()).toBe(true);
-      expect(component.targetUsername()).toBe('bob');
-    });
-
-    it('save passes forUsername so the backend assigns the programme to the athlete', () => {
-      component.titre.set('Coach Plan');
-      component.save();
-
-      expect(chironApi.sauvegarderProgramme).toHaveBeenCalledWith(
-        'alice', // requester (logged-in coach)
-        expect.objectContaining({ titre: 'Coach Plan' }),
-        'bob', // forUsername (athlete)
-      );
-    });
+    const [, programme] = envoye();
+    expect(programme).toMatchObject({ id: null, titre: 'Nouveau programme', historique: false });
+    expect(
+      programme.exercices.map((e: any) => [e.nom, e.series[0].poids, e.series[0].reps]),
+    ).toEqual([
+      ['Squat', 20, 8],
+      ['Pompes', 0, 8],
+    ]);
+    expect(naviguer).toHaveBeenCalledWith(['/programme']);
   });
 
-  describe('edit existing programme', () => {
-    beforeEach(() => bootWith({ id: '42' }, {}));
+  it('reprend les charges de la dernière fois, sans la trace GPS', () => {
+    api.getPassagePrecedent.mockReturnValue(
+      of({ exercice: { series: [{ ...serie(92.5, 5), courseTraceId: 44 }, serie(92.5, 4)] } }),
+    );
+    ouvrir();
+    choisir(definition(1, 'Squat', 'BARRE'));
+    enregistrer().click();
 
-    it('loads the existing programme by id', () => {
-      expect(chironApi.getProgrammeById).toHaveBeenCalledWith('alice', '42');
-      expect(component.programmeId).toBe('42');
-    });
-
-    it('save posts with the existing id (update)', () => {
-      component.save();
-      // Loading the programme sets targetUsername to the owner (alice in this test),
-      // so forUsername is passed but the backend ignores it on update.
-      expect(chironApi.sauvegarderProgramme).toHaveBeenCalledWith(
-        'alice',
-        expect.objectContaining({ id: 42 }),
-        'alice',
-      );
-    });
-
-    it('flashes an error status if the save fails', () => {
-      chironApi.sauvegarderProgramme.mockReturnValueOnce(throwError(() => new Error('boom')));
-      component.save();
-      expect(component.saveStatus()).toBe(TestBed.inject(I18nService).t('builder.saveError'));
-    });
+    const [exercice] = envoye()[1].exercices;
+    expect(exercice.series.map((s: any) => [s.poids, s.reps, s.courseTraceId])).toEqual([
+      [92.5, 5, null],
+      [92.5, 4, null],
+    ]);
   });
 
-  describe('drag reorder', () => {
-    function fakeDragEvent(): any {
-      return { preventDefault: () => {}, dataTransfer: null };
-    }
+  it('accepte la virgule et reporte la charge sur les séries suivantes', () => {
+    ouvrir({ id: '7' });
+    saisir('Poids (kg), série 1', '82,5');
+    enregistrer().click();
 
-    beforeEach(async () => {
-      await bootWith({}, {});
-      component.addExerciceFromDefinition(makeDef(1, 'A'));
-      component.addExerciceFromDefinition(makeDef(2, 'B'));
-      component.addExerciceFromDefinition(makeDef(3, 'C'));
-    });
+    expect(envoye()[1].id).toBe(7);
+    expect(envoye()[1].exercices[0].series.map((s: any) => s.poids)).toEqual([82.5, 82.5]);
+  });
 
-    it('reorders the local list on drop', () => {
-      component.onExoDragStart(fakeDragEvent(), 0, {} as HTMLElement);
-      component.onExoDragOver(fakeDragEvent(), 2);
-      component.onExoDrop(fakeDragEvent(), 2);
+  it("compose pour un athlète suivi et le dit à l'écran", () => {
+    ouvrir({ asUser: 'milo' });
+    expect(page.textContent).toContain('Programme de milo');
+    choisir(definition(1, 'Squat', 'BARRE'));
+    enregistrer().click();
 
-      expect(component.exercices().map((e) => e.nom)).toEqual(['B', 'C', 'A']);
-    });
+    expect(envoye()[2]).toBe('milo');
+    expect(naviguer).toHaveBeenCalledWith(['/profile', 'milo']);
+  });
+
+  it('prévient avant de perdre des modifications, et seulement dans ce cas', async () => {
+    ouvrir({ id: '7' });
+    expect(fixture.componentInstance.peutQuitter()).toBe(true);
+
+    saisir('Poids (kg), série 1', '90');
+    expect(await fixture.componentInstance.peutQuitter()).toBe(false);
+
+    enregistrer().click();
+    expect(fixture.componentInstance.peutQuitter()).toBe(true);
+  });
+
+  it("garde la saisie quand l'enregistrement échoue", () => {
+    api.sauvegarderProgramme.mockReturnValue(throwError(() => new Error('500')));
+    ouvrir({ id: '7' });
+    saisir('Poids (kg), série 1', '90');
+    enregistrer().click();
+    fixture.detectChanges();
+
+    expect(naviguer).not.toHaveBeenCalled();
+    expect(enregistrer().disabled).toBe(false);
   });
 });

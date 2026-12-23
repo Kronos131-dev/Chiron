@@ -1,7 +1,9 @@
-import { Component, OnInit, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, ElementRef, OnInit, computed, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { phosphorArrowLeft, phosphorX } from '@ng-icons/phosphor-icons/regular';
+import { finalize } from 'rxjs';
 import {
   ChironApi,
   NiveauExperience,
@@ -11,163 +13,204 @@ import {
   UserProfileSetup,
 } from '../../service/chiron-api';
 import { I18nService } from '../../service/i18n.service';
+import { NavigationService } from '../../service/navigation.service';
 import { TranslatePipe } from '../../service/translate.pipe';
+import { SceneConnexion } from '../shared/scene-connexion/scene-connexion';
+import { Bouton } from '../ui/bouton/bouton';
+import { Champ } from '../ui/champ/champ';
+import { Saisie } from '../ui/champ/saisie';
+import { Compteur } from '../ui/compteur/compteur';
+import { OptionAChoisir, Options } from '../ui/options/options';
+import { OptionSegment, Segments } from '../ui/segments/segments';
+
+const ETAPES = [1, 2, 3, 4] as const;
+
+const SEXES: OptionSegment[] = (['HOMME', 'FEMME', 'AUTRE'] satisfies Sexe[]).map((valeur) => ({
+  valeur,
+  cle: `onboarding.sexe.${valeur}`,
+}));
+
+const NIVEAUX: OptionAChoisir[] = (
+  ['DEBUTANT', 'INTERMEDIAIRE', 'AVANCE', 'EXPERT'] satisfies NiveauExperience[]
+).map((valeur) => ({
+  valeur,
+  cle: `onboarding.niveau.${valeur}`,
+  aide: `onboarding.niveau.${valeur}.hint`,
+}));
+
+const OBJECTIFS: OptionAChoisir[] = (
+  [
+    'FORCE',
+    'HYPERTROPHIE',
+    'ENDURANCE',
+    'PERTE_DE_GRAS',
+    'MAINTIEN',
+    'SANTE_GENERALE',
+  ] satisfies ObjectifPrincipal[]
+).map((valeur) => ({ valeur, cle: `onboarding.objectif.${valeur}` }));
+
+const MATERIELS: OptionAChoisir[] = (
+  [
+    'POIDS_DU_CORPS',
+    'HALTERES',
+    'BARRE',
+    'MACHINE',
+    'POULIE',
+    'KETTLEBELL',
+    'ELASTIQUE',
+    'BARRE_FIXE',
+    'ANNEAUX',
+    'AUTRE',
+  ] satisfies TypeEquipement[]
+).map((valeur) => ({ valeur, cle: `equip.${valeur}` }));
+
+const FREQUENCES: OptionSegment[] = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
+  valeur: String(n),
+  cle: String(n),
+}));
 
 @Component({
   selector: 'app-onboarding',
-  standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe],
+  imports: [
+    Bouton,
+    Champ,
+    Compteur,
+    FormsModule,
+    NgIcon,
+    Options,
+    Saisie,
+    SceneConnexion,
+    Segments,
+    TranslatePipe,
+  ],
+  providers: [provideIcons({ phosphorArrowLeft, phosphorX })],
   templateUrl: './onboarding.html',
-  styleUrls: ['./onboarding.css'],
 })
 export class OnboardingComponent implements OnInit {
+  private readonly titre = viewChild<ElementRef<HTMLElement>>('titreEtape');
 
-  step = signal(1);
-  totalSteps = 4;
-  saving = signal(false);
-  error = signal<string | null>(null);
+  protected readonly etapes = ETAPES;
+  protected readonly sexes = SEXES;
+  protected readonly niveaux = NIVEAUX;
+  protected readonly objectifs = OBJECTIFS;
+  protected readonly materiels = MATERIELS;
+  protected readonly frequences = FREQUENCES;
 
-  // Form fields
-  dateNaissance = signal<string>(''); // YYYY-MM-DD
-  sexe = signal<Sexe | null>(null);
-  tailleCm = signal<number | null>(null);
-  poidsCorps = signal<number | null>(null);
-  niveauExperience = signal<NiveauExperience | null>(null);
-  objectifPrincipal = signal<ObjectifPrincipal | null>(null);
-  frequenceVisee = signal<number | null>(3);
-  materielDisponible = signal<TypeEquipement[]>(['POIDS_DU_CORPS']);
-  blessures = signal<string>('');
-  preferences = signal<string>('');
+  protected readonly etape = signal(1);
+  protected readonly dejaRempli = signal(false);
+  protected readonly enCours = signal(false);
+  private readonly erreur = signal('');
+  private readonly tentative = signal(false);
 
-  // Les labels sont des clés i18n rendues via `| t` dans le template.
-  readonly sexes: { value: Sexe; label: string }[] = [
-    { value: 'HOMME', label: 'onboarding.sexe.HOMME' },
-    { value: 'FEMME', label: 'onboarding.sexe.FEMME' },
-    { value: 'AUTRE', label: 'onboarding.sexe.AUTRE' },
-  ];
+  protected readonly dateNaissance = signal('');
+  protected readonly sexe = signal<Sexe | null>(null);
+  protected readonly tailleCm = signal<number | null>(null);
+  protected readonly poidsCorps = signal<number | null>(null);
+  protected readonly niveau = signal<NiveauExperience[]>([]);
+  protected readonly objectif = signal<ObjectifPrincipal[]>([]);
+  protected readonly frequence = signal<string | null>('3');
+  protected readonly materiel = signal<TypeEquipement[]>(['POIDS_DU_CORPS']);
+  protected readonly blessures = signal('');
+  protected readonly preferences = signal('');
 
-  readonly niveaux: { value: NiveauExperience; label: string; hint: string }[] = [
-    { value: 'DEBUTANT', label: 'onboarding.niveau.DEBUTANT', hint: 'onboarding.niveau.DEBUTANT.hint' },
-    { value: 'INTERMEDIAIRE', label: 'onboarding.niveau.INTERMEDIAIRE', hint: 'onboarding.niveau.INTERMEDIAIRE.hint' },
-    { value: 'AVANCE', label: 'onboarding.niveau.AVANCE', hint: 'onboarding.niveau.AVANCE.hint' },
-    { value: 'EXPERT', label: 'onboarding.niveau.EXPERT', hint: 'onboarding.niveau.EXPERT.hint' },
-  ];
-
-  readonly objectifs: { value: ObjectifPrincipal; label: string }[] = [
-    { value: 'FORCE', label: 'onboarding.objectif.FORCE' },
-    { value: 'HYPERTROPHIE', label: 'onboarding.objectif.HYPERTROPHIE' },
-    { value: 'ENDURANCE', label: 'onboarding.objectif.ENDURANCE' },
-    { value: 'PERTE_DE_GRAS', label: 'onboarding.objectif.PERTE_DE_GRAS' },
-    { value: 'MAINTIEN', label: 'onboarding.objectif.MAINTIEN' },
-    { value: 'SANTE_GENERALE', label: 'onboarding.objectif.SANTE_GENERALE' },
-  ];
-
-  readonly materiels: { value: TypeEquipement; label: string }[] = [
-    { value: 'POIDS_DU_CORPS', label: 'equip.POIDS_DU_CORPS' },
-    { value: 'HALTERES', label: 'equip.HALTERES' },
-    { value: 'BARRE', label: 'equip.BARRE' },
-    { value: 'MACHINE', label: 'equip.MACHINE' },
-    { value: 'POULIE', label: 'equip.POULIE' },
-    { value: 'KETTLEBELL', label: 'equip.KETTLEBELL' },
-    { value: 'ELASTIQUE', label: 'equip.ELASTIQUE' },
-    { value: 'BARRE_FIXE', label: 'equip.BARRE_FIXE' },
-    { value: 'ANNEAUX', label: 'equip.ANNEAUX' },
-    { value: 'AUTRE', label: 'equip.AUTRE' },
-  ];
-
-  canGoNext = computed(() => {
-    const s = this.step();
-    if (s === 1) {
-      return !!this.dateNaissance() && !!this.sexe() && (this.tailleCm() ?? 0) > 0;
-    }
-    if (s === 2) {
-      return !!this.niveauExperience() && !!this.objectifPrincipal();
-    }
-    if (s === 3) {
-      return (this.frequenceVisee() ?? 0) >= 1 && this.materielDisponible().length > 0;
-    }
-    return true;
+  protected readonly derniere = computed(() => this.etape() === ETAPES.length);
+  private readonly manques = computed(() => {
+    const requis: Record<number, [string, boolean][]> = {
+      1: [
+        ['dateNaissance', !!this.dateNaissance()],
+        ['sexe', !!this.sexe()],
+        ['taille', (this.tailleCm() ?? 0) > 0],
+      ],
+      2: [
+        ['niveau', this.niveau().length > 0],
+        ['objectif', this.objectif().length > 0],
+      ],
+      3: [['materiel', this.materiel().length > 0]],
+    };
+    return (requis[this.etape()] ?? []).filter(([, rempli]) => !rempli).map(([champ]) => champ);
   });
 
-  constructor(private router: Router, private chironApi: ChironApi, public i18n: I18nService) {}
+  protected readonly message = computed(() => {
+    if (this.erreur()) return this.erreur();
+    if (!this.tentative() || !this.manques().length) return '';
+    const champs = this.manques().map((champ) => this.i18n.t(`onboarding.manque.${champ}`));
+    const liste = new Intl.ListFormat(this.i18n.lang(), { type: 'conjunction' }).format(champs);
+    return this.i18n.t('onboarding.manque', { liste });
+  });
 
-  ngOnInit() {
-    // /onboarding sert à la fois pour le premier login et pour l'édition ultérieure.
-    // On pré-remplit toujours avec les valeurs existantes ; l'utilisateur peut sortir
-    // en re-cliquant sur "Forger mon profil" sans changer.
+  constructor(
+    private router: Router,
+    private chironApi: ChironApi,
+    private i18n: I18nService,
+    private navigation: NavigationService,
+  ) {}
+
+  ngOnInit(): void {
     this.chironApi.getProfileSetup().subscribe({
-      next: (setup) => {
-        if (setup.dateNaissance) this.dateNaissance.set(setup.dateNaissance);
-        if (setup.sexe) this.sexe.set(setup.sexe);
-        if (setup.tailleCm != null) this.tailleCm.set(setup.tailleCm);
-        if (setup.poidsCorps != null) this.poidsCorps.set(setup.poidsCorps);
-        if (setup.niveauExperience) this.niveauExperience.set(setup.niveauExperience);
-        if (setup.objectifPrincipal) this.objectifPrincipal.set(setup.objectifPrincipal);
-        if (setup.frequenceVisee != null) this.frequenceVisee.set(setup.frequenceVisee);
-        if (setup.materielDisponible?.length) this.materielDisponible.set(setup.materielDisponible);
-        if (setup.blessures) this.blessures.set(setup.blessures);
-        if (setup.preferences) this.preferences.set(setup.preferences);
-      },
-      error: () => {
-        // si l'endpoint échoue (non authentifié, etc.), retour login
-        this.router.navigate(['/login']);
-      }
+      next: (profil) => this.reprendre(profil),
+      error: () => this.router.navigate(['/login']),
     });
   }
 
-  next() {
-    if (!this.canGoNext()) return;
-    if (this.step() < this.totalSteps) {
-      this.step.update(v => v + 1);
-    } else {
-      this.submit();
-    }
+  protected suivant(): void {
+    if (this.enCours()) return;
+    this.tentative.set(this.manques().length > 0);
+    if (this.manques().length) return;
+    if (this.derniere()) this.enregistrer();
+    else this.aller(this.etape() + 1);
   }
 
-  prev() {
-    if (this.step() > 1) {
-      this.step.update(v => v - 1);
-    }
+  protected precedent(): void {
+    if (this.etape() > 1) this.aller(this.etape() - 1);
   }
 
-  toggleMateriel(m: TypeEquipement) {
-    const current = this.materielDisponible();
-    if (current.includes(m)) {
-      this.materielDisponible.set(current.filter(x => x !== m));
-    } else {
-      this.materielDisponible.set([...current, m]);
-    }
+  protected quitter(): void {
+    this.navigation.revenir();
   }
 
-  isMaterielSelected(m: TypeEquipement): boolean {
-    return this.materielDisponible().includes(m);
+  private aller(etape: number): void {
+    this.tentative.set(false);
+    this.etape.set(etape);
+    window.scrollTo({ top: 0 });
+    setTimeout(() => this.titre()?.nativeElement.focus({ preventScroll: true }));
   }
 
-  submit() {
-    this.saving.set(true);
-    this.error.set(null);
-    const payload: UserProfileSetup = {
+  private reprendre(profil: UserProfileSetup): void {
+    this.dejaRempli.set(profil.isOnboarded);
+    if (profil.dateNaissance) this.dateNaissance.set(profil.dateNaissance);
+    if (profil.sexe) this.sexe.set(profil.sexe);
+    if (profil.tailleCm !== null) this.tailleCm.set(profil.tailleCm);
+    if (profil.poidsCorps !== null) this.poidsCorps.set(profil.poidsCorps);
+    if (profil.niveauExperience) this.niveau.set([profil.niveauExperience]);
+    if (profil.objectifPrincipal) this.objectif.set([profil.objectifPrincipal]);
+    if (profil.frequenceVisee !== null) this.frequence.set(String(profil.frequenceVisee));
+    if (profil.materielDisponible?.length) this.materiel.set(profil.materielDisponible);
+    if (profil.blessures) this.blessures.set(profil.blessures);
+    if (profil.preferences) this.preferences.set(profil.preferences);
+  }
+
+  private enregistrer(): void {
+    this.enCours.set(true);
+    this.erreur.set('');
+    const profil: UserProfileSetup = {
       isOnboarded: true,
       dateNaissance: this.dateNaissance() || null,
       sexe: this.sexe(),
       tailleCm: this.tailleCm(),
       poidsCorps: this.poidsCorps(),
-      niveauExperience: this.niveauExperience(),
-      objectifPrincipal: this.objectifPrincipal(),
-      frequenceVisee: this.frequenceVisee(),
-      materielDisponible: this.materielDisponible(),
-      blessures: this.blessures()?.trim() || null,
-      preferences: this.preferences()?.trim() || null,
+      niveauExperience: this.niveau()[0] ?? null,
+      objectifPrincipal: this.objectif()[0] ?? null,
+      frequenceVisee: Number(this.frequence()),
+      materielDisponible: this.materiel(),
+      blessures: this.blessures().trim() || null,
+      preferences: this.preferences().trim() || null,
     };
-    this.chironApi.saveProfileSetup(payload).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.router.navigate(['/chat']);
-      },
-      error: () => {
-        this.saving.set(false);
-        this.error.set(this.i18n.t('onboarding.saveError'));
-      }
-    });
+    this.chironApi
+      .saveProfileSetup(profil)
+      .pipe(finalize(() => this.enCours.set(false)))
+      .subscribe({
+        next: () => this.router.navigate(['/']),
+        error: () => this.erreur.set(this.i18n.t('onboarding.saveError')),
+      });
   }
 }

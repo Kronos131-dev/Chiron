@@ -1,0 +1,57 @@
+<app-feuille [titre]="'semaine.prevoir' | t">
+  <app-champ [libelle]="'nutrition.moment' | t">
+    <select #choix appSaisie (change)="choisirLeMoment(choix.value)">
+      @for (option of moments; track option) {
+        <option [value]="option" [selected]="option === moment()">
+          {{ 'nutrition.moment.' + option | t }}
+        </option>
+      }
+    </select>
+  </app-champ>
+  @if (recettes().length) {
+    <app-champ class="mt-4 block" [libelle]="'semaine.recette' | t">
+      <select #recette appSaisie (change)="choisirLaRecette(recette.value)">
+        <option value="">{{ 'semaine.sansRecette' | t }}</option>
+        @for (option of recettes(); track option.id) {
+          <option [value]="option.id">{{ option.nom }}</option>
+        }
+      </select>
+    </app-champ>
+    @if (recetteId() !== null) {
+      <app-compteur
+        class="mt-4"
+        [libelle]="'recettes.portions' | t"
+        [min]="0.5"
+        [max]="50"
+        [pas]="0.5"
+        [depart]="1"
+        [(valeur)]="portions"
+      />
+    }
+  }
+  <app-champ class="mt-4 block" [libelle]="'semaine.aliment' | t">
+    <input
+      #champ
+      appSaisie
+      type="search"
+      autocomplete="off"
+      [value]="recherche()"
+      (input)="recherche.set(champ.value)"
+    />
+  </app-champ>
+  <app-recherche-aliment class="mt-2" [texte]="recherche()" (choisies)="ajouter($event)" />
+  <app-lignes-repas [libelle]="'semaine.aliment' | t" [(lignes)]="lignes" />
+  @if (echec()) {
+    <p role="alert" class="mt-4 text-erreur">{{ 'nutrition.enregistrementImpossible' | t }}</p>
+  }
+  <button
+    appBouton
+    type="button"
+    class="mt-5 w-full"
+    [disabled]="!complet()"
+    [occupe]="envoi()"
+    (click)="enregistrer()"
+  >
+    {{ 'semaine.enregistrer' | t }}
+  </button>
+</app-feuille>

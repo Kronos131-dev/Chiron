@@ -1,0 +1,18 @@
+@if (visible()) {
+  <button
+    type="button"
+    class="verre fixed inset-x-3 bottom-[calc(var(--hauteur-onglets)+0.375rem)] z-40 mx-auto flex h-15 max-w-md items-center gap-3 rounded-full pr-2 pl-5 text-left transition-[scale] duration-150 ease-sortie [view-transition-name:pastille] active:scale-[0.98] lg:right-8 lg:left-auto lg:mx-0 lg:w-92"
+    (click)="lancement.reprendre()"
+  >
+    <span class="braise size-2.5 shrink-0 rounded-full" aria-hidden="true"></span>
+    <span class="min-w-0 flex-1 truncate font-semibold">
+      {{ seance.titre() || ('seance.sansTitre' | t) }}
+    </span>
+    @if (temps(); as temps) {
+      <span class="chiffres text-2xl font-bold">{{ temps }}</span>
+    }
+    <span class="cuivre flex h-11 items-center rounded-full px-4 text-[0.9375rem] font-bold">
+      {{ 'seance.reprendre' | t }}
+    </span>
+  </button>
+}

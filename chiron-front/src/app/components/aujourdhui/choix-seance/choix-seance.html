@@ -1,0 +1,62 @@
+<app-feuille [titre]="'today.choisir' | t">
+  <ul class="-mx-3">
+    @for (proposition of propositions; track proposition.id) {
+      <li>
+        <button
+          type="button"
+          class="flex min-h-16 w-full items-center gap-4 rounded-2xl px-3 py-2 text-left hover:bg-surface-haute/60"
+          (click)="choisirProgramme(proposition)"
+        >
+          <span class="min-w-0 flex-1">
+            <span class="block truncate text-lg font-semibold">
+              {{ proposition.titre || ('seance.sansTitre' | t) }}
+            </span>
+            <span class="block text-encre-douce">{{ resume(proposition) }}</span>
+          </span>
+          <ng-icon
+            name="phosphorCaretRight"
+            size="1.25rem"
+            class="shrink-0 text-encre-douce"
+            aria-hidden="true"
+          />
+        </button>
+      </li>
+    }
+  </ul>
+
+  <ul class="-mx-3 mt-2 border-t border-trait pt-2">
+    <li>
+      <button
+        type="button"
+        class="flex min-h-16 w-full items-center gap-4 rounded-2xl px-3 py-2 text-left hover:bg-surface-haute/60"
+        (click)="choisir({ type: 'coach' })"
+      >
+        <ng-icon
+          name="phosphorMicrophone"
+          size="1.5rem"
+          class="shrink-0 text-encre-douce"
+          aria-hidden="true"
+        />
+        <span class="min-w-0">
+          <span class="block font-semibold">{{ 'today.seanceLibre' | t }}</span>
+          <span class="block text-encre-douce">{{ 'today.seanceLibre.aide' | t }}</span>
+        </span>
+      </button>
+    </li>
+    <li>
+      <button
+        type="button"
+        class="flex min-h-14 w-full items-center gap-4 rounded-2xl px-3 py-2 text-left hover:bg-surface-haute/60"
+        (click)="choisir({ type: 'nouveau' })"
+      >
+        <ng-icon
+          name="phosphorPlus"
+          size="1.5rem"
+          class="shrink-0 text-encre-douce"
+          aria-hidden="true"
+        />
+        <span class="font-semibold">{{ 'today.creerProgramme' | t }}</span>
+      </button>
+    </li>
+  </ul>
+</app-feuille>

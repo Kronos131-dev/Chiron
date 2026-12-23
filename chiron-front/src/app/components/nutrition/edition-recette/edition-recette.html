@@ -1,0 +1,63 @@
+<app-feuille [titre]="(recette ? 'recettes.modifier' : 'recettes.creer') | t">
+  <app-champ [libelle]="'recettes.nom' | t">
+    <input
+      #champNom
+      appSaisie
+      type="text"
+      maxlength="160"
+      autocomplete="off"
+      [value]="nom()"
+      (input)="nom.set(champNom.value)"
+    />
+  </app-champ>
+  <app-compteur
+    class="mt-4"
+    [libelle]="'recettes.portions' | t"
+    [min]="1"
+    [max]="100"
+    [depart]="1"
+    [(valeur)]="portions"
+  />
+  <app-champ class="mt-4 block" [libelle]="'recettes.ajouterIngredient' | t">
+    <input
+      #champRecherche
+      appSaisie
+      type="search"
+      autocomplete="off"
+      [value]="recherche()"
+      (input)="recherche.set(champRecherche.value)"
+    />
+  </app-champ>
+  <app-recherche-aliment class="mt-2" [texte]="recherche()" (choisies)="ajouter($event)" />
+
+  @if (lignes().length) {
+    <h3 class="sous-titre mt-5">{{ 'recettes.ingredients' | t }}</h3>
+    <app-lignes-repas [libelle]="'recettes.ingredients' | t" [(lignes)]="lignes" />
+    <p class="mt-2 text-encre-douce">{{ 'recettes.soit' | t: { kcal: parPortion() } }}</p>
+  }
+  @if (echec()) {
+    <p role="alert" class="mt-4 text-erreur">{{ 'nutrition.enregistrementImpossible' | t }}</p>
+  }
+  <button
+    appBouton
+    type="button"
+    class="mt-5 w-full"
+    [disabled]="!complete()"
+    [occupe]="envoi()"
+    (click)="enregistrer()"
+  >
+    {{ 'common.save' | t }}
+  </button>
+  @if (recette) {
+    <button
+      appBouton
+      type="button"
+      ton="discret"
+      class="mt-2 w-full text-erreur"
+      [disabled]="envoi()"
+      (click)="supprimer()"
+    >
+      {{ 'nutrition.supprimer' | t }}
+    </button>
+  }
+</app-feuille>

@@ -1,46 +1,52 @@
 <!-- Header Section: Navigation back button, title, and optional admin badge -->
-<app-header [title]="'AGORA'" [showBack]="true" [backRoute]="'/chat'"></app-header>
+<app-header [title]="'agora.title' | t" [showBack]="true"></app-header>
 
 <!-- Main Content Area -->
-<main class="min-h-screen pt-24 pb-32 bg-slate-950 heroic-texture px-4 md:px-8">
+<main class="min-h-screen sous-entete pb-32 bg-slate-950 heroic-texture px-4 md:px-8">
   <div class="max-w-3xl mx-auto space-y-8">
-
-    <!-- Title Section -->
-    <div class="text-center mb-8">
-      <p class="text-secondary text-[10px] font-bold tracking-[0.25em] uppercase mb-2">{{ 'agora.subtitle' | t }}</p>
-      <h2 class="font-headline text-4xl md:text-5xl font-black text-white uppercase tracking-tight">{{ 'agora.title' | t }}</h2>
-      <div class="h-1 w-16 bg-gradient-to-r from-secondary to-transparent mx-auto mt-4 rounded-full"></div>
-    </div>
-
     <!-- User Search Section -->
     <div class="relative max-w-xl mx-auto mb-12">
       <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-        <span class="material-symbols-outlined text-secondary/50">search</span>
+        <span class="material-symbols-outlined text-on-surface-variant">search</span>
       </div>
-      <input type="text"
-             [ngModel]="searchQuery()"
-             (ngModelChange)="searchQuery.set($event); searchProfiles()"
-             [placeholder]="'agora.searchPlaceholder' | t"
-             class="w-full bg-slate-900/80 text-white pl-10 pr-4 py-3 rounded-xl border border-secondary/20 focus:border-secondary outline-none transition-colors font-body shadow-lg">
+      <input
+        type="text"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event); searchProfiles()"
+        [placeholder]="'agora.searchPlaceholder' | t"
+        class="w-full bg-slate-900/80 text-white pl-10 pr-4 py-3 rounded-xl border border-secondary/20 focus:border-secondary outline-none transition-colors font-body shadow-lg"
+      />
 
       <!-- Dynamic Search Results Dropdown -->
       @if (searchResults().length > 0) {
-        <div class="absolute w-full mt-2 bg-slate-900 border border-secondary/30 rounded-xl shadow-2xl z-50 max-h-[50dvh] overflow-y-auto overscroll-contain">
+        <div
+          class="absolute w-full mt-2 bg-slate-900 border border-secondary/30 rounded-xl shadow-2xl z-50 max-h-[50dvh] overflow-y-auto overscroll-contain"
+        >
           @for (result of searchResults(); track result.username) {
-            <div (click)="goToProfile(result.username)"
-                 class="flex items-center gap-4 p-4 hover:bg-secondary/10 cursor-pointer border-b border-white/5 last:border-0 transition-colors">
-              <img [src]="chironApi.getImageUrl(result.icon || 'default_icon.png')"
-                   (error)="$event.target.src='/images/default_icon.png'"
-                   class="w-10 h-10 rounded-full border border-secondary/30 object-cover"
-                   alt="avatar">
+            <div
+              (click)="goToProfile(result.username)"
+              class="flex items-center gap-4 p-4 hover:bg-secondary/10 cursor-pointer border-b border-white/5 last:border-0 transition-colors"
+            >
+              <img
+                [src]="chironApi.getImageUrl(result.icon || 'default_icon.png')"
+                (error)="$event.target.src = '/images/default_icon.png'"
+                class="w-10 h-10 rounded-full border border-secondary/30 object-cover"
+                alt="avatar"
+              />
               <div class="min-w-0 flex-1">
-                <p class="text-white font-bold font-headline uppercase tracking-wide flex items-center gap-2 min-w-0">
+                <p class="text-white font-bold font-headline flex items-center gap-2 min-w-0">
                   <span class="[overflow-wrap:anywhere] min-w-0">{{ result.username }}</span>
                   @if (result.isAdmin) {
-                    <span class="material-symbols-outlined text-amber-500 text-xs flex-shrink-0" [title]="'agora.admin' | t">shield</span>
+                    <span
+                      class="material-symbols-outlined text-amber-500 text-xs flex-shrink-0"
+                      [title]="'agora.admin' | t"
+                      >shield</span
+                    >
                   }
                 </p>
-                <p class="text-secondary text-xs font-bold tracking-widest uppercase">{{ result.rank }}</p>
+                <p class="text-secondary text-xs font-bold">
+                  {{ result.rank }}
+                </p>
               </div>
             </div>
           }
@@ -51,7 +57,9 @@
     <!-- Loading Spinner Indicator -->
     @if (isLoading()) {
       <div class="flex justify-center py-20">
-        <span class="w-12 h-12 border-4 border-secondary/20 border-t-secondary rounded-full animate-spin"></span>
+        <span
+          class="w-12 h-12 border-4 border-secondary/20 border-t-secondary rounded-full animate-spin"
+        ></span>
       </div>
     }
 
@@ -59,43 +67,57 @@
     @if (!searchQuery() || searchResults().length === 0) {
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         @for (athlete of participants(); track athlete.username) {
-          <article (click)="goToProfile(athlete.username)"
-                   [ngClass]="getTierClass(athlete.performanceTierLevel)"
-                   class="rounded-2xl p-4 min-[400px]:p-6 cursor-pointer shadow-xl overflow-hidden relative group">
-
+          <article
+            (click)="goToProfile(athlete.username)"
+            [ngClass]="getTierClass(athlete.performanceTierLevel)"
+            class="rounded-2xl p-4 min-[400px]:p-6 cursor-pointer shadow-xl overflow-hidden relative group"
+          >
             <!-- Bordure céramique (méandre grec) teintée par le palier -->
             <span class="agora-meander"></span>
 
             <div class="relative z-10 flex items-center gap-3 min-[400px]:gap-5">
               <!-- Avatar with tier-colored border, no status bubble -->
-              <img [src]="chironApi.getImageUrl(athlete.icon || 'default_icon.png')"
-                   (error)="$event.target.src='/images/default_icon.png'"
-                   class="agora-avatar w-12 h-12 min-[400px]:w-16 min-[400px]:h-16 rounded-full object-cover flex-shrink-0"
-                   alt="avatar">
+              <img
+                [src]="chironApi.getImageUrl(athlete.icon || 'default_icon.png')"
+                (error)="$event.target.src = '/images/default_icon.png'"
+                class="agora-avatar w-12 h-12 min-[400px]:w-16 min-[400px]:h-16 rounded-full object-cover flex-shrink-0"
+                alt="avatar"
+              />
 
               <div class="flex-1 min-w-0">
-                <h3 class="agora-username font-headline font-black text-lg min-[400px]:text-xl text-white uppercase tracking-wide flex items-center gap-2 min-w-0">
+                <h2
+                  class="agora-username font-headline font-semibold text-lg min-[400px]:text-xl text-white flex items-center gap-2 min-w-0"
+                >
                   <span class="[overflow-wrap:anywhere] min-w-0">{{ athlete.username }}</span>
                   @if (athlete.isAdmin) {
-                    <span class="material-symbols-outlined text-amber-500 text-sm flex-shrink-0" [title]="'agora.admin' | t">shield</span>
+                    <span
+                      class="material-symbols-outlined text-amber-500 text-sm flex-shrink-0"
+                      [title]="'agora.admin' | t"
+                      >shield</span
+                    >
                   }
-                </h3>
-                <p class="agora-rank truncate text-xs font-black tracking-widest uppercase mt-1">
+                </h2>
+                <p class="agora-rank truncate text-xs font-semibold mt-1">
                   {{ athlete.performanceTier || 'Éphèbe' }}
                 </p>
               </div>
 
               <!-- Médaille de palier -->
               <div class="agora-medal flex-shrink-0">
-                <img [src]="getTierBadge(athlete.performanceTierLevel)"
-                     class="agora-medal-img" alt="palier" aria-hidden="true">
+                <img
+                  [src]="getTierBadge(athlete.performanceTierLevel)"
+                  class="agora-medal-img"
+                  alt="palier"
+                  aria-hidden="true"
+                />
               </div>
 
-              <span class="agora-arrow hidden min-[400px]:inline material-symbols-outlined text-xl flex-shrink-0">
+              <span
+                class="agora-arrow hidden min-[400px]:inline material-symbols-outlined text-xl flex-shrink-0"
+              >
                 arrow_forward
               </span>
             </div>
-
           </article>
         }
       </div>
@@ -104,11 +126,13 @@
     <!-- Empty State: Displayed when no participants are found after loading -->
     @if (!isLoading() && participants().length === 0) {
       <div class="text-center py-20 bg-slate-900/30 rounded-2xl border border-white/5">
-        <span class="material-symbols-outlined text-4xl text-secondary/50 mb-3">group_off</span>
-        <p class="text-on-surface-variant uppercase tracking-widest text-sm font-bold">{{ 'agora.empty' | t }}</p>
+        <span class="material-symbols-outlined text-4xl text-on-surface-variant mb-3"
+          >group_off</span
+        >
+        <p class="text-on-surface-variant text-sm font-bold">
+          {{ 'agora.empty' | t }}
+        </p>
       </div>
     }
-
   </div>
 </main>
-

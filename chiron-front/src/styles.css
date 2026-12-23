@@ -1,129 +1,342 @@
-/* You can add global styles to this file, and also import other style files */
-
-/* Les imports de polices doivent être à la racine du fichier */
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;900&family=Manrope:wght@300;400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
 @import 'tailwindcss';
+@import '@angular/cdk/overlay-prebuilt.css';
 
-@theme {
-  /* Tes couleurs */
-  --color-background: #020617;
-  --color-surface: #020617;
-  --color-primary-container: #001a4d;
-  --color-secondary: #ffb779;
-  --color-on-background: #f8fafc;
-  --color-on-surface: #f8fafc;
-  --color-on-surface-variant: #94a3b8;
-  --color-outline: #8e909c;
-  --color-outline-variant: #334155;
-
-  /* Tes polices */
-  --font-headline: 'Space Grotesk', sans-serif;
-  --font-body: 'Manrope', sans-serif;
+@font-face {
+  font-family: 'Mona Sans Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  src: url('@fontsource-variable/mona-sans/files/mona-sans-latin-ext-standard-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
 }
 
-/* Tes classes personnalisées */
+@font-face {
+  font-family: 'Mona Sans Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  src: url('@fontsource-variable/mona-sans/files/mona-sans-latin-standard-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('./polices/symboles-v1.woff2') format('woff2');
+}
+
+@theme {
+  --color-abysse: #020408;
+  --color-fond: #05070d;
+  --color-surface: #0f131b;
+  --color-surface-haute: #1b212c;
+  --color-encre: #f7f3ed;
+  --color-encre-douce: #a5adbb;
+  --color-trait: #262d3a;
+  --color-champ: #717c8f;
+  --color-action: #ffb779;
+  --color-sur-action: #1d0e04;
+  --color-or: #ffcf87;
+  --color-feuille: #ffb779;
+  --color-sur-feuille: #1d0e04;
+  --color-effort: #ff8a4c;
+  --color-sur-effort: #1d0b02;
+  --color-reussite: #7bd8a6;
+  --color-erreur: #ff9690;
+  --color-azur: #93b7ff;
+  --color-coeur: #f0604d;
+
+  --color-serie-1: #c08e28;
+  --color-serie-2: #5b8def;
+  --color-serie-3: #e0633b;
+  --color-serie-4: #a978e0;
+  --color-serie-5: #2fa37a;
+
+  --font-texte: 'Mona Sans Variable', system-ui, sans-serif;
+  --font-titre: 'Mona Sans Variable', system-ui, sans-serif;
+  --font-titre--font-variation-settings: 'wdth' 125;
+  --font-chiffres: 'Mona Sans Variable', system-ui, sans-serif;
+  --font-chiffres--font-variation-settings: 'wdth' 75;
+  --default-font-family: var(--font-texte);
+
+  --radius-bouton: 1.125rem;
+  --radius-champ: 0.875rem;
+  --radius-panneau: 1.75rem;
+
+  --ease-sortie: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-tiroir: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* WHY: ressorts de Material 3 (amortissement 0,9 et 0,6) échantillonnés en courbes. Le navigateur
+     les joue hors du fil principal, là où un ressort calculé en JavaScript saccade dès qu'il est
+     occupé. Leur durée fait partie du ressort : elle va avec, dans les variables --duree-*. */
+  --ease-ressort: linear(
+    0,
+    0.005 1.5%,
+    0.022 3.2%,
+    0.053 5.2%,
+    0.093 7.2%,
+    0.184 11%,
+    0.482 22.2%,
+    0.57 26%,
+    0.648 29.8%,
+    0.712 33.2%,
+    0.766 36.8%,
+    0.813 40.2%,
+    0.854 44%,
+    0.894 48.5%,
+    0.927 53.5%,
+    0.954 59%,
+    0.973 65%,
+    0.995 79.5%,
+    1
+  );
+  --ease-rebond: linear(
+    0,
+    0.008 1.2%,
+    0.03 2.5%,
+    0.072 4%,
+    0.127 5.5%,
+    0.252 8.2%,
+    0.52 13.5%,
+    0.641 16%,
+    0.751 18.5%,
+    0.845 21%,
+    0.916 23.2%,
+    0.98 25.8%,
+    1.027 28.2%,
+    1.063 31%,
+    1.089 34.8%,
+    1.094 38.8%,
+    1.081 43.8%,
+    1.019 57.8%,
+    0.998 66%,
+    0.991 76.5%,
+    1
+  );
+
+  --animate-pouls: pouls 2.4s ease-in-out infinite;
+  /* WHY: une attente de moins de 120 ms ne montre pas de squelette. Le faire clignoter sur une
+     réponse déjà en cache donne une impression de lenteur là où il n'y en a pas. */
+  --animate-attente:
+    apparaitre 200ms ease-out 120ms backwards, attente 1.6s ease-in-out 320ms infinite;
+  --animate-tour: spin 0.9s linear infinite;
+
+  @keyframes pouls {
+    50% {
+      opacity: 0.55;
+    }
+  }
+
+  @keyframes va-et-vient {
+    0%,
+    38% {
+      opacity: 0;
+    }
+    50%,
+    88% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes attente {
+    50% {
+      opacity: 0.45;
+    }
+  }
+}
+
+/* WHY: ces noms sont ceux des écrans pas encore refaits. Les brancher sur la nouvelle palette les
+   garde lisibles et cohérents ; chacun disparaît avec le dernier écran qui l'emploie. */
+@theme {
+  --color-background: var(--color-fond);
+  --color-primary-container: var(--color-surface-haute);
+  --color-secondary: var(--color-action);
+  --color-on-background: var(--color-encre);
+  --color-on-surface: var(--color-encre);
+  --color-on-surface-variant: var(--color-encre-douce);
+  --color-outline: var(--color-champ);
+  --color-outline-variant: var(--color-trait);
+  --color-white: var(--color-encre);
+  --color-black: #000000;
+  --color-slate-950: var(--color-fond);
+  --color-slate-900: var(--color-surface);
+  --color-slate-800: var(--color-surface-haute);
+  --color-slate-700: var(--color-trait);
+  --color-slate-600: var(--color-champ);
+  --color-slate-500: var(--color-encre-douce);
+  --color-slate-400: var(--color-encre-douce);
+  --color-slate-300: var(--color-encre-douce);
+  --color-slate-200: var(--color-encre);
+  --color-slate-100: var(--color-encre);
+  --color-amber-300: var(--color-or);
+  --color-amber-400: var(--color-or);
+  --color-amber-500: var(--color-or);
+  --color-amber-600: var(--color-or);
+  --color-amber-950: var(--color-surface);
+  --color-emerald-300: var(--color-reussite);
+  --color-emerald-400: var(--color-reussite);
+  --color-emerald-500: var(--color-reussite);
+  --color-emerald-700: var(--color-reussite);
+  --color-green-300: var(--color-reussite);
+  --color-green-500: var(--color-reussite);
+  --color-red-300: var(--color-erreur);
+  --color-red-400: var(--color-erreur);
+  --color-red-500: var(--color-erreur);
+  --color-red-600: var(--color-erreur);
+  --color-red-700: var(--color-erreur);
+  --color-red-900: var(--color-erreur);
+  --color-cyan-400: var(--color-azur);
+  --color-cyan-500: var(--color-azur);
+  --color-sky-400: var(--color-azur);
+  --color-blue-200: var(--color-azur);
+  --color-blue-400: var(--color-azur);
+  --color-blue-500: var(--color-azur);
+  --color-blue-700: var(--color-azur);
+  --color-indigo-300: var(--color-azur);
+  --color-indigo-400: var(--color-azur);
+  --color-indigo-500: var(--color-azur);
+  --font-headline: var(--font-titre);
+  --font-headline--font-variation-settings: 'wdth' 125;
+  --font-body: var(--font-texte);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --part-de-tier: 100%;
+    --voile: rgb(0 0 0 / 0.72);
+    --ombre: 0 24px 60px -12px rgb(0 0 0 / 0.85);
+  }
+
+  html {
+    background-color: var(--color-fond);
+    color: var(--color-encre);
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-color: var(--color-champ) transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    padding-top: var(--encoche);
+    padding-bottom: var(--barre-gestuelle);
+    background-color: var(--color-fond);
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-azur);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-azur);
+    color: var(--color-fond);
+  }
+}
+
+/* WHY: un pictogramme de la police se dessine par ligature sur son nom anglais. Sans largeur
+   imposée, ce nom s'affiche en toutes lettres et pousse la mise en page le temps du chargement. */
+.material-symbols-outlined {
+  display: inline-block;
+  max-width: 1em;
+  overflow: hidden;
+  font-family: 'Material Symbols Outlined';
+  font-size: 24px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}
+
 @layer utilities {
-  .material-symbols-outlined {
-    font-variation-settings:
-      'FILL' 0,
-      'wght' 400,
-      'GRAD' 0,
-      'opsz' 24;
-  }
-
   .heroic-texture {
-    background-color: var(--color-background);
-    background-image:
-      radial-gradient(circle at 50% 50%, rgba(255, 183, 121, 0.05) 0%, transparent 70%),
-      linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-    background-size:
-      100% 100%,
-      40px 40px,
-      40px 40px;
+    background-color: var(--color-fond);
   }
 
-  .bronze-glow {
-    box-shadow: 0 0 50px rgba(255, 183, 121, 0.25);
-  }
-
-  .greek-bg {
-    background-image: url('/images/greek-bg.png');
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed;
-    background-blend-mode: overlay;
-  }
-
-  /* ── Paliers grecs : palette « Musée antique » (mate, sur fond noir) ──────
-     Débutant 1-2 : bronze oxydé → argent patiné
-     Avancé   3-5 : terre cuite → vin profond → améthyste sourde
-     Légende  6-8 : or vieilli → or → or pâle + ivoire nacré
-     Teintes désaturées, lueurs discrètes (alphas faibles).
-     Variables par palier :
-       --tier-color    couleur d'accent (texte, bordure au survol)
-       --tier-bg       teinte de halo (rgba translucide, faible)
-       --tier-border   bordure au repos
-       --tier-metal    dégradé métallique mat (couronne, frise, médaille)
-       --tier-accent   reflet clair du métal
-  */
   .tier-1 {
-    --tier-color: #9c7c4f;
+    --tier-color: color-mix(in oklab, #9c7c4f var(--part-de-tier), var(--color-encre));
     --tier-bg: rgba(156, 124, 79, 0.12);
     --tier-border: rgba(156, 124, 79, 0.38);
-    --tier-accent: #c2a06a;
+    --tier-accent: color-mix(in oklab, #c2a06a var(--part-de-tier), var(--color-encre));
     --tier-metal: linear-gradient(135deg, #4f3d22 0%, #8a6c42 46%, #b89360 54%, #6b5230 100%);
   }
   .tier-2 {
-    --tier-color: #9aa3ab;
+    --tier-color: color-mix(in oklab, #9aa3ab var(--part-de-tier), var(--color-encre));
     --tier-bg: rgba(154, 163, 171, 0.12);
     --tier-border: rgba(154, 163, 171, 0.4);
-    --tier-accent: #cdd4da;
+    --tier-accent: color-mix(in oklab, #cdd4da var(--part-de-tier), var(--color-encre));
     --tier-metal: linear-gradient(135deg, #5b636b 0%, #98a1a9 46%, #cdd4da 54%, #717a82 100%);
   }
   .tier-3 {
-    --tier-color: #a86a55;
+    --tier-color: color-mix(in oklab, #a86a55 var(--part-de-tier), var(--color-encre));
     --tier-bg: rgba(168, 106, 85, 0.13);
     --tier-border: rgba(168, 106, 85, 0.42);
-    --tier-accent: #c98e76;
+    --tier-accent: color-mix(in oklab, #c98e76 var(--part-de-tier), var(--color-encre));
     --tier-metal: linear-gradient(135deg, #5a3026 0%, #93503e 46%, #be7259 54%, #6c3a2c 100%);
   }
   .tier-4 {
-    --tier-color: #a35260;
+    --tier-color: color-mix(in oklab, #a35260 var(--part-de-tier), var(--color-encre));
     --tier-bg: rgba(140, 66, 80, 0.15);
     --tier-border: rgba(140, 66, 80, 0.44);
-    --tier-accent: #c47e8c;
+    --tier-accent: color-mix(in oklab, #c47e8c var(--part-de-tier), var(--color-encre));
     --tier-metal: linear-gradient(135deg, #4d222c 0%, #82394a 46%, #ab5a6c 54%, #5d2935 100%);
   }
   .tier-5 {
-    --tier-color: #8472a6;
+    --tier-color: color-mix(in oklab, #8472a6 var(--part-de-tier), var(--color-encre));
     --tier-bg: rgba(132, 114, 166, 0.15);
     --tier-border: rgba(132, 114, 166, 0.46);
-    --tier-accent: #a99cc4;
+    --tier-accent: color-mix(in oklab, #a99cc4 var(--part-de-tier), var(--color-encre));
     --tier-metal: linear-gradient(135deg, #3c3055 0%, #6e5f93 46%, #9384b4 54%, #463a63 100%);
-    text-shadow: 0 0 8px rgba(132, 114, 166, 0.35);
   }
   .tier-6 {
-    --tier-color: #b0904a;
+    --tier-color: color-mix(in oklab, #b0904a var(--part-de-tier), var(--color-encre));
     --tier-bg: rgba(176, 144, 74, 0.14);
     --tier-border: rgba(176, 144, 74, 0.44);
-    --tier-accent: #d0b06a;
+    --tier-accent: color-mix(in oklab, #d0b06a var(--part-de-tier), var(--color-encre));
     --tier-metal: linear-gradient(135deg, #5f4716 0%, #9a7a36 46%, #c4a25a 54%, #6f5420 100%);
   }
   .tier-7 {
-    --tier-color: #c6a24e;
+    --tier-color: color-mix(in oklab, #c6a24e var(--part-de-tier), var(--color-encre));
     --tier-bg: rgba(198, 162, 78, 0.16);
     --tier-border: rgba(198, 162, 78, 0.5);
-    --tier-accent: #e2c277;
+    --tier-accent: color-mix(in oklab, #e2c277 var(--part-de-tier), var(--color-encre));
     --tier-metal: linear-gradient(135deg, #6f521a 0%, #b08e3c 46%, #d8b765 54%, #7e5f22 100%);
-    text-shadow: 0 0 9px rgba(198, 162, 78, 0.4);
   }
   .tier-8 {
-    --tier-color: #d4b86a;
+    --tier-color: color-mix(in oklab, #d4b86a var(--part-de-tier), var(--color-encre));
     --tier-bg: rgba(212, 184, 106, 0.18);
     --tier-border: rgba(212, 184, 106, 0.56);
-    --tier-accent: #efe6cf;
+    --tier-accent: color-mix(in oklab, #efe6cf var(--part-de-tier), var(--color-encre));
     --tier-metal: linear-gradient(
       135deg,
       #7c5f24 0%,
@@ -132,48 +345,525 @@
       #efe6cf 62%,
       #8a6c2c 100%
     );
-    text-shadow: 0 0 10px rgba(212, 184, 106, 0.5);
   }
 }
 
-/* ══════════════════════════════════════════════════════════════════
-   SAFE-AREA (PWA edge-to-edge) — l'app passe sous l'encoche / la barre
-   gestuelle (viewport-fit=cover). On décale header et contenu pour que
-   rien d'important ne soit masqué. Additif aux paddings Tailwind.
-   ══════════════════════════════════════════════════════════════════ */
-/* WHY: l'en-tête est en position fixe et grandit de la hauteur de l'encoche. Tout élément
-   lui aussi fixe qui se place dessous doit connaître cette hauteur, sinon il passe sous
-   l'en-tête dès que l'appareil impose l'edge-to-edge — ce qui n'arrive sur aucun navigateur
-   de bureau, donc jamais pendant le développement. */
-/* WHY: la barre d'onglets est fixe elle aussi, et grandit de la barre gestuelle. Tout ce qui
-   se pose au-dessus d'elle — le micro de la séance interactive — a besoin de sa hauteur, sinon
-   il passe dessous sur un téléphone edge-to-edge et nulle part ailleurs. */
-:root {
-  --hauteur-entete: 4rem;
-  --hauteur-barre-onglets: 5.5rem;
+/* WHY: un téléphone à l'horizontale n'a que 360 à 430 px de haut. Une barre en bas y prendrait le quart
+   de l'écran ; la largeur, elle, est libre. */
+@custom-variant paysage (@media (orientation: landscape) and (height < 30rem) and (width < 64rem));
+
+@utility chiffres {
+  font-family: var(--font-chiffres);
+  font-stretch: 75%;
+  font-variant-numeric: lining-nums;
 }
 
-@supports (padding: env(safe-area-inset-top)) {
-  :root {
-    --hauteur-entete: calc(4rem + env(safe-area-inset-top));
-    --hauteur-barre-onglets: calc(5.5rem + env(safe-area-inset-bottom));
+@utility titre {
+  font-family: var(--font-titre);
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.96;
+  word-spacing: 0.06em;
+}
+
+@utility sous-titre {
+  font-family: var(--font-titre);
+  font-size: 1.1875rem;
+  font-stretch: 125%;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  word-spacing: 0.12em;
+}
+
+@utility carte {
+  border-radius: var(--radius-panneau);
+  background-color: var(--color-surface);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent 9rem);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+@utility cuivre {
+  background-image: linear-gradient(180deg, #ffd6ae 0%, #ffb779 42%, #f4964f 100%);
+  color: var(--color-sur-action);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    inset 0 -1px 0 rgb(122 48 8 / 0.35);
+}
+
+@utility braise {
+  background-image: radial-gradient(circle at 40% 35%, #ffe6bd, #ff8a2c 45%, #b8360b);
+  box-shadow: 0 0 12px 2px rgb(255 122 44 / 0.5);
+  animation: var(--animate-pouls);
+}
+
+@utility verre {
+  background-color: rgb(20 25 35 / 0.72);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.09),
+    inset 0 0 0 1px rgb(255 255 255 / 0.05),
+    0 18px 40px -12px rgb(0 0 0 / 0.7);
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--color-surface-haute);
+    backdrop-filter: none;
   }
-  header.fixed {
-    padding-top: calc(1rem + env(safe-area-inset-top));
-    padding-left: calc(1rem + env(safe-area-inset-left));
-    padding-right: calc(1rem + env(safe-area-inset-right));
+}
+
+@utility centaure {
+  background-image: url('/images/centaure.webp');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+@utility entre-les-bords {
+  padding-right: var(--bord-droit);
+  padding-left: var(--bord-gauche);
+}
+
+@utility sous-entete {
+  padding-top: calc(var(--hauteur-entete) - var(--encoche) + 1.25rem);
+}
+
+@utility photo-bronze {
+  filter: grayscale(1) sepia(0.32) saturate(1.15) contrast(1.06) brightness(0.86);
+}
+
+@utility ligne-menu {
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 1rem;
+  text-align: left;
+  font-weight: 500;
+
+  &:hover {
+    color: var(--color-action);
   }
-  @media (min-width: 400px) {
-    header.fixed {
-      padding-left: calc(1.5rem + env(safe-area-inset-left));
-      padding-right: calc(1.5rem + env(safe-area-inset-right));
+}
+
+@utility liste-deroulante {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='none' stroke='%23a5adbb' stroke-width='20' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m208 96-80 80-80-80'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1.125rem;
+}
+
+@utility ligne-choix {
+  display: flex;
+  width: 100%;
+  min-height: 3.25rem;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.5rem;
+  text-align: left;
+  line-height: 1.35;
+
+  &:hover {
+    color: var(--color-action);
+  }
+}
+
+@utility interrupteur {
+  appearance: none;
+  flex-shrink: 0;
+  width: 3.25rem;
+  height: 2rem;
+  border-radius: 999px;
+  background-color: var(--color-champ);
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-sortie);
+
+  &::before {
+    content: '';
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0.25rem;
+    border-radius: 999px;
+    background-color: var(--color-fond);
+    transition: translate var(--duree-vive) var(--ease-ressort);
+  }
+
+  &:checked {
+    background-color: var(--color-encre);
+  }
+
+  &:checked::before {
+    translate: 1.25rem 0;
+  }
+}
+
+@utility va-et-vient {
+  animation: va-et-vient 2.6s ease-in-out infinite;
+}
+
+@utility tranche-7 {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+/* WHY: le CDK injecte ses propres styles hors de tout @layer, et une règle sans couche l'emporte
+   sur n'importe quelle règle rangée dans une couche. Ces deux-là restent donc dehors aussi. */
+.cdk-overlay-backdrop.voile {
+  background-color: var(--voile);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.25;
+}
+
+.cdk-drag-preview {
+  background-color: var(--color-surface-haute);
+  box-shadow: 0 24px 50px -12px rgb(0 0 0 / 0.8);
+}
+
+.cdk-overlay-pane.panneau-feuille {
+  width: 100%;
+  max-width: 32rem;
+
+  /* WHY: Angular retire les styles du CDK avec le dialogue. Pendant sa sortie, la feuille n'a plus
+     que ceux-ci pour garder sa largeur. */
+  & > .cdk-dialog-container {
+    display: block;
+    width: 100%;
+  }
+}
+
+@media (width < 40rem) {
+  .cdk-overlay-pane.panneau-feuille {
+    animation: monter var(--duree-ample) var(--ease-tiroir);
+  }
+}
+
+@media (width >= 40rem) {
+  .cdk-overlay-pane.panneau-feuille {
+    animation: grandir var(--duree-vive) var(--ease-sortie);
+  }
+}
+
+.cdk-overlay-backdrop.voile {
+  transition: opacity var(--duree-nette) ease-out;
+}
+
+.entre {
+  animation: deployer var(--duree-nette) var(--ease-ressort);
+}
+
+.sort {
+  animation: replier 140ms ease-out forwards;
+}
+
+.arrive {
+  animation: apparaitre 220ms ease-out;
+}
+
+.part {
+  animation: disparaitre 120ms ease-out forwards;
+}
+
+.monte {
+  animation: monter-un-peu var(--duree-nette) var(--ease-ressort);
+}
+
+.descend {
+  animation: descendre-un-peu 160ms ease-out forwards;
+}
+
+.jaillit {
+  animation: jaillir 366ms var(--ease-rebond) backwards;
+}
+
+.refroidit::after {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(90deg, #ffe2ad, #ff8a2c 60%, #a82f0a);
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+  animation: refroidir 900ms var(--ease-sortie);
+}
+
+@keyframes refroidir {
+  from {
+    opacity: 0.85;
+  }
+}
+
+@keyframes monter {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes grandir {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes deployer {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes replier {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes monter-un-peu {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+
+@keyframes descendre-un-peu {
+  to {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+@keyframes jaillir {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes disparaitre {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes apparaitre {
+  from {
+    opacity: 0;
+  }
+}
+
+/* WHY: pendant une transition, le navigateur dessine des images par-dessus la page et avale les
+   appuis. Les laisser traverser rend l'écran suivant utilisable avant la fin du mouvement. */
+::view-transition {
+  pointer-events: none;
+  background-color: var(--color-fond);
+}
+
+::view-transition-group(*) {
+  animation-duration: var(--duree-ample);
+  animation-timing-function: var(--ease-ressort);
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 160ms;
+}
+
+/* WHY: deux titres fondus au même endroit se lisent en surimpression. L'ancien s'efface d'abord. */
+::view-transition-old(entete) {
+  animation: 90ms ease-out both disparaitre;
+}
+
+::view-transition-new(entete) {
+  animation: 160ms ease-out 70ms both apparaitre;
+}
+
+::view-transition-old(root) {
+  animation: 110ms ease-out both disparaitre;
+}
+
+::view-transition-new(root) {
+  animation: 200ms ease-out both apparaitre;
+}
+
+/* WHY: la barre d'onglets et le rail restent les mêmes d'un écran à l'autre. Montrer leur image
+   vivante, sans fondu, laisse la pastille de l'onglet glisser pendant que la page change. */
+::view-transition-old(onglets):not(:only-child),
+::view-transition-old(rail):not(:only-child) {
+  display: none;
+}
+
+::view-transition-new(onglets):not(:only-child),
+::view-transition-new(rail):not(:only-child) {
+  animation: none;
+}
+
+/* WHY: la pastille ne glisse que si elle existe des deux côtés. Seule, son fond crème traverserait
+   l'écran sans son texte. */
+html:active-view-transition-type(section) .section-active {
+  view-transition-name: section-active;
+}
+
+::view-transition-group(section-active) {
+  overflow: clip;
+  border-radius: 999px;
+  background-color: var(--color-encre);
+}
+
+::view-transition-old(section-active),
+::view-transition-new(section-active) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+}
+
+/* WHY: la vignette est carrée et la photo de la fiche ne l'est pas. Recadrer au lieu d'étirer
+   garde l'athlète à ses proportions tout au long du mouvement. */
+::view-transition-group(photo-exercice) {
+  overflow: clip;
+  border-radius: 1rem;
+}
+
+::view-transition-old(photo-exercice),
+::view-transition-new(photo-exercice) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:active-view-transition-type(suivant, precedent, avance, retour) {
+    --sens: 1;
+    --course: 1.75rem;
+
+    &::view-transition-old(root) {
+      animation:
+        110ms ease-out both disparaitre,
+        var(--duree-ample) var(--ease-ressort) both s-ecarter;
+    }
+
+    &::view-transition-new(root) {
+      animation:
+        200ms ease-out 40ms both apparaitre,
+        var(--duree-ample) var(--ease-ressort) both arriver;
     }
   }
-  body {
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
+
+  html:active-view-transition-type(avance, retour) {
+    --course: 3.5rem;
   }
-  nav.fixed {
-    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+
+  html:active-view-transition-type(precedent, retour) {
+    --sens: -1;
+  }
+
+  html:active-view-transition-type(immersion) {
+    &::view-transition-new(root) {
+      animation:
+        160ms ease-out both apparaitre,
+        var(--duree-ample) var(--ease-tiroir) both s-elever;
+    }
+
+    &::view-transition-old(onglets) {
+      animation: var(--duree-nette) var(--ease-tiroir) both s-enfoncer;
+    }
+  }
+
+  html:active-view-transition-type(emersion) {
+    &::view-transition-old(root) {
+      z-index: 1;
+      animation:
+        180ms ease-out both disparaitre,
+        var(--duree-nette) var(--ease-tiroir) both s-enfoncer;
+    }
+
+    &::view-transition-new(onglets) {
+      animation: var(--duree-ample) var(--ease-tiroir) both s-elever;
+    }
+  }
+}
+
+@keyframes arriver {
+  from {
+    transform: translateX(calc(var(--sens) * var(--course)));
+  }
+}
+
+@keyframes s-ecarter {
+  to {
+    transform: translateX(calc(var(--sens) * var(--course) * -0.5));
+  }
+}
+
+@keyframes s-elever {
+  from {
+    transform: translateY(5rem);
+  }
+}
+
+@keyframes s-enfoncer {
+  to {
+    transform: translateY(5rem);
+  }
+}
+
+/* WHY: réduire les animations ne veut pas dire les supprimer. Les fondus restent, ils disent que
+   l'écran a changé ; tout ce qui se déplace, grandit ou tourne en boucle s'arrête. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::view-transition-group(*) {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* WHY: l'en-tête, la barre d'onglets et la pastille de séance sont fixes, et grandissent de
+   l'encoche et de la barre gestuelle. Ce qui se pose contre eux doit connaître leur hauteur réelle,
+   sinon il passe dessous sur un téléphone bord à bord et nulle part ailleurs, donc jamais pendant
+   le développement. */
+:root {
+  --encoche: env(safe-area-inset-top, 0px);
+  --barre-gestuelle: env(safe-area-inset-bottom, 0px);
+  --hauteur-entete: calc(4rem + var(--encoche));
+  --hauteur-onglets: calc(5.25rem + var(--barre-gestuelle));
+  --hauteur-pastille: 0rem;
+  --duree-vive: 185ms;
+  --duree-nette: 260ms;
+  --duree-ample: 400ms;
+  --hauteur-barre-onglets: calc(var(--hauteur-onglets) + var(--hauteur-pastille));
+  --largeur-rail: 0px;
+  --bord-gauche: env(safe-area-inset-left, 0px);
+  --bord-droit: env(safe-area-inset-right, 0px);
+}
+
+@media (width < 64rem) {
+  :root:has(.pastille-seance) {
+    --hauteur-pastille: 4.5rem;
+  }
+
+  :root:has(.avec-sections) {
+    --hauteur-entete: calc(6.75rem + var(--encoche));
+  }
+}
+
+@media (width >= 64rem) {
+  :root {
+    --hauteur-onglets: var(--barre-gestuelle);
+    --largeur-rail: 15rem;
+  }
+}
+
+@media (orientation: landscape) and (height < 30rem) and (width < 64rem) {
+  :root {
+    --hauteur-onglets: var(--barre-gestuelle);
+    --largeur-rail: calc(5.5rem + var(--bord-gauche));
   }
 }

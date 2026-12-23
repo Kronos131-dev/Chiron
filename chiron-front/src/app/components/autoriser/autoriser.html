@@ -1,0 +1,53 @@
+<main
+  class="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 pt-[calc(2rem+var(--encoche))] pb-[calc(2rem+var(--barre-gestuelle))]"
+>
+  @let etat = client();
+  @switch (etat.etat) {
+    @case ('attente') {
+      <div class="h-80 animate-attente rounded-panneau bg-surface" aria-hidden="true"></div>
+    }
+    @case ('echec') {
+      <app-etat
+        alerte
+        [titre]="'autoriser.invalide' | t"
+        [message]="'autoriser.invalideAide' | t"
+      />
+    }
+    @case ('pret') {
+      <h1 class="titre text-[2.25rem]">
+        {{ 'autoriser.question' | t: { nom: etat.valeur.nom } }}
+      </h1>
+      <p class="mt-4 text-encre-douce">
+        {{ 'autoriser.origine' | t: { hote: etat.valeur.hote, compte: compte() } }}
+      </p>
+      <ul class="mt-6 space-y-3">
+        @for (droit of droits; track droit) {
+          <li class="flex gap-3">
+            <ng-icon
+              name="phosphorCheck"
+              size="1.375rem"
+              class="mt-0.5 shrink-0 text-action"
+              aria-hidden="true"
+            />
+            {{ droit | t }}
+          </li>
+        }
+      </ul>
+      <p class="mt-6 text-[0.9375rem] text-encre-douce">{{ 'autoriser.retrait' | t }}</p>
+      <div class="mt-8 grid gap-3">
+        <button appBouton type="button" taille="geant" [occupe]="envoi()" (click)="repondre(true)">
+          {{ 'autoriser.oui' | t }}
+        </button>
+        <button
+          appBouton
+          type="button"
+          ton="contour"
+          [disabled]="envoi()"
+          (click)="repondre(false)"
+        >
+          {{ 'autoriser.non' | t }}
+        </button>
+      </div>
+    }
+  }
+</main>

@@ -1,42 +1,52 @@
-import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners, isDevMode } from '@angular/core';
-import { provideRouter } from '@angular/router';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import {
+  ApplicationConfig,
+  LOCALE_ID,
+  isDevMode,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { registerLocaleData } from '@angular/common';
-import localeFr from '@angular/common/locales/fr';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import localeEn from '@angular/common/locales/en';
-import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
+import localeFr from '@angular/common/locales/fr';
+import {
+  provideRouter,
+  withComponentInputBinding,
+  withInMemoryScrolling,
+  withViewTransitions,
+} from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { Capacitor } from '@capacitor/core';
-import { authInterceptor } from './security/auth.interceptor';
-
 import { routes } from './app.routes';
+import { authInterceptor } from './security/auth.interceptor';
+import { memoireInterceptor } from './service/memoire.interceptor';
+import { animerLePassage } from './util/passage-ecrans';
 
 registerLocaleData(localeFr);
 registerLocaleData(localeEn);
 
-// Locale des dates/nombres alignée sur la langue persistée (chiron_lang). Le texte switche à
-// chaud via I18nService ; le format date/nombre suit au chargement suivant.
-const storedLang = (typeof localStorage !== 'undefined' && localStorage.getItem('chiron_lang')) || 'fr';
-const localeId = storedLang === 'en' ? 'en-US' : 'fr-FR';
+// WHY: Angular fige la locale des dates et des nombres au démarrage. Le texte change de langue à
+// chaud, les formats suivent au chargement d'après.
+const langue = localStorage.getItem('chiron_lang') ?? 'fr';
 
-/**
- * Global application configuration object.
- * Defines the core providers for routing, HTTP client with interceptors,
- * and other third-party modules like ng2-charts.
- */
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    { provide: LOCALE_ID, useValue: localeId },
-    provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor])),
-    provideCharts(withDefaultRegisterables()),
-    // PWA : enregistre le service worker (offline + installabilité WebAPK).
-    // Désactivé en dev, et dans l'app native où PwaUpdateService bouclerait sur des
-    // rechargements : les assets y sont déjà locaux, servis par la WebView.
+    { provide: LOCALE_ID, useValue: langue === 'en' ? 'en-US' : 'fr-FR' },
+    provideRouter(
+      routes,
+      withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
+      withComponentInputBinding(),
+      withViewTransitions({
+        skipInitialTransition: true,
+        onViewTransitionCreated: animerLePassage,
+      }),
+    ),
+    provideHttpClient(withInterceptors([memoireInterceptor, authInterceptor])),
+    // WHY: dans l'app native les fichiers sont déjà locaux, et PwaUpdateService y bouclerait sur
+    // des rechargements.
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode() && !Capacitor.isNativePlatform(),
       registrationStrategy: 'registerWhenStable:30000',
-    })
+    }),
   ],
 };

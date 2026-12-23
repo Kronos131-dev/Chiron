@@ -11,9 +11,8 @@
   /* WHY: le body porte déjà les marges de zone sûre (styles.css), la coquille n'a donc
      que la barre d'onglets à dégager. Garder `100dvh` plein et l'inset bas ici décalait le
      composer sous la barre dans la PWA installée, sans effet dans Safari où les insets sont nuls. */
-  padding-bottom: 5.5rem;
-  background:
-    radial-gradient(120% 80% at 50% -10%, rgba(255, 183, 121, 0.08), transparent 60%), #0a0e14;
+  padding-bottom: calc(var(--hauteur-barre-onglets) - var(--barre-gestuelle));
+  background: var(--color-fond);
 }
 
 /* ════════════ Fil de discussion ════════════ */
@@ -25,7 +24,7 @@
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   /* Dégage le header fixe (4rem) */
-  padding: calc(4rem + 1rem) 1rem 1.25rem;
+  padding: calc(var(--hauteur-entete) + 1rem) 1rem 1.25rem;
 }
 
 .chat-stream-inner {
@@ -62,8 +61,8 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #1a2433, #0f1620);
-  border: 1px solid rgba(255, 183, 121, 0.3);
+  background: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--color-action) 30%, transparent);
   color: var(--color-secondary);
   margin-bottom: 2px;
 }
@@ -76,11 +75,11 @@
   max-width: 82%;
   padding: 0.7rem 0.95rem;
   border-radius: 18px;
-  background: #141c28;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  color: #e8edf2;
+  background: var(--color-surface);
+  border: 1px solid color-mix(in srgb, var(--color-encre) 6%, transparent);
+  color: var(--color-encre);
   line-height: 1.55;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.125);
 }
 
 .msg-ai .msg-bubble {
@@ -89,8 +88,8 @@
 }
 
 .msg-user .msg-bubble {
-  background: linear-gradient(135deg, #ffb779, #ff9d4d);
-  color: #1a1207;
+  background: var(--color-action);
+  color: var(--color-sur-action);
   border: none;
   border-bottom-right-radius: 6px;
 }
@@ -126,9 +125,8 @@
   margin: 0.4rem 0 0.45rem;
   font-size: 0.98rem;
   font-weight: 700;
-  letter-spacing: 0.01em;
-  color: #fff;
-  border-bottom: 1px solid rgba(255, 183, 121, 0.18);
+  color: var(--color-encre);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-action) 18%, transparent);
   padding-bottom: 0.2rem;
 }
 
@@ -138,7 +136,7 @@
 }
 
 .markdown-body em {
-  color: #f0e3d4;
+  color: var(--color-encre);
 }
 
 .markdown-body ul,
@@ -164,15 +162,15 @@
 .markdown-body code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.86em;
-  background: #0e151f;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--color-fond);
+  border: 1px solid color-mix(in srgb, var(--color-encre) 8%, transparent);
   border-radius: 5px;
   padding: 0.05rem 0.35rem;
 }
 
 .markdown-body pre {
-  background: #0e151f;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--color-fond);
+  border: 1px solid color-mix(in srgb, var(--color-encre) 8%, transparent);
   border-radius: 10px;
   padding: 0.7rem 0.85rem;
   overflow-x: auto;
@@ -190,13 +188,13 @@
   margin: 0 0 0.55rem;
   padding: 0.3rem 0 0.3rem 0.75rem;
   border-left: 3px solid var(--color-secondary);
-  color: #cfd8e0;
+  color: var(--color-encre);
   font-style: italic;
 }
 
 .markdown-body hr {
   border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid color-mix(in srgb, var(--color-encre) 10%, transparent);
   margin: 0.6rem 0;
 }
 
@@ -210,7 +208,7 @@
 
 .typing-text {
   font-size: 0.85rem;
-  color: #9aa7b4;
+  color: var(--color-encre-douce);
   font-style: italic;
 }
 
@@ -250,9 +248,9 @@
 /* ════════════ Composer ════════════ */
 
 .chat-composer {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: #0d131c;
-  padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom));
+  border-top: 1px solid color-mix(in srgb, var(--color-encre) 8%, transparent);
+  background: var(--color-fond);
+  padding: 0.7rem 1rem;
 }
 
 .composer-inner {
@@ -282,8 +280,8 @@
 }
 
 .composer-mic {
-  background: #1a2433;
-  color: #9aa7b4;
+  background: var(--color-surface);
+  color: var(--color-encre-douce);
 }
 
 .composer-mic:disabled {
@@ -292,8 +290,8 @@
 }
 
 .composer-mic.recording {
-  background: #ff4d4d;
-  color: #fff;
+  background: var(--color-effort);
+  color: var(--color-sur-effort);
   animation: pulse 1s infinite;
 }
 
@@ -303,9 +301,9 @@
   height: 44px;
   padding: 0 0.95rem;
   border-radius: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #141c28;
-  color: #e8edf2;
+  border: 1px solid color-mix(in srgb, var(--color-encre) 10%, transparent);
+  background: var(--color-surface);
+  color: var(--color-encre);
   font: inherit;
   font-size: max(16px, 0.95rem);
   outline: none;
@@ -313,11 +311,11 @@
 }
 
 .composer-input::placeholder {
-  color: #6b7785;
+  color: var(--color-encre-douce);
 }
 
 .composer-input:focus {
-  border-color: rgba(255, 183, 121, 0.55);
+  border-color: color-mix(in srgb, var(--color-action) 55%, transparent);
 }
 
 .composer-input:disabled {
@@ -325,8 +323,8 @@
 }
 
 .composer-send {
-  background: linear-gradient(135deg, #ffb779, #ff9d4d);
-  color: #1a1207;
+  background: var(--color-action);
+  color: var(--color-sur-action);
 }
 
 .composer-send:disabled {
@@ -348,7 +346,7 @@
 
 @media (max-width: 600px) {
   .chat-stream {
-    padding: calc(4rem + 0.75rem) 0.75rem 1rem;
+    padding: calc(var(--hauteur-entete) + 0.75rem) 0.75rem 1rem;
   }
   .msg-bubble {
     max-width: 86%;
@@ -368,10 +366,9 @@
   width: 2.4rem;
   height: 2.4rem;
   border-radius: 0.75rem;
-  border: 1px solid rgba(255, 183, 121, 0.2);
-  background: rgba(20, 28, 40, 0.85);
+  border: 1px solid color-mix(in srgb, var(--color-action) 20%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
   color: var(--color-secondary);
-  backdrop-filter: blur(6px);
   cursor: pointer;
 }
 
@@ -383,8 +380,7 @@
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(2, 6, 12, 0.6);
-  backdrop-filter: blur(2px);
+  background: color-mix(in srgb, var(--color-fond) 60%, transparent);
 }
 
 .history-panel {
@@ -396,9 +392,9 @@
   width: min(86vw, 320px);
   display: flex;
   flex-direction: column;
-  background: #0d1420;
-  border-right: 1px solid rgba(255, 183, 121, 0.18);
-  box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+  background: var(--color-fond);
+  border-right: 1px solid color-mix(in srgb, var(--color-action) 18%, transparent);
+  box-shadow: 0 0 40px rgb(0 0 0 / 0.25);
   padding: calc(env(safe-area-inset-top) + 0.75rem) 0.75rem
     calc(env(safe-area-inset-bottom) + 0.75rem);
   animation: history-slide-in 0.18s ease-out;
@@ -426,14 +422,14 @@
   font-family: var(--font-headline, inherit);
   font-size: 1.05rem;
   font-weight: 600;
-  color: #e8edf3;
+  color: var(--color-encre);
 }
 
 .history-close {
   display: inline-flex;
   background: transparent;
   border: none;
-  color: #8a97a6;
+  color: var(--color-encre-douce);
   cursor: pointer;
 }
 
@@ -445,8 +441,8 @@
   padding: 0.65rem 0.75rem;
   margin-bottom: 0.75rem;
   border-radius: 0.7rem;
-  border: 1px solid rgba(255, 183, 121, 0.3);
-  background: rgba(255, 183, 121, 0.08);
+  border: 1px solid color-mix(in srgb, var(--color-action) 30%, transparent);
+  background: color-mix(in srgb, var(--color-action) 8%, transparent);
   color: var(--color-secondary);
   font-weight: 600;
   cursor: pointer;
@@ -472,21 +468,21 @@
   padding: 0.6rem 0.55rem;
   border-radius: 0.6rem;
   cursor: pointer;
-  color: #c4cdd8;
+  color: var(--color-encre-douce);
 }
 
 .history-item:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--color-encre) 4%, transparent);
 }
 
 .history-item.active {
-  background: rgba(255, 183, 121, 0.12);
-  color: #f0f4f8;
+  background: color-mix(in srgb, var(--color-action) 12%, transparent);
+  color: var(--color-encre);
 }
 
 .history-item-icon {
   font-size: 1.1rem;
-  color: #6b7785;
+  color: var(--color-encre-douce);
   flex: 0 0 auto;
 }
 
@@ -504,19 +500,19 @@
   display: inline-flex;
   background: transparent;
   border: none;
-  color: #6b7785;
+  color: var(--color-encre-douce);
   cursor: pointer;
 }
 
 .history-item-del:hover {
-  color: #ff8a8a;
+  color: var(--color-erreur);
 }
 .history-item-del .material-symbols-outlined {
   font-size: 1.05rem;
 }
 
 .history-empty {
-  color: #6b7785;
+  color: var(--color-encre-douce);
   font-size: 0.9rem;
   text-align: center;
   margin-top: 1.5rem;

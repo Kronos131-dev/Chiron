@@ -1,17 +1,22 @@
 import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, signal } from '@angular/core';
+import { A11yModule } from '@angular/cdk/a11y';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { phosphorShareNetwork, phosphorX } from '@ng-icons/phosphor-icons/regular';
 import { I18nService } from '../../../service/i18n.service';
 import { PartageImage } from '../../../service/partage-image';
+import { intercepterRetourNatif } from '../../../service/plateforme';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { CarteSeance } from '../../../partage/carte';
+import { Bouton } from '../../ui/bouton/bouton';
 
 type Etat = 'forge' | 'pret' | 'erreur';
 
 @Component({
   selector: 'app-partage-carte',
-  standalone: true,
-  imports: [TranslatePipe],
+  imports: [A11yModule, Bouton, NgIcon, TranslatePipe],
+  providers: [provideIcons({ phosphorShareNetwork, phosphorX })],
   templateUrl: './partage-carte.html',
-  styleUrl: './partage-carte.css',
+  host: { '(document:keydown.escape)': 'fermer.emit()' },
 })
 export class PartageCarte implements OnInit, OnDestroy {
   @Input({ required: true }) carte!: CarteSeance;
@@ -22,6 +27,10 @@ export class PartageCarte implements OnInit, OnDestroy {
   readonly message = signal<string | null>(null);
 
   private fichier: File | null = null;
+  private readonly libererLeRetour = intercepterRetourNatif(() => {
+    this.fermer.emit();
+    return true;
+  });
 
   constructor(
     private i18n: I18nService,
@@ -33,6 +42,7 @@ export class PartageCarte implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.libererLeRetour();
     const adresse = this.apercu();
     if (adresse) URL.revokeObjectURL(adresse);
   }

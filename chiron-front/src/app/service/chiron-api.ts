@@ -1,7 +1,29 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import {
+  AjoutRepas,
+  Aliment,
+  AlimentRecent,
+  BilanDuJour,
+  ImportOlympus,
+  Journee,
+  LigneAnalysee,
+  LigneRepas,
+  MomentRepas,
+  NouvelAliment,
+  Nutriment,
+  ObjectifNutrition,
+  ObjectifNutritionSaisi,
+  Pesee,
+  Recette,
+  RecetteSaisie,
+  RepasPrevu,
+  RepasPrevuSaisi,
+} from '../shared/nutrition';
+import { ReposPrefs } from '../shared/repos';
 import { environment } from '../../environments/environment';
+import { deMemoireDabord } from './memoire.interceptor';
 
 export interface CoursePointDto {
   lat: number;
@@ -45,12 +67,63 @@ export interface ExerciceDefinitionDto {
   descriptionEn: string | null;
   cardioType: string | null;
   wodType: string | null;
+  mouvement?: string | null;
+  unilateral?: boolean;
+  charges?: number;
+  resumeFr?: string | null;
+  alias?: string[];
 }
 
-/** Préférences de calcul du tonnage de l'utilisateur (conventions de saisie du poids). */
-export interface TrainingPrefs {
-  halteresParImplement: boolean;
-  machineParCote: boolean;
+export interface PassagePrecedent {
+  quand: string;
+  exercice: ExerciceEnregistre;
+  chargeMax: number;
+  meilleur1Rm: number;
+  repsSansCharge?: number;
+}
+
+export interface ExerciceEnregistre {
+  id: number;
+  nom: string;
+  commentaire: string | null;
+  exerciceDefinitionId: number | null;
+  series: SerieEnregistree[] | null;
+  blockId: number | null;
+  blockType: string | null;
+  cardioType: string | null;
+  wodType: string | null;
+  unilateral: boolean;
+  charges?: number;
+}
+
+export interface SerieEnregistree {
+  poids: number | null;
+  reps: number | null;
+  commentaire: string | null;
+  degressifs: { poids: number; reps: number }[] | null;
+  dureeMin: number | null;
+  distanceM: number | null;
+  allureKmh: number | null;
+  pentePct: number | null;
+  calories: number | null;
+  courseTraceId: number | null;
+}
+
+export interface ExerciceCatalogue {
+  id: number;
+  nomFr: string | null;
+  nomEn: string;
+  alias: string[];
+  musclePrincipal: string | null;
+  musclesSecondaires: string[];
+  typeEquipement: string | null;
+  mouvement: string | null;
+  difficulte: string | null;
+  unilateral: boolean;
+  charges?: number;
+  photo: boolean;
+  cardioType: string | null;
+  wodType: string | null;
 }
 
 /** Fournisseur d'IA du coach Chiron, choisi par l'utilisateur. */
@@ -92,6 +165,7 @@ export interface Exercise {
 })
 export class ChironApi {
   private apiUrl = environment.apiUrl;
+  private readonly nutrition = `${this.apiUrl}/nutrition`;
 
   /**
    * Initializes the API service.
@@ -170,6 +244,13 @@ export class ChironApi {
   getHistorique(username: string) {
     return this.http.get<any[]>(
       `${this.apiUrl}/journal/historique?username=${encodeURIComponent(username)}`,
+      deMemoireDabord(),
+    );
+  }
+
+  getPassagePrecedent(definitionId: number): Observable<PassagePrecedent | null> {
+    return this.http.get<PassagePrecedent | null>(
+      `${this.apiUrl}/journal/passage-precedent?definitionId=${definitionId}`,
     );
   }
 
@@ -188,6 +269,13 @@ export class ChironApi {
   getProgrammes(username: string) {
     return this.http.get<any[]>(
       `${this.apiUrl}/programmes?username=${encodeURIComponent(username)}`,
+    );
+  }
+
+  getPropositions(): Observable<PropositionSeance[]> {
+    return this.http.get<PropositionSeance[]>(
+      `${this.apiUrl}/programmes/propositions`,
+      deMemoireDabord(),
     );
   }
 
@@ -258,6 +346,7 @@ export class ChironApi {
   getProfile(username: string, requestUsername: string): Observable<any> {
     return this.http.get<any>(
       `${this.apiUrl}/profile/${encodeURIComponent(username)}?requestUsername=${encodeURIComponent(requestUsername)}`,
+      deMemoireDabord(),
     );
   }
 
@@ -420,8 +509,23 @@ export class ChironApi {
     return this.http.get<ExerciceDefinitionDto[]>(url);
   }
 
+  getCatalogue(): Observable<ExerciceCatalogue[]> {
+    return this.http.get<ExerciceCatalogue[]>(
+      `${this.apiUrl}/exercices/catalogue`,
+      deMemoireDabord(),
+    );
+  }
+
+  getExerciceImageUrl(id: number, index: 0 | 1 = 0, largeur?: number): string {
+    const image = `${this.apiUrl}/exercices/${id}/image/${index}`;
+    return largeur ? `${image}?largeur=${largeur}` : image;
+  }
+
   getExerciceById(id: number): Observable<ExerciceDefinitionDto> {
-    return this.http.get<ExerciceDefinitionDto>(`${this.apiUrl}/exercices/${id}`);
+    return this.http.get<ExerciceDefinitionDto>(
+      `${this.apiUrl}/exercices/${id}`,
+      deMemoireDabord(),
+    );
   }
 
   enregistrerTraceCourse(
@@ -478,15 +582,6 @@ export class ChironApi {
     return this.http.put<{ token: string }>(`${this.apiUrl}/settings/username`, req);
   }
 
-  /** Préférences de calcul du tonnage (conventions de saisie du poids). */
-  getTrainingPrefs(): Observable<TrainingPrefs> {
-    return this.http.get<TrainingPrefs>(`${this.apiUrl}/settings/training-prefs`);
-  }
-
-  updateTrainingPrefs(prefs: TrainingPrefs): Observable<void> {
-    return this.http.put<void>(`${this.apiUrl}/settings/training-prefs`, prefs);
-  }
-
   /** Fournisseur d'IA du coach (Mistral ou Gemini). */
 
   forgotPassword(email: string): Observable<void> {
@@ -497,29 +592,172 @@ export class ChironApi {
     return this.http.post<void>(`${this.apiUrl}/auth/reset-password`, { token, newPassword });
   }
 
-  // --- Liaison Olympus (nutrition) ---
-
-  getNutritionStatus(): Observable<NutritionLinkStatus> {
-    return this.http.get<NutritionLinkStatus>(`${this.apiUrl}/nutrition/status`);
+  getReposPrefs(): Observable<ReposPrefs> {
+    return this.http.get<ReposPrefs>(`${this.apiUrl}/settings/repos`);
   }
 
-  linkOlympus(pseudo: string, password: string): Observable<NutritionLinkStatus> {
-    return this.http.post<NutritionLinkStatus>(`${this.apiUrl}/nutrition/link`, {
-      pseudo,
-      password,
+  updateReposPrefs(prefs: ReposPrefs): Observable<ReposPrefs> {
+    return this.http.put<ReposPrefs>(`${this.apiUrl}/settings/repos`, prefs);
+  }
+
+  getAssistantsConnectes(): Observable<AccesAssistant[]> {
+    return this.http.get<AccesAssistant[]>(`${this.apiUrl}/mcp/acces`);
+  }
+
+  deconnecterAssistant(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/mcp/acces/${id}`);
+  }
+
+  getClientAssistant(clientId: string, redirection: string): Observable<ClientAssistant> {
+    return this.http.get<ClientAssistant>(`${this.apiUrl}/mcp/oauth/client`, {
+      params: { clientId, redirection },
     });
   }
 
-  unlinkOlympus(): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/nutrition/link`);
+  repondreAUnAssistant(demande: AutorisationAssistant): Observable<{ url: string }> {
+    return this.http.post<{ url: string }>(`${this.apiUrl}/mcp/oauth/autorisation`, demande);
   }
 
-  /** Token de liaison pour l'entrée directe (« handoff ») dans la PWA Olympus. */
-  getOlympusHandoff(): Observable<OlympusHandoff> {
-    return this.http.get<OlympusHandoff>(`${this.apiUrl}/nutrition/handoff`);
+  // --- Nutrition ---
+
+  getJournee(jour: string): Observable<Journee> {
+    return this.http.get<Journee>(`${this.nutrition}/journees/${jour}`, deMemoireDabord());
+  }
+
+  getMicronutriments(jour: string): Observable<Nutriment[]> {
+    return this.http.get<Nutriment[]>(`${this.nutrition}/journees/${jour}/micronutriments`);
+  }
+
+  getBilans(debut: string, fin: string): Observable<BilanDuJour[]> {
+    return this.http.get<BilanDuJour[]>(`${this.nutrition}/bilans`, {
+      ...deMemoireDabord(),
+      params: { debut, fin },
+    });
+  }
+
+  ajouterRepas(repas: AjoutRepas): Observable<{ journee: Journee; ajoutees: number[] }> {
+    return this.http.post<{ journee: Journee; ajoutees: number[] }>(
+      `${this.nutrition}/consommations`,
+      repas,
+    );
+  }
+
+  copierRepas(copie: {
+    cle: string;
+    de: string;
+    vers: string;
+    moment?: MomentRepas;
+  }): Observable<{ journee: Journee; ajoutees: number[] }> {
+    return this.http.post<{ journee: Journee; ajoutees: number[] }>(
+      `${this.nutrition}/consommations/copie`,
+      copie,
+    );
+  }
+
+  modifierConsommation(id: number, moment: MomentRepas, ligne: LigneRepas): Observable<Journee> {
+    return this.http.put<Journee>(`${this.nutrition}/consommations/${id}`, { moment, ligne });
+  }
+
+  supprimerConsommations(jour: string, ids: number[]): Observable<Journee> {
+    return this.http.delete<Journee>(`${this.nutrition}/journees/${jour}/consommations`, {
+      params: { ids },
+    });
+  }
+
+  analyserRepas(texte: string, photo: string | null): Observable<LigneAnalysee[]> {
+    return this.http.post<LigneAnalysee[]>(`${this.nutrition}/analyse`, { texte, photo });
+  }
+
+  chercherAliments(q: string): Observable<Aliment[]> {
+    return this.http.get<Aliment[]>(`${this.nutrition}/aliments`, { params: { q } });
+  }
+
+  chercherProduits(q: string): Observable<Aliment[]> {
+    return this.http.get<Aliment[]>(`${this.nutrition}/aliments/marques`, { params: { q } });
+  }
+
+  getAlimentsRecents(moment: MomentRepas): Observable<AlimentRecent[]> {
+    return this.http.get<AlimentRecent[]>(`${this.nutrition}/aliments/recents`, {
+      params: { moment },
+    });
+  }
+
+  getAlimentParCode(code: string): Observable<Aliment> {
+    return this.http.get<Aliment>(`${this.nutrition}/aliments/code-barres/${code}`);
+  }
+
+  creerAliment(aliment: NouvelAliment): Observable<Aliment> {
+    return this.http.post<Aliment>(`${this.nutrition}/aliments`, aliment);
+  }
+
+  getRecettes(): Observable<Recette[]> {
+    return this.http.get<Recette[]>(`${this.nutrition}/recettes`, deMemoireDabord());
+  }
+
+  enregistrerRecette(recette: RecetteSaisie, id?: number): Observable<Recette> {
+    return id === undefined
+      ? this.http.post<Recette>(`${this.nutrition}/recettes`, recette)
+      : this.http.put<Recette>(`${this.nutrition}/recettes/${id}`, recette);
+  }
+
+  supprimerRecette(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.nutrition}/recettes/${id}`);
+  }
+
+  getSemaineType(): Observable<RepasPrevu[]> {
+    return this.http.get<RepasPrevu[]>(`${this.nutrition}/semaine`, deMemoireDabord());
+  }
+
+  prevoirRepas(repas: RepasPrevuSaisi): Observable<RepasPrevu> {
+    return this.http.post<RepasPrevu>(`${this.nutrition}/semaine`, repas);
+  }
+
+  supprimerRepasPrevu(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.nutrition}/semaine/${id}`);
+  }
+
+  getObjectifNutrition(): Observable<ObjectifNutrition> {
+    return this.http.get<ObjectifNutrition>(`${this.nutrition}/objectif`);
+  }
+
+  definirObjectifNutrition(objectif: ObjectifNutritionSaisi): Observable<ObjectifNutrition> {
+    return this.http.put<ObjectifNutrition>(`${this.nutrition}/objectif`, objectif);
+  }
+
+  getPesees(debut: string, fin: string): Observable<Pesee[]> {
+    return this.http.get<Pesee[]>(`${this.nutrition}/pesees`, {
+      ...deMemoireDabord(),
+      params: { debut, fin },
+    });
+  }
+
+  peser(pesee: Pesee): Observable<Pesee> {
+    return this.http.post<Pesee>(`${this.nutrition}/pesees`, pesee);
+  }
+
+  supprimerPesee(jour: string): Observable<void> {
+    return this.http.delete<void>(`${this.nutrition}/pesees/${jour}`);
+  }
+
+  getImportOlympus(): Observable<ImportOlympus> {
+    return this.http.get<ImportOlympus>(`${this.nutrition}/import`);
+  }
+
+  importerOlympus(compte?: { pseudo: string; motDePasse: string }): Observable<ImportOlympus> {
+    return compte
+      ? this.http.post<ImportOlympus>(`${this.nutrition}/import/compte`, compte)
+      : this.http.post<ImportOlympus>(`${this.nutrition}/import`, {});
   }
 
   // --- Liaison Fitbit (données santé) ---
+
+  getSanteResume(): Observable<SanteResume> {
+    return this.http.get<SanteResume>(`${this.apiUrl}/sante/resume`, deMemoireDabord());
+  }
+
+  getNoctuaBriefings(): Observable<NoctuaBriefing[]> {
+    return this.http.get<NoctuaBriefing[]>(`${this.apiUrl}/noctua/briefings`, deMemoireDabord());
+  }
 
   getFitbitStatus(): Observable<FitbitLinkStatus> {
     return this.http.get<FitbitLinkStatus>(`${this.apiUrl}/fitbit/status`);
@@ -590,6 +828,17 @@ export class ChironApi {
     return this.http.get<StatsOverview>(`${this.apiUrl}/stats/overview`);
   }
 
+  getRecuperation(): Observable<MuscleRecuperation[]> {
+    return this.http.get<MuscleRecuperation[]>(
+      `${this.apiUrl}/stats/recuperation`,
+      deMemoireDabord(),
+    );
+  }
+
+  getSemaine(): Observable<Semaine> {
+    return this.http.get<Semaine>(`${this.apiUrl}/stats/semaine`, deMemoireDabord());
+  }
+
   getStatsVolume(weeks: number = 12): Observable<WeeklyVolumePoint[]> {
     return this.http.get<WeeklyVolumePoint[]>(`${this.apiUrl}/stats/volume?weeks=${weeks}`);
   }
@@ -609,7 +858,10 @@ export class ChironApi {
   }
 
   getStatsNutrition(days: number = 30): Observable<NutritionStats> {
-    return this.http.get<NutritionStats>(`${this.apiUrl}/stats/nutrition?days=${days}`);
+    return this.http.get<NutritionStats>(
+      `${this.apiUrl}/stats/nutrition?days=${days}`,
+      deMemoireDabord(),
+    );
   }
 
   getStatsBodyweight(days: number = 90): Observable<BodyweightStats> {
@@ -641,16 +893,25 @@ export class ChironApi {
   }
 }
 
-export interface NutritionLinkStatus {
-  linked: boolean;
-  expired: boolean;
-  olympusUsername: string | null;
-  linkedAt: string | null;
-  expiresAt: string | null;
+export interface AccesAssistant {
+  id: number;
+  nom: string;
+  creeLe: string;
+  utiliseLe: string | null;
 }
 
-export interface OlympusHandoff {
-  token: string;
+export interface ClientAssistant {
+  nom: string;
+  hote: string;
+}
+
+export interface AutorisationAssistant {
+  clientId: string;
+  redirection: string;
+  defi: string;
+  methode: string;
+  etat: string | null;
+  accordee: boolean;
 }
 
 export interface FitbitLinkStatus {
@@ -659,6 +920,7 @@ export interface FitbitLinkStatus {
   fitbitUserId: string | null;
   scope: string | null;
   linkedAt: string | null;
+  expireLe: string | null;
 }
 
 export interface ModeleExport {
@@ -757,6 +1019,85 @@ export interface StatsOverview {
   tierLevel: number;
   tierCategorie: string;
   dureeMoyenneMin: number | null;
+}
+
+export interface MuscleSollicite {
+  muscle: string;
+  series: number;
+}
+export interface MuscleRecuperation {
+  muscle: string;
+  chaleur: number;
+  series: number;
+  derniereFois: string;
+  pretDansHeures: number;
+}
+export interface SeanceDuJour {
+  id: number;
+  titre: string | null;
+  tonnage: number;
+  nbSeries: number;
+  dureeMin: number | null;
+  muscles: MuscleSollicite[];
+}
+
+export interface JourSemaine {
+  date: string;
+  tonnage: number;
+  seances: SeanceDuJour[];
+}
+
+export interface Semaine {
+  aujourdHui: string;
+  frequenceVisee: number | null;
+  nbSeances: number;
+  tonnage: number;
+  streakSemaines: number;
+  jours: JourSemaine[];
+  semainePrecedente: JourSemaine[];
+}
+
+export interface ApercuExercice {
+  nom: string | null;
+  nbSeries: number;
+  repsMin: number;
+  repsMax: number;
+  poidsMax: number;
+  dureeMin: number;
+}
+
+export interface PropositionSeance {
+  id: number;
+  titre: string | null;
+  nbSeries: number;
+  exercices: ApercuExercice[];
+  muscles: MuscleSollicite[];
+  derniereFois: string | null;
+  suggeree: boolean;
+}
+
+export interface SanteResume {
+  linked: boolean;
+  needsReconnect: boolean;
+  date: string | null;
+  pas: number | null;
+  distanceM: number | null;
+  caloriesTotales: number | null;
+  caloriesActives: number | null;
+  minutesZoneActive: number | null;
+  fcRepos: number | null;
+  scoreSommeil: number | null;
+  chargeCardioHebdo: number | null;
+  scorePreparation: number | null;
+}
+
+export interface NoctuaBriefing {
+  id: number;
+  type: 'REVEIL' | 'ACTIVITE' | 'COUCHER';
+  dateReference: string;
+  createdAt: string;
+  lu: boolean;
+  premierParagraphe: string;
 }
 
 export interface WeeklyVolumePoint {

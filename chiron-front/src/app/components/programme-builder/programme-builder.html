@@ -1,144 +1,81 @@
-<app-header [title]="(programmeId ? 'builder.editTitle' : 'builder.newTitle') | t"
-            [showBack]="true"
-            [backRoute]="isCoachMode() ? '/profile/' + targetUsername() : '/programme'">
-</app-header>
+<app-header showBack [title]="(id() ? 'builder.editTitle' : 'builder.newTitle') | t" />
 
-<main class="min-h-screen pt-20 pb-32 bg-slate-950 heroic-texture">
-
-  <!-- Title + Save -->
-  <section class="px-6 py-8 relative overflow-hidden">
-    <div class="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-slate-800/40 to-transparent pointer-events-none"></div>
-    <div class="max-w-md mx-auto relative z-10 space-y-4">
-
-      @if (isCoachMode()) {
-        <div class="flex items-center gap-2 px-3 py-2 rounded-lg bg-secondary/10 border border-secondary/30">
-          <span class="material-symbols-outlined text-secondary text-base shrink-0">supervisor_account</span>
-          <span class="min-w-0 break-all text-secondary text-xs font-bold tracking-widest uppercase">{{ 'builder.coach' | t }} · {{ targetUsername() }}</span>
-        </div>
-      }
-
-      <div>
-        <p class="text-secondary text-[10px] font-bold tracking-[0.25em] uppercase mb-1">{{ 'builder.programmeLabel' | t }}</p>
-        <input type="text"
-               [ngModel]="titre()"
-               (ngModelChange)="titre.set($event)"
-               class="w-full bg-transparent border-b-2 border-transparent hover:border-white/10 focus:border-secondary outline-none font-headline text-3xl md:text-4xl font-black text-white uppercase tracking-tight pb-1 transition-colors"
-               [placeholder]="'builder.namePlaceholder' | t" />
+<main
+  class="mx-auto max-w-6xl px-3 pt-[calc(var(--hauteur-entete)-var(--encoche))] pb-36 sm:px-5 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-12 lg:px-12 lg:pt-28"
+>
+  @switch (etat()) {
+    @case ('attente') {
+      <div class="mt-6 animate-attente space-y-4 lg:col-span-2" aria-hidden="true">
+        <div class="h-40 rounded-panneau bg-surface"></div>
+        <div class="h-52 rounded-panneau bg-surface"></div>
       </div>
-
-      <div class="flex justify-end">
-        <button (click)="save()"
-                [disabled]="isSaving()"
-                class="bg-gradient-to-r from-secondary to-[#c77a30] text-slate-950 font-bold text-xs px-6 py-3 rounded uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-lg shadow-secondary/20 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-          <span class="material-symbols-outlined text-sm">save</span>
-          {{ (isSaving() ? 'builder.saving' : 'builder.saveBtn') | t }}
+    }
+    @case ('echec') {
+      <app-etat alerte class="mt-8 px-2 lg:col-span-2" [titre]="'builder.loadError' | t">
+        <button appBouton type="button" ton="contour" (click)="lire()">
+          {{ 'common.retry' | t }}
         </button>
-      </div>
-
-      @if (saveStatus()) {
-        <p class="text-secondary text-xs font-bold tracking-widest uppercase text-right pt-1 animate-pulse">
-          {{ saveStatus() }}
+      </app-etat>
+    }
+    @case ('pret') {
+      <section
+        class="relative isolate flex min-h-52 flex-col justify-end px-2 pb-5 lg:sticky lg:top-24 lg:min-h-[min(38rem,calc(100svh-9rem))] lg:px-0"
+      >
+        <app-statue
+          class="absolute top-2 -right-3 -z-10 w-44 mask-[linear-gradient(#000_55%,transparent)] lg:top-0 lg:right-0 lg:left-0 lg:mx-auto lg:w-full lg:max-w-md"
+          vivante
+          [cadre]="pose()"
+          [chaleurs]="chaleurs()"
+        />
+        @if (athlete(); as nom) {
+          <p class="font-semibold text-action">{{ 'builder.pour' | t: { nom } }}</p>
+        }
+        <label class="block">
+          <span class="sr-only">{{ 'builder.namePlaceholder' | t }}</span>
+          <textarea
+            #nom
+            rows="1"
+            maxlength="120"
+            enterkeyhint="done"
+            class="titre field-sizing-content block w-full resize-none border-b-2 border-white/15 bg-transparent py-2 text-[2.125rem] outline-none placeholder:text-encre-douce hover:border-white/35 focus:border-encre lg:text-[3rem]"
+            [placeholder]="'builder.namePlaceholder' | t"
+            [value]="titre()"
+            (input)="titre.set(nom.value)"
+            (keydown.enter)="$event.preventDefault(); nom.blur()"
+          ></textarea>
+        </label>
+        <p class="mt-2 max-w-[60%] text-encre-douce lg:max-w-none">
+          {{ exercices().length ? resume() : ('builder.videAide' | t) }}
         </p>
-      }
-    </div>
-  </section>
-
-  <!-- Exercises List -->
-  <section class="px-4 md:px-8">
-    <div class="max-w-md mx-auto space-y-6">
-
-      @if (isLoading()) {
-        <div class="flex justify-center py-20">
-          <div class="w-10 h-10 border-4 border-secondary/30 border-t-secondary rounded-full animate-spin"></div>
-        </div>
-      } @else {
-
-        @if (exercices().length === 0) {
-          <div class="flex flex-col items-center justify-center py-12 text-center bg-[#1a1c23]/50 border border-dashed border-white/10 rounded-xl">
-            <span class="material-symbols-outlined text-4xl text-secondary/40 mb-3">fitness_center</span>
-            <p class="text-on-surface-variant text-sm mb-1">{{ 'builder.noExercises' | t }}</p>
-            <p class="text-on-surface-variant text-xs opacity-60">{{ 'builder.noExercisesHint' | t }}</p>
-          </div>
-        }
-
-        @for (item of renderedItems(); track item.kind === 'block' ? 'b-' + item.blockId : 's-' + item.exo.id) {
-          @if (item.kind === 'single') {
-            <app-exercice-card
-              [exercice]="item.exo"
-              [readonly]="false"
-              [index]="item.index"
-              [isDragging]="dragFromIdx() === item.index"
-              [isDropTarget]="dragOverIdx() === item.index && dragFromIdx() !== item.index"
-              [inBlock]="false"
-              [hasNext]="canGroupWithNext(item.index)"
-              (remove)="removeExercice(item.exo.id)"
-              (groupWithNext)="groupWithNext(item.index, $event)"
-              (exoDragStart)="onExoDragStart($event.event, item.index, $event.cardEl)"
-              (exoDragOver)="onExoDragOver($event, item.index)"
-              (exoDrop)="onExoDrop($event, item.index)"
-              (exoDragEnd)="onExoDragEnd()"
-              (exoTouchStart)="onExoTouchStart($event, item.index)"
-              (exoTouchMove)="onExoTouchMove($event)"
-              (exoTouchEnd)="onExoTouchEnd()"
-            />
-          } @else {
-            <div class="superset-container">
-              <div class="superset-header">
-                <div class="flex items-center gap-2">
-                  <span class="material-symbols-outlined text-secondary text-base">link</span>
-                  <span class="text-secondary text-[10px] font-black tracking-[0.3em] uppercase">{{ item.blockType === 'BISET' ? 'Biset' : 'Superset' }} {{ item.label }}</span>
-                </div>
-                <button (click)="dissociateBlock(item.blockId)"
-                        class="text-on-surface-variant hover:text-red-400 transition-colors text-[10px] font-bold tracking-widest uppercase flex items-center gap-1"
-                        [title]="'builder.dissociate' | t">
-                  <span class="material-symbols-outlined text-sm">link_off</span>
-                  {{ 'builder.dissociate' | t }}
-                </button>
-              </div>
-              <div class="superset-body space-y-3">
-                @for (member of item.items; track member.exo.id) {
-                  <app-exercice-card
-                    [exercice]="member.exo"
-                    [readonly]="false"
-                    [index]="member.index"
-                    [isDragging]="dragFromIdx() === member.index"
-                    [isDropTarget]="dragOverIdx() === member.index && dragFromIdx() !== member.index"
-                    [inBlock]="true"
-                    [hasNext]="false"
-                    (remove)="removeExercice(member.exo.id)"
-                    (exoDragStart)="onExoDragStart($event.event, member.index, $event.cardEl)"
-                    (exoDragOver)="onExoDragOver($event, member.index)"
-                    (exoDrop)="onExoDrop($event, member.index)"
-                    (exoDragEnd)="onExoDragEnd()"
-                    (exoTouchStart)="onExoTouchStart($event, member.index)"
-                    (exoTouchMove)="onExoTouchMove($event)"
-                    (exoTouchEnd)="onExoTouchEnd()"
-                  />
-                }
-              </div>
-            </div>
-          }
-        }
-
-        <!-- Add exercise → opens library sheet -->
-        <button (click)="openPicker()"
-                class="w-full mt-4 bg-[#1a1c23]/50 border-2 border-dashed border-secondary/30 rounded-xl p-6 flex flex-col items-center justify-center gap-3 text-secondary hover:bg-secondary/10 hover:border-secondary/60 transition-all group">
-          <div class="w-12 h-12 rounded-full bg-secondary/15 flex items-center justify-center group-hover:bg-secondary/25 group-hover:scale-110 transition-all">
-            <span class="material-symbols-outlined text-2xl">add</span>
-          </div>
-          <span class="text-xs font-bold tracking-[0.2em] uppercase">{{ 'builder.addExercise' | t }}</span>
+        <button
+          appBouton
+          type="button"
+          ton="verre"
+          taille="moyen"
+          class="mt-4 self-start"
+          (click)="reglerLeRepos()"
+        >
+          {{ 'repos.titre' | t }}
         </button>
+      </section>
 
-      }
-    </div>
-  </section>
+      <app-editeur-exercices [(exercices)]="exercices" />
+
+      <div
+        class="fixed right-0 bottom-0 left-0 z-30 flex justify-center bg-linear-to-t from-fond from-55% to-transparent px-5 pt-8 pb-[calc(1rem+var(--barre-gestuelle))]"
+      >
+        <button
+          appBouton
+          type="button"
+          taille="geant"
+          class="w-full max-w-md"
+          [occupe]="enregistrement()"
+          [disabled]="!modifie() || !exercices().length"
+          (click)="enregistrer()"
+        >
+          {{ 'common.save' | t }}
+        </button>
+      </div>
+    }
+  }
 </main>
-
-<app-exercise-picker
-  [open]="pickerOpen()"
-  [addedExercises]="addedExercises()"
-  (closeRequest)="closePicker()"
-  (addFromDefinition)="addExerciceFromDefinition($event)"
-  (addCustom)="addCustomExercice()"
-  (removeAdded)="removeAddedFromPicker($event)"
-/>

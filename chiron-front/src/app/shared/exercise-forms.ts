@@ -28,6 +28,8 @@ export interface SerieForm {
   calories?: number | null;
   /** Trace GPS d'une sortie en extérieur, téléversée avant l'enregistrement de la séance. */
   courseTraceId?: number | null;
+  faite?: boolean;
+  record?: boolean;
 }
 
 export type BlockType = 'SUPERSET' | 'BISET';
@@ -46,8 +48,9 @@ export interface ExerciceForm {
   wodType?: WodType | null;
   /** Note libre facultative sur l'exercice (ressenti, point à savoir, condition…). */
   commentaire?: string | null;
-  /** Exercice réalisé en unilatéral (un membre à la fois) → tonnage ×2 + info pour Chiron. */
   unilateral?: boolean;
+  charges?: number;
+  reposSecondes?: number | null;
   series: SerieForm[];
   /**
    * Identifiant de groupe (superset/biset). Deux exercices consécutifs partageant
@@ -168,8 +171,10 @@ export function exerciceFormFromDto(dto: any): ExerciceForm {
     wodType: dto.wodType ?? null,
     commentaire: dto.commentaire ?? '',
     unilateral: dto.unilateral ?? false,
+    charges: dto.charges ?? undefined,
     blockId: dto.blockId ?? null,
     blockType: dto.blockType ?? null,
+    reposSecondes: dto.reposSecondes ?? null,
     series: dto.series?.length ? seriesFromDto(dto.series) : [],
   };
 }
@@ -192,5 +197,19 @@ export function serieFormToDto(serie: SerieForm) {
       poids: nombreOuNull(degressif.poids) ?? 0,
       reps: nombreOuNull(degressif.reps) ?? 0,
     })),
+  };
+}
+
+export function exerciceFormToDto(exercice: ExerciceForm) {
+  return {
+    nom: exercice.nom,
+    commentaire: exercice.commentaire ?? '',
+    unilateral: exercice.unilateral ?? false,
+    charges: exercice.charges ?? null,
+    exerciceDefinitionId: exercice.definitionId ?? null,
+    blockId: exercice.blockId ?? null,
+    blockType: exercice.blockType ?? null,
+    reposSecondes: exercice.reposSecondes ?? null,
+    series: exercice.series.map(serieFormToDto),
   };
 }

@@ -1,0 +1,222 @@
+import {
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  effect,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  phosphorArrowsDownUp,
+  phosphorCheck,
+  phosphorDotsThree,
+  phosphorPlus,
+  phosphorTrash,
+  phosphorTrendDown,
+  phosphorX,
+} from '@ng-icons/phosphor-icons/regular';
+import { DialogueService } from '../../../service/dialogue.service';
+import { I18nService } from '../../../service/i18n.service';
+import { TranslatePipe } from '../../../service/translate.pipe';
+import { imageDuMuscle } from '../../../shared/catalogue';
+import {
+  BARRES,
+  BARRE_OLYMPIQUE,
+  REPS_DE_DEPART,
+  auPoidsDuCorps,
+  pasDeCharge,
+  poidsDeDepart,
+} from '../../../shared/charge';
+import { SerieForm } from '../../../shared/exercise-forms';
+import { bloc } from '../../../shared/seance-active';
+import {
+  FaconDeNoter,
+  chargesDe,
+  cleUnitePoids,
+  cleUniteReps,
+  facteur,
+  unRepMax,
+} from '../../../shared/soulevement';
+import { wodSpec } from '../../../shared/wod-specs';
+import { ilYA } from '../../../util/dates';
+import { glisserDepuis } from '../../../util/glisser-depuis';
+import { BarreChargee } from '../../ui/barre-chargee/barre-chargee';
+import { Bouton } from '../../ui/bouton/bouton';
+import { Compteur } from '../../ui/compteur/compteur';
+import { ListeVivante } from '../../ui/liste-vivante/liste-vivante';
+import { MenuExercice } from '../../shared/menu-exercice/menu-exercice';
+import { SeanceEnCours } from '../seance-en-cours';
+
+const CLE_BARRES = 'chiron.barres';
+const COURSE_SUR_TAPIS = ['MARCHE_PENTE', 'COURSE'];
+
+function barresMemorisees(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(CLE_BARRES) ?? '{}') ?? {};
+  } catch {
+    return {};
+  }
+}
+
+@Component({
+  selector: 'app-exercice-actif',
+  imports: [BarreChargee, Bouton, Compteur, ListeVivante, NgIcon, TranslatePipe],
+  providers: [
+    provideIcons({
+      phosphorArrowsDownUp,
+      phosphorCheck,
+      phosphorDotsThree,
+      phosphorPlus,
+      phosphorTrash,
+      phosphorTrendDown,
+      phosphorX,
+    }),
+  ],
+  templateUrl: './exercice-actif.html',
+  host: { class: 'block' },
+})
+export class ExerciceActif {
+  readonly seance = input.required<SeanceEnCours>();
+  readonly remplacer = output<void>();
+  readonly lancerWod = output<void>();
+  readonly lancerCourse = output<void>();
+
+  private readonly carteActive = viewChild<ElementRef<HTMLElement>>('carteActive');
+  private readonly barres = signal(barresMemorisees());
+
+  protected readonly exercice = computed(() => this.seance().courant()!);
+  protected readonly materiel = computed(() => this.seance().fiche()?.typeEquipement ?? null);
+  protected readonly wod = computed(() => wodSpec(this.exercice().wodType));
+  protected readonly genre = computed(() => {
+    const { cardioType } = this.exercice();
+    if (this.wod()) return 'wod';
+    if (cardioType === 'COURSE_EXTERIEUR') return 'course';
+    return cardioType ? 'cardio' : 'force';
+  });
+  protected readonly surTapis = computed(() =>
+    COURSE_SUR_TAPIS.includes(this.exercice().cardioType ?? ''),
+  );
+  protected readonly image = computed(() =>
+    imageDuMuscle(this.seance().fiche()?.musclePrincipal ?? null),
+  );
+  protected readonly active = computed(() =>
+    this.exercice().series.find(({ id }) => id === this.seance().serieActive()),
+  );
+  protected readonly charge = computed(
+    () => (this.active() ?? this.exercice().series.at(-1))?.poids ?? null,
+  );
+  protected readonly barre = computed(
+    () => this.barres()[this.exercice().definitionId ?? 0] ?? BARRE_OLYMPIQUE,
+  );
+  protected readonly pas = computed(() => pasDeCharge(this.materiel()));
+  protected readonly poidsDeDepart = computed(() => poidsDeDepart(this.materiel()));
+  protected readonly unitePoids = computed(() =>
+    this.auPoidsDuCorps() && chargesDe(this.exercice())
+      ? 'execution.kgDeLest'
+      : cleUnitePoids(this.exercice(), this.seance().fiche()),
+  );
+  protected readonly uniteReps = computed(() =>
+    cleUniteReps(this.exercice(), this.seance().fiche()),
+  );
+  protected readonly souleve = computed(() => {
+    const poids = this.active()?.poids;
+    return poids && chargesDe(this.exercice()) === 2 ? poids * 2 : null;
+  });
+  protected readonly auPoidsDuCorps = computed(() => auPoidsDuCorps(this.materiel()));
+  protected readonly repsDeDepart = REPS_DE_DEPART;
+  protected readonly derniereFois = computed(() => {
+    const passage = this.seance().passage();
+    const series = passage?.exercice.series?.filter(({ reps }) => reps) ?? [];
+    if (!passage || !series.length) return null;
+    const uniteDuPassage = this.memeFaconDeNoter(passage.exercice)
+      ? 'kg'
+      : this.i18n.t(cleUnitePoids(passage.exercice, this.seance().fiche()));
+    const charges: { poids: number; reps: number[] }[] = [];
+    for (const { poids, reps } of series) {
+      if (charges.at(-1)?.poids === (poids ?? 0)) charges.at(-1)!.reps.push(reps!);
+      else charges.push({ poids: poids ?? 0, reps: [reps!] });
+    }
+    return {
+      quand: ilYA(passage.quand, new Date(), this.i18n.lang()),
+      charges: charges.map(({ poids, reps }) => {
+        const repetitions = reps.join(', ');
+        return poids
+          ? `${this.nombre(poids)}\u00a0${uniteDuPassage} × ${repetitions}`
+          : `${repetitions} reps`;
+      }),
+    };
+  });
+  protected readonly partenaires = computed(() =>
+    bloc(this.seance().exercices(), this.exercice()).filter(({ id }) => id !== this.exercice().id),
+  );
+  protected readonly estimation = computed(() => {
+    const serie = this.active();
+    const charge = serie && chargesDe(this.exercice()) ? unRepMax(serie) : 0;
+    return charge && serie?.reps !== 1 ? Math.round(charge) : null;
+  });
+
+  constructor(
+    private i18n: I18nService,
+    private dialogue: DialogueService,
+    { nativeElement: hote }: ElementRef<HTMLElement>,
+  ) {
+    let rangPrecedent: number | null = null;
+    afterRenderEffect(() => {
+      const rang = this.seance().rang();
+      if (rangPrecedent !== null && rang !== rangPrecedent) {
+        glisserDepuis(hote, rang > rangPrecedent ? 1 : -1);
+      }
+      rangPrecedent = rang;
+    });
+    effect(() => this.seance().chargerLePassage());
+    afterRenderEffect(() => {
+      const carte = this.carteActive()?.nativeElement;
+      if (this.exercice().series.some(({ faite }) => faite)) {
+        carte?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+      }
+    });
+  }
+
+  private memeFaconDeNoter(passage: FaconDeNoter): boolean {
+    return (
+      chargesDe(passage) === chargesDe(this.exercice()) &&
+      facteur(passage) === facteur(this.exercice())
+    );
+  }
+
+  protected nombre(valeur: number | null | undefined): string {
+    return new Intl.NumberFormat(this.i18n.lang(), { maximumFractionDigits: 2 }).format(
+      valeur ?? 0,
+    );
+  }
+
+  protected toucher(serie: SerieForm): void {
+    if (serie.faite) this.seance().rouvrir(serie.id);
+    else this.seance().serieActive.set(serie.id);
+  }
+
+  protected changerDeBarre(): void {
+    const id = this.exercice().definitionId;
+    if (!id) return;
+    const rang = BARRES.findIndex((barre) => barre === this.barre());
+    const barres = { ...this.barres(), [id]: BARRES[(rang + 1) % BARRES.length] };
+    this.barres.set(barres);
+    try {
+      localStorage.setItem(CLE_BARRES, JSON.stringify(barres));
+    } catch {
+      return;
+    }
+  }
+
+  protected ouvrirLeMenu(): void {
+    this.dialogue
+      .ouvrirFeuille<string>(MenuExercice, { liste: this.seance(), id: this.exercice().id })
+      .closed.subscribe((choix) => {
+        if (choix === 'remplacer') this.remplacer.emit();
+      });
+  }
+}

@@ -1,6 +1,6 @@
-<app-header title="Labo GPS" [showBack]="true" backRoute="/chat"></app-header>
+<app-header title="Labo GPS" [showBack]="true"></app-header>
 
-<main class="min-h-screen pt-24 pb-32 px-4 md:px-8">
+<main class="min-h-screen sous-entete pb-32 px-4 md:px-8">
   <div class="max-w-3xl mx-auto space-y-6">
     <div class="bg-amber-950/20 border border-amber-500/20 rounded-xl p-4">
       <p class="text-amber-300 font-bold text-sm">Page de mesure temporaire</p>
@@ -11,9 +11,7 @@
     </div>
 
     <section class="bg-slate-900/40 border border-white/5 rounded-2xl p-5">
-      <h2 class="text-xs font-bold tracking-[0.2em] uppercase text-slate-400 mb-4">
-        Stratégies de survie
-      </h2>
+      <h2 class="text-xs font-bold text-slate-400 mb-4">Stratégies de survie</h2>
       <div class="space-y-2">
         @for (nom of nomsStrategies; track nom) {
           <button
@@ -44,7 +42,7 @@
       @if (!enCours()) {
         <button
           type="button"
-          class="flex-1 py-4 rounded-2xl bg-cyan-500 text-slate-950 font-black uppercase tracking-wide"
+          class="flex-1 py-4 rounded-2xl bg-cyan-500 text-slate-950 font-semibold"
           (click)="demarrer()"
         >
           Démarrer la mesure
@@ -52,7 +50,7 @@
       } @else {
         <button
           type="button"
-          class="flex-1 py-4 rounded-2xl bg-red-500 text-white font-black uppercase tracking-wide"
+          class="flex-1 py-4 rounded-2xl bg-red-500 text-white font-semibold"
           (click)="arreter()"
         >
           Arrêter
@@ -62,45 +60,45 @@
 
     @if (releve(); as r) {
       <section class="bg-slate-900/40 border border-white/5 rounded-2xl p-5">
-        <h2 class="text-xs font-bold tracking-[0.2em] uppercase text-slate-400 mb-4">Verdict</h2>
+        <h2 class="text-xs font-bold text-slate-400 mb-4">Verdict</h2>
         <p class="text-slate-100 font-bold leading-relaxed">{{ verdict() }}</p>
 
         <dl class="grid grid-cols-2 gap-4 mt-5">
           <div>
-            <dt class="text-[10px] uppercase tracking-widest text-slate-500">Durée</dt>
-            <dd class="text-2xl font-black text-white">{{ dureeS() }} s</dd>
+            <dt class="text-xs text-slate-500">Durée</dt>
+            <dd class="text-2xl font-semibold text-white">{{ dureeS() }} s</dd>
           </div>
           <div>
-            <dt class="text-[10px] uppercase tracking-widest text-slate-500">Écran éteint</dt>
-            <dd class="text-2xl font-black text-white">{{ tempsCacheS() }} s</dd>
+            <dt class="text-xs text-slate-500">Écran éteint</dt>
+            <dd class="text-2xl font-semibold text-white">{{ tempsCacheS() }} s</dd>
           </div>
           <div>
-            <dt class="text-[10px] uppercase tracking-widest text-slate-500">Points GPS</dt>
-            <dd class="text-2xl font-black text-white">{{ nbPoints() }}</dd>
+            <dt class="text-xs text-slate-500">Points GPS</dt>
+            <dd class="text-2xl font-semibold text-white">{{ nbPoints() }}</dd>
           </div>
           <div>
-            <dt class="text-[10px] uppercase tracking-widest text-slate-500">Écart GPS médian</dt>
-            <dd class="text-2xl font-black text-white">{{ ecartGpsMedianS() }} s</dd>
+            <dt class="text-xs text-slate-500">Écart GPS médian</dt>
+            <dd class="text-2xl font-semibold text-white">{{ ecartGpsMedianS() }} s</dd>
           </div>
           <div>
-            <dt class="text-[10px] uppercase tracking-widest text-slate-500">Pire écart GPS</dt>
-            <dd class="text-2xl font-black" [class.text-red-400]="ecartGpsMaxS() > 60">
+            <dt class="text-xs text-slate-500">Pire écart GPS</dt>
+            <dd class="text-2xl font-semibold" [class.text-red-400]="ecartGpsMaxS() > 60">
               {{ ecartGpsMaxS() }} s
             </dd>
           </div>
           <div>
-            <dt class="text-[10px] uppercase tracking-widest text-slate-500">Pire gel d'horloge</dt>
-            <dd class="text-2xl font-black" [class.text-red-400]="gelMaxS() > 60">
+            <dt class="text-xs text-slate-500">Pire gel d'horloge</dt>
+            <dd class="text-2xl font-semibold" [class.text-red-400]="gelMaxS() > 60">
               {{ gelMaxS() }} s
             </dd>
           </div>
           <div>
-            <dt class="text-[10px] uppercase tracking-widest text-slate-500">Voix prononcées</dt>
-            <dd class="text-2xl font-black text-white">{{ voixOk() }}</dd>
+            <dt class="text-xs text-slate-500">Voix prononcées</dt>
+            <dd class="text-2xl font-semibold text-white">{{ voixOk() }}</dd>
           </div>
           <div>
-            <dt class="text-[10px] uppercase tracking-widest text-slate-500">Voix en échec</dt>
-            <dd class="text-2xl font-black" [class.text-red-400]="voixEchouees() > 0">
+            <dt class="text-xs text-slate-500">Voix en échec</dt>
+            <dd class="text-2xl font-semibold" [class.text-red-400]="voixEchouees() > 0">
               {{ voixEchouees() }}
             </dd>
           </div>
@@ -130,9 +128,7 @@
       </section>
 
       <section class="bg-slate-900/40 border border-white/5 rounded-2xl p-5">
-        <h2 class="text-xs font-bold tracking-[0.2em] uppercase text-slate-400 mb-4">
-          Derniers événements
-        </h2>
+        <h2 class="text-xs font-bold text-slate-400 mb-4">Derniers événements</h2>
         <ul class="space-y-1 font-mono text-xs">
           @for (e of evenementsRecents(); track $index) {
             <li class="flex gap-3">

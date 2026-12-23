@@ -1,0 +1,33 @@
+@layer components {
+  :host {
+    position: relative;
+    display: block;
+    overflow: hidden;
+  }
+}
+
+.couche {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+img.couche {
+  opacity: 0;
+  transition: opacity 900ms var(--ease-sortie);
+}
+
+img.visible {
+  opacity: 1;
+}
+
+.bronze {
+  transition-delay: 180ms;
+}
+
+/* WHY: une statue déjà vue revient d'un bloc. La refaire apparaître à chaque retour sur l'écran
+   ferait attendre pour une image que le téléphone a déjà. */
+:host(.en-memoire) img.couche {
+  transition: none;
+}

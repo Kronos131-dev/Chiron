@@ -1,0 +1,30 @@
+<svg viewBox="0 0 100 100" class="size-full" role="img" [attr.aria-label]="libelle()">
+  <circle
+    cx="50"
+    cy="50"
+    [attr.r]="rayon"
+    fill="none"
+    stroke-width="7"
+    class="stroke-surface-haute"
+  />
+  @if (part() > 0) {
+    <circle
+      cx="50"
+      cy="50"
+      [attr.r]="rayon"
+      fill="none"
+      stroke-width="7"
+      stroke-linecap="round"
+      transform="rotate(-90 50 50)"
+      class="transition-[stroke-dashoffset] duration-700 ease-sortie starting:[stroke-dashoffset:276.46px]"
+      [class.stroke-encre]="!atteint() && !depasse()"
+      [class.stroke-feuille]="atteint()"
+      [class.stroke-effort]="depasse()"
+      [attr.stroke-dasharray]="perimetre"
+      [attr.stroke-dashoffset]="reste()"
+    />
+  }
+</svg>
+<div class="absolute inset-0 grid place-content-center text-center">
+  <ng-content />
+</div>

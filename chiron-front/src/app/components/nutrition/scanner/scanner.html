@@ -1,0 +1,29 @@
+<app-feuille [titre]="'scanner.titre' | t">
+  <div
+    class="relative aspect-4/3 overflow-hidden rounded-panneau bg-abysse"
+    [class.hidden]="etat() === 'sansCamera'"
+  >
+    <video
+      #video
+      muted
+      playsinline
+      class="size-full object-cover"
+      [attr.aria-label]="'scanner.camera' | t"
+    ></video>
+    <span
+      class="pointer-events-none absolute inset-x-10 inset-y-14 rounded-2xl border-2 border-encre/80"
+      aria-hidden="true"
+    ></span>
+  </div>
+  <p class="mt-3 text-encre-douce" aria-live="polite">
+    {{ (probleme() ? probleme() : 'scanner.' + etat()) | t }}
+  </p>
+  <form class="mt-4 flex items-end gap-3" (submit)="$event.preventDefault(); chercher(code.value)">
+    <app-champ class="flex-1" [libelle]="'scanner.aLaMain' | t">
+      <input #code appSaisie type="text" inputmode="numeric" autocomplete="off" maxlength="16" />
+    </app-champ>
+    <button appBouton type="submit" ton="contour" [occupe]="etat() === 'recherche'">
+      {{ 'scanner.chercher' | t }}
+    </button>
+  </form>
+</app-feuille>

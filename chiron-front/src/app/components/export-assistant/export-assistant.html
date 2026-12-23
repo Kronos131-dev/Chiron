@@ -4,7 +4,7 @@
   [backRoute]="'/exports'"
 ></app-header>
 
-<main class="min-h-screen pt-24 pb-40 px-4 md:px-8 greek-bg heroic-texture">
+<main class="min-h-screen sous-entete pb-40 px-4 md:px-8 heroic-texture">
   <div class="max-w-xl mx-auto space-y-4 pt-4">
     @if (chargement()) {
       <div class="flex justify-center py-20">
@@ -18,7 +18,7 @@
         <button
           (click)="quitter()"
           type="button"
-          class="w-full border border-white/10 text-white py-2.5 rounded-lg text-xs font-bold tracking-widest uppercase hover:bg-white/5 transition-colors cursor-pointer"
+          class="w-full border border-white/10 text-white py-2.5 rounded-lg text-xs font-bold hover:bg-white/5 transition-colors cursor-pointer"
         >
           {{ 'export.assistant.backToExports' | t }}
         </button>
@@ -28,10 +28,10 @@
         class="bg-slate-900/80 border border-emerald-500/30 rounded-2xl p-5 min-[400px]:p-6 space-y-4 text-center"
       >
         <span class="material-symbols-outlined text-emerald-400 text-5xl">check_circle</span>
-        <h2 class="font-headline text-2xl font-black text-white uppercase tracking-tight">
+        <h2 class="font-headline text-2xl font-semibold text-white">
           {{ (enEdition() ? 'export.assistant.successEdit' : 'export.assistant.successNew') | t }}
         </h2>
-        <p class="text-white/70 text-sm [overflow-wrap:anywhere]">{{ classeur.nom }}</p>
+        <p class="text-on-surface-variant text-sm [overflow-wrap:anywhere]">{{ classeur.nom }}</p>
         @if (erreur()) {
           <p class="text-red-400 text-xs">{{ erreur() }}</p>
         }
@@ -40,41 +40,43 @@
             (click)="telecharger()"
             [disabled]="telechargementEnCours()"
             type="button"
-            class="w-full bg-gradient-to-r from-secondary to-[#c77a30] text-slate-950 font-bold text-xs px-4 py-3 rounded-lg uppercase tracking-widest disabled:opacity-40 cursor-pointer"
+            class="w-full bg-action text-slate-950 font-bold text-xs px-4 py-3 rounded-lg disabled:opacity-40 cursor-pointer"
           >
             {{ 'export.list.download' | t }}
           </button>
           <button
             (click)="quitter()"
             type="button"
-            class="w-full border border-white/10 text-white py-3 rounded-lg text-xs font-bold tracking-widest uppercase hover:bg-white/5 transition-colors cursor-pointer"
+            class="w-full border border-white/10 text-white py-3 rounded-lg text-xs font-bold hover:bg-white/5 transition-colors cursor-pointer"
           >
             {{ 'export.assistant.backToExports' | t }}
           </button>
         </div>
       </section>
     } @else {
-      <p class="text-secondary text-xs font-bold tracking-[0.2em] uppercase">
+      <p class="text-secondary text-xs font-bold">
         {{ 'export.assistant.step' | t: { n: etape() } }}
       </p>
 
       @switch (etape()) {
         @case (1) {
           <section class="space-y-3">
-            <h2 class="font-headline text-2xl font-black text-white uppercase tracking-tight">
+            <h2 class="font-headline text-2xl font-semibold text-white">
               {{ 'export.assistant.step1.title' | t }}
             </h2>
-            <p class="text-white/50 text-xs">{{ 'export.assistant.step1.desc' | t }}</p>
+            <p class="text-on-surface-variant text-xs">{{ 'export.assistant.step1.desc' | t }}</p>
 
             @if (routines().length === 0) {
-              <p class="text-white/50 text-sm border border-white/10 rounded-xl px-4 py-6">
+              <p
+                class="text-on-surface-variant text-sm border border-white/10 rounded-xl px-4 py-6"
+              >
                 {{ 'export.assistant.step1.empty' | t }}
               </p>
             } @else {
               <button
                 (click)="basculerToutesLesRoutines()"
                 type="button"
-                class="text-secondary text-xs font-bold tracking-widest uppercase hover:text-white transition-colors cursor-pointer"
+                class="min-h-11 text-secondary text-sm font-bold hover:text-white transition-colors cursor-pointer"
               >
                 {{
                   (toutEstCoche() ? 'export.assistant.selectNone' : 'export.assistant.selectAll')
@@ -88,7 +90,7 @@
                 >
                   <input
                     type="checkbox"
-                    class="mt-1 w-5 h-5 shrink-0 accent-[#c77a30]"
+                    class="mt-1 w-5 h-5 shrink-0 accent-action"
                     [checked]="estCochee(routine)"
                     (change)="basculerRoutine(routine)"
                   />
@@ -96,7 +98,7 @@
                     <span class="block text-white font-bold [overflow-wrap:anywhere]">{{
                       routine.titre
                     }}</span>
-                    <span class="block text-white/50 text-xs mt-0.5">
+                    <span class="block text-on-surface-variant text-xs mt-0.5">
                       {{
                         'export.assistant.step1.summary'
                           | t: { exercices: routine.nbExercices, series: routine.nbSeries }
@@ -110,19 +112,21 @@
         }
         @case (2) {
           <section class="space-y-4">
-            <h2 class="font-headline text-2xl font-black text-white uppercase tracking-tight">
+            <h2 class="font-headline text-2xl font-semibold text-white">
               {{ 'export.assistant.step2.title' | t }}
             </h2>
-            <p class="text-white/50 text-xs">{{ 'export.assistant.step2.desc' | t }}</p>
+            <p class="text-on-surface-variant text-xs">{{ 'export.assistant.step2.desc' | t }}</p>
 
             @if (semaines().length === 0) {
-              <p class="text-white/50 text-sm border border-white/10 rounded-xl px-4 py-6">
+              <p
+                class="text-on-surface-variant text-sm border border-white/10 rounded-xl px-4 py-6"
+              >
                 {{ 'export.assistant.step2.empty' | t }}
               </p>
             }
             @for (semaine of semaines(); track semaine.cle) {
               <div class="space-y-2">
-                <p class="text-on-surface-variant text-[10px] font-bold tracking-[0.2em] uppercase">
+                <p class="text-on-surface-variant text-xs font-bold">
                   {{ 'export.assistant.step2.week' | t: { date: formaterSemaine(semaine.debut) } }}
                 </p>
                 @for (seance of semaine.seances; track seance.id) {
@@ -137,7 +141,7 @@
                     <label class="flex items-start gap-3 cursor-pointer">
                       <input
                         type="checkbox"
-                        class="mt-1 w-5 h-5 shrink-0 accent-[#c77a30]"
+                        class="mt-1 w-5 h-5 shrink-0 accent-action"
                         [checked]="estAjoutee(seance) || estAutomatique(seance)"
                         (change)="basculerSeance(seance)"
                       />
@@ -145,8 +149,8 @@
                         <span class="block text-white font-bold [overflow-wrap:anywhere]">{{
                           libelleSeance(seance)
                         }}</span>
-                        <span class="block text-white/50 text-xs mt-0.5">
-                          {{ formaterJour(seance.debut) }} ·
+                        <span class="block text-on-surface-variant text-xs mt-0.5">
+                          {{ formaterJour(seance.debut) }},
                           {{ 'export.assistant.step2.exercises' | t: { n: seance.nbExercices } }}
                         </span>
                       </span>
@@ -160,7 +164,7 @@
                         }}
                       </p>
                     } @else if (estExclue(seance)) {
-                      <p class="text-white/40 text-xs pl-8">
+                      <p class="text-on-surface-variant text-xs pl-8">
                         {{ 'export.assistant.step2.excluded' | t }}
                       </p>
                     } @else if (estAjoutee(seance)) {
@@ -195,13 +199,11 @@
         }
         @default {
           <section class="space-y-4">
-            <h2 class="font-headline text-2xl font-black text-white uppercase tracking-tight">
+            <h2 class="font-headline text-2xl font-semibold text-white">
               {{ 'export.assistant.step3.title' | t }}
             </h2>
             <label class="block space-y-1">
-              <span
-                class="text-on-surface-variant text-[10px] font-bold tracking-[0.2em] uppercase"
-              >
+              <span class="text-on-surface-variant text-xs font-bold">
                 {{ 'export.assistant.step3.name' | t }}
               </span>
               <input
@@ -216,25 +218,29 @@
               class="bg-slate-900/80 border border-white/10 rounded-xl divide-y divide-white/5 text-sm"
             >
               <li class="flex items-center justify-between gap-3 px-4 py-3">
-                <span class="text-white/70">{{ 'export.assistant.step3.tabs' | t }}</span>
+                <span class="text-on-surface-variant">{{ 'export.assistant.step3.tabs' | t }}</span>
                 <span class="text-white font-bold">{{ routinesChoisies().length }}</span>
               </li>
               <li class="flex items-center justify-between gap-3 px-4 py-3">
-                <span class="text-white/70">{{ 'export.assistant.step3.auto' | t }}</span>
+                <span class="text-on-surface-variant">{{ 'export.assistant.step3.auto' | t }}</span>
                 <span class="text-white font-bold">{{ nbAutomatiques() }}</span>
               </li>
               <li class="flex items-center justify-between gap-3 px-4 py-3">
-                <span class="text-white/70">{{ 'export.assistant.step3.manual' | t }}</span>
+                <span class="text-on-surface-variant">{{
+                  'export.assistant.step3.manual' | t
+                }}</span>
                 <span class="text-white font-bold">{{ nbAjoutees() }}</span>
               </li>
               @if (nbExclues() > 0) {
                 <li class="flex items-center justify-between gap-3 px-4 py-3">
-                  <span class="text-white/70">{{ 'export.assistant.step3.excluded' | t }}</span>
+                  <span class="text-on-surface-variant">{{
+                    'export.assistant.step3.excluded' | t
+                  }}</span>
                   <span class="text-white font-bold">{{ nbExclues() }}</span>
                 </li>
               }
             </ul>
-            <p class="text-white/50 text-xs">{{ 'export.assistant.step3.note' | t }}</p>
+            <p class="text-on-surface-variant text-xs">{{ 'export.assistant.step3.note' | t }}</p>
           </section>
         }
       }
@@ -246,13 +252,13 @@
       }
 
       <div
-        class="sticky bottom-24 z-40 flex gap-2 bg-slate-950/90 backdrop-blur-md border border-white/10 rounded-2xl p-2"
+        class="sticky bottom-24 z-40 flex gap-2 bg-slate-950/90 border border-white/10 rounded-2xl p-2"
       >
         <button
           (click)="precedent()"
           [disabled]="enregistrement()"
           type="button"
-          class="min-w-0 flex-1 border border-white/10 text-white px-1 py-3 rounded-lg text-xs font-bold tracking-wider min-[400px]:tracking-widest uppercase hover:bg-white/5 transition-colors disabled:opacity-50 cursor-pointer"
+          class="min-w-0 flex-1 border border-white/10 text-white px-1 py-3 rounded-lg text-xs font-bold hover:bg-white/5 transition-colors disabled:opacity-50 cursor-pointer"
         >
           {{ (etape() === 1 ? 'export.assistant.cancel' : 'export.assistant.previous') | t }}
         </button>
@@ -260,7 +266,7 @@
           (click)="suivant()"
           [disabled]="!peutAvancer() || enregistrement()"
           type="button"
-          class="min-w-0 flex-[2] bg-gradient-to-r from-secondary to-[#c77a30] text-slate-950 font-bold text-xs px-2 py-3 rounded-lg uppercase tracking-widest disabled:opacity-40 cursor-pointer"
+          class="min-w-0 flex-[2] bg-action text-slate-950 font-bold text-xs px-2 py-3 rounded-lg disabled:opacity-40 cursor-pointer"
         >
           @if (enregistrement()) {
             {{ 'export.assistant.saving' | t }}

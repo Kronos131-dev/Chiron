@@ -1,10 +1,14 @@
 <!-- Top Navigation Header via Shared Component -->
-<app-header [title]="'CHIRON'" [showBack]="false" [showInfo]="true"></app-header>
+<app-header [title]="'nav.coach' | t" [showInfo]="true"></app-header>
 
 <div class="chat-shell heroic-texture">
-
   <!-- Bouton d'ouverture de l'historique des conversations -->
-  <button type="button" class="chat-history-btn" (click)="toggleHistory()" [attr.aria-label]="'chat.historyAria' | t">
+  <button
+    type="button"
+    class="chat-history-btn"
+    (click)="toggleHistory()"
+    [attr.aria-label]="'chat.historyAria' | t"
+  >
     <span class="material-symbols-outlined">forum</span>
   </button>
 
@@ -14,7 +18,12 @@
     <aside class="history-panel">
       <header class="history-head">
         <span class="history-title">{{ 'chat.conversations' | t }}</span>
-        <button type="button" class="history-close" (click)="toggleHistory()" [attr.aria-label]="'common.close' | t">
+        <button
+          type="button"
+          class="history-close"
+          (click)="toggleHistory()"
+          [attr.aria-label]="'common.close' | t"
+        >
           <span class="material-symbols-outlined">close</span>
         </button>
       </header>
@@ -26,12 +35,19 @@
 
       <div class="history-list">
         @for (conv of conversations(); track conv.id) {
-          <div class="history-item"
-               [class.active]="conv.id === activeConversationId()"
-               (click)="loadConversation(conv.id)">
+          <div
+            class="history-item"
+            [class.active]="conv.id === activeConversationId()"
+            (click)="loadConversation(conv.id)"
+          >
             <span class="material-symbols-outlined history-item-icon">chat_bubble</span>
             <span class="history-item-title">{{ conv.titre || ('chat.untitled' | t) }}</span>
-            <button type="button" class="history-item-del" (click)="deleteConversation(conv.id, $event)" [attr.aria-label]="'common.delete' | t">
+            <button
+              type="button"
+              class="history-item-del"
+              (click)="deleteConversation(conv.id, $event)"
+              [attr.aria-label]="'common.delete' | t"
+            >
               <span class="material-symbols-outlined">delete</span>
             </button>
           </div>
@@ -45,13 +61,14 @@
   <!-- Fil de discussion -->
   <main class="chat-stream" #scrollContainer>
     <div class="chat-stream-inner">
-
       <!-- Messages -->
       <div class="msg-list">
         @for (msg of messages(); track $index) {
-          <div class="msg-row"
-               [class.msg-user]="msg.role === 'user'"
-               [class.msg-ai]="msg.role === 'ai'">
+          <div
+            class="msg-row"
+            [class.msg-user]="msg.role === 'user'"
+            [class.msg-ai]="msg.role === 'ai'"
+          >
             @if (msg.role === 'ai') {
               <div class="msg-avatar">
                 <span class="material-symbols-outlined">neurology</span>
@@ -80,7 +97,6 @@
           </div>
         }
       </div>
-
     </div>
   </main>
 
@@ -93,7 +109,8 @@
         [class.recording]="isRecording()"
         (click)="toggleRecording()"
         [disabled]="isLoading()"
-        [attr.aria-label]="'chat.dictate' | t">
+        [attr.aria-label]="'chat.dictate' | t"
+      >
         <span class="material-symbols-outlined">{{ isRecording() ? 'stop_circle' : 'mic' }}</span>
       </button>
 
@@ -104,14 +121,16 @@
         (keyup.enter)="onSend()"
         [placeholder]="'chat.placeholder' | t"
         type="text"
-        [disabled]="isLoading()" />
+        [disabled]="isLoading()"
+      />
 
       <button
         type="button"
         class="composer-send"
         (click)="onSend()"
         [disabled]="isLoading() || !userInput().trim()"
-        [attr.aria-label]="'chat.send' | t">
+        [attr.aria-label]="'chat.send' | t"
+      >
         <span class="material-symbols-outlined">arrow_upward</span>
       </button>
     </div>

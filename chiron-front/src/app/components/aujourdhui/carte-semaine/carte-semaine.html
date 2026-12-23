@@ -1,0 +1,108 @@
+<section aria-labelledby="titre-semaine">
+  <div class="flex items-center justify-between gap-4">
+    <h2 id="titre-semaine" class="sous-titre">{{ 'semaine.cetteSemaine' | t }}</h2>
+    @if (donnees(); as semaine) {
+      @if (semaine.streakSemaines > 1) {
+        <p class="flex items-center gap-1 text-[0.9375rem] font-semibold text-action">
+          <ng-icon name="phosphorFlameFill" size="1.125rem" aria-hidden="true" />
+          {{ 'semaine.serie' | t: { n: semaine.streakSemaines } }}
+        </p>
+      }
+    }
+  </div>
+
+  @switch (semaine().etat) {
+    @case ('attente') {
+      <div class="mt-4 h-52 animate-attente rounded-2xl bg-surface-haute" aria-hidden="true"></div>
+    }
+    @case ('echec') {
+      <p class="mt-2 text-encre-douce">{{ 'semaine.echec' | t }}</p>
+      <button
+        appBouton
+        type="button"
+        ton="contour"
+        taille="moyen"
+        class="mt-4"
+        (click)="reessayer.emit()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    }
+    @case ('pret') {
+      @let semaine = donnees()!;
+      <dl class="mt-3 flex gap-8">
+        <div class="flex flex-col-reverse">
+          <dt class="text-sm text-encre-douce">
+            {{ (semaine.nbSeances > 1 ? 'semaine.seancesFaites' : 'semaine.seanceFaite') | t }}
+          </dt>
+          <dd
+            class="chiffres flex items-baseline text-5xl leading-none font-extrabold tracking-[-0.02em]"
+          >
+            {{ semaine.nbSeances }}
+            @if (semaine.frequenceVisee) {
+              <span class="ml-0.5 text-3xl font-semibold text-encre-douce">
+                /{{ semaine.frequenceVisee }}
+              </span>
+            }
+          </dd>
+        </div>
+        <div class="flex flex-col-reverse">
+          <dt class="text-sm text-encre-douce">{{ 'semaine.kilosSouleves' | t }}</dt>
+          <dd class="chiffres text-5xl leading-none font-extrabold tracking-[-0.02em]">
+            {{ nombre(semaine.tonnage) }}
+          </dd>
+        </div>
+      </dl>
+
+      <ul class="mt-6 grid tranche-7 gap-1.5" [attr.aria-label]="'semaine.titre' | t">
+        @for (barre of barres(); track barre.date) {
+          <li class="flex flex-col items-center gap-2">
+            <span class="relative flex h-28 w-full items-end justify-center">
+              @if (barre.lien) {
+                <a
+                  class="barre group absolute inset-0 flex items-end justify-center rounded-xl"
+                  [routerLink]="barre.lien"
+                  [queryParams]="barre.parametres"
+                  [attr.aria-label]="barre.description"
+                >
+                  <span
+                    class="metal w-full max-w-9 rounded-lg transition-[filter] group-hover:brightness-115"
+                    [style.height.%]="barre.hauteur"
+                    [style.animation-delay.ms]="$index * 60"
+                  ></span>
+                </a>
+              } @else {
+                <span class="sr-only">{{ barre.description }}</span>
+                <span
+                  class="w-full max-w-9 rounded-full"
+                  aria-hidden="true"
+                  [class]="barre.passe ? 'h-1 bg-trait' : 'h-1 bg-surface-haute'"
+                ></span>
+              }
+              @if (barre.repere) {
+                <span
+                  class="pointer-events-none absolute h-0.5 w-full max-w-11 rounded-full bg-encre/55"
+                  aria-hidden="true"
+                  [style.bottom.%]="barre.repere"
+                ></span>
+              }
+            </span>
+            <span
+              class="grid h-7 w-full max-w-11 place-items-center rounded-full text-[0.8125rem] font-semibold"
+              aria-hidden="true"
+              [class]="barre.aujourdhui ? 'bg-encre text-fond' : 'text-encre-douce'"
+              >{{ barre.jour }}</span
+            >
+          </li>
+        }
+      </ul>
+
+      @if (resumeSemaineDerniere(); as derniere) {
+        <p class="mt-4 flex items-center gap-2 text-sm text-encre-douce">
+          <span class="h-0.5 w-5 rounded-full bg-encre/55" aria-hidden="true"></span>
+          {{ 'semaine.derniere' | t: { resume: derniere } }}
+        </p>
+      }
+    }
+  }
+</section>

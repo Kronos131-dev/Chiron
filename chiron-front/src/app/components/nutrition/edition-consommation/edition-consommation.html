@@ -1,0 +1,44 @@
+<app-feuille [titre]="donnees.consommation.aliment.nom">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <span class="font-medium">{{ 'nutrition.quantite' | t }}</span>
+    <app-saisie-quantite
+      [aliment]="donnees.consommation.aliment"
+      [nom]="donnees.consommation.aliment.nom"
+      [(valeur)]="quantite"
+    />
+  </div>
+  <label class="mt-4 flex items-center gap-3">
+    <span class="font-medium">{{ 'nutrition.moment' | t }}</span>
+    <select #choix appSaisie class="flex-1" (change)="choisirLeMoment(choix.value)">
+      @for (option of moments; track option) {
+        <option [value]="option" [selected]="option === moment()">
+          {{ 'nutrition.moment.' + option | t }}
+        </option>
+      }
+    </select>
+  </label>
+  <dl class="mt-5 grid grid-cols-2 gap-x-8 gap-y-2">
+    @for (ligne of valeurs(); track ligne.cle) {
+      <div class="flex items-baseline justify-between gap-2">
+        <dt class="text-encre-douce">{{ ligne.cle | t }}</dt>
+        <dd class="chiffres text-xl font-bold">{{ ligne.valeur }}</dd>
+      </div>
+    }
+  </dl>
+  @if (echec()) {
+    <p role="alert" class="mt-4 text-erreur">{{ 'nutrition.enregistrementImpossible' | t }}</p>
+  }
+  <button appBouton type="button" class="mt-6 w-full" [occupe]="envoi()" (click)="enregistrer()">
+    {{ 'common.save' | t }}
+  </button>
+  <button
+    appBouton
+    type="button"
+    ton="discret"
+    class="mt-2 w-full text-erreur"
+    [disabled]="envoi()"
+    (click)="supprimer()"
+  >
+    {{ 'nutrition.supprimer' | t }}
+  </button>
+</app-feuille>

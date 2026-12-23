@@ -1,0 +1,49 @@
+<section aria-labelledby="titre-muscles">
+  <h2 id="titre-muscles" class="sous-titre">{{ 'muscles.titre' | t }}</h2>
+
+  @switch (recuperation().etat) {
+    @case ('attente') {
+      <div class="mt-4 h-72 animate-attente rounded-2xl bg-surface-haute" aria-hidden="true"></div>
+    }
+    @case ('echec') {
+      <p class="mt-2 text-encre-douce">{{ 'muscles.echec' | t }}</p>
+      <button
+        appBouton
+        type="button"
+        ton="contour"
+        taille="moyen"
+        class="mt-4"
+        (click)="reessayer.emit()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    }
+    @case ('pret') {
+      <p class="mt-1 max-w-[44ch] text-encre-douce">
+        {{ (lignes().length ? 'muscles.chauds' : 'muscles.froids') | t }}
+      </p>
+      <div class="mx-auto mt-4 grid max-w-md grid-cols-2 gap-2">
+        <app-statue cadre="face" [chaleurs]="chaleurs()" />
+        <app-statue cadre="verso" [chaleurs]="chaleurs()" />
+      </div>
+      @if (lignes().length) {
+        <ul class="mt-4 grid gap-x-8 sm:grid-cols-2">
+          @for (ligne of lignes(); track ligne.muscle) {
+            <li class="py-2.5">
+              <p class="flex items-baseline justify-between gap-3">
+                <span class="font-semibold">{{ 'muscle.' + ligne.muscle | t }}</span>
+                <span class="text-sm text-encre-douce">{{ ligne.pret }}</span>
+              </p>
+              <span class="mt-2 block h-1.5 rounded-full bg-surface-haute" aria-hidden="true">
+                <span
+                  class="block h-full rounded-full bg-linear-to-r from-[#7c1f07] via-[#f2691f] to-[#ffc070]"
+                  [style.width.%]="ligne.chaleur"
+                ></span>
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</section>

@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ChironApi, ExportProgramme } from '../../service/chiron-api';
+import { DialogueService } from '../../service/dialogue.service';
 import { I18nService } from '../../service/i18n.service';
 import { TelechargementExport } from '../../service/telechargement-export';
 import { TranslatePipe } from '../../service/translate.pipe';
@@ -34,6 +35,7 @@ export class Exports implements OnInit, OnDestroy {
     private router: Router,
     private i18n: I18nService,
     private telechargementExport: TelechargementExport,
+    private dialogue: DialogueService,
   ) {}
 
   ngOnInit(): void {
@@ -76,9 +78,15 @@ export class Exports implements OnInit, OnDestroy {
     });
   }
 
-  supprimer(classeur: ExportProgramme): void {
+  async supprimer(classeur: ExportProgramme): Promise<void> {
     if (this.occupe() !== null) return;
-    if (!confirm(this.i18n.t('export.list.deleteConfirm'))) return;
+    const accord = await this.dialogue.confirmer({
+      titre: this.i18n.t('export.supprimer.titre'),
+      message: this.i18n.t('export.supprimer.message'),
+      action: this.i18n.t('common.delete'),
+      danger: true,
+    });
+    if (!accord) return;
     this.erreur.set(null);
     this.occupe.set(classeur.id);
     this.chironApi.supprimerExport(classeur.id).subscribe({

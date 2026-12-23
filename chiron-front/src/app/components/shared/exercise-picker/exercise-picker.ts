@@ -1,112 +1,64 @@
-import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ChironApi, ExerciceDefinitionDto } from '../../../service/chiron-api';
-import { TranslatePipe, LocalizePipe } from '../../../service/translate.pipe';
+import { A11yModule } from '@angular/cdk/a11y';
+import { Component, computed, effect, input, output } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { phosphorPencilSimple, phosphorX } from '@ng-icons/phosphor-icons/regular';
+import { ChironApi, ExerciceCatalogue, ExerciceDefinitionDto } from '../../../service/chiron-api';
+import { intercepterRetourNatif } from '../../../service/plateforme';
+import { TranslatePipe } from '../../../service/translate.pipe';
 import { ExerciceForm } from '../../../shared/exercise-forms';
-import {
-  MUSCLES, EQUIPEMENTS, DIFFICULTES,
-  muscleLabel, equipementLabel, difficulteLabel, difficulteClass,
-} from '../../../shared/exercise-filters';
+import { Bouton } from '../../ui/bouton/bouton';
+import { Catalogue } from '../catalogue/catalogue';
 
-/**
- * Full-screen "Add exercise" sheet shared by ProgrammeBuilder (template edit) and
- * Session (workout execution). Owns the search/filter UI; the parent owns the
- * actual exercise list and decides what to do with picks.
- *
- * `addedExercises` is the list of exos the parent has appended *during this picker
- * session* — rendered in the "Sélection" panel so the user can review and undo.
- */
 @Component({
   selector: 'app-exercise-picker',
-  standalone: true,
-  imports: [CommonModule, TranslatePipe, LocalizePipe],
+  imports: [A11yModule, Bouton, Catalogue, NgIcon, TranslatePipe],
+  providers: [provideIcons({ phosphorPencilSimple, phosphorX })],
   templateUrl: './exercise-picker.html',
-  styleUrls: ['./exercise-picker.css'],
+  host: { '(document:keydown.escape)': 'fermer()' },
 })
 export class ExercisePickerComponent {
+  readonly open = input.required<boolean>();
+  readonly addedExercises = input<ExerciceForm[]>([]);
+  readonly remplace = input<string | null>(null);
 
-  @Input({ required: true }) open = false;
-  @Input() addedExercises: ExerciceForm[] = [];
-  @Input() remplace: string | null = null;
+  readonly closeRequest = output<void>();
+  readonly addFromDefinition = output<ExerciceDefinitionDto>();
+  readonly addCustom = output<void>();
+  readonly removeAdded = output<ExerciceForm>();
 
-  @Output() closeRequest     = new EventEmitter<void>();
-  @Output() addFromDefinition = new EventEmitter<ExerciceDefinitionDto>();
-  @Output() addCustom        = new EventEmitter<void>();
-  @Output() removeAdded      = new EventEmitter<ExerciceForm>();
+  protected readonly choisis = computed(() =>
+    this.addedExercises().flatMap(({ definitionId }) => definitionId ?? []),
+  );
 
-  query       = signal('');
-  muscle      = signal<string | null>(null);
-  equipement  = signal<string | null>(null);
-  difficulte  = signal<string | null>(null);
-  results     = signal<ExerciceDefinitionDto[]>([]);
-  loading     = signal(false);
-  hasSearched = signal(false);
-  private debounce: ReturnType<typeof setTimeout> | null = null;
-
-  readonly muscles     = MUSCLES;
-  readonly equipements = EQUIPEMENTS;
-  readonly difficultes = DIFFICULTES;
-  muscleLabel     = muscleLabel;
-  equipementLabel = equipementLabel;
-  difficulteLabel = difficulteLabel;
-  difficulteClass = difficulteClass;
-
-  constructor(private chironApi: ChironApi) {}
-
-  close() {
-    this.query.set('');
-    this.muscle.set(null);
-    this.equipement.set(null);
-    this.difficulte.set(null);
-    this.results.set([]);
-    this.hasSearched.set(false);
-    this.closeRequest.emit();
-  }
-
-  onQueryInput(value: string) {
-    this.query.set(value);
-    if (this.debounce) clearTimeout(this.debounce);
-    this.debounce = setTimeout(() => this.runQuery(), 300);
-  }
-
-  toggleMuscle(key: string) {
-    this.muscle.set(this.muscle() === key ? null : key);
-    this.runQuery();
-  }
-
-  toggleEquipement(key: string) {
-    this.equipement.set(this.equipement() === key ? null : key);
-    this.runQuery();
-  }
-
-  toggleDifficulte(key: string) {
-    this.difficulte.set(this.difficulte() === key ? null : key);
-    this.runQuery();
-  }
-
-  private runQuery() {
-    const q = this.query().trim();
-    const muscle = this.muscle();
-    const equipement = this.equipement();
-    const difficulte = this.difficulte();
-
-    if (!q && !muscle && !equipement && !difficulte) {
-      this.results.set([]);
-      this.hasSearched.set(false);
-      return;
-    }
-
-    this.loading.set(true);
-    this.hasSearched.set(true);
-    this.chironApi.searchExercices(q, muscle ?? undefined, equipement ?? undefined, difficulte ?? undefined).subscribe({
-      next: (results) => {
-        this.results.set(results);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.results.set([]);
-        this.loading.set(false);
-      },
+  constructor(private api: ChironApi) {
+    effect((nettoyer) => {
+      if (!this.open()) return;
+      nettoyer(
+        intercepterRetourNatif(() => {
+          this.closeRequest.emit();
+          return true;
+        }),
+      );
     });
+  }
+
+  protected fermer(): void {
+    if (this.open()) this.closeRequest.emit();
+  }
+
+  protected basculer(exercice: ExerciceCatalogue): void {
+    const ajoute = this.addedExercises().find(({ definitionId }) => definitionId === exercice.id);
+    if (ajoute) this.removeAdded.emit(ajoute);
+    else this.addFromDefinition.emit(this.definition(exercice));
+  }
+
+  private definition({ photo, ...exercice }: ExerciceCatalogue): ExerciceDefinitionDto {
+    return {
+      ...exercice,
+      imageUrl: photo ? this.api.getExerciceImageUrl(exercice.id, 0) : null,
+      imageUrl2: photo ? this.api.getExerciceImageUrl(exercice.id, 1) : null,
+      descriptionFr: null,
+      descriptionEn: null,
+    };
   }
 }

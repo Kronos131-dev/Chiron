@@ -1,0 +1,31 @@
+.heros {
+  mask-image: linear-gradient(to bottom, #000 54%, transparent 86%);
+}
+
+@media (width >= 64rem) {
+  .heros {
+    mask-image:
+      linear-gradient(to bottom, #000 62%, transparent 94%),
+      linear-gradient(to right, transparent, #000 22%);
+    mask-composite: intersect;
+  }
+}
+
+/* WHY: seul effet lié au défilement de l'écran. La statue recule pendant que le contenu monte ;
+   un navigateur sans animation-timeline garde simplement la statue fixe. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .heros {
+      animation: reculer linear both;
+      animation-timeline: scroll();
+      animation-range: 0 38rem;
+    }
+  }
+}
+
+@keyframes reculer {
+  to {
+    translate: var(--tw-translate-x, 0) 7rem;
+    opacity: 0.25;
+  }
+}

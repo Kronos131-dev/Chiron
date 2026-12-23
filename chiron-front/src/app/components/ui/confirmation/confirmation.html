@@ -1,0 +1,18 @@
+<app-feuille [titre]="demande.titre">
+  @if (demande.message) {
+    <p id="confirmation-message" class="text-encre-douce">{{ demande.message }}</p>
+  }
+  <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+    <button appBouton type="button" ton="contour" (click)="repondre(false)">
+      {{ 'common.cancel' | t }}
+    </button>
+    <button
+      appBouton
+      type="button"
+      [ton]="demande.danger ? 'danger' : 'principal'"
+      (click)="repondre(true)"
+    >
+      {{ demande.action }}
+    </button>
+  </div>
+</app-feuille>

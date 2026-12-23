@@ -1,194 +1,145 @@
-<app-header [title]="'programme.title' | t" [showBack]="false"></app-header>
+<app-header [title]="'programme.title' | t" />
 
-<main class="min-h-screen pt-24 pb-32 heroic-texture px-4 md:px-8">
-  <div class="max-w-md mx-auto space-y-6">
-    <!-- Page Title -->
-    <div class="mb-8">
-      <p class="text-secondary text-xs font-bold tracking-[0.2em] uppercase mb-1">
-        {{ 'programme.sanctuary' | t }}
-      </p>
-      <h2 class="font-headline text-4xl font-black text-on-surface uppercase tracking-tight">
-        {{ 'programme.title' | t }}
-      </h2>
-      <div class="h-1 w-12 bg-secondary mt-2 rounded-full"></div>
-    </div>
-
-    <!-- Search Bar -->
-    <div class="relative mb-6">
-      <span
-        class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl pointer-events-none"
-        >search</span
-      >
-      <input
-        type="text"
-        [value]="searchQuery()"
-        (input)="onSearchInput($any($event.target).value)"
-        class="w-full bg-slate-900 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white outline-none focus:border-secondary/50 transition-colors placeholder:text-on-surface-variant"
-        [placeholder]="'programme.searchPlaceholder' | t"
+<main
+  class="sous-entete mx-auto max-w-6xl px-3 pb-[calc(var(--hauteur-barre-onglets)+2rem)] sm:px-5 lg:px-12"
+>
+  @if (cherchable()) {
+    <label class="relative mb-4 block lg:max-w-md">
+      <span class="sr-only">{{ 'programme.searchPlaceholder' | t }}</span>
+      <ng-icon
+        name="phosphorMagnifyingGlass"
+        size="1.375rem"
+        class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-encre-douce"
+        aria-hidden="true"
       />
-    </div>
+      <input
+        #champ
+        appSaisie
+        type="search"
+        class="pl-12"
+        [placeholder]="'programme.searchPlaceholder' | t"
+        [value]="recherche()"
+        (input)="recherche.set(champ.value)"
+      />
+    </label>
+  }
 
-    <!-- Interactive Session Button -->
-    <button
-      (click)="commencerSeanceInteractive()"
-      class="w-full bg-gradient-to-r from-secondary to-[#c77a30] text-slate-950 font-bold text-xs px-6 py-4 rounded-lg uppercase tracking-widest hover:scale-105 active:scale-95 transition-transform shadow-lg shadow-secondary/20 flex items-center justify-center gap-3"
-    >
-      <span class="material-symbols-outlined text-lg">mic</span>
-      <span>{{ 'programme.interactiveSession' | t }}</span>
-    </button>
+  @switch (chargement().etat) {
+    @case ('attente') {
+      <div class="grid animate-attente gap-3 lg:grid-cols-2 lg:gap-5" aria-hidden="true">
+        @for (fantome of [1, 2, 3]; track fantome) {
+          <div class="h-52 rounded-panneau bg-surface"></div>
+        }
+      </div>
+    }
+    @case ('echec') {
+      <app-etat alerte class="px-2" [titre]="'programme.echec' | t">
+        <button appBouton type="button" ton="contour" (click)="charger()">
+          {{ 'common.retry' | t }}
+        </button>
+      </app-etat>
+    }
+    @case ('pret') {
+      @if (!programmes().length) {
+        <app-etat
+          class="block px-2 pt-6 pb-10"
+          [titre]="'programme.vide' | t"
+          [message]="'programme.videAide' | t"
+        />
+      } @else if (!visibles().length) {
+        <p class="px-2 py-8 text-encre-douce">{{ 'programme.aucunResultat' | t }}</p>
+      }
 
-    <!-- Resume banner — shown while a session is in progress -->
-    @if (activeSession.hasActiveSession()) {
-      <div
-        class="w-full mb-6 bg-gradient-to-r from-secondary/20 to-secondary/5 border border-secondary/40 rounded-2xl flex items-center gap-2 pr-3 hover:border-secondary/70 transition-all group"
+      <ul
+        cdkDropList
+        cdkDropListOrientation="mixed"
+        class="grid gap-3 lg:grid-cols-2 lg:gap-5"
+        [cdkDropListDisabled]="!!recherche()"
+        (cdkDropListDropped)="deposer($event)"
       >
-        <!-- Resume: tapping the row reopens the session -->
-        <button
-          (click)="reprendreSession()"
-          class="flex-1 min-w-0 flex items-center gap-3 min-[400px]:gap-4 p-3 min-[400px]:p-4 text-left"
-        >
-          <div
-            class="w-11 h-11 rounded-full bg-secondary/20 flex items-center justify-center flex-shrink-0"
+        @for (programme of visibles(); track programme.id) {
+          <li
+            cdkDrag
+            class="group relative isolate flex h-52 flex-col justify-end overflow-hidden rounded-panneau bg-surface p-5 lg:h-64 lg:p-6"
+            [cdkDragStartDelay]="attenteDuToucher"
           >
-            <span class="material-symbols-outlined text-secondary">play_arrow</span>
-          </div>
-          <div class="flex-1 min-w-0">
-            <p class="text-secondary text-[10px] font-bold tracking-[0.2em] uppercase">
-              {{ 'programme.sessionInProgress' | t }}
-            </p>
-            <p
-              class="text-white font-headline font-black text-lg uppercase tracking-tight truncate"
-            >
-              {{ activeSession.titre() }}
-            </p>
-          </div>
-          <span
-            class="text-secondary text-xs font-bold uppercase tracking-widest flex-shrink-0 group-hover:translate-x-1 transition-transform"
-            ><span class="hidden min-[400px]:inline">{{ 'programme.resume' | t }} </span>→</span
-          >
-        </button>
-        <!-- Abandon the in-progress session -->
-        <button
-          (click)="abandonnerSession()"
-          [attr.aria-label]="'programme.abandon' | t"
-          class="w-9 h-9 rounded-full bg-red-900/20 flex items-center justify-center text-red-400 hover:bg-red-900/40 transition-colors flex-shrink-0"
-        >
-          <span class="material-symbols-outlined text-lg">close</span>
-        </button>
-      </div>
-    }
-
-    <!-- Loading -->
-    @if (isLoading()) {
-      <div class="flex justify-center py-20">
-        <span
-          class="w-12 h-12 border-4 border-secondary/20 border-t-secondary rounded-full animate-spin"
-        ></span>
-      </div>
-    }
-
-    <!-- Program List -->
-    <div class="space-y-4">
-      @for (routine of filteredRoutines(); track routine.id; let i = $index) {
-        <article
-          #card
-          [attr.data-idx]="i"
-          class="programme-card relative group bg-slate-900 border rounded-2xl overflow-hidden shadow-lg transition-all duration-200"
-          [class.is-dragging]="dragFromIdx() === i"
-          [class.is-drop-target]="dragOverIdx() === i && dragFromIdx() !== i"
-          (dragover)="onDragOver($event, i)"
-          (drop)="onDrop($event, i)"
-          (dragend)="onDragEnd()"
-        >
-          <div class="p-6 relative z-10">
-            <!-- Top row: drag handle + title + actions -->
-            <div class="flex items-start gap-3">
-              <!-- Drag handle -->
-              <div
-                class="drag-handle flex-shrink-0 mt-1 cursor-grab active:cursor-grabbing"
-                [draggable]="true"
-                (dragstart)="onDragStart($event, i, card)"
-                (touchstart)="onTouchStart($event, i)"
-                (touchmove)="onTouchMove($event)"
-                (touchend)="onTouchEnd()"
-              >
-                <span
-                  class="material-symbols-outlined text-secondary/30 group-hover:text-secondary/60 transition-colors select-none"
-                >
-                  drag_indicator
-                </span>
-              </div>
-
-              <!-- Title -->
-              <div class="flex-1 min-w-0">
-                <h3
-                  class="font-headline text-2xl font-black text-white tracking-wide uppercase break-words leading-tight"
-                >
-                  {{ routine.titre }}
-                </h3>
-                <p class="text-on-surface-variant text-xs font-bold tracking-widest uppercase mt-1">
-                  {{ routine.sousTitre }}
-                </p>
-              </div>
-
-              <!-- Edit & Delete -->
-              <div class="flex items-center gap-2 flex-shrink-0">
-                <button
-                  (click)="editerRoutine(routine.id)"
-                  class="w-8 h-8 rounded bg-white/5 flex items-center justify-center text-secondary hover:bg-secondary/20 transition-colors cursor-pointer"
-                >
-                  <span class="material-symbols-outlined text-sm">edit</span>
-                </button>
-                <button
-                  (click)="supprimerRoutine(routine.id)"
-                  class="w-8 h-8 rounded bg-red-900/20 flex items-center justify-center text-red-400 hover:bg-red-900/40 transition-colors cursor-pointer"
-                >
-                  <span class="material-symbols-outlined text-sm">delete</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Footer: series count + start -->
-            <div class="flex items-end justify-between mt-6">
-              <div class="flex items-baseline gap-2">
-                <span class="text-4xl font-headline font-light text-secondary">{{
-                  routine.totalSeries
-                }}</span>
-                <span
-                  class="text-xs text-on-surface-variant font-bold uppercase tracking-wider"
-                  [innerHTML]="'programme.totalSeries' | t"
-                ></span>
-              </div>
-              <button
-                (click)="commencerRoutine(routine.id)"
-                class="bg-gradient-to-r from-secondary to-[#c77a30] text-slate-950 font-bold text-xs px-6 py-3 rounded-lg uppercase tracking-widest hover:scale-105 active:scale-95 transition-transform shadow-lg shadow-secondary/20"
+            <img
+              [src]="image(programme)"
+              alt=""
+              draggable="false"
+              class="absolute inset-y-0 right-0 -z-10 h-full w-3/4 mask-[linear-gradient(90deg,transparent,#000_65%)] object-cover transition-transform duration-500 ease-sortie group-hover:scale-104"
+            />
+            <div
+              class="pointer-events-none absolute inset-0 -z-10 bg-linear-to-t from-surface via-surface/45 to-transparent"
+            ></div>
+            <button
+              type="button"
+              class="absolute inset-0 rounded-panneau"
+              [attr.aria-label]="
+                'programme.ouvrir' | t: { titre: programme.titre || ('seance.sansTitre' | t) }
+              "
+              (click)="ouvrir(programme)"
+            ></button>
+            @if (estEnCours(programme) || programme.suggeree) {
+              <p
+                class="pointer-events-none absolute top-5 left-5 rounded-full bg-fond/70 px-3 py-1 text-sm font-semibold backdrop-blur-md lg:top-6 lg:left-6"
               >
                 {{
-                  (activeSession.isActiveFor(routine.id) ? 'programme.resume' : 'programme.start')
+                  (estEnCours(programme) ? 'programme.sessionInProgress' : 'programme.laSuivante')
                     | t
                 }}
+              </p>
+            }
+            <div class="pointer-events-none flex items-end gap-3">
+              <div class="min-w-0 flex-1">
+                <h2 class="titre line-clamp-2 pb-1 text-[2rem] wrap-anywhere lg:text-[2.5rem]">
+                  {{ programme.titre || ('seance.sansTitre' | t) }}
+                </h2>
+                <p class="mt-1 text-[0.9375rem] leading-snug">{{ contenu(programme) }}</p>
+                <p class="text-[0.9375rem] leading-snug text-encre-douce">
+                  {{ derniereFois(programme) }}
+                </p>
+              </div>
+              <button
+                appBouton
+                type="button"
+                taille="carre"
+                class="pointer-events-auto"
+                [ton]="programme.suggeree || estEnCours(programme) ? 'principal' : 'verre'"
+                [attr.aria-label]="
+                  (estEnCours(programme) ? 'programme.reprendre' : 'programme.demarrer')
+                    | t: { titre: programme.titre || ('seance.sansTitre' | t) }
+                "
+                (click)="lancement.commencer('' + programme.id)"
+              >
+                <ng-icon name="phosphorPlayFill" size="1.5rem" aria-hidden="true" />
               </button>
             </div>
-          </div>
+          </li>
+        }
+      </ul>
 
-          <!-- Decorative glow -->
-          <div
-            class="absolute -right-10 -top-10 w-40 h-40 bg-secondary/5 rounded-full blur-3xl group-hover:bg-secondary/10 transition-colors pointer-events-none"
-          ></div>
-        </article>
+      <div class="mt-5 grid gap-2.5 sm:grid-cols-2 lg:gap-5">
+        <a
+          appBouton
+          routerLink="/programme/new"
+          [ton]="programmes().length ? 'contour' : 'principal'"
+        >
+          <ng-icon name="phosphorPlus" size="1.25rem" aria-hidden="true" />
+          {{ 'today.creerProgramme' | t }}
+        </a>
+        <button appBouton type="button" ton="contour" (click)="lancement.commencerAvecLeCoach()">
+          <ng-icon name="phosphorMicrophone" size="1.25rem" aria-hidden="true" />
+          {{ 'today.seanceLibre' | t }}
+        </button>
+      </div>
+      @if (programmes().length > 1 && !recherche()) {
+        <p
+          class="mt-5 hidden px-2 text-center text-[0.9375rem] text-encre-douce pointer-coarse:block"
+        >
+          {{ 'programme.astuceOrdre' | t }}
+        </p>
       }
-    </div>
-
-    <!-- Add Program -->
-    <button
-      (click)="ajouterRoutine()"
-      class="w-full mt-3 border-2 border-dashed border-white/10 rounded-2xl p-6 flex flex-col items-center justify-center gap-3 text-on-surface-variant hover:text-secondary hover:border-secondary/50 hover:bg-secondary/5 transition-all duration-300 group"
-    >
-      <span
-        class="material-symbols-outlined text-3xl group-hover:scale-110 transition-transform bg-white/5 p-2 rounded-full"
-        >add</span
-      >
-      <span class="text-xs font-bold tracking-[0.15em] uppercase">{{ 'programme.add' | t }}</span>
-    </button>
-  </div>
+    }
+  }
 </main>

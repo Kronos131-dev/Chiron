@@ -1,0 +1,114 @@
+<app-feuille [titre]="'course.settings' | t">
+  <div class="divide-y divide-trait">
+    <section class="pb-5">
+      <h3 class="font-semibold">{{ 'course.paceUnit' | t }}</h3>
+      <app-segments
+        class="mt-2"
+        [libelle]="'course.paceUnit' | t"
+        [options]="unites"
+        [valeur]="course.uniteAllure()"
+        (valeurChange)="choisirUnite($event)"
+      />
+    </section>
+
+    <section class="py-5">
+      <div class="flex items-baseline justify-between gap-3">
+        <h3 class="font-semibold">{{ 'course.announceEvery' | t }}</h3>
+        <span class="chiffres text-2xl font-bold">{{ course.intervalleLibelle() }}</span>
+      </div>
+      <!-- WHY: les bornes sont des attributs statiques parce qu'Angular pose la propriété `value`
+           avant les liaisons `[attr.]`. Écrites en `[attr.max]`, le champ avait encore son maximum
+           implicite de 100 quand la valeur arrivait : 1 km y était raboté à 100 m pendant que la
+           voix annonçait toujours au kilomètre. -->
+      <input
+        #cadence
+        type="range"
+        min="100"
+        max="1000"
+        step="100"
+        class="mt-2 h-11 w-full accent-encre"
+        [value]="course.intervalleAnnonce()"
+        [attr.aria-label]="'course.announceEvery' | t"
+        [attr.aria-valuetext]="course.intervalleLibelle()"
+        (input)="course.changerIntervalle(cadence.value)"
+        (change)="course.validerIntervalle()"
+      />
+      <p class="text-[0.9375rem] text-encre-douce">{{ 'course.announceHint' | t }}</p>
+    </section>
+
+    <section class="py-5">
+      <div class="flex items-baseline justify-between gap-3">
+        <h3 class="font-semibold">{{ 'course.voiceVolume' | t }}</h3>
+        <span class="chiffres text-2xl font-bold">{{ course.volumeVoix() }} %</span>
+      </div>
+      <div class="mt-2 flex items-center gap-4">
+        <input
+          #volume
+          type="range"
+          min="10"
+          max="100"
+          step="5"
+          class="h-11 min-w-0 flex-1 accent-encre"
+          [value]="course.volumeVoix()"
+          [attr.aria-label]="'course.voiceVolume' | t"
+          (input)="course.changerVolume(volume.value)"
+          (change)="course.essayerLaVoix()"
+        />
+        <button
+          appBouton
+          type="button"
+          ton="contour"
+          taille="moyen"
+          (click)="course.essayerLaVoix()"
+        >
+          {{ 'course.testVoice' | t }}
+        </button>
+      </div>
+      <p class="text-[0.9375rem] text-encre-douce">{{ 'course.voiceVolumeHint' | t }}</p>
+    </section>
+
+    <section class="py-5">
+      <h3 class="font-semibold">{{ 'course.wakeWord' | t }}</h3>
+      @if (course.natif && !course.motCleIndisponible()) {
+        <label class="mt-1 flex min-h-13 cursor-pointer items-center justify-between gap-4">
+          {{ 'course.wakeWordToggle' | t }}
+          <input
+            type="checkbox"
+            role="switch"
+            class="interrupteur"
+            [checked]="course.motCle()"
+            (change)="course.basculerMotCle()"
+          />
+        </label>
+        <p class="text-[0.9375rem] text-encre-douce">{{ 'course.wakeWordHint' | t }}</p>
+      } @else if (course.natif) {
+        <p class="mt-1 text-effort">
+          {{ 'course.wakeWordUnavailable.' + course.motCleIndisponible() | t }}
+        </p>
+      }
+      <p class="mt-3 text-[0.9375rem] text-encre-douce">{{ 'course.commandList' | t }}</p>
+      <p class="mt-3 text-[0.9375rem] text-encre-douce">{{ 'course.micTalkHint' | t }}</p>
+    </section>
+
+    <details class="pt-3">
+      <summary class="flex min-h-11 items-center font-semibold">
+        {{ 'course.listenLog' | t }}
+      </summary>
+      <p>
+        {{
+          'course.listenLogCounters'
+            | t: { transcripts: course.transcriptsRecus(), ecoutes: course.ecoutesLancees() }
+        }}
+      </p>
+      @if (course.derniereErreurMoteur(); as code) {
+        <p class="text-effort">{{ 'course.listenLogError' | t: { code: code } }}</p>
+      }
+      <p class="mt-2 text-[0.9375rem] text-encre-douce">{{ 'course.listenLogHint' | t }}</p>
+      @for (ligne of course.journalEcoute(); track $index) {
+        <p class="mt-1 text-sm wrap-anywhere text-encre-douce">{{ ligne }}</p>
+      } @empty {
+        <p class="mt-2 text-encre-douce">{{ 'course.listenLogEmpty' | t }}</p>
+      }
+    </details>
+  </div>
+</app-feuille>

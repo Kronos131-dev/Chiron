@@ -1,0 +1,120 @@
+@if (exercice(); as exercice) {
+  <app-feuille [titre]="exercice.nom || ('execution.exerciceLibre' | t)">
+    @if (!exercice.definitionId) {
+      <label class="block">
+        <span class="mb-1.5 block text-[0.9375rem] font-medium">{{
+          'exCard.exerciseName' | t
+        }}</span>
+        <input
+          #nom
+          appSaisie
+          type="text"
+          [value]="exercice.nom"
+          (change)="changer({ nom: nom.value.trim() })"
+        />
+      </label>
+    }
+    <label class="mt-1 block">
+      <span class="mb-1.5 block text-[0.9375rem] font-medium">{{ 'exCard.note' | t }}</span>
+      <textarea
+        #note
+        appSaisie
+        [placeholder]="'exCard.notePh' | t"
+        [value]="exercice.commentaire ?? ''"
+        (change)="changer({ commentaire: note.value })"
+      ></textarea>
+    </label>
+
+    @if (deForce()) {
+      <label class="mt-3 flex min-h-14 cursor-pointer items-center justify-between gap-4">
+        <span>
+          <span class="block font-semibold">{{ 'execution.unCote' | t }}</span>
+          <span class="block text-[0.9375rem] text-encre-douce">{{
+            'execution.unCoteAide' | t
+          }}</span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          class="interrupteur"
+          [checked]="exercice.unilateral ?? false"
+          (change)="basculerDeCote()"
+        />
+      </label>
+      @if (faconsDeNoter().length) {
+        <div class="mt-3">
+          <p class="font-semibold">{{ 'charge.question' | t }}</p>
+          <p class="mb-2 text-[0.9375rem] text-encre-douce">
+            {{ (charges() === '2' ? 'charge.aide2' : 'charge.aide1') | t }}
+          </p>
+          <app-segments
+            [libelle]="'charge.question' | t"
+            [options]="faconsDeNoter()"
+            [valeur]="charges()"
+            (valeurChange)="noterAutrement($event)"
+          />
+        </div>
+      }
+      <app-choix-repos
+        class="mt-3"
+        facultatif
+        [libelle]="'repos.exercice' | t"
+        [aide]="'repos.exerciceAide' | t"
+        [valeur]="exercice.reposSecondes ?? null"
+        [repli]="repos.prefs().defaut"
+        (choisie)="changer({ reposSecondes: $event })"
+      />
+    }
+
+    <ul class="mt-3 border-t border-trait pt-2">
+      <li>
+        <button type="button" class="ligne-menu" (click)="remplacer()">
+          <ng-icon name="phosphorSwap" size="1.375rem" aria-hidden="true" />
+          {{ 'exCard.replace' | t }}
+        </button>
+      </li>
+      @if (exercice.definitionId) {
+        <li>
+          <button type="button" class="ligne-menu" (click)="voirLaFiche()">
+            <ng-icon name="phosphorBookOpen" size="1.375rem" aria-hidden="true" />
+            {{ 'exCard.viewSheet' | t }}
+          </button>
+        </li>
+      }
+      @if (deForce() && (exercice.blockId != null || !dernier())) {
+        <li>
+          <button type="button" class="ligne-menu" (click)="lier()">
+            <ng-icon
+              [name]="exercice.blockId != null ? 'phosphorLinkBreak' : 'phosphorLink'"
+              size="1.375rem"
+              aria-hidden="true"
+            />
+            {{ (exercice.blockId != null ? 'execution.delier' : 'execution.lier') | t }}
+          </button>
+        </li>
+      }
+      @if (rang() > 0) {
+        <li>
+          <button type="button" class="ligne-menu" (click)="deplacer(-1)">
+            <ng-icon name="phosphorArrowUp" size="1.375rem" aria-hidden="true" />
+            {{ 'execution.monter' | t }}
+          </button>
+        </li>
+      }
+      @if (!dernier()) {
+        <li>
+          <button type="button" class="ligne-menu" (click)="deplacer(1)">
+            <ng-icon name="phosphorArrowDown" size="1.375rem" aria-hidden="true" />
+            {{ 'execution.descendre' | t }}
+          </button>
+        </li>
+      }
+      <li>
+        <button type="button" class="ligne-menu text-erreur" (click)="retirer()">
+          <ng-icon name="phosphorTrash" size="1.375rem" aria-hidden="true" />
+          {{ 'execution.retirer' | t }}
+        </button>
+      </li>
+    </ul>
+  </app-feuille>
+}

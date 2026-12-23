@@ -1,0 +1,9 @@
+.affiche {
+  mask-image: linear-gradient(to bottom, #000 42%, transparent 84%);
+}
+
+@media (width >= 64rem) {
+  .affiche {
+    mask-image: linear-gradient(to bottom, #000 80%, transparent);
+  }
+}

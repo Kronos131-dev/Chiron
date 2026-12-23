@@ -1,13 +1,17 @@
 import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { phosphorArrowLeft, phosphorMinus } from '@ng-icons/phosphor-icons/regular';
 import { ActiveSessionService } from '../../service/active-session.service';
+import { DialogueService } from '../../service/dialogue.service';
 import { I18nService } from '../../service/i18n.service';
 import { PartageSeance } from '../../service/partage-seance';
 import { CarteSeance } from '../../partage/carte';
 import { PartageCarte } from '../shared/partage-carte/partage-carte';
 import { TranslatePipe } from '../../service/translate.pipe';
-import { HeaderComponent } from '../shared/header/header';
+import { chaleursDeLaSeance } from '../../shared/statue';
+import { Bouton } from '../ui/bouton/bouton';
+import { Statue } from '../ui/statue/statue';
 import { ExerciceForm } from '../../shared/exercise-forms';
 import { WodSpec, wodSpec } from '../../shared/wod-specs';
 import {
@@ -23,6 +27,8 @@ const TICK_MS = 250;
 const DUREE_ALARME_MS = 15000;
 const DERNIERE_LIGNE_DROITE_MS = 60000;
 const FRAICHEUR_ANNONCE_MS = 5000;
+const RAYON_DU_CADRAN = 46;
+const PERIMETRE_DU_CADRAN = 2 * Math.PI * RAYON_DU_CADRAN;
 
 interface WodSnapshot {
   routineId: string;
@@ -33,8 +39,8 @@ interface WodSnapshot {
 
 @Component({
   selector: 'app-wod',
-  standalone: true,
-  imports: [CommonModule, HeaderComponent, TranslatePipe, PartageCarte],
+  imports: [Bouton, NgIcon, PartageCarte, Statue, TranslatePipe],
+  providers: [provideIcons({ phosphorArrowLeft, phosphorMinus })],
   templateUrl: './wod.html',
   styleUrl: './wod.css',
 })
@@ -79,6 +85,14 @@ export class Wod implements OnInit, OnDestroy {
   readonly derniereLigneDroite = computed(
     () => this.enCours() && this.restantMs() <= DERNIERE_LIGNE_DROITE_MS,
   );
+  readonly tempsConsume = computed(
+    () => PERIMETRE_DU_CADRAN * (1 - this.restantMs() / Math.max(1, this.dureeMs)),
+  );
+  protected readonly rayon = RAYON_DU_CADRAN;
+  protected readonly perimetre = PERIMETRE_DU_CADRAN;
+  protected readonly chaleurs = computed(() =>
+    chaleursDeLaSeance(this.enCours() ? [] : (this.spec?.muscles ?? [])),
+  );
   readonly recordBattu = computed(() => {
     const precedent = this.record();
     return precedent !== null && this.tours() > precedent;
@@ -90,6 +104,7 @@ export class Wod implements OnInit, OnDestroy {
     private activeSession: ActiveSessionService,
     private i18n: I18nService,
     private partage: PartageSeance,
+    private dialogue: DialogueService,
   ) {}
 
   ngOnInit() {
@@ -155,6 +170,12 @@ export class Wod implements OnInit, OnDestroy {
     this.ecrireSnapshot();
   }
 
+  // WHY: les tours se comptent au contact du doigt, donc sur pointerdown. Le clavier et les
+  // lecteurs d'écran n'émettent, eux, qu'un click sans pointeur, reconnaissable à son detail nul.
+  compterAuClavier(evenement: MouseEvent) {
+    if (evenement.detail === 0) this.ajouterTour();
+  }
+
   ajouterTour() {
     if (!this.enCours()) return;
     this.tours.update((t) => t + 1);
@@ -164,6 +185,7 @@ export class Wod implements OnInit, OnDestroy {
 
   retirerTour() {
     if (this.startedAt() === null) return;
+    vibrer(10);
     this.tours.update((t) => Math.max(0, t - 1));
     this.ecrireSnapshot();
   }
@@ -209,6 +231,7 @@ export class Wod implements OnInit, OnDestroy {
       if (serie) {
         serie.reps = this.tours();
         serie.poids = 0;
+        serie.faite = true;
         serie.dureeMin = this.spec!.dureeMin;
       }
       this.activeSession.snapshot();
@@ -217,8 +240,15 @@ export class Wod implements OnInit, OnDestroy {
     this.router.navigate(['/session', this.routineId]);
   }
 
-  quitter() {
-    if (this.enCours() && !confirm(this.i18n.t('wod.confirmLeave'))) return;
+  async quitter(): Promise<void> {
+    if (this.enCours()) {
+      const arreter = await this.dialogue.confirmer({
+        titre: this.i18n.t('wod.quitter.titre'),
+        message: this.i18n.t('wod.quitter.message'),
+        action: this.i18n.t('wod.quitter.action'),
+      });
+      if (!arreter) return;
+    }
     this.retourSeance();
   }
 

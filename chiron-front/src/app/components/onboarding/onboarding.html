@@ -1,201 +1,170 @@
-<main class="min-h-screen heroic-texture bg-slate-950 px-4 py-10 flex items-start justify-center">
-  <div class="w-full max-w-md">
-
-    <!-- Header / progress -->
-    <div class="mb-8 text-center">
-      <p class="text-secondary text-xs font-bold tracking-[0.25em] uppercase mb-2">Chiron</p>
-      <h1 class="font-headline text-3xl font-black text-white uppercase tracking-tight">{{ 'onboarding.title' | t }}</h1>
-      <p class="text-on-surface-variant text-sm mt-2">
-        {{ 'onboarding.subtitle' | t }}
-      </p>
-
-      <div class="mt-6 flex gap-2 justify-center">
-        @for (i of [1, 2, 3, 4]; track i) {
-          <span class="h-1.5 w-12 rounded-full transition-colors"
-                [class.bg-secondary]="i <= step()"
-                [class.bg-white]="i > step()"
-                [class.opacity-10]="i > step()"></span>
-        }
-      </div>
-      <p class="text-on-surface-variant text-[10px] uppercase tracking-widest mt-3">
-        {{ 'onboarding.step' | t }} {{ step() }} / {{ totalSteps }}
-      </p>
-    </div>
-
-    <!-- Step 1 : Basiques -->
-    @if (step() === 1) {
-      <div class="space-y-5">
-        <h2 class="text-white font-bold tracking-wide uppercase text-lg">{{ 'onboarding.body' | t }}</h2>
-
-        <div>
-          <label class="text-on-surface-variant text-[10px] font-bold tracking-widest uppercase mb-1.5 block">{{ 'onboarding.birthDate' | t }}</label>
-          <input type="date"
-                 [ngModel]="dateNaissance()"
-                 (ngModelChange)="dateNaissance.set($event)"
-                 class="w-full bg-slate-900/80 text-white px-4 py-3 rounded-lg border border-white/10 focus:border-secondary outline-none">
-        </div>
-
-        <div>
-          <label class="text-on-surface-variant text-[10px] font-bold tracking-widest uppercase mb-1.5 block">{{ 'onboarding.sex' | t }}</label>
-          <div class="grid grid-cols-3 gap-2">
-            @for (s of sexes; track s.value) {
-              <button (click)="sexe.set(s.value)"
-                      [class.bg-secondary]="sexe() === s.value"
-                      [class.text-slate-950]="sexe() === s.value"
-                      [class.bg-slate-900]="sexe() !== s.value"
-                      [class.text-on-surface-variant]="sexe() !== s.value"
-                      class="py-3 rounded-lg border border-white/10 text-xs font-bold uppercase tracking-widest transition-colors">
-                {{ s.label | t }}
-              </button>
-            }
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-on-surface-variant text-[10px] font-bold tracking-widest uppercase mb-1.5 block">{{ 'onboarding.height' | t }}</label>
-            <input type="number"
-                   [ngModel]="tailleCm()"
-                   (ngModelChange)="tailleCm.set($event)"
-                   class="w-full bg-slate-900/80 text-white px-4 py-3 rounded-lg border border-white/10 focus:border-secondary outline-none">
-          </div>
-          <div>
-            <label class="text-on-surface-variant text-[10px] font-bold tracking-widest uppercase mb-1.5 block">{{ 'onboarding.weight' | t }}</label>
-            <input type="number"
-                   [ngModel]="poidsCorps()"
-                   (ngModelChange)="poidsCorps.set($event)"
-                   class="w-full bg-slate-900/80 text-white px-4 py-3 rounded-lg border border-white/10 focus:border-secondary outline-none">
-          </div>
-        </div>
-      </div>
-    }
-
-    <!-- Step 2 : Niveau + objectif -->
-    @if (step() === 2) {
-      <div class="space-y-6">
-        <h2 class="text-white font-bold tracking-wide uppercase text-lg">{{ 'onboarding.levelGoal' | t }}</h2>
-
-        <div>
-          <label class="text-on-surface-variant text-[10px] font-bold tracking-widest uppercase mb-2 block">{{ 'onboarding.experience' | t }}</label>
-          <div class="grid grid-cols-2 gap-2">
-            @for (n of niveaux; track n.value) {
-              <button (click)="niveauExperience.set(n.value)"
-                      [class.border-secondary]="niveauExperience() === n.value"
-                      [class.bg-secondary]="niveauExperience() === n.value"
-                      [class.text-slate-950]="niveauExperience() === n.value"
-                      [class.border-white]="niveauExperience() !== n.value"
-                      [class.opacity-30]="niveauExperience() !== n.value"
-                      [class.text-white]="niveauExperience() !== n.value"
-                      class="py-3 px-3 rounded-lg border text-left transition-colors">
-                <span class="block text-xs font-bold uppercase tracking-widest">{{ n.label | t }}</span>
-                <span class="block text-[10px] mt-0.5"
-                      [class.text-slate-950]="niveauExperience() === n.value"
-                      [class.text-on-surface-variant]="niveauExperience() !== n.value">{{ n.hint | t }}</span>
-              </button>
-            }
-          </div>
-        </div>
-
-        <div>
-          <label class="text-on-surface-variant text-[10px] font-bold tracking-widest uppercase mb-2 block">{{ 'onboarding.mainGoal' | t }}</label>
-          <div class="grid grid-cols-2 gap-2">
-            @for (o of objectifs; track o.value) {
-              <button (click)="objectifPrincipal.set(o.value)"
-                      [class.bg-secondary]="objectifPrincipal() === o.value"
-                      [class.text-slate-950]="objectifPrincipal() === o.value"
-                      [class.bg-slate-900]="objectifPrincipal() !== o.value"
-                      [class.text-white]="objectifPrincipal() !== o.value"
-                      class="py-3 rounded-lg border border-white/10 text-xs font-bold uppercase tracking-widest transition-colors">
-                {{ o.label | t }}
-              </button>
-            }
-          </div>
-        </div>
-      </div>
-    }
-
-    <!-- Step 3 : Fréquence + matériel -->
-    @if (step() === 3) {
-      <div class="space-y-6">
-        <h2 class="text-white font-bold tracking-wide uppercase text-lg">{{ 'onboarding.playground' | t }}</h2>
-
-        <div>
-          <label class="text-on-surface-variant text-[10px] font-bold tracking-widest uppercase mb-2 block">
-            {{ 'onboarding.sessionsPerWeek' | t }} ({{ frequenceVisee() }})
-          </label>
-          <input type="range" min="1" max="7" step="1"
-                 [ngModel]="frequenceVisee()"
-                 (ngModelChange)="frequenceVisee.set($event)"
-                 class="w-full accent-secondary">
-          <div class="flex justify-between text-[10px] text-on-surface-variant mt-1 px-1">
-            <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span>
-          </div>
-        </div>
-
-        <div>
-          <label class="text-on-surface-variant text-[10px] font-bold tracking-widest uppercase mb-2 block">{{ 'onboarding.equipment' | t }}</label>
-          <div class="flex flex-wrap gap-2">
-            @for (m of materiels; track m.value) {
-              <button (click)="toggleMateriel(m.value)"
-                      [class.bg-secondary]="isMaterielSelected(m.value)"
-                      [class.text-slate-950]="isMaterielSelected(m.value)"
-                      [class.border-secondary]="isMaterielSelected(m.value)"
-                      [class.bg-slate-900]="!isMaterielSelected(m.value)"
-                      [class.text-on-surface-variant]="!isMaterielSelected(m.value)"
-                      [class.border-white]="!isMaterielSelected(m.value)"
-                      [class.opacity-10]="!isMaterielSelected(m.value)"
-                      class="px-3 py-2 rounded-full border text-[11px] font-bold uppercase tracking-widest transition-colors">
-                {{ m.label | t }}
-              </button>
-            }
-          </div>
-        </div>
-      </div>
-    }
-
-    <!-- Step 4 : Blessures + préférences -->
-    @if (step() === 4) {
-      <div class="space-y-5">
-        <h2 class="text-white font-bold tracking-wide uppercase text-lg">{{ 'onboarding.details' | t }}</h2>
-
-        <div>
-          <label class="text-on-surface-variant text-[10px] font-bold tracking-widest uppercase mb-1.5 block">{{ 'onboarding.injuries' | t }}</label>
-          <textarea [ngModel]="blessures()"
-                    (ngModelChange)="blessures.set($event)"
-                    rows="3"
-                    [placeholder]="'onboarding.injuriesPh' | t"
-                    class="w-full bg-slate-900/80 text-white px-4 py-3 rounded-lg border border-white/10 focus:border-secondary outline-none text-base"></textarea>
-        </div>
-
-        <div>
-          <label class="text-on-surface-variant text-[10px] font-bold tracking-widest uppercase mb-1.5 block">{{ 'onboarding.preferences' | t }}</label>
-          <textarea [ngModel]="preferences()"
-                    (ngModelChange)="preferences.set($event)"
-                    rows="3"
-                    [placeholder]="'onboarding.preferencesPh' | t"
-                    class="w-full bg-slate-900/80 text-white px-4 py-3 rounded-lg border border-white/10 focus:border-secondary outline-none text-base"></textarea>
-        </div>
-
-        @if (error()) {
-          <p class="text-red-400 text-sm">{{ error() }}</p>
-        }
-      </div>
-    }
-
-    <!-- Navigation -->
-    <div class="mt-10 flex gap-3">
-      @if (step() > 1) {
-        <button (click)="prev()"
-                class="flex-1 border border-white/10 text-on-surface-variant py-3 rounded-lg text-xs font-bold uppercase tracking-widest hover:bg-white/5 transition-colors">
-          {{ 'onboarding.back' | t }}
+<app-scene-connexion sobre [ardeur]="etape() / etapes.length">
+  <div
+    class="flex min-h-[calc(100dvh-var(--encoche)-var(--barre-gestuelle))] flex-col lg:min-h-0 lg:flex-1"
+  >
+    <div class="flex h-16 items-center justify-between">
+      @if (etape() > 1) {
+        <button
+          appBouton
+          type="button"
+          ton="discret"
+          taille="icone"
+          class="-ml-2"
+          [attr.aria-label]="'onboarding.back' | t"
+          (click)="precedent()"
+        >
+          <ng-icon name="phosphorArrowLeft" size="1.5rem" />
+        </button>
+      } @else {
+        <span class="titre text-2xl lg:hidden">Chiron</span>
+      }
+      @if (dejaRempli()) {
+        <button
+          appBouton
+          type="button"
+          ton="discret"
+          taille="icone"
+          class="-mr-2"
+          [attr.aria-label]="'common.close' | t"
+          (click)="quitter()"
+        >
+          <ng-icon name="phosphorX" size="1.5rem" />
         </button>
       }
-      <button (click)="next()"
-              [disabled]="!canGoNext() || saving()"
-              class="flex-[2] bg-gradient-to-r from-secondary to-[#c77a30] text-slate-950 font-bold py-3 rounded-lg text-xs uppercase tracking-widest hover:scale-[1.02] active:scale-95 transition-transform disabled:opacity-40 disabled:scale-100 disabled:cursor-not-allowed">
-        {{ saving() ? ('onboarding.saving' | t) : (step() === totalSteps ? ('onboarding.forge' | t) : ('onboarding.next' | t)) }}
-      </button>
     </div>
 
+    <div
+      class="flex gap-2"
+      role="progressbar"
+      aria-valuemin="1"
+      [attr.aria-valuemax]="etapes.length"
+      [attr.aria-valuenow]="etape()"
+      [attr.aria-label]="'onboarding.progression' | t: { n: etape(), total: etapes.length }"
+    >
+      @for (numero of etapes; track numero) {
+        <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-haute">
+          <span
+            class="block h-full origin-left rounded-full bg-linear-to-r from-[#c2410c] to-[#ffb45f] transition-transform duration-700 ease-sortie"
+            [class.scale-x-0]="numero > etape()"
+          ></span>
+        </span>
+      }
+    </div>
+
+    <form class="flex flex-1 flex-col" novalidate (ngSubmit)="suivant()">
+      <h1 #titreEtape tabindex="-1" class="titre mt-9 text-[2.5rem] outline-none">
+        {{ 'onboarding.titre.' + etape() | t }}
+      </h1>
+      <p class="mt-3 text-lg leading-snug text-encre-douce">
+        {{ 'onboarding.pourquoi.' + etape() | t }}
+      </p>
+
+      <div class="mt-8 flex-1 space-y-7">
+        @switch (etape()) {
+          @case (1) {
+            <app-champ [libelle]="'onboarding.birthDate' | t">
+              <input
+                appSaisie
+                type="date"
+                name="dateNaissance"
+                autocomplete="bday"
+                [ngModel]="dateNaissance()"
+                (ngModelChange)="dateNaissance.set($event)"
+              />
+            </app-champ>
+            <div>
+              <p class="mb-1.5 text-[0.9375rem] font-medium" aria-hidden="true">
+                {{ 'onboarding.sex' | t }}
+              </p>
+              <app-segments [libelle]="'onboarding.sex' | t" [options]="sexes" [(valeur)]="sexe" />
+            </div>
+            <div class="grid gap-7 min-[26rem]:grid-cols-2 min-[26rem]:gap-4">
+              <app-compteur
+                [libelle]="'onboarding.height' | t"
+                unite="cm"
+                [min]="100"
+                [max]="230"
+                [depart]="170"
+                [(valeur)]="tailleCm"
+              />
+              <app-compteur
+                [libelle]="'onboarding.weight' | t"
+                unite="kg"
+                [pas]="0.5"
+                [min]="30"
+                [max]="250"
+                [depart]="70"
+                [(valeur)]="poidsCorps"
+              />
+            </div>
+          }
+          @case (2) {
+            <app-options
+              [libelle]="'onboarding.experience' | t"
+              [options]="niveaux"
+              [(choix)]="niveau"
+            />
+            <app-options
+              [libelle]="'onboarding.mainGoal' | t"
+              [options]="objectifs"
+              [(choix)]="objectif"
+            />
+          }
+          @case (3) {
+            <div>
+              <p class="mb-1.5 text-[0.9375rem] font-medium" aria-hidden="true">
+                {{ 'onboarding.sessionsPerWeek' | t }}
+              </p>
+              <app-segments
+                class="chiffres [&_span]:text-xl"
+                [libelle]="'onboarding.sessionsPerWeek' | t"
+                [options]="frequences"
+                [(valeur)]="frequence"
+              />
+            </div>
+            <app-options
+              disposition="puces"
+              [libelle]="'onboarding.equipment' | t"
+              [aide]="'onboarding.equipmentHint' | t"
+              [options]="materiels"
+              [multiple]="true"
+              [(choix)]="materiel"
+            />
+          }
+          @case (4) {
+            <app-champ [libelle]="'onboarding.injuries' | t" [aide]="'onboarding.injuriesPh' | t">
+              <textarea
+                appSaisie
+                name="blessures"
+                rows="3"
+                [ngModel]="blessures()"
+                (ngModelChange)="blessures.set($event)"
+              ></textarea>
+            </app-champ>
+            <app-champ
+              [libelle]="'onboarding.preferences' | t"
+              [aide]="'onboarding.preferencesPh' | t"
+            >
+              <textarea
+                appSaisie
+                name="preferences"
+                rows="3"
+                [ngModel]="preferences()"
+                (ngModelChange)="preferences.set($event)"
+              ></textarea>
+            </app-champ>
+          }
+        }
+      </div>
+
+      <div class="sticky bottom-0 mt-8 bg-fond pt-3 pb-6">
+        @if (message(); as message) {
+          <p role="alert" class="mb-3 font-medium text-erreur">{{ message }}</p>
+        }
+        <button appBouton type="submit" class="w-full" [occupe]="enCours()">
+          {{ (derniere() ? 'onboarding.finish' : 'onboarding.next') | t }}
+        </button>
+      </div>
+    </form>
   </div>
-</main>
+</app-scene-connexion>

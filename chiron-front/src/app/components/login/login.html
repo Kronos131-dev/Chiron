@@ -1,88 +1,133 @@
-<!-- Main wrapper with thematic background -->
-<div class="min-h-screen greek-bg heroic-texture flex items-center justify-center px-4">
-
-  <!-- Authentication Card -->
-  <div class="login-container bg-surface w-full max-w-md">
-
-    <!-- Mode : Mot de passe oublié -->
-    @if (isForgotMode()) {
-      <h2>{{ 'login.forgotTitle' | t }}</h2>
-      <p class="text-white/50 text-sm mb-4">{{ 'login.forgotDesc' | t }}</p>
-
-      @if (forgotMessage()) {
-        <div class="error-message" style="background: rgba(16,185,129,0.1); border-color: rgba(16,185,129,0.3); color: #34d399;">
-          {{ forgotMessage() }}
-        </div>
+<app-scene-connexion [ardeur]="ardeur()">
+  @switch (mode()) {
+    @case ('oubli') {
+      <h1 class="titre text-4xl">{{ 'login.forgotTitle' | t }}</h1>
+      @if (lienEnvoye()) {
+        <p role="status" class="mt-3 text-lg">{{ 'login.forgotSent' | t }}</p>
+      } @else {
+        <p class="mt-2 text-encre-douce">{{ 'login.forgotDesc' | t }}</p>
+        <form class="mt-6 space-y-5" novalidate (ngSubmit)="demanderUnLien()">
+          <app-champ [libelle]="'login.emailLabel' | t" [erreur]="manques()['email']">
+            <input appSaisie type="email" name="email" autocomplete="email" [formControl]="oubli" />
+          </app-champ>
+          <button appBouton type="submit" class="w-full" [occupe]="enCours()">
+            {{ 'login.sendLink' | t }}
+          </button>
+        </form>
       }
-
-      @if (!forgotMessage()) {
-        <div class="form-group">
-          <label for="forgotEmail">{{ 'login.emailLabel' | t }}</label>
-          <input type="email" id="forgotEmail" [ngModel]="forgotEmail()" (ngModelChange)="forgotEmail.set($event)" name="forgotEmail" autocomplete="email">
-        </div>
-        <button type="button" (click)="onForgotPassword()" [disabled]="!forgotEmail() || isLoading()">
-          <span *ngIf="isLoading()">{{ 'login.loading' | t }}</span>
-          <span *ngIf="!isLoading()">{{ 'login.sendLink' | t }}</span>
-        </button>
-      }
-
-      <div class="mt-6 text-center">
-        <button type="button" class="switch-mode-btn" (click)="hideForgot()">
-          {{ 'login.backToLogin' | t }}
-        </button>
-      </div>
+      <button
+        appBouton
+        type="button"
+        ton="discret"
+        class="mt-3 w-full"
+        (click)="changerDeMode('connexion')"
+      >
+        {{ 'login.backToLogin' | t }}
+      </button>
     }
 
-    <!-- Mode : Connexion / Inscription -->
-    @if (!isForgotMode()) {
-      <h2>{{ isLoginMode() ? ('login.title.login' | t) : ('login.title.register' | t) }}</h2>
-
-      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
-
-        <div class="form-group">
-          <label for="username">{{ 'login.username' | t }}</label>
-          <input type="text" id="username" formControlName="username" autocomplete="username">
-        </div>
-
-        <div class="form-group" *ngIf="!isLoginMode()">
-          <label for="email">{{ 'login.emailLabel' | t }}</label>
-          <input type="email" id="email" formControlName="email" autocomplete="email">
-        </div>
-
-        <div class="form-group">
-          <label for="password">{{ 'login.password' | t }}</label>
-          <input type="password" id="password" formControlName="password" autocomplete="current-password">
-        </div>
-
-        <div class="form-group" *ngIf="!isLoginMode()">
-          <label for="confirmPassword">{{ 'login.confirmPassword' | t }}</label>
-          <input type="password" id="confirmPassword" formControlName="confirmPassword" autocomplete="new-password">
-        </div>
-
-        <div *ngIf="errorMessage()" class="error-message">
-          {{ errorMessage() }}
-        </div>
-
-        <button type="submit" [disabled]="loginForm.invalid || isLoading()">
-          <span *ngIf="isLoading()">{{ 'login.loading' | t }}</span>
-          <span *ngIf="!isLoading()">{{ isLoginMode() ? ('login.signIn' | t) : ('login.forge' | t) }}</span>
-        </button>
-
-      </form>
-
-      <div class="mt-6 text-center space-y-2">
-        <button type="button" class="switch-mode-btn" (click)="switchMode()">
-          {{ isLoginMode() ? ('login.switchToRegister' | t) : ('login.switchToLogin' | t) }}
-        </button>
-        @if (isLoginMode()) {
-          <div>
-            <button type="button" class="switch-mode-btn text-xs opacity-60 hover:opacity-100" (click)="showForgot()">
-              {{ 'login.forgotLink' | t }}
-            </button>
-          </div>
+    @case ('inscription') {
+      <h1 class="titre text-4xl">{{ 'login.title.register' | t }}</h1>
+      <form class="mt-6 space-y-5" novalidate [formGroup]="inscription" (ngSubmit)="envoyer()">
+        <app-champ
+          [libelle]="'login.username' | t"
+          [aide]="'login.usernameHint' | t"
+          [erreur]="manques()['username']"
+        >
+          <input
+            appSaisie
+            type="text"
+            formControlName="username"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+        </app-champ>
+        <app-champ [libelle]="'login.emailLabel' | t" [erreur]="manques()['email']">
+          <input appSaisie type="email" formControlName="email" autocomplete="email" />
+        </app-champ>
+        <app-champ
+          [libelle]="'login.password' | t"
+          [erreur]="manques()['password']"
+          [secret]="true"
+        >
+          <input appSaisie formControlName="password" autocomplete="new-password" />
+        </app-champ>
+        <app-champ
+          [libelle]="'login.confirmPassword' | t"
+          [erreur]="manques()['confirmPassword']"
+          [secret]="true"
+        >
+          <input appSaisie formControlName="confirmPassword" autocomplete="new-password" />
+        </app-champ>
+        @if (erreur()) {
+          <p role="alert" class="font-medium text-erreur">{{ erreur() }}</p>
         }
-      </div>
+        <button appBouton type="submit" class="w-full" [occupe]="enCours()">
+          {{ 'login.register' | t }}
+        </button>
+      </form>
+      <button
+        appBouton
+        type="button"
+        ton="discret"
+        class="mt-3 w-full"
+        (click)="changerDeMode('connexion')"
+      >
+        {{ 'login.switchToLogin' | t }}
+      </button>
     }
 
-  </div>
-</div>
+    @default {
+      <h1 class="titre max-lg:sr-only lg:mb-7 lg:text-4xl">
+        {{ 'login.title.login' | t }}
+      </h1>
+      <form class="space-y-5" novalidate [formGroup]="connexion" (ngSubmit)="envoyer()">
+        <app-champ [libelle]="'login.username' | t" [erreur]="manques()['username']">
+          <input
+            appSaisie
+            type="text"
+            formControlName="username"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+        </app-champ>
+        <app-champ
+          [libelle]="'login.password' | t"
+          [erreur]="manques()['password']"
+          [secret]="true"
+        >
+          <input appSaisie formControlName="password" autocomplete="current-password" />
+        </app-champ>
+        @if (erreur()) {
+          <p role="alert" class="font-medium text-erreur">{{ erreur() }}</p>
+        }
+        <button appBouton type="submit" class="w-full" [occupe]="enCours()">
+          {{ 'login.signIn' | t }}
+        </button>
+      </form>
+      <div class="mt-3 flex flex-col gap-1">
+        <button
+          appBouton
+          type="button"
+          ton="discret"
+          class="w-full"
+          (click)="changerDeMode('inscription')"
+        >
+          {{ 'login.switchToRegister' | t }}
+        </button>
+        <button
+          appBouton
+          type="button"
+          ton="discret"
+          taille="moyen"
+          class="w-full font-normal text-encre-douce"
+          (click)="changerDeMode('oubli')"
+        >
+          {{ 'login.forgotLink' | t }}
+        </button>
+      </div>
+    }
+  }
+</app-scene-connexion>

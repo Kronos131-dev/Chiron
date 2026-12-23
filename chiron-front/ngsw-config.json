@@ -31,21 +31,18 @@
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
-        "files": [
-          "/**/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2|mp3|ogg|wav)"
-        ]
+        "files": ["/**/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2|mp3|ogg|wav)"]
       }
     }
   ],
   "dataGroups": [
     {
-      "name": "api-freshness",
-      "urls": ["/api/**"],
+      "name": "photos",
+      "urls": ["/api/exercices/*/image/*"],
       "cacheConfig": {
-        "strategy": "freshness",
-        "maxSize": 100,
-        "maxAge": "1h",
-        "timeout": "3s"
+        "strategy": "performance",
+        "maxSize": 400,
+        "maxAge": "30d"
       }
     }
   ]

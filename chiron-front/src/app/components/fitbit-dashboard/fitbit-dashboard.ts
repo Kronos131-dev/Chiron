@@ -15,15 +15,18 @@ import { I18nService } from '../../service/i18n.service';
   standalone: true,
   imports: [CommonModule, HeaderComponent, TranslatePipe],
   templateUrl: './fitbit-dashboard.html',
-  styleUrls: ['./fitbit-dashboard.css']
+  styleUrls: ['./fitbit-dashboard.css'],
 })
 export class FitbitDashboard implements OnInit {
-
   dashboard = signal<FitbitDashboardData | null>(null);
   isLoading = signal(true);
   error = signal<string | null>(null);
 
-  constructor(private chironApi: ChironApi, private router: Router, private i18n: I18nService) {}
+  constructor(
+    private chironApi: ChironApi,
+    private router: Router,
+    private i18n: I18nService,
+  ) {}
 
   ngOnInit() {
     this.load();
@@ -40,7 +43,7 @@ export class FitbitDashboard implements OnInit {
       error: () => {
         this.error.set(this.i18n.t('fitbit.loadError'));
         this.isLoading.set(false);
-      }
+      },
     });
   }
 
@@ -51,13 +54,13 @@ export class FitbitDashboard implements OnInit {
   /** Valeur max de pas sur la période, plancher à 1 pour éviter la division par zéro. */
   maxSteps(): number {
     const days = this.dashboard()?.days ?? [];
-    return Math.max(1, ...days.map(d => d.steps ?? 0));
+    return Math.max(1, ...days.map((d) => d.steps ?? 0));
   }
 
   /** Valeur max de sommeil sur la période, plancher à 1. */
   maxSleep(): number {
     const days = this.dashboard()?.days ?? [];
-    return Math.max(1, ...days.map(d => d.sleepHours ?? 0));
+    return Math.max(1, ...days.map((d) => d.sleepHours ?? 0));
   }
 
   /** Hauteur d'une barre (en %) proportionnelle au max ; minimum visible 4 %. */

@@ -1,0 +1,17 @@
+/* WHY: sans ce fondu, le contenu qui défile s'arrête net derrière la barre de verre et se lit au
+   travers. Il laisse passer les appuis, que seule la barre elle-même doit recevoir. */
+.barre-flottante {
+  pointer-events: none;
+
+  &::before {
+    position: absolute;
+    inset: -2.5rem 0 0;
+    z-index: -1;
+    background-image: linear-gradient(to top, var(--color-fond) 35%, transparent);
+    content: '';
+  }
+
+  & > ul {
+    pointer-events: auto;
+  }
+}

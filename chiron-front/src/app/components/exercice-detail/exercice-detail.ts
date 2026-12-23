@@ -1,49 +1,127 @@
-import { Component, OnInit, signal } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
-import { ChironApi, ExerciceDefinitionDto } from '../../service/chiron-api';
-import { TranslatePipe, LocalizePipe } from '../../service/translate.pipe';
-import {
-  muscleLabel,
-  equipementLabel,
-  difficulteLabel,
-  difficulteClass,
-  MUSCLES,
-} from '../../shared/exercise-filters';
+import { Component, OnInit, computed, effect, input, numberAttribute, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { phosphorPause, phosphorPlay } from '@ng-icons/phosphor-icons/regular';
+import { CatalogueService } from '../../service/catalogue.service';
+import { ChironApi, ExerciceDefinitionDto, PassagePrecedent } from '../../service/chiron-api';
+import { I18nService } from '../../service/i18n.service';
+import { LocalizePipe, TranslatePipe } from '../../service/translate.pipe';
+import { imageDuMuscle, variantes } from '../../shared/catalogue';
+import { clesDeLaFaconDeNoter } from '../../shared/soulevement';
+import { Chaleurs, estUnMuscle } from '../../shared/statue';
+import { Chargement, EN_ATTENTE, suivre } from '../../util/chargement';
+import { ilYA } from '../../util/dates';
+import { Bouton } from '../ui/bouton/bouton';
+import { Etat } from '../ui/etat/etat';
+import { Statue } from '../ui/statue/statue';
+import { HeaderComponent } from '../shared/header/header';
+import { VignetteExercice } from '../shared/vignette-exercice/vignette-exercice';
+
+const COTE_DE_LA_VIGNETTE = 240;
+const CHALEUR_SECONDAIRE = 0.45;
+const ANIMATIONS_REDUITES = '(prefers-reduced-motion: reduce)';
+const PHRASE = /(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ])/u;
 
 @Component({
   selector: 'app-exercice-detail',
-  standalone: true,
-  imports: [CommonModule, TranslatePipe, LocalizePipe],
+  imports: [
+    Bouton,
+    Etat,
+    HeaderComponent,
+    LocalizePipe,
+    NgIcon,
+    RouterLink,
+    Statue,
+    TranslatePipe,
+    VignetteExercice,
+  ],
+  providers: [provideIcons({ phosphorPause, phosphorPlay })],
   templateUrl: './exercice-detail.html',
-  styleUrl: './exercice-detail.css',
 })
 export class ExerciceDetailComponent implements OnInit {
+  readonly id = input.required({ transform: numberAttribute });
 
-  exercice = signal<ExerciceDefinitionDto | null>(null);
-  loading  = signal(true);
-  error    = signal(false);
+  protected readonly exercice = signal<Chargement<ExerciceDefinitionDto>>(EN_ATTENTE);
+  protected readonly dernier = signal<PassagePrecedent | null>(null);
+  protected readonly enMouvement = signal(!window.matchMedia?.(ANIMATIONS_REDUITES).matches);
 
-  muscleLabel     = muscleLabel;
-  equipementLabel = equipementLabel;
-  difficulteLabel = difficulteLabel;
-  difficulteClass = difficulteClass;
+  protected readonly fiche = computed(() => {
+    const exercice = this.exercice();
+    return exercice.etat === 'pret' ? exercice.valeur : null;
+  });
+  protected readonly photoNette = signal<string | null>(null);
+  // WHY: la vignette de la liste est déjà en mémoire. Agrandie, elle tient la place de la photo
+  // pendant que celle-ci arrive, et le passage de la liste à la fiche se voit d'un seul trait.
+  protected readonly apercu = computed(() =>
+    this.catalogue.parId().get(this.id())?.photo
+      ? this.api.getExerciceImageUrl(this.id(), 0, COTE_DE_LA_VIGNETTE)
+      : null,
+  );
+  protected readonly image = computed(() => imageDuMuscle(this.fiche()?.musclePrincipal ?? null));
+  protected readonly chaleurs = computed<Chaleurs>(() => {
+    const fiche = this.fiche();
+    if (!fiche) return {};
+    const secondaires = fiche.musclesSecondaires.filter(estUnMuscle);
+    return {
+      ...Object.fromEntries(secondaires.map((muscle) => [muscle, CHALEUR_SECONDAIRE])),
+      ...(fiche.musclePrincipal && estUnMuscle(fiche.musclePrincipal)
+        ? { [fiche.musclePrincipal]: 1 }
+        : {}),
+    };
+  });
+  protected readonly etapes = computed(() => {
+    const fiche = this.fiche();
+    const texte = this.i18n.pick(fiche?.descriptionFr, fiche?.descriptionEn).trim();
+    const lignes = texte.split('\n').flatMap((ligne) => ligne.trim() || []);
+    return lignes.length > 1 ? lignes : texte.split(PHRASE).filter(Boolean);
+  });
+  protected readonly resume = computed(() =>
+    this.i18n.lang() === 'fr' ? (this.fiche()?.resumeFr ?? '') : '',
+  );
+  protected readonly variantes = computed(() => {
+    const catalogue = this.catalogue.exercices();
+    if (catalogue.etat !== 'pret') return [];
+    const exercice = catalogue.valeur.find(({ id }) => id === this.id());
+    return exercice ? variantes(exercice, catalogue.valeur) : [];
+  });
+  protected readonly dernierPassage = computed(() => {
+    const dernier = this.dernier();
+    const series = dernier?.exercice.series?.filter(({ reps }) => reps) ?? [];
+    if (!dernier || !series.length) return null;
+    return {
+      quand: ilYA(dernier.quand, new Date(), this.i18n.lang()),
+      facon: clesDeLaFaconDeNoter(dernier.exercice, this.fiche()),
+      series: series.map(({ poids, reps }) => ({ poids: this.nombre(poids ?? 0), reps })),
+    };
+  });
 
   constructor(
-    private route: ActivatedRoute,
-    private chironApi: ChironApi,
-    private location: Location,
-  ) {}
+    protected readonly catalogue: CatalogueService,
+    private api: ChironApi,
+    private i18n: I18nService,
+  ) {
+    effect(() => this.lire(this.id()));
+  }
 
-  ngOnInit() {
-    const id = Number(this.route.snapshot.paramMap.get('id'));
-    if (!id) { this.error.set(true); this.loading.set(false); return; }
+  ngOnInit(): void {
+    this.catalogue.charger();
+  }
 
-    this.chironApi.getExerciceById(id).subscribe({
-      next: (def) => { this.exercice.set(def); this.loading.set(false); },
-      error: ()  => { this.error.set(true);   this.loading.set(false); },
+  protected lire(id: number): void {
+    this.exercice.set(EN_ATTENTE);
+    this.dernier.set(null);
+    suivre(this.api.getExerciceById(id), this.exercice);
+    this.api.getPassagePrecedent(id).subscribe({
+      next: (passage) => this.dernier.set(passage),
+      error: () => this.dernier.set(null),
     });
   }
 
-  retour() { this.location.back(); }
+  protected basculerMouvement(): void {
+    this.enMouvement.update((enMouvement) => !enMouvement);
+  }
+
+  private nombre(valeur: number): string {
+    return new Intl.NumberFormat(this.i18n.lang(), { maximumFractionDigits: 2 }).format(valeur);
+  }
 }

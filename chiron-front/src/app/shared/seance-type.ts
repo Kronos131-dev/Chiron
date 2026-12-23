@@ -23,6 +23,8 @@ export function seanceTypeAvecValeursDe(seanceType: any, exercicesFaits: Exercic
         blockType: exo.blockType ?? null,
         commentaire: (fait ?? exo).commentaire ?? '',
         unilateral: (fait ?? exo).unilateral ?? false,
+        charges: (fait ?? exo).charges ?? null,
+        reposSecondes: (fait ?? exo).reposSecondes ?? null,
         series: fait ? fait.series.map(serieSansTrace) : exo.series,
       };
     }),
@@ -44,6 +46,8 @@ export function seanceTypeAvecExercicesDe(seanceType: any, exercicesFaits: Exerc
         blockType: origine?.blockType ?? null,
         commentaire: fait.commentaire ?? '',
         unilateral: fait.unilateral ?? false,
+        charges: fait.charges ?? null,
+        reposSecondes: fait.reposSecondes ?? null,
         series: fait.series.map(serieSansTrace),
       };
     }),

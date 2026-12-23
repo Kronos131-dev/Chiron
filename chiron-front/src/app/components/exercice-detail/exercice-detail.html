@@ -1,100 +1,187 @@
-<div class="min-h-screen bg-slate-950 heroic-texture pb-32">
-
-  <!-- Header -->
-  <div class="sticky top-0 z-20 flex items-center gap-3 px-4 py-4 bg-slate-950/90 backdrop-blur-md border-b border-white/5">
-    <button (click)="retour()"
-            class="text-on-surface-variant hover:text-white transition-colors p-1">
-      <span class="material-symbols-outlined text-2xl">arrow_back</span>
-    </button>
-    @if (exercice()) {
-      <h1 class="text-white font-black font-headline text-lg uppercase tracking-tight line-clamp-1 flex-1">
-        {{ exercice()!.nomFr | localize: exercice()!.nomEn }}
-      </h1>
-    }
-  </div>
-
-  <!-- Loading -->
-  @if (loading()) {
-    <div class="flex justify-center py-24">
-      <div class="w-10 h-10 border-4 border-secondary/30 border-t-secondary rounded-full animate-spin"></div>
-    </div>
-  }
-
-  <!-- Error -->
-  @else if (error()) {
-    <div class="flex flex-col items-center justify-center py-24 text-center px-8">
-      <span class="material-symbols-outlined text-5xl text-on-surface-variant/30 mb-4">error</span>
-      <p class="text-on-surface-variant">{{ 'exDetail.notFound' | t }}</p>
-    </div>
-  }
-
-  <!-- Content -->
-  @else if (exercice()) {
-    <div class="max-w-2xl mx-auto px-4 pt-6 space-y-6">
-
-      <!-- Images -->
-      @if (exercice()!.imageUrl) {
-        <div class="images-container">
-          <div class="image-wrapper">
-            <p class="image-label">{{ 'exDetail.startPosition' | t }}</p>
-            <img [src]="exercice()!.imageUrl"
-                 [alt]="exercice()!.nomFr | localize: exercice()!.nomEn"
-                 class="exercise-image">
-          </div>
-          @if (exercice()!.imageUrl2) {
-            <div class="image-wrapper">
-              <p class="image-label">{{ 'exDetail.endPosition' | t }}</p>
-              <img [src]="exercice()!.imageUrl2"
-                   [alt]="exercice()!.nomFr | localize: exercice()!.nomEn"
-                   class="exercise-image">
-            </div>
+<app-header showBack [title]="'catalogue.fiche' | t" />
+<main
+  class="mx-auto max-w-6xl pt-[calc(var(--hauteur-entete)-var(--encoche))] pb-[calc(var(--hauteur-barre-onglets)+2rem)] lg:px-12"
+>
+  @if (exercice().etat === 'echec') {
+    <app-etat class="block px-5 pt-8 lg:px-0" alerte [titre]="'exDetail.notFound' | t">
+      <button appBouton type="button" ton="contour" (click)="lire(id())">
+        {{ 'common.retry' | t }}
+      </button>
+    </app-etat>
+  } @else {
+    <article class="lg:mt-4 lg:grid lg:grid-cols-12 lg:gap-10">
+      <div class="lg:col-span-7">
+        <div
+          class="relative aspect-[4/3] overflow-hidden bg-surface [view-transition-name:photo-exercice] lg:rounded-panneau"
+        >
+          @if (apercu(); as apercu) {
+            <img
+              [src]="apercu"
+              alt=""
+              class="photo-bronze absolute inset-0 size-full object-cover"
+            />
           }
+          @if (fiche()?.imageUrl; as imageUrl) {
+            <img
+              [src]="imageUrl"
+              [alt]="'exDetail.startPosition' | t"
+              class="photo-bronze relative size-full object-cover transition-opacity duration-300"
+              [class.opacity-0]="photoNette() !== imageUrl"
+              (load)="photoNette.set(imageUrl)"
+              (error)="photoNette.set(imageUrl)"
+            />
+            @if (fiche()?.imageUrl2; as imageUrl2) {
+              <img
+                [src]="imageUrl2"
+                [alt]="'exDetail.endPosition' | t"
+                class="photo-bronze absolute inset-0 size-full object-cover"
+                [class.va-et-vient]="enMouvement() && photoNette() === imageUrl"
+                [class.opacity-0]="!enMouvement()"
+              />
+              <button
+                appBouton
+                type="button"
+                ton="verre"
+                taille="icone"
+                class="absolute right-4 bottom-4"
+                [attr.aria-label]="(enMouvement() ? 'exDetail.pause' : 'exDetail.lecture') | t"
+                (click)="basculerMouvement()"
+              >
+                <ng-icon [name]="enMouvement() ? 'phosphorPause' : 'phosphorPlay'" size="1.25rem" />
+              </button>
+            }
+          } @else if (fiche()) {
+            <img [src]="image()" alt="" class="size-full object-cover" />
+          }
+          <div
+            class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-fond to-transparent lg:hidden"
+          ></div>
         </div>
-      }
-
-      <!-- Nom EN (sous-titre) -->
-      @if (exercice()!.nomFr && exercice()!.nomEn !== exercice()!.nomFr) {
-        <p class="text-on-surface-variant text-sm italic -mt-2">{{ exercice()!.nomEn }}</p>
-      }
-
-      <!-- Chips musculaires & équipement -->
-      <div class="flex flex-wrap gap-2">
-        @if (exercice()!.musclePrincipal) {
-          <span class="tag tag-muscle">{{ muscleLabel(exercice()!.musclePrincipal) | t }}</span>
-        }
-        @if (exercice()!.typeEquipement) {
-          <span class="tag tag-equip">{{ equipementLabel(exercice()!.typeEquipement) | t }}</span>
-        }
-        @if (exercice()!.difficulte) {
-          <span [class]="'tag ' + difficulteClass(exercice()!.difficulte)">
-            {{ difficulteLabel(exercice()!.difficulte) | t }}
-          </span>
-        }
       </div>
 
-      <!-- Muscles secondaires -->
-      @if (exercice()!.musclesSecondaires && exercice()!.musclesSecondaires.length) {
-        <section class="section-card">
-          <p class="section-label">{{ 'bib.secondaryMuscles' | t }}</p>
-          <div class="flex flex-wrap gap-1.5">
-            @for (m of exercice()!.musclesSecondaires; track m) {
-              <span class="tag tag-secondary">{{ muscleLabel(m) | t }}</span>
+      @if (fiche(); as fiche) {
+        <div class="relative px-5 lg:col-span-5 lg:px-0">
+          <h2
+            class="titre -mt-3 [view-transition-name:titre-exercice] text-[2.125rem] lg:mt-0 lg:text-[2.625rem]"
+          >
+            {{ fiche.nomFr | localize: fiche.nomEn }}
+          </h2>
+          @if (resume()) {
+            <p class="mt-4 max-w-prose text-lg text-encre-douce">{{ resume() }}</p>
+          }
+          <dl class="mt-6 divide-y divide-trait border-y border-trait">
+            <div class="flex justify-between gap-6 py-3">
+              <dt class="text-encre-douce">{{ 'catalogue.materiel' | t }}</dt>
+              <dd class="text-right font-semibold">{{ 'equip.' + fiche.typeEquipement | t }}</dd>
+            </div>
+            @if (fiche.mouvement) {
+              <div class="flex justify-between gap-6 py-3">
+                <dt class="text-encre-douce">{{ 'catalogue.mouvement' | t }}</dt>
+                <dd class="text-right font-semibold">{{ 'mouvement.' + fiche.mouvement | t }}</dd>
+              </div>
             }
+            @if (fiche.difficulte) {
+              <div class="flex justify-between gap-6 py-3">
+                <dt class="text-encre-douce">{{ 'catalogue.niveau' | t }}</dt>
+                <dd class="text-right font-semibold">{{ 'diff.' + fiche.difficulte | t }}</dd>
+              </div>
+            }
+          </dl>
+          @if (dernierPassage(); as passage) {
+            <section class="carte mt-6 p-5" aria-labelledby="titre-dernier">
+              <h3 id="titre-dernier" class="sous-titre">{{ 'exDetail.derniereFois' | t }}</h3>
+              <p class="text-encre-douce">{{ passage.quand }}</p>
+              @if (passage.facon.length) {
+                <p class="text-encre-douce">
+                  @for (cle of passage.facon; track cle; let fin = $last) {
+                    {{ cle | t }}{{ fin ? '' : ', ' }}
+                  }
+                </p>
+              }
+              <ul class="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+                @for (serie of passage.series; track $index) {
+                  <li class="chiffres text-2xl font-bold">
+                    {{ serie.poids
+                    }}<span class="text-base font-medium text-encre-douce"> kg × </span
+                    >{{ serie.reps }}
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+
+        <section
+          class="mt-10 px-5 lg:col-span-5 lg:mt-2 lg:px-0"
+          aria-labelledby="titre-muscles-vises"
+        >
+          <h3 id="titre-muscles-vises" class="sous-titre">{{ 'exDetail.muscles' | t }}</h3>
+          <div class="mx-auto mt-3 grid max-w-sm grid-cols-2 gap-2 lg:mx-0">
+            <app-statue cadre="face" [chaleurs]="chaleurs()" />
+            <app-statue cadre="verso" [chaleurs]="chaleurs()" />
           </div>
+          <p class="mt-4 text-lg font-semibold">{{ 'muscle.' + fiche.musclePrincipal | t }}</p>
+          @if (fiche.musclesSecondaires.length) {
+            <p class="text-encre-douce">
+              {{ 'exDetail.aussi' | t }}
+              @for (muscle of fiche.musclesSecondaires; track muscle; let fin = $last) {
+                {{ 'muscle.' + muscle | t }}{{ fin ? '' : ', ' }}
+              }
+            </p>
+          }
         </section>
-      }
 
-      <!-- Description -->
-      @if (exercice()!.descriptionFr ?? exercice()!.descriptionEn) {
-        <section class="section-card">
-          <p class="section-label">{{ 'bib.execution' | t }}</p>
-          <p class="text-on-surface text-sm leading-relaxed whitespace-pre-line">
-            {{ exercice()!.descriptionFr | localize: exercice()!.descriptionEn }}
-          </p>
-        </section>
-      }
+        @if (etapes().length) {
+          <section
+            class="mt-10 px-5 lg:col-span-7 lg:mt-2 lg:px-0"
+            aria-labelledby="titre-execution"
+          >
+            <h3 id="titre-execution" class="sous-titre">{{ 'bib.execution' | t }}</h3>
+            <ol class="mt-3">
+              @for (etape of etapes(); track $index) {
+                <li class="flex gap-5 border-b border-trait py-4 last:border-0">
+                  <span
+                    class="chiffres w-6 shrink-0 text-2xl leading-7 font-bold text-encre-douce"
+                    aria-hidden="true"
+                    >{{ $index + 1 }}</span
+                  >
+                  <p class="max-w-prose">{{ etape }}</p>
+                </li>
+              }
+            </ol>
+          </section>
+        }
 
-    </div>
+        @if (variantes().length) {
+          <section class="mt-10 lg:col-span-12" aria-labelledby="titre-variantes">
+            <h3 id="titre-variantes" class="sous-titre px-5 lg:px-0">
+              {{ 'exDetail.variantes' | t }}
+            </h3>
+            <ul
+              class="mt-4 flex snap-x gap-3 overflow-x-auto scroll-px-5 px-5 pb-3 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0"
+            >
+              @for (variante of variantes(); track variante.id) {
+                <li class="w-40 shrink-0 snap-start lg:w-auto">
+                  <a
+                    class="group block transition-[scale] active:scale-[0.97]"
+                    [routerLink]="['/exercice', variante.id]"
+                  >
+                    <app-vignette-exercice class="aspect-square" [exercice]="variante" />
+                    <span class="mt-2 block leading-snug font-semibold group-hover:text-action">{{
+                      variante.nomFr | localize: variante.nomEn
+                    }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      } @else {
+        <div class="animate-attente px-5 pt-3 lg:col-span-5 lg:px-0" aria-hidden="true">
+          <div class="h-9 w-2/3 rounded-full bg-surface-haute"></div>
+          <div class="mt-5 h-24 rounded-2xl bg-surface"></div>
+        </div>
+      }
+    </article>
   }
-
-</div>
+</main>

@@ -1,267 +1,166 @@
-import { Component, OnInit, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { ChironApi } from '../../service/chiron-api';
-import { AuthService } from '../../service/auth.service';
+import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
+import { Component, OnInit, computed, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  phosphorMagnifyingGlass,
+  phosphorMicrophone,
+  phosphorPlus,
+} from '@ng-icons/phosphor-icons/regular';
+import { phosphorPlayFill } from '@ng-icons/phosphor-icons/fill';
 import { ActiveSessionService } from '../../service/active-session.service';
-import { HeaderComponent } from '../shared/header/header';
-import { TranslatePipe } from '../../service/translate.pipe';
+import { AuthService } from '../../service/auth.service';
+import { ChironApi, PropositionSeance } from '../../service/chiron-api';
+import { DialogueService } from '../../service/dialogue.service';
 import { I18nService } from '../../service/i18n.service';
-import { getIsoWeekNumber } from '../../util/local-date-time';
+import { LancementSeanceService } from '../../service/lancement-seance.service';
+import { NotificationService } from '../../service/notification.service';
+import { TranslatePipe } from '../../service/translate.pipe';
+import { imageDuMuscle } from '../../shared/catalogue';
+import { deplacer } from '../../shared/seance-active';
+import { Chargement, EN_ATTENTE, suivre } from '../../util/chargement';
+import { ilYA } from '../../util/dates';
+import { normaliser } from '../../util/recherche';
+import { HeaderComponent } from '../shared/header/header';
+import { Bouton } from '../ui/bouton/bouton';
+import { Saisie } from '../ui/champ/saisie';
+import { Etat } from '../ui/etat/etat';
+import { ActionSurProgramme, FicheProgramme } from './fiche-programme/fiche-programme';
 
-export interface Routine {
-  id: string;
-  titre: string;
-  sousTitre: string;
-  totalSeries: number;
-}
+const PROGRAMMES_SANS_RECHERCHE = 6;
 
 @Component({
   selector: 'app-programme',
-  standalone: true,
-  imports: [CommonModule, FormsModule, HeaderComponent, TranslatePipe],
+  imports: [
+    Bouton,
+    CdkDrag,
+    CdkDropList,
+    Etat,
+    HeaderComponent,
+    NgIcon,
+    RouterLink,
+    Saisie,
+    TranslatePipe,
+  ],
+  providers: [
+    provideIcons({ phosphorMagnifyingGlass, phosphorMicrophone, phosphorPlayFill, phosphorPlus }),
+  ],
   templateUrl: './programme.html',
-  styleUrls: ['./programme.css'],
 })
 export class Programme implements OnInit {
-  routines = signal<Routine[]>([]);
-  isLoading = signal(true);
-  searchQuery = signal('');
+  protected readonly chargement = signal<Chargement<PropositionSeance[]>>(EN_ATTENTE);
+  protected readonly recherche = signal('');
 
-  filteredRoutines = computed(() => {
-    const query = this.searchQuery().toLowerCase().trim();
-    if (!query) return this.routines();
-    return this.routines().filter((r) => r.titre.toLowerCase().includes(query));
+  protected readonly programmes = computed(() => {
+    const chargement = this.chargement();
+    return chargement.etat === 'pret' ? chargement.valeur : [];
   });
-
-  // ── Drag state ───────────────────────────────────────────────────────────────
-  dragFromIdx = signal(-1);
-  dragOverIdx = signal(-1);
-
-  private _from = -1;
-  private _to = -1;
-  private _touchDragging = false;
-  private _longPressTimer: any = null;
-  private _touchStartX = 0;
-  private _touchStartY = 0;
+  protected readonly visibles = computed(() => {
+    const cherche = normaliser(this.recherche());
+    if (!cherche) return this.programmes();
+    return this.programmes().filter(({ titre }) => normaliser(titre ?? '').includes(cherche));
+  });
+  protected readonly cherchable = computed(
+    () => this.programmes().length > PROGRAMMES_SANS_RECHERCHE,
+  );
+  protected readonly attenteDuToucher = { touch: 280, mouse: 0 };
 
   constructor(
-    private router: Router,
-    private chironApi: ChironApi,
-    private authService: AuthService,
-    public activeSession: ActiveSessionService,
+    protected readonly lancement: LancementSeanceService,
+    protected readonly seanceEnCours: ActiveSessionService,
+    private api: ChironApi,
+    private auth: AuthService,
+    private dialogue: DialogueService,
     private i18n: I18nService,
+    private notifications: NotificationService,
+    private router: Router,
   ) {}
 
-  ngOnInit() {
-    this.chargerProgrammes();
+  ngOnInit(): void {
+    this.charger();
   }
 
-  chargerProgrammes() {
-    const username = this.authService.getUsername();
-    if (!username) return;
+  protected charger(): void {
+    suivre(this.api.getPropositions(), this.chargement);
+  }
 
-    this.isLoading.set(true);
-    this.chironApi.getProgrammes(username).subscribe({
-      next: (data) => {
-        const routinesFormatees = data.map((seance: any) => {
-          let total = 0;
-          seance.exercices?.forEach((exo: any) => {
-            total += exo.series?.length ?? 0;
-          });
-          return {
-            id: seance.id.toString(),
-            titre: seance.titre,
-            sousTitre: this.i18n.t('programme.sessionSubtitle'),
-            totalSeries: total,
-          };
-        });
-        this.routines.set(routinesFormatees);
-        this.isLoading.set(false);
-      },
-      error: () => this.isLoading.set(false),
+  protected image({ muscles }: PropositionSeance): string {
+    return imageDuMuscle(muscles[0]?.muscle ?? null);
+  }
+
+  protected contenu(programme: PropositionSeance): string {
+    return [
+      this.i18n.pluriel('today.exercices', programme.exercices.length),
+      this.i18n.pluriel('today.series', programme.nbSeries),
+    ].join(', ');
+  }
+
+  protected derniereFois({ derniereFois }: PropositionSeance): string {
+    if (!derniereFois) return this.i18n.t('today.jamaisFaite');
+    return this.i18n.t('today.derniereFois', {
+      quand: ilYA(derniereFois, new Date(), this.i18n.lang()),
     });
   }
 
-  commencerRoutine(id: string) {
-    // Starting a different routine would discard the unsaved progress of the one
-    // currently in progress — ask before throwing it away.
-    if (this.activeSession.hasActiveSession() && !this.activeSession.isActiveFor(id)) {
-      const ok = confirm(this.i18n.t('programme.confirmSwitch'));
-      if (!ok) return;
-      this.activeSession.clear();
-    }
-    this.router.navigate(['/session', id]);
+  protected estEnCours({ id }: PropositionSeance): boolean {
+    return this.seanceEnCours.isActiveFor(String(id));
   }
 
-  /** Resume the session already in progress, restoring all entered reps / charges. */
-  reprendreSession() {
-    const id = this.activeSession.routineId();
-    if (id) this.router.navigate(['/session', id]);
-  }
-
-  /** Abandon the in-progress session, discarding its unsaved progress. */
-  abandonnerSession() {
-    if (confirm(this.i18n.t('programme.confirmAbandon'))) {
-      this.activeSession.clear();
-    }
-  }
-
-  onSearchInput(query: string) {
-    this.searchQuery.set(query);
-  }
-
-  commencerSeanceInteractive() {
-    const username = this.authService.getUsername();
-    if (!username) return;
-
-    const weekNumber = getIsoWeekNumber(new Date());
-    const dto = {
-      id: null,
-      titre: this.i18n.t('session.interactiveTitle'),
-      weekNumber,
-      historique: true,
-      endTime: null,
-      exercices: [],
-    };
-
-    this.chironApi.sauvegarderProgramme(username, dto).subscribe({
-      next: (response) => {
-        const match = typeof response === 'string' ? response.match(/ID:\s*(\d+)/) : null;
-        if (match) {
-          this.router.navigate(['/session', match[1]], { queryParams: { interactive: 'true' } });
-        }
-      },
-      error: () => alert(this.i18n.t('session.saveError')),
-    });
-  }
-
-  ajouterRoutine() {
-    this.router.navigate(['/programme', 'new']);
-  }
-  editerRoutine(id: string) {
-    this.router.navigate(['/programme', id, 'edit']);
-  }
-
-  supprimerRoutine(routineId: string) {
-    if (confirm(this.i18n.t('programme.confirmDelete'))) {
-      const username = this.authService.getUsername();
-      if (!username) return;
-      this.chironApi.deleteProgramme(parseInt(routineId), username).subscribe({
-        next: () => this.routines.update((list) => list.filter((r) => r.id !== routineId)),
-        error: () => alert(this.i18n.t('programme.deleteError')),
+  protected ouvrir(programme: PropositionSeance): void {
+    const rang = this.programmes().findIndex(({ id }) => id === programme.id);
+    this.dialogue
+      .ouvrirFeuille<ActionSurProgramme>(FicheProgramme, {
+        programme,
+        premier: rang === 0,
+        dernier: rang === this.programmes().length - 1,
+      })
+      .closed.subscribe((action) => {
+        if (action === 'commencer') void this.lancement.commencer(String(programme.id));
+        if (action === 'modifier') this.router.navigate(['/programme', programme.id, 'edit']);
+        if (action === 'supprimer') void this.supprimer(programme);
+        if (action === 'monter') this.reordonner(rang, rang - 1);
+        if (action === 'descendre') this.reordonner(rang, rang + 1);
       });
-    }
   }
 
-  // ── HTML5 Drag & Drop (desktop) ──────────────────────────────────────────────
-
-  onDragStart(event: DragEvent, index: number, cardEl: HTMLElement) {
-    if (this.searchQuery()) return;
-    this._from = index;
-    this.dragFromIdx.set(index);
-    event.dataTransfer?.setData('text/plain', String(index));
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
-    // Use the whole card as the ghost image
-    event.dataTransfer?.setDragImage(cardEl, cardEl.offsetWidth / 2, 30);
+  protected deposer({ previousIndex, currentIndex }: CdkDragDrop<unknown>): void {
+    this.reordonner(previousIndex, currentIndex);
   }
 
-  onDragOver(event: DragEvent, index: number) {
-    if (this.searchQuery()) return;
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-    this._to = index;
-    this.dragOverIdx.set(index);
+  private reordonner(depuis: number, vers: number): void {
+    if (depuis === vers) return;
+    const avant = this.programmes();
+    const apres = deplacer(avant, depuis, vers);
+    this.chargement.set({ etat: 'pret', valeur: apres });
+    this.api
+      .updateProgrammesOrder(
+        this.auth.getUsername()!,
+        apres.map(({ id }) => id),
+      )
+      .subscribe({
+        error: () => {
+          this.chargement.set({ etat: 'pret', valeur: avant });
+          this.notifications.erreur(this.i18n.t('programme.ordreEchec'));
+        },
+      });
   }
 
-  onDrop(event: DragEvent, index: number) {
-    if (this.searchQuery()) return;
-    event.preventDefault();
-    this._to = index;
-    this._applyReorder();
-  }
-
-  onDragEnd() {
-    this.dragFromIdx.set(-1);
-    this.dragOverIdx.set(-1);
-    this._from = -1;
-    this._to = -1;
-  }
-
-  // ── Touch drag (mobile long-press) ───────────────────────────────────────────
-
-  onTouchStart(event: TouchEvent, index: number) {
-    if (this.searchQuery()) return;
-    const t = event.touches[0];
-    this._touchStartX = t.clientX;
-    this._touchStartY = t.clientY;
-
-    this._longPressTimer = setTimeout(() => {
-      this._touchDragging = true;
-      this._from = index;
-      this.dragFromIdx.set(index);
-      if ('vibrate' in navigator) (navigator as any).vibrate(30);
-    }, 350);
-  }
-
-  onTouchMove(event: TouchEvent) {
-    const t = event.touches[0];
-
-    if (!this._touchDragging) {
-      // Cancel long-press if finger moved significantly before 350ms
-      if (
-        Math.abs(t.clientX - this._touchStartX) > 8 ||
-        Math.abs(t.clientY - this._touchStartY) > 8
-      ) {
-        clearTimeout(this._longPressTimer);
-      }
-      return;
-    }
-
-    // Find the card under the finger
-    const el = document.elementFromPoint(t.clientX, t.clientY) as HTMLElement;
-    const card = el?.closest<HTMLElement>('[data-idx]');
-    if (card) {
-      const idx = parseInt(card.getAttribute('data-idx')!);
-      if (!isNaN(idx)) {
-        this._to = idx;
-        this.dragOverIdx.set(idx);
-      }
-    }
-  }
-
-  onTouchEnd() {
-    clearTimeout(this._longPressTimer);
-    if (this._touchDragging) {
-      this._applyReorder();
-      this._touchDragging = false;
-      this.dragFromIdx.set(-1);
-      this.dragOverIdx.set(-1);
-    }
-  }
-
-  // ── Shared reorder logic ─────────────────────────────────────────────────────
-
-  private _applyReorder() {
-    const from = this._from;
-    const to = this._to;
-    this._from = -1;
-    this._to = -1;
-    if (from < 0 || to < 0 || from === to) return;
-
-    const previous = this.routines();
-    const list = [...previous];
-    const [item] = list.splice(from, 1);
-    list.splice(to, 0, item);
-    this.routines.set(list);
-
-    const username = this.authService.getUsername();
-    if (!username) return;
-
-    const ids = list.map((r) => parseInt(r.id));
-    this.chironApi.updateProgrammesOrder(username, ids).subscribe({
-      error: () => this.routines.set(previous),
+  private async supprimer(programme: PropositionSeance): Promise<void> {
+    const accord = await this.dialogue.confirmer({
+      titre: this.i18n.t('programme.supprimer.titre', {
+        titre: programme.titre || this.i18n.t('seance.sansTitre'),
+      }),
+      message: this.i18n.t('programme.supprimer.message'),
+      action: this.i18n.t('common.delete'),
+      danger: true,
+    });
+    if (!accord) return;
+    this.api.deleteProgramme(programme.id, this.auth.getUsername()!).subscribe({
+      next: () => {
+        this.notifications.succes(this.i18n.t('programme.supprime'));
+        this.charger();
+      },
+      error: () => this.notifications.erreur(this.i18n.t('programme.deleteError')),
     });
   }
 }

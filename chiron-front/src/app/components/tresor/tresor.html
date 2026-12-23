@@ -1,7 +1,11 @@
-<app-header [title]="'tresor.title' | t" [showBack]="true" [backRoute]="backRoute()"></app-header>
+<app-header
+  [title]="'tresor.title' | t"
+  [showBack]="!!backRoute()"
+  [backRoute]="backRoute()"
+></app-header>
 
 <!-- ═══════════════ MAIN ═══════════════ -->
-<main class="min-h-screen pt-24 pb-32 heroic-texture px-4 md:px-8">
+<main class="min-h-screen sous-entete pb-32 heroic-texture px-4 md:px-8">
   <div class="max-w-xl mx-auto space-y-6">
     <!-- Loading -->
     @if (isLoading()) {
@@ -14,16 +18,14 @@
 
     @if (!isLoading() && summary()) {
       <!-- ── POIDS CORPOREL ─────────────────────────────────────────────── -->
-      <div class="bg-slate-900/60 backdrop-blur-md rounded-2xl p-5 border border-secondary/15">
+      <div class="bg-slate-900/60 rounded-2xl p-5 border border-secondary/15">
         <div class="flex items-center justify-between">
           <div>
-            <p
-              class="text-[10px] font-bold tracking-[0.2em] text-on-surface-variant uppercase mb-1"
-            >
+            <p class="text-xs font-bold text-on-surface-variant mb-1">
               {{ 'tresor.bodyweight' | t }}
             </p>
             @if (!editingBodyweight()) {
-              <p class="text-2xl font-black font-headline text-white">
+              <p class="text-2xl font-semibold font-headline text-white">
                 @if (summary().poidsCorps) {
                   {{ summary().poidsCorps }}
                   <span class="text-sm text-on-surface-variant font-normal">kg</span>
@@ -38,7 +40,7 @@
           @if (isMyProfile() && !editingBodyweight()) {
             <button
               (click)="startEditBodyweight()"
-              class="flex items-center gap-1.5 bg-secondary/10 border border-secondary/20 text-secondary px-3 py-1.5 rounded-lg text-xs font-bold tracking-widest uppercase hover:bg-secondary/20 transition-colors"
+              class="flex items-center gap-1.5 bg-secondary/10 border border-secondary/20 text-secondary px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-secondary/20 transition-colors"
             >
               <span class="material-symbols-outlined text-sm">edit</span>
               {{ 'tresor.edit' | t }}
@@ -62,7 +64,7 @@
             <button
               (click)="saveBodyweight()"
               [disabled]="savingBodyweight()"
-              class="shrink-0 bg-gradient-to-r from-secondary to-[#c77a30] text-slate-950 font-black text-xs tracking-widest uppercase px-4 py-2.5 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
+              class="shrink-0 bg-action text-slate-950 font-semibold text-xs px-4 py-2.5 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               @if (savingBodyweight()) {
                 …
@@ -89,16 +91,16 @@
 
       <!-- ── PALIER GLOBAL ──────────────────────────────────────────────── -->
       <div
-        class="bg-slate-900/60 backdrop-blur-md rounded-3xl p-8 border border-secondary/20 text-center relative overflow-hidden"
+        class="bg-slate-900/60 rounded-3xl p-8 border border-secondary/20 text-center relative overflow-hidden"
       >
         <div
           class="absolute inset-0 bg-gradient-to-t opacity-30"
-          [style.background]="'radial-gradient(circle at 50% 80%, var(--tier-bg, rgba(255,183,121,0.15)) 0%, transparent 70%)'"
+          [style.background]="'radial-gradient(circle at 50% 80%, var(--tier-bg, transparent) 0%, transparent 70%)'"
           [class]="tierClass(summary().overallTierLevel)"
         ></div>
 
         <div class="flex items-center justify-center gap-2 mb-3 relative z-10">
-          <p class="text-[10px] font-bold tracking-[0.25em] text-on-surface-variant uppercase">
+          <p class="text-xs font-bold text-on-surface-variant">
             {{ 'tresor.globalTier' | t }}
           </p>
           <button
@@ -132,9 +134,9 @@
           </div>
         </div>
 
-        <p class="text-xs text-on-surface-variant tracking-widest uppercase">
+        <p class="text-xs text-on-surface-variant">
           {{ summary().overallTierCategorie }}
-          <span class="text-secondary/40 mx-2">·</span>
+          <span aria-hidden="true">, </span>
           {{ 'tresor.level' | t }} {{ summary().overallTierLevel }}/8
         </p>
 
@@ -145,9 +147,7 @@
               class="w-2 h-2 rounded-full transition-all"
               [class]="t.level <= summary().overallTierLevel ? tierClass(t.level) : ''"
               [style.background]="
-                t.level <= summary().overallTierLevel
-                  ? 'var(--tier-color)'
-                  : 'rgba(255,255,255,0.1)'
+                t.level <= summary().overallTierLevel ? 'var(--tier-color)' : 'var(--color-trait)'
               "
               [style.width]="t.level === summary().overallTierLevel ? '24px' : '8px'"
               [title]="t.name"
@@ -157,16 +157,14 @@
       </div>
 
       <!-- ── EXERCICES ──────────────────────────────────────────────────── -->
-      <h2
-        class="text-xs font-black tracking-[0.25em] text-on-surface-variant uppercase flex items-center gap-2 px-1"
-      >
+      <h2 class="text-xs font-semibold text-on-surface-variant flex items-center gap-2 px-1">
         <span class="material-symbols-outlined text-secondary text-base">fitness_center</span>
         {{ 'tresor.perfByExercise' | t }}
       </h2>
 
       @for (exercise of summary().exercises; track exercise.exerciseType) {
         <div
-          class="exercise-card bg-slate-900/60 backdrop-blur-md rounded-2xl border transition-colors overflow-hidden"
+          class="exercise-card bg-slate-900/60 rounded-2xl border transition-colors overflow-hidden"
           [class]="tierClass(exercise.tierLevel)"
           [style.border-color]="'var(--tier-border)'"
         >
@@ -179,9 +177,7 @@
                 class="exercise-badge"
                 [title]="exercise.nom + ' — ' + exercise.tier"
               />
-              <h3
-                class="text-xl font-black text-white tracking-widest uppercase font-headline mt-3"
-              >
+              <h3 class="text-xl font-semibold text-white font-headline mt-3">
                 {{ exercise.nom }}
               </h3>
               <div class="flex items-center gap-2 mt-1.5">
@@ -192,7 +188,7 @@
                 <span class="h-px w-6 bg-white/15"></span>
               </div>
               @if (isBodyweightExercise(exercise.exerciseType)) {
-                <p class="text-[10px] text-secondary/60 tracking-widest uppercase mt-1.5">
+                <p class="text-xs text-on-surface-variant mt-1.5">
                   {{ 'tresor.ballastBodyweight' | t }}
                 </p>
               }
@@ -205,41 +201,39 @@
               <div class="grid grid-cols-3 gap-2 min-[400px]:gap-3 mb-4 mt-4">
                 @if (isCourse(exercise.exerciseType)) {
                   <div class="bg-slate-950/50 rounded-xl p-2 min-[400px]:p-3 text-center">
-                    <p class="text-[9px] text-on-surface-variant tracking-widest uppercase mb-1">
+                    <p class="text-xs text-on-surface-variant mb-1">
                       {{ 'tresor.chrono' | t }}
                     </p>
                     <p
-                      class="text-base min-[400px]:text-lg font-black font-headline [overflow-wrap:anywhere] text-white"
+                      class="text-base min-[400px]:text-lg font-semibold font-headline [overflow-wrap:anywhere] text-white"
                     >
                       {{ formatChrono(exercise.tempsSecondes) }}
                     </p>
                   </div>
                   <div class="bg-slate-950/50 rounded-xl p-2 min-[400px]:p-3 text-center">
-                    <p class="text-[9px] text-on-surface-variant tracking-widest uppercase mb-1">
+                    <p class="text-xs text-on-surface-variant mb-1">
                       {{ 'tresor.pace' | t }}
                     </p>
                     <p
-                      class="text-base min-[400px]:text-lg font-black font-headline [overflow-wrap:anywhere] text-white"
+                      class="text-base min-[400px]:text-lg font-semibold font-headline [overflow-wrap:anywhere] text-white"
                     >
-                      {{ allureParKm(exercise)
-                      }}<span class="text-[10px] min-[400px]:text-xs font-normal">/km</span>
+                      {{ allureParKm(exercise) }}<span class="text-xs font-normal">/km</span>
                     </p>
                   </div>
                   <div class="bg-slate-950/50 rounded-xl p-2 min-[400px]:p-3 text-center">
-                    <p class="text-[9px] text-on-surface-variant tracking-widest uppercase mb-1">
+                    <p class="text-xs text-on-surface-variant mb-1">
                       {{ 'tresor.speed' | t }}
                     </p>
                     <p
-                      class="text-base min-[400px]:text-lg font-black font-headline [overflow-wrap:anywhere]"
+                      class="text-base min-[400px]:text-lg font-semibold font-headline [overflow-wrap:anywhere]"
                       [style.color]="'var(--tier-color)'"
                     >
-                      {{ exercise.ratioPerformance
-                      }}<span class="text-[10px] min-[400px]:text-xs font-normal">km/h</span>
+                      {{ exercise.ratioPerformance }}<span class="text-xs font-normal">km/h</span>
                     </p>
                   </div>
                 } @else {
                   <div class="bg-slate-950/50 rounded-xl p-2 min-[400px]:p-3 text-center">
-                    <p class="text-[9px] text-on-surface-variant tracking-widest uppercase mb-1">
+                    <p class="text-xs text-on-surface-variant mb-1">
                       {{
                         (isBodyweightExercise(exercise.exerciseType)
                           ? 'tresor.ballast'
@@ -248,32 +242,28 @@
                       }}
                     </p>
                     <p
-                      class="text-base min-[400px]:text-lg font-black font-headline [overflow-wrap:anywhere] text-white"
+                      class="text-base min-[400px]:text-lg font-semibold font-headline [overflow-wrap:anywhere] text-white"
                     >
-                      {{ exercise.poids
-                      }}<span class="text-[10px] min-[400px]:text-xs font-normal">kg</span>
+                      {{ exercise.poids }}<span class="text-xs font-normal">kg</span>
                     </p>
                   </div>
                   <div class="bg-slate-950/50 rounded-xl p-2 min-[400px]:p-3 text-center">
-                    <p class="text-[9px] text-on-surface-variant tracking-widest uppercase mb-1">
-                      Reps
-                    </p>
+                    <p class="text-xs text-on-surface-variant mb-1">Reps</p>
                     <p
-                      class="text-base min-[400px]:text-lg font-black font-headline [overflow-wrap:anywhere] text-white"
+                      class="text-base min-[400px]:text-lg font-semibold font-headline [overflow-wrap:anywhere] text-white"
                     >
                       {{ exercise.nombreReps }}
                     </p>
                   </div>
                   <div class="bg-slate-950/50 rounded-xl p-2 min-[400px]:p-3 text-center">
-                    <p class="text-[9px] text-on-surface-variant tracking-widest uppercase mb-1">
+                    <p class="text-xs text-on-surface-variant mb-1">
                       {{ 'tresor.rm1Est' | t }}
                     </p>
                     <p
-                      class="text-base min-[400px]:text-lg font-black font-headline [overflow-wrap:anywhere]"
+                      class="text-base min-[400px]:text-lg font-semibold font-headline [overflow-wrap:anywhere]"
                       [style.color]="'var(--tier-color)'"
                     >
-                      {{ exercise.rm1Estime
-                      }}<span class="text-[10px] min-[400px]:text-xs font-normal">kg</span>
+                      {{ exercise.rm1Estime }}<span class="text-xs font-normal">kg</span>
                     </p>
                   </div>
                 }
@@ -283,7 +273,7 @@
                 <!-- Ratio + progress -->
                 <div class="mb-4">
                   <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-[10px] text-on-surface-variant tracking-widest uppercase">
+                    <span class="text-xs text-on-surface-variant">
                       {{
                         (isCourse(exercise.exerciseType)
                           ? 'tresor.averageSpeed'
@@ -291,7 +281,7 @@
                         ) | t
                       }}
                     </span>
-                    <span class="text-xs font-black" [style.color]="'var(--tier-color)'">
+                    <span class="text-xs font-semibold" [style.color]="'var(--tier-color)'">
                       @if (isCourse(exercise.exerciseType)) {
                         {{ exercise.ratioPerformance }} km/h
                       } @else {
@@ -306,10 +296,8 @@
                       <div class="progress-fill" [style.width]="progress.percent + '%'"></div>
                     </div>
                     <div class="flex justify-between mt-1">
-                      <span class="text-[9px] text-on-surface-variant"
-                        >{{ progress.percent }}%</span
-                      >
-                      <span class="text-[9px] text-on-surface-variant">
+                      <span class="text-xs text-on-surface-variant">{{ progress.percent }}%</span>
+                      <span class="text-xs text-on-surface-variant">
                         −{{ progress.manque }} {{ 'tresor.toward' | t }} {{ progress.nextTier }}
                       </span>
                     </div>
@@ -317,13 +305,13 @@
                     <div class="progress-track">
                       <div class="progress-fill" [style.width]="'100%'"></div>
                     </div>
-                    <p class="text-[9px] text-center mt-1" [style.color]="'var(--tier-color)'">
+                    <p class="text-xs text-center mt-1" [style.color]="'var(--tier-color)'">
                       {{ 'tresor.maxTierReached' | t }}
                     </p>
                   }
                 </div>
               } @else if (!summary().poidsCorps && !isCourse(exercise.exerciseType)) {
-                <p class="text-[10px] text-amber-500/70 mb-4 flex items-center gap-1">
+                <p class="text-xs text-amber-500/70 mb-4 flex items-center gap-1">
                   <span class="material-symbols-outlined text-sm">info</span>
                   {{ 'tresor.bodyweightToSeeTier' | t }}
                 </p>
@@ -341,7 +329,7 @@
             @if (isMyProfile()) {
               <button
                 (click)="openModal(exercise)"
-                class="w-full flex items-center justify-center gap-2 bg-secondary/10 border border-secondary/20 text-secondary py-2.5 rounded-xl text-xs font-black tracking-widest uppercase hover:bg-secondary/20 transition-colors active:scale-95"
+                class="w-full flex items-center justify-center gap-2 bg-secondary/10 border border-secondary/20 text-secondary py-2.5 rounded-xl text-xs font-semibold hover:bg-secondary/20 transition-colors active:scale-95"
               >
                 <span class="material-symbols-outlined text-sm">update</span>
                 {{ 'tresor.update' | t }}
@@ -361,7 +349,7 @@
     (click)="closeModal()"
   >
     <!-- Overlay -->
-    <div class="absolute inset-0 bg-slate-950/85 backdrop-blur-sm"></div>
+    <div class="absolute inset-0 bg-slate-950/85"></div>
 
     <!-- Card -->
     <div
@@ -373,10 +361,10 @@
         class="flex items-center justify-between shrink-0 px-6 pt-6 pb-4 border-b border-white/5"
       >
         <div>
-          <p class="text-[10px] text-on-surface-variant tracking-[0.2em] uppercase mb-0.5">
+          <p class="text-xs text-on-surface-variant mb-0.5">
             {{ 'tresor.update' | t }}
           </p>
-          <h3 class="text-lg font-black text-white tracking-widest uppercase font-headline">
+          <h3 class="text-lg font-semibold text-white font-headline">
             {{ editingExercise()?.nom }}
           </h3>
         </div>
@@ -408,9 +396,7 @@
           @if (editedIsCourse()) {
             <!-- MINUTES WHEEL -->
             <div class="flex flex-col gap-2">
-              <p
-                class="text-[10px] font-black tracking-[0.2em] text-on-surface-variant uppercase text-center"
-              >
+              <p class="text-xs font-semibold text-on-surface-variant text-center">
                 {{ 'tresor.minutes' | t }}
               </p>
 
@@ -451,17 +437,15 @@
                   max="240"
                   [ngModel]="minutesDrum.value()"
                   (ngModelChange)="setFromInput(minutesDrum, $event)"
-                  class="w-full bg-transparent text-white text-center font-black font-headline text-lg outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  class="w-full bg-transparent text-white text-center font-semibold font-headline text-lg outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
-                <span class="text-[10px] text-on-surface-variant font-bold shrink-0">min</span>
+                <span class="text-xs text-on-surface-variant font-bold shrink-0">min</span>
               </div>
             </div>
 
             <!-- SECONDES WHEEL -->
             <div class="flex flex-col gap-2">
-              <p
-                class="text-[10px] font-black tracking-[0.2em] text-on-surface-variant uppercase text-center"
-              >
+              <p class="text-xs font-semibold text-on-surface-variant text-center">
                 {{ 'tresor.seconds' | t }}
               </p>
 
@@ -502,17 +486,15 @@
                   max="59"
                   [ngModel]="secondesDrum.value()"
                   (ngModelChange)="setFromInput(secondesDrum, $event)"
-                  class="w-full bg-transparent text-white text-center font-black font-headline text-lg outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  class="w-full bg-transparent text-white text-center font-semibold font-headline text-lg outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
-                <span class="text-[10px] text-on-surface-variant font-bold shrink-0">s</span>
+                <span class="text-xs text-on-surface-variant font-bold shrink-0">s</span>
               </div>
             </div>
           } @else {
             <!-- POIDS WHEEL -->
             <div class="flex flex-col gap-2">
-              <p
-                class="text-[10px] font-black tracking-[0.2em] text-on-surface-variant uppercase text-center"
-              >
+              <p class="text-xs font-semibold text-on-surface-variant text-center">
                 {{
                   (isBodyweightExercise(editingExercise()?.exerciseType)
                     ? 'tresor.ballastKg'
@@ -558,17 +540,15 @@
                   max="300"
                   [ngModel]="poidsDrum.value()"
                   (ngModelChange)="setFromInput(poidsDrum, $event)"
-                  class="w-full bg-transparent text-white text-center font-black font-headline text-lg outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  class="w-full bg-transparent text-white text-center font-semibold font-headline text-lg outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
-                <span class="text-[10px] text-on-surface-variant font-bold shrink-0">kg</span>
+                <span class="text-xs text-on-surface-variant font-bold shrink-0">kg</span>
               </div>
             </div>
 
             <!-- REPS WHEEL -->
             <div class="flex flex-col gap-2">
-              <p
-                class="text-[10px] font-black tracking-[0.2em] text-on-surface-variant uppercase text-center"
-              >
+              <p class="text-xs font-semibold text-on-surface-variant text-center">
                 {{ 'tresor.reps' | t }}
               </p>
 
@@ -609,9 +589,9 @@
                   max="36"
                   [ngModel]="repsDrum.value()"
                   (ngModelChange)="setFromInput(repsDrum, $event)"
-                  class="w-full bg-transparent text-white text-center font-black font-headline text-lg outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  class="w-full bg-transparent text-white text-center font-semibold font-headline text-lg outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
-                <span class="text-[10px] text-on-surface-variant font-bold shrink-0">reps</span>
+                <span class="text-xs text-on-surface-variant font-bold shrink-0">reps</span>
               </div>
             </div>
           }
@@ -619,7 +599,7 @@
 
         <!-- Hint -->
         <p
-          class="text-[9px] text-on-surface-variant/50 text-center tracking-widest uppercase flex items-center justify-center gap-1"
+          class="text-xs text-on-surface-variant text-center flex items-center justify-center gap-1"
         >
           <span class="material-symbols-outlined text-sm">swipe</span>
           {{ 'tresor.dragHint' | t }}
@@ -630,19 +610,19 @@
           <div class="bg-slate-950/60 rounded-2xl p-4 border border-secondary/15">
             <div class="grid grid-cols-2 gap-4 text-center">
               <div>
-                <p class="text-[9px] text-on-surface-variant tracking-widest uppercase mb-1">
+                <p class="text-xs text-on-surface-variant mb-1">
                   {{ 'tresor.averageSpeed' | t }}
                 </p>
-                <p class="text-2xl font-black font-headline text-white">
+                <p class="text-2xl font-semibold font-headline text-white">
                   {{ previewVitesse()
                   }}<span class="text-xs font-normal text-on-surface-variant">km/h</span>
                 </p>
-                <p class="text-[9px] text-on-surface-variant mt-1">
+                <p class="text-xs text-on-surface-variant mt-1">
                   {{ 'tresor.pace' | t }} {{ previewAllure() }}/km
                 </p>
               </div>
               <div>
-                <p class="text-[9px] text-on-surface-variant tracking-widest uppercase mb-1">
+                <p class="text-xs text-on-surface-variant mb-1">
                   {{ 'profile.tier' | t }}
                 </p>
                 <div class="flex justify-center">
@@ -650,7 +630,7 @@
                     {{ previewTier().name }}
                   </div>
                 </div>
-                <p class="text-[9px] text-on-surface-variant mt-1">
+                <p class="text-xs text-on-surface-variant mt-1">
                   {{ formatChrono(tempsSaisiSecondes()) }}
                 </p>
               </div>
@@ -660,16 +640,16 @@
           <div class="bg-slate-950/60 rounded-2xl p-4 border border-secondary/15">
             <div class="grid grid-cols-2 gap-4 text-center">
               <div>
-                <p class="text-[9px] text-on-surface-variant tracking-widest uppercase mb-1">
+                <p class="text-xs text-on-surface-variant mb-1">
                   {{ 'tresor.rm1Estimated' | t }}
                 </p>
-                <p class="text-2xl font-black font-headline text-white">
+                <p class="text-2xl font-semibold font-headline text-white">
                   {{ preview1RM()
                   }}<span class="text-xs font-normal text-on-surface-variant">kg</span>
                 </p>
               </div>
               <div>
-                <p class="text-[9px] text-on-surface-variant tracking-widest uppercase mb-1">
+                <p class="text-xs text-on-surface-variant mb-1">
                   {{ 'profile.tier' | t }}
                 </p>
                 <div class="flex justify-center">
@@ -678,7 +658,7 @@
                   </div>
                 </div>
                 @if (previewRatio()) {
-                  <p class="text-[9px] text-on-surface-variant mt-1">
+                  <p class="text-xs text-on-surface-variant mt-1">
                     {{ 'tresor.ratio' | t }} {{ previewRatio() }}×
                   </p>
                 }
@@ -697,7 +677,7 @@
         <div class="flex gap-3">
           <button
             (click)="closeModal()"
-            class="flex-1 py-3 rounded-xl border border-white/10 text-on-surface-variant text-xs font-bold tracking-widest uppercase hover:bg-white/5 transition-colors"
+            class="flex-1 py-3 rounded-xl border border-white/10 text-on-surface-variant text-xs font-bold hover:bg-white/5 transition-colors"
           >
             {{ 'common.cancel' | t }}
           </button>
@@ -710,7 +690,7 @@
                 isBodyweightExercise(editingExercise()?.exerciseType) &&
                 !summary()?.poidsCorps)
             "
-            class="flex-1 py-3 rounded-xl bg-gradient-to-r from-secondary to-[#c77a30] text-slate-950 font-black text-xs tracking-widest uppercase hover:opacity-90 transition-opacity active:scale-95 disabled:opacity-40"
+            class="flex-1 py-3 rounded-xl bg-action text-slate-950 font-semibold text-xs hover:opacity-90 transition-opacity active:scale-95 disabled:opacity-40"
           >
             @if (isSaving()) {
               …
@@ -730,7 +710,7 @@
     class="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4"
     (click)="closeTiersModal()"
   >
-    <div class="absolute inset-0 bg-slate-950/85 backdrop-blur-sm"></div>
+    <div class="absolute inset-0 bg-slate-950/85"></div>
 
     <div
       class="relative w-full max-w-sm bg-slate-900 border border-secondary/25 rounded-3xl overflow-hidden shadow-2xl animate-in slide-in-from-bottom-4 duration-300 max-h-[80dvh] flex flex-col"
@@ -740,10 +720,10 @@
         class="flex items-center justify-between px-6 pt-6 pb-4 border-b border-white/5 shrink-0"
       >
         <div>
-          <p class="text-[10px] text-on-surface-variant tracking-[0.2em] uppercase mb-0.5">
+          <p class="text-xs text-on-surface-variant mb-0.5">
             {{ 'tresor.scale' | t }}
           </p>
-          <h3 class="text-lg font-black text-white tracking-widest uppercase font-headline">
+          <h3 class="text-lg font-semibold text-white font-headline">
             {{ 'tresor.eightTiers' | t }}
           </h3>
         </div>
@@ -758,7 +738,7 @@
       <div class="p-6 overflow-y-auto">
         @for (group of tierGroups; track group.cat) {
           <div class="mb-5 last:mb-0">
-            <p class="text-on-surface-variant text-[9px] uppercase tracking-widest font-bold mb-2">
+            <p class="text-on-surface-variant text-xs font-bold mb-2">
               {{ group.cat }}
             </p>
             <div class="space-y-2">
@@ -767,12 +747,12 @@
                   <img [src]="tierBadge(t.level)" [alt]="t.name" class="tier-row-badge" />
                   <div class="flex-1 min-w-0">
                     <p
-                      class="font-black font-headline text-sm uppercase tracking-wide"
+                      class="font-semibold font-headline text-sm"
                       [style.color]="'var(--tier-color)'"
                     >
                       {{ t.name }}
                     </p>
-                    <p class="text-on-surface-variant text-[10px] uppercase tracking-wider">
+                    <p class="text-on-surface-variant text-xs">
                       {{ 'profile.tier' | t }} {{ t.level }}/8
                     </p>
                   </div>

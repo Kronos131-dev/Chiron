@@ -18,16 +18,22 @@ import { GaugeSpec } from '../composition-gauges.config';
       <div class="flex items-center gap-1.5 mb-1">
         <span class="text-white font-headline text-sm font-bold leading-none">{{ acronym() }}</span>
         <span class="text-on-surface-variant text-[10px] leading-none truncate">{{ label() }}</span>
-        <button type="button" (click)="toggle()" [title]="explanation()"
-                [attr.aria-label]="'Explication ' + acronym()"
-                class="ml-auto shrink-0 text-on-surface-variant/70 hover:text-secondary transition-colors">
+        <button
+          type="button"
+          (click)="toggle()"
+          [title]="explanation()"
+          [attr.aria-label]="'Explication ' + acronym()"
+          class="ml-auto shrink-0 text-on-surface-variant/70 hover:text-secondary transition-colors"
+        >
           <span class="material-symbols-outlined text-[18px] leading-none align-middle">info</span>
         </button>
       </div>
 
       <!-- Bulle d'explication (ne déborde pas de l'écran sur mobile) -->
       @if (open()) {
-        <div class="absolute z-20 right-2 left-2 sm:left-auto top-9 sm:w-64 bg-slate-800 border border-white/10 rounded-lg p-3 text-[11px] leading-relaxed text-white shadow-xl">
+        <div
+          class="absolute z-20 right-2 left-2 sm:left-auto top-9 sm:w-64 bg-slate-800 border border-white/10 rounded-lg p-3 text-[11px] leading-relaxed text-white shadow-xl"
+        >
           <span class="font-bold text-secondary">{{ acronym() }}</span> — {{ explanation() }}
         </div>
       }
@@ -35,14 +41,26 @@ import { GaugeSpec } from '../composition-gauges.config';
       <!-- Jauge -->
       <div class="relative mt-9">
         <!-- Flèche + valeur de l'utilisateur (alignement adapté près des bords) -->
-        <div class="absolute bottom-full mb-0.5 flex flex-col items-center pointer-events-none"
-             [style.left.%]="markerPct()" [style.transform]="markerStyle()">
-          <span class="font-headline text-xs font-bold whitespace-nowrap leading-none" [style.color]="markerColor()">
+        <div
+          class="absolute bottom-full mb-0.5 flex flex-col items-center pointer-events-none"
+          [style.left.%]="markerPct()"
+          [style.transform]="markerStyle()"
+        >
+          <span
+            class="font-headline text-xs font-bold whitespace-nowrap leading-none"
+            [style.color]="markerColor()"
+          >
             {{ fmt(value()) }}{{ unit() ? ' ' + unit() : '' }}
           </span>
         </div>
-        <div class="absolute bottom-full -mb-1 leading-none text-[11px] pointer-events-none"
-             [style.left.%]="markerPct()" style="transform: translateX(-50%);" [style.color]="markerColor()">▼</div>
+        <div
+          class="absolute bottom-full -mb-1 leading-none text-[11px] pointer-events-none"
+          [style.left.%]="markerPct()"
+          style="transform: translateX(-50%);"
+          [style.color]="markerColor()"
+        >
+          ▼
+        </div>
 
         <!-- Barre des trois zones -->
         <div class="flex h-2.5 rounded-full overflow-hidden">
@@ -54,16 +72,35 @@ import { GaugeSpec } from '../composition-gauges.config';
         <!-- Valeurs des frontières -->
         <div class="relative h-3 mt-1 text-[9px] text-on-surface-variant/80">
           <span class="absolute left-0">{{ fmt(scaleMin()) }}</span>
-          <span class="absolute" [style.left.%]="pctB1()" style="transform: translateX(-50%);">{{ fmt(spec().b1) }}</span>
-          <span class="absolute" [style.left.%]="pctB2()" style="transform: translateX(-50%);">{{ fmt(spec().b2) }}</span>
+          <span class="absolute" [style.left.%]="pctB1()" style="transform: translateX(-50%);">{{
+            fmt(spec().b1)
+          }}</span>
+          <span class="absolute" [style.left.%]="pctB2()" style="transform: translateX(-50%);">{{
+            fmt(spec().b2)
+          }}</span>
           <span class="absolute right-0">{{ fmt(scaleMax()) }}</span>
         </div>
 
         <!-- Libellés des zones -->
         <div class="flex text-[8px] uppercase tracking-wider text-on-surface-variant/50 mt-0.5">
-          <div [style.width.%]="w1()" class="text-center overflow-hidden text-ellipsis whitespace-nowrap px-0.5">Faible</div>
-          <div [style.width.%]="w2()" class="text-center overflow-hidden text-ellipsis whitespace-nowrap px-0.5">Moyenne</div>
-          <div [style.width.%]="w3()" class="text-center overflow-hidden text-ellipsis whitespace-nowrap px-0.5">Élevée</div>
+          <div
+            [style.width.%]="w1()"
+            class="text-center overflow-hidden text-ellipsis whitespace-nowrap px-0.5"
+          >
+            Faible
+          </div>
+          <div
+            [style.width.%]="w2()"
+            class="text-center overflow-hidden text-ellipsis whitespace-nowrap px-0.5"
+          >
+            Moyenne
+          </div>
+          <div
+            [style.width.%]="w3()"
+            class="text-center overflow-hidden text-ellipsis whitespace-nowrap px-0.5"
+          >
+            Élevée
+          </div>
         </div>
       </div>
     </div>
@@ -82,7 +119,11 @@ export class CompositionGaugeComponent {
     this.open.update((v) => !v);
   }
 
-  private readonly C = { green: '#34d399', amber: '#fbbf24', red: '#f87171' };
+  private readonly C = {
+    green: 'var(--color-reussite)',
+    amber: 'var(--color-or)',
+    red: 'var(--color-erreur)',
+  };
 
   /** Échelle fixe (bornes du spec) : positions et libellés restent prévisibles. */
   private bounds = computed(() => {

@@ -1,0 +1,66 @@
+<app-feuille [titre]="'compte.titre' | t">
+  <a
+    routerLink="/profile"
+    class="flex items-center gap-4 rounded-2xl bg-surface-haute p-3 pr-4"
+    (click)="fermer()"
+  >
+    <app-avatar class="size-14 bg-fond! text-xl" [image]="compte.avatar()" [nom]="compte.nom()" />
+    <span class="min-w-0 flex-1">
+      <span class="block truncate text-lg font-semibold">{{ compte.nom() }}</span>
+      <span class="block text-encre-douce">
+        {{ (compte.estAdmin() ? 'compte.profilAdmin' : 'compte.profil') | t }}
+      </span>
+    </span>
+    <ng-icon name="phosphorCaretRight" size="1.25rem" class="text-encre-douce" aria-hidden="true" />
+  </a>
+
+  <ul class="mt-3">
+    @for (lien of liens; track lien.chemin) {
+      <li>
+        <a
+          [routerLink]="lien.chemin"
+          class="flex min-h-13 items-center gap-4 rounded-2xl px-3 hover:bg-surface-haute/60"
+          (click)="fermer()"
+        >
+          <ng-icon [name]="lien.icone" size="1.5rem" class="text-encre-douce" aria-hidden="true" />
+          {{ lien.cle | t }}
+        </a>
+      </li>
+    }
+    <li>
+      <button
+        type="button"
+        class="flex min-h-13 w-full items-center gap-4 rounded-2xl px-3 text-left hover:bg-surface-haute/60"
+        (click)="ouvrirNoctua()"
+      >
+        <ng-icon name="phosphorBird" size="1.5rem" class="text-encre-douce" aria-hidden="true" />
+        <span class="flex-1">{{ 'header.glaux' | t }}</span>
+        <ng-icon
+          name="phosphorArrowSquareOut"
+          size="1.125rem"
+          class="text-encre-douce"
+          aria-hidden="true"
+        />
+      </button>
+    </li>
+    <li>
+      <button
+        type="button"
+        class="flex min-h-13 w-full items-center gap-4 rounded-2xl px-3 text-left hover:bg-surface-haute/60"
+        (click)="ouvrirGuide()"
+      >
+        <ng-icon name="phosphorCompass" size="1.5rem" class="text-encre-douce" aria-hidden="true" />
+        {{ 'header.discover' | t }}
+      </button>
+    </li>
+  </ul>
+
+  <button
+    type="button"
+    class="mt-5 flex min-h-13 w-full items-center gap-4 rounded-2xl px-3 text-left text-erreur hover:bg-surface-haute/60"
+    (click)="seDeconnecter()"
+  >
+    <ng-icon name="phosphorSignOut" size="1.5rem" aria-hidden="true" />
+    {{ 'header.logout' | t }}
+  </button>
+</app-feuille>

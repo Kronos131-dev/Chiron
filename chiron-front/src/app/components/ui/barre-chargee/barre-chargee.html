@@ -1,0 +1,26 @@
+<p class="sr-only">
+  @if (detail()) {
+    {{ 'execution.disques' | t: { disques: detail(), barre: barre() } }}
+  } @else {
+    {{ 'execution.barreVide' | t: { barre: barre() } }}
+  }
+</p>
+<img
+  src="/images/charge/barre.webp"
+  alt=""
+  class="fut absolute max-w-none"
+  [style.left.%]="fut.gauche"
+  [style.top.%]="fut.haut"
+  [style.width.%]="fut.largeur"
+/>
+@for (piece of pieces(); track piece.cle) {
+  <img
+    [src]="piece.source"
+    alt=""
+    class="piece absolute max-w-none"
+    [class.disque]="piece.disque"
+    [style.left.%]="piece.gauche"
+    [style.top.%]="piece.haut"
+    [style.width.%]="piece.largeur"
+  />
+}

@@ -1,0 +1,203 @@
+<main class="pb-[calc(var(--hauteur-barre-onglets)+1.5rem)] lg:pb-14">
+  <section
+    class="relative -mt-(--encoche) flex min-h-[min(42rem,calc(100svh-var(--hauteur-onglets)-3.5rem))] paysage:min-h-svh flex-col overflow-x-clip lg:min-h-[min(44rem,74svh)]"
+    aria-labelledby="titre-du-jour"
+  >
+    @if (situation() !== 'attente') {
+      <app-statue
+        class="heros absolute top-0 left-1/2 w-[max(104vw,min(26rem,60svh))] max-w-none -translate-x-1/2 sm:w-136 lg:top-8 lg:right-0 lg:left-auto lg:w-[min(80rem,82%)] lg:translate-x-0 paysage:right-0 paysage:left-auto paysage:w-[min(80rem,82%)] paysage:translate-x-0"
+        panoramique
+        vivante
+        [cadre]="pose()"
+        [chaleurs]="chaleurs()"
+        [description]="legendeDeLaStatue()"
+      />
+    }
+
+    <div
+      class="relative flex h-[calc(4rem+var(--encoche))] items-center justify-between bg-linear-to-b from-fond/85 to-transparent px-5 pt-(--encoche) lg:h-20 lg:bg-none lg:px-12"
+    >
+      <p class="font-semibold first-letter:uppercase">{{ date() }}</p>
+      <button
+        type="button"
+        class="-mr-1 grid size-12 place-items-center rounded-full lg:hidden"
+        [attr.aria-label]="'compte.ouvrir' | t"
+        (click)="ouvrirCompte()"
+      >
+        <app-avatar class="size-10" [image]="compte.avatar()" [nom]="compte.nom()" />
+      </button>
+    </div>
+
+    <div class="relative mt-auto px-5 pb-6 lg:px-12 lg:pb-14" [style.--lettres]="lettresDuTitre()">
+      @if (situation() === 'attente') {
+        <h1 id="titre-du-jour" class="sr-only">{{ 'nav.aujourdhui' | t }}</h1>
+        <div class="space-y-4 lg:max-w-xl" aria-hidden="true">
+          <div class="h-16 w-3/5 animate-attente rounded-2xl bg-surface"></div>
+          <div class="h-6 w-4/5 animate-attente rounded-lg bg-surface"></div>
+          <div class="h-15 w-full animate-attente rounded-bouton bg-surface"></div>
+        </div>
+      } @else {
+        <h1
+          id="titre-du-jour"
+          class="titre text-[clamp(2.25rem,calc((100vw-2.5rem)/(var(--lettres)*0.7)),5rem)] text-balance wrap-anywhere lg:max-w-3xl lg:text-[clamp(3rem,calc(38rem/(var(--lettres)*0.6)),8rem)]"
+        >
+          {{ titre() }}
+        </h1>
+        <div class="mt-3 text-[1.0625rem] leading-snug text-encre-douce lg:mt-6 lg:text-xl">
+          @for (detail of details(); track $index) {
+            <p class="max-w-[42ch] text-pretty">{{ detail }}</p>
+          }
+        </div>
+
+        <div class="mt-5 flex gap-2.5 lg:mt-8 lg:max-w-md paysage:mt-4 paysage:max-w-sm">
+          @switch (situation()) {
+            @case ('enCours') {
+              <button
+                appBouton
+                type="button"
+                taille="geant"
+                class="flex-1"
+                (click)="lancement.reprendre()"
+              >
+                {{ 'today.reprendre' | t }}
+              </button>
+              <button
+                appBouton
+                type="button"
+                ton="verre"
+                taille="carre"
+                [attr.aria-label]="'today.abandonner' | t"
+                (click)="lancement.abandonner()"
+              >
+                <ng-icon name="phosphorX" size="1.5rem" aria-hidden="true" />
+              </button>
+            }
+            @case ('aFaire') {
+              <button
+                appBouton
+                type="button"
+                taille="geant"
+                class="flex-1"
+                (click)="commencer(suggestion()!)"
+              >
+                {{ 'today.commencer' | t }}
+              </button>
+              <button
+                appBouton
+                type="button"
+                ton="verre"
+                taille="carre"
+                [attr.aria-label]="'today.autre' | t"
+                (click)="choisirUneSeance()"
+              >
+                <ng-icon name="phosphorSwap" size="1.5rem" aria-hidden="true" />
+              </button>
+            }
+            @case ('faite') {
+              <a
+                appBouton
+                taille="geant"
+                class="flex-1"
+                [routerLink]="['/session', faitesAujourdhui()[0].id]"
+                [queryParams]="{ from: 'journal' }"
+              >
+                {{ 'today.voirSeance' | t }}
+              </a>
+              <button
+                appBouton
+                type="button"
+                ton="verre"
+                taille="carre"
+                [attr.aria-label]="'today.encore' | t"
+                (click)="choisirUneSeance()"
+              >
+                <ng-icon name="phosphorPlus" size="1.5rem" aria-hidden="true" />
+              </button>
+            }
+            @case ('sansProgramme') {
+              <div class="flex flex-1 flex-col gap-2.5">
+                <a appBouton taille="geant" [routerLink]="['/programme', 'new']">{{
+                  'today.creerProgramme' | t
+                }}</a>
+                <button
+                  appBouton
+                  type="button"
+                  ton="verre"
+                  (click)="lancement.commencerAvecLeCoach()"
+                >
+                  {{ 'today.seanceLibre' | t }}
+                </button>
+              </div>
+            }
+            @case ('echec') {
+              <button appBouton type="button" taille="geant" class="flex-1" (click)="recharger()">
+                {{ 'common.retry' | t }}
+              </button>
+            }
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  @if (situation() !== 'echec') {
+    <div
+      class="relative grid gap-3 px-3 lg:grid-cols-12 lg:grid-rows-[auto_auto_auto_1fr] lg:items-start lg:gap-5 lg:px-12"
+    >
+      @if (programmeDuJour().length) {
+        <section
+          class="carte p-5 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:self-stretch lg:p-6"
+          aria-labelledby="titre-programme"
+        >
+          <h2 id="titre-programme" class="sous-titre">{{ 'today.auProgramme' | t }}</h2>
+          <ul class="mt-2">
+            @for (exercice of programmeDuJour(); track $index) {
+              <li
+                class="flex items-center gap-4 border-b border-trait py-3 last:border-0 last:pb-0"
+              >
+                <span class="min-w-0 flex-1 leading-snug">{{ exercice.nom }}</span>
+                <span class="chiffres shrink-0 text-xl text-encre-douce">{{
+                  exercice.dosage
+                }}</span>
+                @if (exercice.charge) {
+                  <span class="chiffres w-17 shrink-0 text-right text-xl font-bold">
+                    {{ exercice.charge }}
+                    <span class="text-sm font-medium text-encre-douce">kg</span>
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <app-carte-semaine
+        class="lg:row-start-1 lg:self-stretch"
+        [class]="programmeDuJour().length ? 'lg:col-span-7' : 'lg:col-span-12'"
+        [semaine]="semaine()"
+        (reessayer)="recharger()"
+      />
+      <app-carte-muscles
+        class="lg:col-span-7 lg:row-span-3 lg:row-start-2"
+        [recuperation]="recuperation()"
+        (reessayer)="recharger()"
+      />
+      <app-carte-nutrition
+        class="lg:col-span-5"
+        [nutrition]="nutrition()"
+        (reessayer)="recharger()"
+      />
+      <app-carte-recuperation class="lg:col-span-5" [sante]="sante()" (reessayer)="recharger()" />
+
+      @if (briefing(); as note) {
+        <section class="carte p-5 lg:col-span-5 lg:p-6" aria-labelledby="titre-noctua">
+          <h2 id="titre-noctua" class="sous-titre">{{ 'today.noctua' | t }}</h2>
+          <p class="mt-3 max-w-[60ch] text-lg leading-snug">{{ note.premierParagraphe }}</p>
+          <p class="mt-3 text-sm text-encre-douce first-letter:uppercase">
+            {{ quandBriefing(note) }}
+          </p>
+        </section>
+      }
+    </div>
+  }
+</main>

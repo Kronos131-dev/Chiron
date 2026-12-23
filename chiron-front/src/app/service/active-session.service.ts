@@ -12,6 +12,7 @@ interface StoredSession {
   exercices: ExerciceForm[];
   startedAt: string | null;
   interactive: boolean;
+  note?: string;
 }
 
 /**
@@ -43,6 +44,8 @@ export class ActiveSessionService {
   // l'écran. Il appartient à la séance en cours, et la suit tant qu'elle dure.
   readonly interactive = signal(false);
 
+  readonly note = signal('');
+
   constructor() {
     this.restoreFromStorage();
   }
@@ -65,12 +68,19 @@ export class ActiveSessionService {
    * @param titre     Title of the session.
    * @param exercices Exercise forms — kept by reference, not copied.
    */
-  start(routineId: string, titre: string, exercices: ExerciceForm[], interactive = false) {
+  start(
+    routineId: string,
+    titre: string,
+    exercices: ExerciceForm[],
+    interactive = false,
+    note = '',
+  ) {
     this.routineId.set(routineId);
     this.titre.set(titre);
     this.exercices.set(exercices);
     this.startedAt.set(nowAsLocalDateTime());
     this.interactive.set(interactive);
+    this.note.set(note);
     this.snapshot();
   }
 
@@ -85,6 +95,7 @@ export class ActiveSessionService {
       exercices: this.exercices(),
       startedAt: this.startedAt(),
       interactive: this.interactive(),
+      note: this.note(),
     };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -100,6 +111,7 @@ export class ActiveSessionService {
     this.exercices.set([]);
     this.startedAt.set(null);
     this.interactive.set(false);
+    this.note.set('');
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -125,6 +137,7 @@ export class ActiveSessionService {
         this.exercices.set(data.exercices);
         this.startedAt.set(data.startedAt ?? null);
         this.interactive.set(data.interactive === true);
+        this.note.set(data.note ?? '');
       }
     } catch {
       /* corrupt payload — ignore */

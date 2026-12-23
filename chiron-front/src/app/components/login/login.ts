@@ -1,140 +1,180 @@
-import { Component, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { Component, computed, input, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { finalize, timeout } from 'rxjs';
 import { AuthService } from '../../service/auth.service';
 import { ChironApi } from '../../service/chiron-api';
 import { I18nService } from '../../service/i18n.service';
 import { TranslatePipe } from '../../service/translate.pipe';
-import { catchError, EMPTY, timeout } from 'rxjs';
-import { HttpErrorResponse } from '@angular/common/http';
+import { SceneConnexion } from '../shared/scene-connexion/scene-connexion';
+import { Bouton } from '../ui/bouton/bouton';
+import { Champ } from '../ui/champ/champ';
+import { Saisie } from '../ui/champ/saisie';
 
-/**
- * Component handling user authentication and registration.
- * Provides a unified form that toggles between login and sign-up modes.
- */
-const DELAI_MAX_MS = 20000;
+export type ModeDeConnexion = 'connexion' | 'inscription' | 'oubli';
+
+const DELAI_MAX_MS = 20_000;
+const ARDEUR_AU_REPOS = 0.3;
+const ARDEUR_PRETE = 0.8;
+
+function memesMotsDePasse(groupe: AbstractControl): ValidationErrors | null {
+  const { password, confirmPassword } = groupe.value;
+  return password === confirmPassword ? null : { differents: true };
+}
 
 @Component({
   selector: 'app-login',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, TranslatePipe],
+  imports: [Bouton, Champ, FormsModule, ReactiveFormsModule, Saisie, SceneConnexion, TranslatePipe],
   templateUrl: './login.html',
-  styleUrls: ['./login.css']
 })
 export class Login {
-  /** Reactive form group managing the authentication fields. */
-  loginForm: FormGroup;
+  readonly retour = input<string>();
 
-  // WHY: l'application tourne sans zone.js. Un champ simple modifié dans un callback HTTP ne
-  // redéclenche aucun rendu : sur un login en échec, le message restait invisible et le
-  // bouton tournait indéfiniment. Seul un signal réveille la détection de changement.
-  readonly errorMessage = signal('');
-  readonly isLoading = signal(false);
-  readonly isLoginMode = signal(true);
-  readonly isForgotMode = signal(false);
-  readonly forgotEmail = signal('');
-  readonly forgotMessage = signal('');
+  protected readonly mode = signal<ModeDeConnexion>('connexion');
+  protected readonly enCours = signal(false);
+  protected readonly erreur = signal('');
+  protected readonly lienEnvoye = signal(false);
+  private readonly tentative = signal(false);
+
+  protected readonly connexion = new FormGroup({
+    username: new FormControl('', { nonNullable: true, validators: Validators.required }),
+    password: new FormControl('', { nonNullable: true, validators: Validators.required }),
+  });
+
+  protected readonly inscription = new FormGroup(
+    {
+      username: new FormControl('', { nonNullable: true, validators: Validators.required }),
+      email: new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.required, Validators.email],
+      }),
+      password: new FormControl('', { nonNullable: true, validators: Validators.required }),
+      confirmPassword: new FormControl('', { nonNullable: true }),
+    },
+    { validators: memesMotsDePasse },
+  );
+
+  protected readonly oubli = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.email],
+  });
+
+  private readonly saisies = [
+    toSignal(this.connexion.valueChanges),
+    toSignal(this.inscription.valueChanges),
+    toSignal(this.oubli.valueChanges),
+  ];
+
+  protected readonly manques = computed(() => {
+    this.saisies.forEach((saisie) => saisie());
+    if (!this.tentative()) return {} as Record<string, string>;
+    const { username, password } =
+      this.mode() === 'inscription' ? this.inscription.controls : this.connexion.controls;
+    const { email, confirmPassword } = this.inscription.controls;
+    const adresse = this.mode() === 'oubli' ? this.oubli : email;
+    return {
+      username: username.valid ? '' : this.i18n.t('login.usernameRequired'),
+      password: password.valid ? '' : this.i18n.t('login.passwordRequired'),
+      email: adresse.valid ? '' : this.i18n.t('login.emailInvalid'),
+      confirmPassword:
+        confirmPassword.value === password.value ? '' : this.i18n.t('login.passwordMismatch'),
+    } as Record<string, string>;
+  });
+
+  protected readonly ardeur = computed(() => {
+    this.saisies.forEach((saisie) => saisie());
+    if (this.enCours()) return 1;
+    const champs = this.champsDuMode();
+    const remplis = champs.filter((champ) => champ.value).length;
+    return ARDEUR_AU_REPOS + (ARDEUR_PRETE - ARDEUR_AU_REPOS) * (remplis / champs.length);
+  });
 
   constructor(
-    private fb: FormBuilder,
     private authService: AuthService,
     private router: Router,
     private chironApi: ChironApi,
-    public i18n: I18nService
-  ) {
-    this.loginForm = this.fb.group({
-      username: ['', Validators.required],
-      email: [''],
-      password: ['', Validators.required],
-      confirmPassword: ['']
-    });
+    private i18n: I18nService,
+  ) {}
+
+  private champsDuMode(): AbstractControl[] {
+    if (this.mode() === 'oubli') return [this.oubli];
+    const formulaire = this.mode() === 'inscription' ? this.inscription : this.connexion;
+    return Object.values(formulaire.controls);
   }
 
-  /**
-   * Toggles the component state between Login and Registration modes.
-   * Clears any existing error messages upon switching.
-   */
-  switchMode() {
-    this.isLoginMode.update((mode) => !mode);
-    this.isForgotMode.set(false);
-    this.errorMessage.set('');
-    this.forgotMessage.set('');
+  protected changerDeMode(mode: ModeDeConnexion): void {
+    this.mode.set(mode);
+    this.erreur.set('');
+    this.tentative.set(false);
+    this.lienEnvoye.set(false);
   }
 
-  showForgot() {
-    this.isForgotMode.set(true);
-    this.isLoginMode.set(true);
-    this.errorMessage.set('');
-    this.forgotMessage.set('');
+  protected envoyer(): void {
+    if (this.enCours()) return;
+    this.tentative.set(true);
+    this.erreur.set('');
+    const inscription = this.mode() === 'inscription';
+    const formulaire = inscription ? this.inscription : this.connexion;
+    if (formulaire.invalid) return;
+
+    const identifiants = formulaire.getRawValue();
+    const requete = inscription
+      ? this.authService.register(identifiants)
+      : this.authService.login(identifiants);
+
+    // WHY: une requête n'a pas de délai maximum. Un serveur qui accepte la connexion sans répondre
+    // laisserait le bouton tourner sans fin ; le délai transforme l'attente en message.
+    this.enCours.set(true);
+    requete
+      .pipe(
+        timeout(DELAI_MAX_MS),
+        finalize(() => this.enCours.set(false)),
+      )
+      .subscribe({
+        next: () => this.router.navigateByUrl(this.destination()),
+        error: (erreur: unknown) => this.erreur.set(this.messageDErreur(erreur)),
+      });
   }
 
-  hideForgot() {
-    this.isForgotMode.set(false);
-    this.forgotMessage.set('');
-    this.forgotEmail.set('');
+  protected demanderUnLien(): void {
+    if (this.enCours()) return;
+    this.tentative.set(true);
+    if (this.oubli.invalid) return;
+
+    // WHY: la réponse est la même que l'adresse soit connue ou non, sinon ce formulaire dirait à
+    // n'importe qui quels emails ont un compte.
+    const confirmer = () => this.lienEnvoye.set(true);
+    this.enCours.set(true);
+    this.chironApi
+      .forgotPassword(this.oubli.value)
+      .pipe(
+        timeout(DELAI_MAX_MS),
+        finalize(() => this.enCours.set(false)),
+      )
+      .subscribe({ next: confirmer, error: confirmer });
   }
 
-  onForgotPassword() {
-    if (!this.forgotEmail()) return;
-    this.isLoading.set(true);
-    this.chironApi.forgotPassword(this.forgotEmail()).pipe(
-      timeout(DELAI_MAX_MS),
-      catchError(() => {
-        this.isLoading.set(false);
-        this.forgotMessage.set(this.i18n.t('login.forgotSent'));
-        return EMPTY;
-      })
-    ).subscribe(() => {
-      this.isLoading.set(false);
-      this.forgotMessage.set(this.i18n.t('login.forgotSent'));
-    });
-  }
-
-  /**
-   * Handles form submission.
-   * Validates inputs, triggers the appropriate authentication service method,
-   * and manages loading states and error handling.
-   */
-  onSubmit(): void {
-    if (this.loginForm.invalid) return;
-
-    if (!this.isLoginMode() && !this.loginForm.value.email) {
-      this.errorMessage.set(this.i18n.t('login.emailRequired'));
-      return;
-    }
-
-    if (!this.isLoginMode() && this.loginForm.value.password !== this.loginForm.value.confirmPassword) {
-      this.errorMessage.set(this.i18n.t('login.passwordMismatch'));
-      return;
-    }
-
-    this.isLoading.set(true);
-    this.errorMessage.set('');
-
-    const authObservable = this.isLoginMode()
-      ? this.authService.login(this.loginForm.value)
-      : this.authService.register(this.loginForm.value);
-
-    // WHY: une XHR n'a pas de délai maximum. Serveur injoignable qui accepte la connexion sans
-    // répondre, et la requête pend pour toujours — c'est ce que l'athlète voit comme un bouton
-    // qui tourne sans fin. Le délai transforme l'attente en message.
-    authObservable.pipe(timeout(DELAI_MAX_MS)).subscribe({
-      next: () => {
-        this.isLoading.set(false);
-        this.router.navigate(['/chat']);
-      },
-      error: (err) => {
-        this.isLoading.set(false);
-        this.errorMessage.set(this.messageDErreur(err));
-      }
-    });
+  // WHY: l'adresse de retour vient de l'URL, donc de n'importe quel lien. Seul un chemin interne est
+  // suivi : « //site.test » passerait pour un chemin alors qu'il quitte l'application.
+  private destination(): string {
+    const retour = this.retour() ?? '/';
+    return /^\/(?![/\\])/.test(retour) ? retour : '/';
   }
 
   private messageDErreur(erreur: unknown): string {
     if (!(erreur instanceof HttpErrorResponse)) return this.i18n.t('login.networkError');
     if (erreur.status === 0) return this.i18n.t('login.networkError');
-    if (!this.isLoginMode()) return this.i18n.t('login.registerError');
+    if (this.mode() === 'inscription') return this.i18n.t('login.registerError');
     if (erreur.status === 401 || erreur.status === 403) return this.i18n.t('login.badCreds');
     return this.i18n.t('login.serverError', { statut: String(erreur.status) });
   }

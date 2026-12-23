@@ -1,0 +1,17 @@
+<span class="sr-only">{{ texte() }}</span>
+<span class="signes" aria-hidden="true">
+  @for (signe of signes(); track signe.cle) {
+    @if (signe.chiffre === null) {
+      <span>{{ signe.texte }}</span>
+    } @else {
+      <span class="colonne">
+        <span class="gabarit">{{ signe.texte }}</span>
+        <span class="rouleau" [style.transform]="'translateY(' + signe.chiffre * -10 + '%)'">
+          @for (chiffre of rouleau; track chiffre) {
+            <span>{{ chiffre }}</span>
+          }
+        </span>
+      </span>
+    }
+  }
+</span>

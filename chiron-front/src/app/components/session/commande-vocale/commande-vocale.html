@@ -1,0 +1,31 @@
+<p
+  class="mb-2 max-h-24 overflow-y-auto text-center empty:hidden"
+  [class.text-erreur]="etat() === 'erreur'"
+  aria-live="polite"
+>
+  {{ texte() }}
+</p>
+<button
+  appBouton
+  type="button"
+  taille="geant"
+  class="w-full"
+  [occupe]="etat() === 'envoi'"
+  (click)="basculer()"
+>
+  @if (etat() !== 'envoi') {
+    <ng-icon
+      [name]="etat() === 'ecoute' ? 'phosphorStop' : 'phosphorMicrophone'"
+      size="1.625rem"
+      aria-hidden="true"
+    />
+  }
+  {{
+    (etat() === 'ecoute'
+      ? 'session.listening'
+      : etat() === 'envoi'
+        ? 'session.voiceSending'
+        : 'session.pushToTalkHint'
+    ) | t
+  }}
+</button>

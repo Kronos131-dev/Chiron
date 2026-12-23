@@ -1,0 +1,44 @@
+<ul appListeVivante class="divide-y divide-trait" [attr.aria-label]="libelle()">
+  @for (ligne of lignes(); track ligne.cle) {
+    <li class="py-3" animate.enter="entre" animate.leave="part">
+      <div class="flex items-start justify-between gap-3">
+        <p class="min-w-0 leading-snug font-medium wrap-anywhere">{{ ligne.nom }}</p>
+        <button
+          type="button"
+          class="-my-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-encre-douce hover:bg-white/8 hover:text-encre"
+          [attr.aria-label]="'nutrition.retirer' | t: { nom: ligne.nom }"
+          (click)="retirer(ligne.cle)"
+        >
+          <ng-icon name="phosphorTrash" size="1.25rem" aria-hidden="true" />
+        </button>
+      </div>
+      <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <app-saisie-quantite
+          [aliment]="ligne.aliment"
+          [nom]="ligne.nom"
+          [valeur]="ligne.quantite"
+          (valeurChange)="peser(ligne.cle, $event)"
+        />
+        <p class="chiffres text-lg font-bold">{{ kcal(ligne) }} kcal</p>
+        @if (ligne.quantiteEstimee) {
+          <p class="text-sm text-effort">{{ 'nutrition.quantiteEstimee' | t }}</p>
+        }
+      </div>
+      @if (ligne.aScanner) {
+        <button
+          appBouton
+          type="button"
+          ton="contour"
+          taille="moyen"
+          class="mt-2"
+          (click)="scanner.emit(ligne)"
+        >
+          <ng-icon name="phosphorBarcode" size="1.25rem" aria-hidden="true" />
+          {{ 'nutrition.scannerPourPreciser' | t }}
+        </button>
+      } @else if (ligne.estimation) {
+        <p class="mt-1.5 text-sm text-encre-douce">{{ 'nutrition.valeursEstimees' | t }}</p>
+      }
+    </li>
+  }
+</ul>

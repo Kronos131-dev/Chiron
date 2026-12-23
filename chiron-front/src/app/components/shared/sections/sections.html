@@ -1,0 +1,22 @@
+<nav
+  class="flex h-12 [scrollbar-width:none] items-start gap-1 overflow-x-auto px-4 max-[22.5rem]:gap-0 max-[22.5rem]:px-3 sm:gap-1.5"
+  [attr.aria-label]="'nav.sections' | t"
+>
+  @for (section of navigation.sections(); track section.chemin) {
+    <a
+      [routerLink]="section.chemin"
+      routerLinkActive
+      [routerLinkActiveOptions]="{ exact: true }"
+      #actif="routerLinkActive"
+      ariaCurrentWhenActive="page"
+      class="flex h-10 shrink-0 items-center rounded-full px-3 max-[22.5rem]:px-2.5 sm:px-4 text-[0.9375rem] font-semibold transition-colors"
+      [class]="
+        actif.isActive
+          ? 'section-active bg-encre text-fond'
+          : 'text-encre-douce hover:bg-white/6 hover:text-encre'
+      "
+    >
+      {{ section.cle | t }}
+    </a>
+  }
+</nav>

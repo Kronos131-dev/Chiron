@@ -6,6 +6,9 @@ export type Lang = 'fr' | 'en';
 
 const STORAGE_KEY = 'chiron_lang';
 
+const NOMBRE_PUIS_MOT = /(\d) (?=\p{L})/gu;
+const ESPACE_INSECABLE = '\u00a0';
+
 /**
  * Service d'internationalisation maison, basé Signals (aucune dépendance externe).
  * La langue courante est un signal persisté en localStorage ; le changement est instantané
@@ -13,7 +16,6 @@ const STORAGE_KEY = 'chiron_lang';
  */
 @Injectable({ providedIn: 'root' })
 export class I18nService {
-
   private readonly dicts: Record<Lang, Record<string, string>> = { fr, en };
 
   /** Langue active de l'application ('fr' | 'en'). */
@@ -24,7 +26,7 @@ export class I18nService {
   }
 
   private initialLang(): Lang {
-    const stored = (typeof localStorage !== 'undefined') ? localStorage.getItem(STORAGE_KEY) : null;
+    const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
     if (stored === 'fr' || stored === 'en') {
       return stored;
     }
@@ -51,8 +53,14 @@ export class I18nService {
       for (const [k, v] of Object.entries(params)) {
         value = value.replace(new RegExp(`\\{\\{\\s*${k}\\s*\\}\\}`, 'g'), String(v));
       }
+      return value.replace(NOMBRE_PUIS_MOT, `$1${ESPACE_INSECABLE}`);
     }
     return value;
+  }
+
+  pluriel(cle: string, nombre: number, params?: Record<string, string | number>): string {
+    const auSingulier = this.lang() === 'fr' ? Math.abs(nombre) < 2 : nombre === 1;
+    return this.t(`${cle}.${auSingulier ? 'un' : 'plusieurs'}`, { n: nombre, ...params });
   }
 
   /** Choisit la variante linguistique d'un champ bilingue venant de la base (ex. nomFr/nomEn). */

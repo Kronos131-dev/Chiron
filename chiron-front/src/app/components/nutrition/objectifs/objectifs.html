@@ -1,0 +1,188 @@
+<app-header [title]="'nav.nutrition' | t" />
+
+<main
+  class="sous-entete mx-auto max-w-6xl px-5 pb-[calc(var(--hauteur-barre-onglets)+2rem)] lg:grid lg:grid-cols-2 lg:items-start lg:gap-14 lg:px-12"
+>
+  @let etat = objectif();
+  <section aria-labelledby="titre-objectif">
+    <h2 id="titre-objectif" class="titre text-[1.75rem]">{{ 'objectifs.titre' | t }}</h2>
+    @switch (etat.etat) {
+      @case ('attente') {
+        <div class="mt-4 h-72 animate-attente rounded-panneau bg-surface" aria-hidden="true"></div>
+      }
+      @case ('echec') {
+        <app-etat alerte class="mt-4 block" [titre]="'objectifs.echec' | t">
+          <button appBouton type="button" ton="contour" (click)="charger()">
+            {{ 'common.retry' | t }}
+          </button>
+        </app-etat>
+      }
+      @case ('pret') {
+        <app-segments
+          class="mt-4"
+          [libelle]="'objectifs.but' | t"
+          [options]="buts"
+          [valeur]="etat.valeur.but"
+          (valeurChange)="choisirLeBut($event)"
+        />
+        <app-champ class="mt-4 block" [libelle]="'objectifs.activite' | t">
+          <select #activite appSaisie (change)="choisirLActivite(activite.value)">
+            @for (option of activites; track option) {
+              <option [value]="option" [selected]="option === etat.valeur.activite">
+                {{ 'objectifs.activite.' + option | t }}
+              </option>
+            }
+          </select>
+        </app-champ>
+        <label class="mt-3 flex min-h-13 cursor-pointer items-center justify-between gap-4">
+          <span>
+            <span class="block font-semibold">{{ 'objectifs.automatique' | t }}</span>
+            <span class="block text-[0.9375rem] text-encre-douce">{{
+              'objectifs.automatiqueAide' | t
+            }}</span>
+          </span>
+          <input
+            #automatique
+            type="checkbox"
+            role="switch"
+            class="interrupteur"
+            [checked]="etat.valeur.automatique"
+            (change)="basculer(automatique.checked)"
+          />
+        </label>
+
+        @if (etat.valeur.automatique) {
+          @if (etat.valeur.cible; as cible) {
+            <div class="carte mt-4 p-5">
+              <p class="chiffres text-[3rem] leading-none font-extrabold">
+                {{ nombre(cible.kcal) }}
+                <span class="text-xl font-semibold text-encre-douce">kcal</span>
+              </p>
+              <dl class="mt-4 grid grid-cols-3 gap-3">
+                @for (champ of macros; track champ) {
+                  <div class="flex flex-col-reverse">
+                    <dt class="text-sm text-encre-douce">{{ 'nutrition.' + champ | t }}</dt>
+                    <dd class="chiffres text-2xl font-bold">{{ nombre(cible[champ]) }} g</dd>
+                  </div>
+                }
+              </dl>
+            </div>
+          } @else {
+            <app-etat
+              class="mt-4 block"
+              [titre]="'objectifs.incomplet' | t"
+              [message]="'objectifs.incompletAide' | t"
+            >
+              <a appBouton ton="contour" routerLink="/onboarding">
+                {{ 'objectifs.completer' | t }}
+              </a>
+            </app-etat>
+          }
+        } @else {
+          <div class="mt-4 grid grid-cols-2 gap-3">
+            @for (champ of champs; track champ) {
+              <div>
+                <p class="mb-1 text-[0.9375rem]" aria-hidden="true">
+                  {{ 'objectifs.champ.' + champ | t }}
+                </p>
+                <app-case-nombre
+                  [libelle]="'objectifs.champ.' + champ | t"
+                  [valeur]="manuel()[champ] ?? null"
+                  (valeurChange)="saisir(champ, $event)"
+                />
+              </div>
+            }
+          </div>
+          <button
+            appBouton
+            type="button"
+            class="mt-4 w-full"
+            [occupe]="envoi()"
+            (click)="definir({ automatique: false })"
+          >
+            {{ 'common.save' | t }}
+          </button>
+        }
+      }
+    }
+  </section>
+
+  <div>
+    <section class="mt-12 lg:mt-0" aria-labelledby="titre-poids">
+      <h2 id="titre-poids" class="titre text-[1.75rem]">{{ 'pesees.titre' | t }}</h2>
+      @if (courbe(); as courbe) {
+        <p class="mt-2 text-encre-douce">{{ courbe.resume }}</p>
+        <svg
+          class="mt-3 w-full overflow-visible"
+          role="img"
+          [attr.viewBox]="'0 0 ' + largeur + ' ' + hauteur"
+          [attr.aria-label]="courbe.resume"
+        >
+          <path
+            [attr.d]="courbe.trace"
+            fill="none"
+            stroke-width="2"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            class="stroke-encre"
+          />
+          <circle [attr.cx]="courbe.finX" [attr.cy]="courbe.finY" r="4.5" class="fill-encre" />
+        </svg>
+      }
+      <app-compteur
+        class="mt-4"
+        unite="kg"
+        [libelle]="'pesees.aujourdhui' | t"
+        [pas]="0.1"
+        [min]="20"
+        [max]="400"
+        [depart]="70"
+        [(valeur)]="poids"
+      />
+      <button appBouton type="button" ton="contour" class="mt-3 w-full" (click)="peser()">
+        {{ 'pesees.enregistrer' | t }}
+      </button>
+      <ul class="mt-4 divide-y divide-trait">
+        @for (pesee of recentes(); track pesee.jour) {
+          <li class="flex items-center gap-3 py-1">
+            <span class="flex-1">{{ pesee.date }}</span>
+            <span class="chiffres text-xl font-bold">{{ pesee.poids }} kg</span>
+            <button
+              type="button"
+              class="grid size-11 shrink-0 place-items-center rounded-full text-encre-douce hover:bg-white/8 hover:text-encre"
+              [attr.aria-label]="'pesees.retirer' | t: { date: pesee.date }"
+              (click)="retirerLaPesee(pesee.jour)"
+            >
+              <ng-icon name="phosphorTrash" size="1.25rem" aria-hidden="true" />
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+
+    @if (olympus(); as compte) {
+      @if (!compte.importeLe) {
+        <details class="mt-10 border-t border-trait pt-3">
+          <summary class="flex min-h-11 cursor-pointer items-center font-semibold">
+            {{ 'olympus.titre' | t }}
+          </summary>
+          <p class="text-encre-douce">{{ 'olympus.aide' | t }}</p>
+          <form
+            class="mt-4 space-y-4"
+            (submit)="$event.preventDefault(); importer(pseudo.value, motDePasse.value)"
+          >
+            <app-champ class="block" [libelle]="'olympus.pseudo' | t">
+              <input #pseudo appSaisie type="text" autocomplete="off" />
+            </app-champ>
+            <app-champ class="block" [secret]="true" [libelle]="'olympus.motDePasse' | t">
+              <input #motDePasse appSaisie type="password" autocomplete="off" />
+            </app-champ>
+            <button appBouton type="submit" ton="contour" [occupe]="importation()">
+              {{ 'olympus.reprendre' | t }}
+            </button>
+          </form>
+        </details>
+      }
+    }
+  </div>
+</main>

@@ -1,0 +1,119 @@
+@let sortie = trace();
+<dl class="flex flex-wrap gap-x-8 gap-y-3">
+  <div class="flex flex-col-reverse">
+    <dt class="text-sm text-encre-douce">{{ 'execution.kilometres' | t }}</dt>
+    <dd class="chiffres text-4xl leading-none font-bold">
+      {{ sortie.distanceM / 1000 | number: '1.2-2' }}
+    </dd>
+  </div>
+  <div class="flex flex-col-reverse">
+    <dt class="text-sm text-encre-douce">{{ 'journal.duration' | t }}</dt>
+    <dd class="chiffres text-4xl leading-none font-bold">{{ chrono(sortie.dureeS) }}</dd>
+  </div>
+  <div class="flex flex-col-reverse">
+    <dt class="text-sm text-encre-douce">
+      {{ (unite() === 'kmh' ? 'course.vitesseMoyenne' : 'journal.avgPace') | t }}
+    </dt>
+    <dd class="chiffres text-4xl leading-none font-bold">
+      {{ allure(sortie.allureMoyenneKmh) }}
+    </dd>
+  </div>
+  <div class="flex flex-col-reverse">
+    <dt class="text-sm text-encre-douce">{{ 'journal.deniveleM' | t }}</dt>
+    <dd class="chiffres text-4xl leading-none font-bold">
+      {{ sortie.denivelePositifM | number: '1.0-0' }}
+    </dd>
+  </div>
+</dl>
+@if (sortie.objectifDureeS && sortie.objectifDistanceM) {
+  <p class="mt-3 text-encre-douce">
+    {{
+      'journal.objectif'
+        | t
+          : {
+              km: (sortie.objectifDistanceM / 1000 | number: '1.0-2')!,
+              duree: chrono(sortie.objectifDureeS),
+            }
+    }}
+  </p>
+}
+
+@if (dessin().segments.length) {
+  <svg
+    class="mx-auto mt-7 h-auto w-full max-w-sm"
+    role="img"
+    [attr.viewBox]="'0 0 ' + dessin().largeur + ' ' + dessin().hauteur"
+    [attr.aria-label]="'journal.trace' | t"
+  >
+    @for (segment of dessin().segments; track $index) {
+      <path
+        [attr.d]="segment.d"
+        [attr.stroke]="metal(segment.allureKmh)"
+        stroke-width="4"
+        stroke-linecap="round"
+        fill="none"
+      />
+    }
+  </svg>
+}
+
+@if (graphe(); as courbe) {
+  <figure class="mt-6">
+    <figcaption class="font-semibold">{{ 'journal.paceChart' | t }}</figcaption>
+    <div class="mt-2 flex gap-3">
+      <svg
+        class="h-24 min-w-0 flex-1 overflow-visible"
+        aria-hidden="true"
+        preserveAspectRatio="none"
+        [attr.viewBox]="'0 0 ' + courbe.largeur + ' ' + courbe.hauteur"
+      >
+        @for (repere of courbe.reperes; track repere.km) {
+          <line
+            [attr.x1]="repere.x"
+            y1="0"
+            [attr.x2]="repere.x"
+            [attr.y2]="courbe.hauteur"
+            stroke="var(--color-trait)"
+            vector-effect="non-scaling-stroke"
+          />
+        }
+        <path [attr.d]="courbe.aire" fill="var(--color-action)" opacity="0.1" />
+        <path
+          [attr.d]="courbe.chemin"
+          fill="none"
+          stroke="var(--color-action)"
+          stroke-width="2"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+          vector-effect="non-scaling-stroke"
+        />
+      </svg>
+      <span class="chiffres flex flex-col justify-between text-encre-douce" aria-hidden="true">
+        <span>{{ allure(courbe.allureRapideKmh) }}</span>
+        <span>{{ allure(courbe.allureLenteKmh) }}</span>
+      </span>
+    </div>
+  </figure>
+}
+
+@if (sortie.splits.length) {
+  <ol class="mt-6 space-y-1.5">
+    @for (split of sortie.splits; track split.kilometre) {
+      <li class="flex items-center gap-3">
+        <span class="w-14 shrink-0 text-encre-douce">{{
+          'journal.km' | t: { km: split.kilometre }
+        }}</span>
+        <span class="h-2.5 flex-1" aria-hidden="true">
+          <span
+            class="block h-full rounded-full"
+            [style.width.%]="part(split.allureKmh)"
+            [style.background-color]="metal(split.allureKmh)"
+          ></span>
+        </span>
+        <span class="chiffres w-16 shrink-0 text-right text-xl font-bold">{{
+          allure(split.allureKmh)
+        }}</span>
+      </li>
+    }
+  </ol>
+}

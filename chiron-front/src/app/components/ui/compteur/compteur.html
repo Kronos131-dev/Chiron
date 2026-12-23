@@ -1,0 +1,71 @@
+<label
+  [attr.for]="id"
+  [class]="geant() ? 'sr-only' : 'mb-1.5 block text-[0.9375rem] font-medium'"
+  >{{ libelle() }}</label
+>
+<div
+  class="flex items-stretch"
+  [class]="
+    geant() ? 'gap-2' : 'rounded-champ border border-champ bg-fond focus-within:border-encre'
+  "
+>
+  <button
+    type="button"
+    class="grid shrink-0 touch-manipulation place-items-center transition-[scale] duration-100 active:scale-94"
+    [class]="
+      geant()
+        ? 'size-16 rounded-bouton bg-white/8 text-encre hover:bg-white/12'
+        : 'min-h-13 w-13 rounded-l-champ text-encre-douce hover:bg-surface-haute/60 hover:text-encre'
+    "
+    [attr.aria-label]="'compteur.moins' | t: { nom: libelle() }"
+    (pointerdown)="appuyer(-1)"
+    (pointerup)="relacher()"
+    (pointerleave)="relacher()"
+    (pointercancel)="relacher()"
+    (click)="cliquer(-1)"
+  >
+    <ng-icon name="phosphorMinus" [size]="geant() ? '1.5rem' : '1.25rem'" />
+  </button>
+  <span
+    class="flex min-w-0 flex-1 justify-center self-center"
+    [class]="geant() ? 'flex-col items-center' : 'items-baseline gap-1.5'"
+  >
+    <input
+      #saisie
+      [id]="id"
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      class="chiffres field-sizing-content max-w-[6ch] min-w-[1.5ch] rounded-lg bg-transparent text-center font-bold outline-none focus-visible:outline-2 focus-visible:outline-azur"
+      [class]="geant() ? 'text-[3.5rem] leading-none' : 'text-[2rem]'"
+      [value]="affiche()"
+      (change)="saisir(saisie)"
+      (focus)="saisie.select()"
+    />
+    @if (unite()) {
+      <span
+        class="text-encre-douce"
+        [class.text-center]="geant()"
+        [class.leading-tight]="geant()"
+        >{{ unite() }}</span
+      >
+    }
+  </span>
+  <button
+    type="button"
+    class="grid shrink-0 touch-manipulation place-items-center transition-[scale] duration-100 active:scale-94"
+    [class]="
+      geant()
+        ? 'size-16 rounded-bouton bg-white/8 text-encre hover:bg-white/12'
+        : 'min-h-13 w-13 rounded-r-champ text-encre-douce hover:bg-surface-haute/60 hover:text-encre'
+    "
+    [attr.aria-label]="'compteur.plus' | t: { nom: libelle() }"
+    (pointerdown)="appuyer(1)"
+    (pointerup)="relacher()"
+    (pointerleave)="relacher()"
+    (pointercancel)="relacher()"
+    (click)="cliquer(1)"
+  >
+    <ng-icon name="phosphorPlus" [size]="geant() ? '1.5rem' : '1.25rem'" />
+  </button>
+</div>

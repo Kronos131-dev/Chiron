@@ -5,6 +5,7 @@ import { of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../service/auth.service';
 import { ChironApi, ExportProgramme } from '../../service/chiron-api';
+import { DialogueService } from '../../service/dialogue.service';
 import { TelechargementExport } from '../../service/telechargement-export';
 import { HeaderComponent } from '../shared/header/header';
 import { Exports } from './exports';
@@ -29,6 +30,7 @@ describe('Exports', () => {
   let fixture: ComponentFixture<Exports>;
   let composant: Exports;
   const router = { navigate: vi.fn() };
+  const dialogue = { confirmer: vi.fn() };
   const telechargementExport = {
     telecharger: vi.fn(),
     telechargerMarkdown: vi.fn(),
@@ -50,7 +52,7 @@ describe('Exports', () => {
   }
 
   function texte(): string {
-    return (fixture.nativeElement as HTMLElement).textContent ?? '';
+    return ((fixture.nativeElement as HTMLElement).textContent ?? '').replaceAll('\u00a0', ' ');
   }
 
   function bouton(libelle: string): HTMLButtonElement {
@@ -65,6 +67,7 @@ describe('Exports', () => {
   beforeEach(() => {
     localStorage.setItem('chiron_lang', 'fr');
     router.navigate.mockReset();
+    dialogue.confirmer.mockReset().mockResolvedValue(true);
     telechargementExport.telecharger.mockReset().mockResolvedValue(undefined);
     telechargementExport.telechargerMarkdown.mockReset().mockResolvedValue(undefined);
     telechargementExport.copierPourIa.mockReset().mockResolvedValue(4200);
@@ -80,6 +83,7 @@ describe('Exports', () => {
         { provide: Router, useValue: router },
         { provide: AuthService, useValue: { getUsername: () => 'alice' } },
         { provide: TelechargementExport, useValue: telechargementExport },
+        { provide: DialogueService, useValue: dialogue },
       ],
     });
   });
@@ -128,7 +132,7 @@ describe('Exports', () => {
 
     const entete = fixture.debugElement.query(By.directive(HeaderComponent));
 
-    expect(entete.componentInstance.backRoute).toBe('/statistics');
+    expect(entete.componentInstance.backRoute()).toBe('/statistics');
   });
 
   it('ouvre la page de création', async () => {
@@ -193,7 +197,7 @@ describe('Exports', () => {
         expect.objectContaining({ id: 9 }),
       );
       expect(composant.copie()?.id).toBe(9);
-      expect(texte()).toMatch(/Copié · ≈ 6\s800 tokens/);
+      expect(texte()).toMatch(/Copié, environ 6\s800 tokens/);
       expect(composant.occupe()).toBeNull();
     });
 
@@ -262,32 +266,30 @@ describe('Exports', () => {
   });
 
   it('supprime l export après confirmation', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     chironApi.supprimerExport.mockReturnValue(of(undefined));
     await monter();
 
-    composant.supprimer(classeur());
+    await composant.supprimer(classeur());
 
     expect(chironApi.supprimerExport).toHaveBeenCalledWith(9);
     expect(composant.exports()).toEqual([]);
   });
 
   it('garde l export quand la confirmation est refusée', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    dialogue.confirmer.mockResolvedValue(false);
     await monter();
 
-    composant.supprimer(classeur());
+    await composant.supprimer(classeur());
 
     expect(chironApi.supprimerExport).not.toHaveBeenCalled();
     expect(composant.exports()).toHaveLength(1);
   });
 
   it('garde l export quand la suppression échoue', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     chironApi.supprimerExport.mockReturnValue(throwError(() => new Error('500')));
     await monter();
 
-    composant.supprimer(classeur());
+    await composant.supprimer(classeur());
 
     expect(composant.exports()).toHaveLength(1);
     expect(composant.erreur()).toBe("Impossible de supprimer l'export.");

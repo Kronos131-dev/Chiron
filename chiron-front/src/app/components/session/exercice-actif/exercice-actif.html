@@ -1,0 +1,341 @@
+<div class="relative paysage:hidden">
+  @if (genre() === 'force' && materiel() === 'BARRE') {
+    <app-barre-chargee
+      class="mx-auto -mt-2 w-full max-w-[min(32rem,48svh)] [@media(max-height:40rem)]:max-w-52"
+      [poids]="charge()"
+      [barre]="barre()"
+    />
+    <button
+      type="button"
+      class="absolute bottom-1 left-0 min-h-11 rounded-full px-1 text-[0.9375rem] font-medium text-encre-douce hover:text-encre"
+      (click)="changerDeBarre()"
+    >
+      {{ 'execution.barre' | t: { poids: nombre(barre()) } }}
+    </button>
+  } @else {
+    <img
+      [src]="image()"
+      alt=""
+      class="mx-auto h-[min(13.5rem,26svh)] w-full [@media(max-height:40rem)]:h-20 max-w-lg mask-[radial-gradient(closest-side,#000_55%,transparent)] object-cover"
+    />
+  }
+</div>
+
+<div class="mt-2 flex items-start gap-2 paysage:mt-0">
+  <div class="min-w-0 flex-1">
+    @if (partenaires().length) {
+      <p class="mb-1.5 text-[0.9375rem] font-semibold text-action">
+        {{
+          (exercice().blockType === 'BISET' ? 'execution.biset' : 'execution.superset')
+            | t: { nom: partenaires()[0].nom }
+        }}
+      </p>
+    }
+    <h2 class="titre text-[1.625rem] text-balance wrap-anywhere lg:text-[2.25rem]">
+      {{ exercice().nom || ('execution.exerciceLibre' | t) }}
+    </h2>
+    <p class="mt-1.5 text-[0.9375rem] text-encre-douce">
+      @if (exercice().unilateral) {
+        <span class="font-medium text-encre">{{ 'execution.unCote' | t }}.</span>
+      }
+      @if (derniereFois(); as passage) {
+        {{ 'execution.derniereFois' | t: { quand: passage.quand } }}
+        {{ passage.charges.join(' ; ') }}
+      } @else if (genre() === 'force') {
+        {{ 'execution.premiereFois' | t }}
+      }
+    </p>
+    @if (exercice().commentaire) {
+      <p class="mt-1.5 text-[0.9375rem] whitespace-pre-line">{{ exercice().commentaire }}</p>
+    }
+  </div>
+  <button
+    appBouton
+    type="button"
+    ton="contour"
+    taille="icone"
+    [attr.aria-label]="'execution.options' | t: { nom: exercice().nom }"
+    (click)="ouvrirLeMenu()"
+  >
+    <ng-icon name="phosphorDotsThree" size="1.75rem" />
+  </button>
+</div>
+
+@switch (genre()) {
+  @case ('wod') {
+    <section class="carte mt-5 p-5">
+      <h3 class="sous-titre">{{ 'exCard.wodFormat' | t: { minutes: wod()!.dureeMin } }}</h3>
+      <ul class="mt-3 space-y-1.5">
+        @for (mouvement of wod()!.mouvements; track mouvement) {
+          <li>{{ mouvement | t }}</li>
+        }
+      </ul>
+      @if (exercice().series[0]?.faite) {
+        <p class="mt-4">
+          <span class="chiffres text-5xl font-bold">{{ exercice().series[0].reps }}</span>
+          {{ 'exCard.wodRounds' | t }}
+        </p>
+      }
+      <button
+        appBouton
+        type="button"
+        class="mt-5 w-full"
+        [ton]="exercice().series[0]?.faite ? 'contour' : 'principal'"
+        (click)="lancerWod.emit()"
+      >
+        {{ (exercice().series[0]?.faite ? 'exCard.wodRestart' : 'exCard.wodStart') | t }}
+      </button>
+    </section>
+  }
+  @case ('course') {
+    <section class="carte mt-5 p-5">
+      @if (exercice().series[0]; as sortie) {
+        @if (sortie.faite) {
+          <dl class="grid grid-cols-3 gap-3">
+            <div>
+              <dt class="text-sm text-encre-douce">{{ 'execution.kilometres' | t }}</dt>
+              <dd class="chiffres text-4xl font-bold">
+                {{ nombre((sortie.distanceM ?? 0) / 1000) }}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-sm text-encre-douce">{{ 'execution.minutes' | t }}</dt>
+              <dd class="chiffres text-4xl font-bold">{{ nombre(sortie.dureeMin) }}</dd>
+            </div>
+            <div>
+              <dt class="text-sm text-encre-douce">km/h</dt>
+              <dd class="chiffres text-4xl font-bold">{{ nombre(sortie.allureKmh) }}</dd>
+            </div>
+          </dl>
+        } @else {
+          <p>{{ 'exCard.courseTracked' | t }}</p>
+        }
+        <button
+          appBouton
+          type="button"
+          class="mt-5 w-full"
+          [ton]="sortie.faite ? 'contour' : 'principal'"
+          (click)="lancerCourse.emit()"
+        >
+          {{ (sortie.faite ? 'exCard.courseRestart' : 'exCard.courseStart') | t }}
+        </button>
+      }
+    </section>
+  }
+  @default {
+    <ol class="mt-4 space-y-1.5" appListeVivante>
+      @for (serie of exercice().series; track serie.id; let rang = $index) {
+        <li>
+          @if (serie.id === active()?.id) {
+            <section
+              #carteActive
+              animate.enter="arrive"
+              class="carte scroll-mt-28 scroll-mb-44 p-4"
+              [attr.aria-label]="'execution.serie' | t: { rang: rang + 1 }"
+            >
+              <div class="flex h-9 items-center justify-between">
+                <h3 class="sous-titre">
+                  {{
+                    'execution.serieSur' | t: { rang: rang + 1, total: exercice().series.length }
+                  }}
+                </h3>
+                <div class="-mr-2 flex">
+                  @if (genre() === 'force') {
+                    <button
+                      appBouton
+                      type="button"
+                      ton="discret"
+                      taille="icone"
+                      [attr.aria-label]="'exCard.addDrop' | t"
+                      (click)="seance().ajouterDegressif(serie.id)"
+                    >
+                      <ng-icon name="phosphorTrendDown" size="1.375rem" />
+                    </button>
+                  }
+                  @if (exercice().series.length > 1) {
+                    <button
+                      appBouton
+                      type="button"
+                      ton="discret"
+                      taille="icone"
+                      [attr.aria-label]="'exCard.removeSet' | t"
+                      (click)="seance().retirerSerie(serie.id)"
+                    >
+                      <ng-icon name="phosphorTrash" size="1.25rem" />
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (genre() === 'force') {
+                <div class="paysage:flex paysage:gap-6 paysage:*:flex-1">
+                <app-compteur
+                  geant
+                  class="mt-3"
+                  [libelle]="'exCard.aria.poids' | t: { n: rang + 1 }"
+                  [unite]="unitePoids() | t"
+                  [pas]="pas()"
+                  [max]="1000"
+                  [depart]="poidsDeDepart()"
+                  [valeur]="serie.poids"
+                  (valeurChange)="seance().regler(serie.id, { poids: $event })"
+                />
+                <app-compteur
+                  geant
+                  class="mt-2.5 paysage:mt-3"
+                  [libelle]="'exCard.aria.reps' | t: { n: rang + 1 }"
+                  [unite]="uniteReps() | t"
+                  [depart]="repsDeDepart"
+                  [valeur]="serie.reps"
+                  (valeurChange)="seance().regler(serie.id, { reps: $event })"
+                />
+                </div>
+                @for (degressif of serie.degressifs; track degressif.id) {
+                  <div class="mt-3 flex items-end gap-2 border-t border-trait pt-3">
+                    <app-compteur
+                      class="flex-1"
+                      [libelle]="'execution.degressifKg' | t"
+                      [pas]="pas()"
+                      [depart]="poidsDeDepart()"
+                      [valeur]="degressif.poids"
+                      (valeurChange)="
+                        seance().reglerDegressif(serie.id, degressif.id, { poids: $event })
+                      "
+                    />
+                    <app-compteur
+                      class="flex-1"
+                      [libelle]="'execution.repetitions' | t"
+                      [depart]="repsDeDepart"
+                      [valeur]="degressif.reps"
+                      (valeurChange)="
+                        seance().reglerDegressif(serie.id, degressif.id, { reps: $event })
+                      "
+                    />
+                    <button
+                      appBouton
+                      type="button"
+                      ton="discret"
+                      taille="icone"
+                      class="mb-1 -mr-2"
+                      [attr.aria-label]="'exCard.removeDrop' | t"
+                      (click)="seance().retirerDegressif(serie.id, degressif.id)"
+                    >
+                      <ng-icon name="phosphorX" size="1.25rem" />
+                    </button>
+                  </div>
+                }
+                @if (souleve() || estimation()) {
+                  <p class="mt-3 text-center text-[0.9375rem] text-balance text-encre-douce">
+                    @if (souleve(); as total) {
+                      {{ 'charge.soit' | t: { poids: nombre(total) } }}
+                    }
+                    @if (estimation(); as estimation) {
+                      {{
+                        'execution.estimation' | t: { poids: estimation, unite: unitePoids() | t }
+                      }}
+                    }
+                  </p>
+                }
+              } @else {
+                <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                  <app-compteur
+                    [libelle]="'exCard.durationMin' | t"
+                    [depart]="10"
+                    [valeur]="serie.dureeMin ?? null"
+                    (valeurChange)="seance().regler(serie.id, { dureeMin: $event })"
+                  />
+                  @if (surTapis()) {
+                    <app-compteur
+                      [libelle]="'exCard.speedKmh' | t"
+                      [pas]="0.5"
+                      [depart]="6"
+                      [max]="40"
+                      [valeur]="serie.allureKmh ?? null"
+                      (valeurChange)="seance().regler(serie.id, { allureKmh: $event })"
+                    />
+                    <app-compteur
+                      [libelle]="'exCard.inclinePct' | t"
+                      [pas]="0.5"
+                      [max]="40"
+                      [valeur]="serie.pentePct ?? null"
+                      (valeurChange)="seance().regler(serie.id, { pentePct: $event })"
+                    />
+                  } @else {
+                    <app-compteur
+                      [libelle]="'exCard.distanceM' | t"
+                      [pas]="100"
+                      [depart]="1000"
+                      [max]="100000"
+                      [valeur]="serie.distanceM ?? null"
+                      (valeurChange)="seance().regler(serie.id, { distanceM: $event })"
+                    />
+                  }
+                </div>
+              }
+            </section>
+          } @else {
+            <button
+              type="button"
+              class="relative flex min-h-13 w-full items-center gap-4 overflow-hidden rounded-2xl px-4 text-left transition-[scale,background-color] active:scale-[0.985]"
+              [class]="serie.faite ? 'bg-action/14' : 'hover:bg-surface'"
+              [class.refroidit]="serie.id === seance().derniereValidee()"
+              [attr.aria-label]="
+                (serie.faite ? 'execution.corriger' : 'execution.passerA') | t: { rang: rang + 1 }
+              "
+              (click)="toucher(serie)"
+            >
+              <span class="chiffres w-5 text-xl text-encre-douce">{{ rang + 1 }}</span>
+              <span class="chiffres flex-1 text-[1.375rem] font-bold">
+                @if (genre() === 'force') {
+                  @if (serie.poids) {
+                    {{ nombre(serie.poids) }}
+                    <span class="text-base font-medium text-encre-douce">kg ×</span>
+                    {{ serie.reps ?? 0 }}
+                  } @else {
+                    {{ serie.reps ?? 0 }}
+                    <span class="text-base font-medium text-encre-douce">{{
+                      'execution.reps' | t
+                    }}</span>
+                  }
+                  @for (degressif of serie.degressifs; track degressif.id) {
+                    <span class="text-base font-medium text-encre-douce">
+                      + {{ nombre(degressif.poids) }} × {{ degressif.reps ?? 0 }}
+                    </span>
+                  }
+                } @else {
+                  {{ nombre(serie.dureeMin) }}
+                  <span class="text-base font-medium text-encre-douce">min</span>
+                }
+              </span>
+              @if (serie.record) {
+                <span
+                  class="jaillit rounded-full bg-or px-2.5 py-0.5 text-sm font-bold text-sur-action"
+                  >{{ 'execution.record' | t }}</span
+                >
+              }
+              @if (serie.faite) {
+                <ng-icon
+                  name="phosphorCheck"
+                  size="1.375rem"
+                  class="text-action"
+                  [class.jaillit]="serie.id === seance().derniereValidee()"
+                  aria-hidden="true"
+                />
+              }
+            </button>
+          }
+        </li>
+      }
+    </ol>
+    <button
+      appBouton
+      type="button"
+      ton="discret"
+      class="mt-2 w-full text-encre-douce"
+      (click)="seance().ajouterSerie()"
+    >
+      <ng-icon name="phosphorPlus" size="1.125rem" aria-hidden="true" />
+      {{ (genre() === 'force' ? 'exCard.addSet' : 'exCard.addInterval') | t }}
+    </button>
+  }
+}

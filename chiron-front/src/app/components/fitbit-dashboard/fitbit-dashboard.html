@@ -1,21 +1,14 @@
 <!-- Top Navigation Header via Shared Component -->
-<app-header [title]="'FITBIT'" [showBack]="true" [backRoute]="'/chat'"></app-header>
+<app-header [title]="'nav.sante' | t"></app-header>
 
-<main class="min-h-screen pt-24 pb-32 heroic-texture px-4 md:px-8">
+<main class="min-h-screen sous-entete pb-32 heroic-texture px-4 md:px-8">
   <div class="max-w-4xl mx-auto">
-
-    <!-- Page Title & Subtitle -->
-    <div class="text-center mb-10">
-      <h2 class="font-headline text-4xl md:text-5xl font-black text-on-surface uppercase tracking-tight">
-        {{ 'fitbit.title1' | t }} <span class="text-cyan-400">{{ 'fitbit.title2' | t }}</span>
-      </h2>
-      <p class="text-on-surface-variant font-body mt-2">{{ 'fitbit.subtitle' | t }}</p>
-    </div>
-
     <!-- Loading Spinner -->
     @if (isLoading()) {
       <div class="flex justify-center mt-20">
-        <span class="w-12 h-12 border-4 border-cyan-500/20 border-t-cyan-400 rounded-full animate-spin"></span>
+        <span
+          class="w-12 h-12 border-4 border-cyan-500/20 border-t-cyan-400 rounded-full animate-spin"
+        ></span>
       </div>
     }
 
@@ -23,64 +16,74 @@
       <div class="text-center p-10 bg-slate-900/50 rounded-xl border border-red-500/20">
         <span class="material-symbols-outlined text-5xl text-red-400/60 mb-3">error</span>
         <p class="text-on-surface-variant">{{ error() }}</p>
-        <button (click)="load()"
-                class="mt-4 bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 px-5 py-2 rounded-lg text-xs font-bold tracking-widest uppercase hover:bg-cyan-500/25 transition-colors">
+        <button
+          (click)="load()"
+          class="mt-4 bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 px-5 py-2 rounded-lg text-xs font-bold hover:bg-cyan-500/25 transition-colors"
+        >
           {{ 'common.retry' | t }}
         </button>
       </div>
     }
 
     @if (!isLoading() && !error() && dashboard(); as d) {
-
       <!-- Pas connecté -->
       @if (!d.linked) {
         <div class="text-center p-12 bg-slate-900/50 rounded-xl border border-cyan-500/10">
           <span class="material-symbols-outlined text-6xl text-cyan-400/40 mb-4">watch_off</span>
-          <h3 class="text-xl font-headline text-on-surface">{{ 'fitbit.notLinkedTitle' | t }}</h3>
+          <h2 class="text-xl font-headline text-on-surface">{{ 'fitbit.notLinkedTitle' | t }}</h2>
           <p class="text-on-surface-variant mb-5">{{ 'fitbit.notLinkedText' | t }}</p>
-          <button (click)="goToProfile()"
-                  class="bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 px-6 py-2.5 rounded-lg text-xs font-bold tracking-widest uppercase hover:bg-cyan-500/25 transition-colors">
+          <button
+            (click)="goToProfile()"
+            class="bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 px-6 py-2.5 rounded-lg text-xs font-bold hover:bg-cyan-500/25 transition-colors"
+          >
             {{ 'fitbit.goToProfile' | t }}
           </button>
         </div>
       } @else if (d.needsReconnect) {
         <div class="text-center p-12 bg-slate-900/50 rounded-xl border border-amber-500/20">
           <span class="material-symbols-outlined text-6xl text-amber-400/50 mb-4">link_off</span>
-          <h3 class="text-xl font-headline text-on-surface">{{ 'fitbit.expiredTitle' | t }}</h3>
+          <h2 class="text-xl font-headline text-on-surface">{{ 'fitbit.expiredTitle' | t }}</h2>
           <p class="text-on-surface-variant mb-5">{{ 'fitbit.expiredText' | t }}</p>
-          <button (click)="goToProfile()"
-                  class="bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 px-6 py-2.5 rounded-lg text-xs font-bold tracking-widest uppercase hover:bg-cyan-500/25 transition-colors">
+          <button
+            (click)="goToProfile()"
+            class="bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 px-6 py-2.5 rounded-lg text-xs font-bold hover:bg-cyan-500/25 transition-colors"
+          >
             {{ 'fitbit.reconnect' | t }}
           </button>
         </div>
       } @else if (!d.dataAvailable) {
         <div class="text-center p-12 bg-slate-900/50 rounded-xl border border-cyan-500/10">
           <span class="material-symbols-outlined text-6xl text-cyan-400/40 mb-4">cloud_off</span>
-          <h3 class="text-xl font-headline text-on-surface">{{ 'fitbit.unavailableTitle' | t }}</h3>
+          <h2 class="text-xl font-headline text-on-surface">{{ 'fitbit.unavailableTitle' | t }}</h2>
           <p class="text-on-surface-variant mb-5">{{ 'fitbit.unavailableText' | t }}</p>
-          <button (click)="load()"
-                  class="bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 px-6 py-2.5 rounded-lg text-xs font-bold tracking-widest uppercase hover:bg-cyan-500/25 transition-colors">
+          <button
+            (click)="load()"
+            class="bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 px-6 py-2.5 rounded-lg text-xs font-bold hover:bg-cyan-500/25 transition-colors"
+          >
             Réessayer
           </button>
         </div>
       } @else {
-
         <!-- Cartes du jour -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
           <div class="bg-slate-900/40 border border-cyan-500/15 rounded-xl p-5">
             <div class="flex items-center gap-2 mb-1">
               <span class="material-symbols-outlined text-cyan-400 text-lg">footprint</span>
-              <span class="text-[10px] font-bold tracking-[0.2em] uppercase text-on-surface-variant">{{ 'fitbit.stepsToday' | t }}</span>
+              <span class="text-xs font-bold text-on-surface-variant">{{
+                'fitbit.stepsToday' | t
+              }}</span>
             </div>
-            <p class="text-3xl font-black text-white">{{ d.stepsToday ?? '—' }}</p>
+            <p class="text-3xl font-semibold text-white">{{ d.stepsToday ?? '—' }}</p>
           </div>
 
           <div class="bg-slate-900/40 border border-cyan-500/15 rounded-xl p-5">
             <div class="flex items-center gap-2 mb-1">
               <span class="material-symbols-outlined text-cyan-400 text-lg">bedtime</span>
-              <span class="text-[10px] font-bold tracking-[0.2em] uppercase text-on-surface-variant">{{ 'fitbit.sleepNight' | t }}</span>
+              <span class="text-xs font-bold text-on-surface-variant">{{
+                'fitbit.sleepNight' | t
+              }}</span>
             </div>
-            <p class="text-3xl font-black text-white">
+            <p class="text-3xl font-semibold text-white">
               {{ d.sleepHoursLastNight != null ? d.sleepHoursLastNight + ' h' : '—' }}
             </p>
           </div>
@@ -88,9 +91,11 @@
           <div class="bg-slate-900/40 border border-cyan-500/15 rounded-xl p-5">
             <div class="flex items-center gap-2 mb-1">
               <span class="material-symbols-outlined text-cyan-400 text-lg">cardiology</span>
-              <span class="text-[10px] font-bold tracking-[0.2em] uppercase text-on-surface-variant">{{ 'fitbit.restingHr' | t }}</span>
+              <span class="text-xs font-bold text-on-surface-variant">{{
+                'fitbit.restingHr' | t
+              }}</span>
             </div>
-            <p class="text-3xl font-black text-white">
+            <p class="text-3xl font-semibold text-white">
               {{ d.restingHeartRate != null ? d.restingHeartRate + ' bpm' : '—' }}
             </p>
           </div>
@@ -98,17 +103,21 @@
 
         <!-- Graphe des pas -->
         <div class="bg-slate-900/40 border border-white/5 rounded-xl p-4 min-[400px]:p-6 mb-6">
-          <h3 class="text-sm font-bold tracking-[0.2em] uppercase text-on-surface-variant mb-4">{{ 'fitbit.steps7d' | t }}</h3>
+          <h2 class="text-sm font-bold text-on-surface-variant mb-4">
+            {{ 'fitbit.steps7d' | t }}
+          </h2>
           @if (d.days.length > 0) {
             <div class="flex items-stretch gap-1 min-[400px]:gap-2 h-40">
               @for (day of d.days; track day.date) {
                 <div class="flex-1 min-w-0 flex flex-col items-center">
-                  <span class="text-[9px] text-on-surface-variant mb-1">{{ day.steps ?? 0 }}</span>
+                  <span class="text-xs text-on-surface-variant mb-1">{{ day.steps ?? 0 }}</span>
                   <div class="flex-1 w-full flex items-end">
-                    <div class="w-full rounded-t bg-gradient-to-t from-cyan-500/60 to-cyan-400/30"
-                         [style.height]="barHeight(day.steps, maxSteps())"></div>
+                    <div
+                      class="w-full rounded-t bg-gradient-to-t from-cyan-500/60 to-cyan-400/30"
+                      [style.height]="barHeight(day.steps, maxSteps())"
+                    ></div>
                   </div>
-                  <span class="text-[9px] text-on-surface-variant mt-1">{{ dayLabel(day.date) }}</span>
+                  <span class="text-xs text-on-surface-variant mt-1">{{ dayLabel(day.date) }}</span>
                 </div>
               }
             </div>
@@ -119,19 +128,23 @@
 
         <!-- Graphe du sommeil -->
         <div class="bg-slate-900/40 border border-white/5 rounded-xl p-4 min-[400px]:p-6">
-          <h3 class="text-sm font-bold tracking-[0.2em] uppercase text-on-surface-variant mb-4">{{ 'fitbit.sleep7n' | t }}</h3>
+          <h2 class="text-sm font-bold text-on-surface-variant mb-4">
+            {{ 'fitbit.sleep7n' | t }}
+          </h2>
           @if (d.days.length > 0) {
             <div class="flex items-stretch gap-1 min-[400px]:gap-2 h-40">
               @for (day of d.days; track day.date) {
                 <div class="flex-1 min-w-0 flex flex-col items-center">
-                  <span class="text-[9px] text-on-surface-variant mb-1">
+                  <span class="text-xs text-on-surface-variant mb-1">
                     {{ day.sleepHours != null ? day.sleepHours + 'h' : '—' }}
                   </span>
                   <div class="flex-1 w-full flex items-end">
-                    <div class="w-full rounded-t bg-gradient-to-t from-indigo-500/60 to-indigo-400/30"
-                         [style.height]="barHeight(day.sleepHours, maxSleep())"></div>
+                    <div
+                      class="w-full rounded-t bg-gradient-to-t from-indigo-500/60 to-indigo-400/30"
+                      [style.height]="barHeight(day.sleepHours, maxSleep())"
+                    ></div>
                   </div>
-                  <span class="text-[9px] text-on-surface-variant mt-1">{{ dayLabel(day.date) }}</span>
+                  <span class="text-xs text-on-surface-variant mt-1">{{ dayLabel(day.date) }}</span>
                 </div>
               }
             </div>
@@ -139,9 +152,7 @@
             <p class="text-on-surface-variant text-sm">{{ 'fitbit.noSleepData' | t }}</p>
           }
         </div>
-
       }
     }
-
   </div>
 </main>

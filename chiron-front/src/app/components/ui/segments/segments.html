@@ -1,0 +1,33 @@
+<fieldset
+  class="relative flex w-full min-w-0 gap-1 rounded-bouton bg-surface-haute p-1"
+  [style.--parts]="options().length"
+  [style.--rang]="rang()"
+>
+  <legend class="sr-only">{{ libelle() }}</legend>
+  @if (rang() >= 0) {
+    <span
+      class="absolute inset-y-1 left-1 w-[calc((100%-0.5rem-(var(--parts)-1)*0.25rem)/var(--parts))] translate-x-[calc(var(--rang)*(100%+0.25rem))] rounded-[0.875rem] bg-encre transition-[translate] duration-(--duree-nette) ease-ressort"
+      aria-hidden="true"
+    ></span>
+  }
+  @for (option of options(); track option.valeur) {
+    <label class="relative min-w-0 flex-1 cursor-pointer">
+      <input
+        type="radio"
+        class="peer sr-only"
+        [name]="groupe"
+        [value]="option.valeur"
+        [checked]="option.valeur === valeur()"
+        (change)="choisir(option.valeur)"
+      />
+      <span
+        class="flex min-h-10 items-center justify-center gap-2 rounded-[0.875rem] px-1 text-[0.9375rem] font-semibold text-encre-douce transition-colors peer-checked:text-fond peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-azur hover:text-encre peer-checked:hover:text-fond"
+      >
+        @if (option.icone) {
+          <ng-icon [name]="option.icone" size="1.125rem" aria-hidden="true" />
+        }
+        <span class="text-center leading-tight">{{ option.cle | t }}</span>
+      </span>
+    </label>
+  }
+</fieldset>

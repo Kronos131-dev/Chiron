@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Observable } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { ChironApi } from './chiron-api';
@@ -58,6 +59,21 @@ describe('ChironApi', () => {
       const req = httpMock.expectOne(
         `${environment.apiUrl}/sante/activites?jours=30&source=CHIRON_MUSCU`,
       );
+      expect(req.request.method).toBe('GET');
+      req.flush([]);
+    });
+  });
+
+  describe('écran Aujourd hui', () => {
+    it.each<[string, () => Observable<unknown>, string]>([
+      ['la semaine', () => service.getSemaine(), 'stats/semaine'],
+      ['les séances proposées', () => service.getPropositions(), 'programmes/propositions'],
+      ['le résumé de santé', () => service.getSanteResume(), 'sante/resume'],
+      ['les mots de Noctua', () => service.getNoctuaBriefings(), 'noctua/briefings'],
+    ])('lit %s', (_, appeler, chemin) => {
+      appeler().subscribe();
+
+      const req = httpMock.expectOne(`${environment.apiUrl}/${chemin}`);
       expect(req.request.method).toBe('GET');
       req.flush([]);
     });

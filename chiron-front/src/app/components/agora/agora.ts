@@ -17,7 +17,7 @@ import { tierBadgeUrl } from '../../shared/tier-badges';
   standalone: true,
   imports: [CommonModule, FormsModule, HeaderComponent, TranslatePipe],
   templateUrl: './agora.html',
-  styleUrls: ['./agora.css']
+  styleUrls: ['./agora.css'],
 })
 export class Agora implements OnInit {
   /** Signal holding the list of all participants. */
@@ -45,7 +45,7 @@ export class Agora implements OnInit {
   constructor(
     private router: Router,
     public chironApi: ChironApi,
-    private authService: AuthService
+    private authService: AuthService,
   ) {}
 
   /**
@@ -63,7 +63,7 @@ export class Agora implements OnInit {
             this.isAdmin.set(true);
           }
         },
-        error: () => console.log("Erreur lors de la récupération du profil")
+        error: () => console.log('Erreur lors de la récupération du profil'),
       });
     }
   }
@@ -82,9 +82,9 @@ export class Agora implements OnInit {
         this.isLoading.set(false);
       },
       error: (err) => {
-        console.error("Erreur chargement Agora", err);
+        console.error('Erreur chargement Agora', err);
         this.isLoading.set(false);
-      }
+      },
     });
   }
 
@@ -103,7 +103,7 @@ export class Agora implements OnInit {
 
     this.chironApi.searchProfiles(query, myUsername).subscribe({
       next: (results) => this.searchResults.set(results),
-      error: (err) => console.error("Erreur de recherche", err)
+      error: (err) => console.error('Erreur de recherche', err),
     });
   }
 
@@ -136,5 +136,4 @@ export class Agora implements OnInit {
   goBack() {
     this.router.navigate(['/chat']);
   }
-
 }

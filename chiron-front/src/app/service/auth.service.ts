@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
+import { MemoireReponses } from './memoire-reponses';
 
 interface ContenuJeton {
   sub?: string;
@@ -29,7 +30,7 @@ function lireContenu(jeton: string): ContenuJeton | null {
  * Provides methods for user registration, login, and managing the JWT session token.
  */
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class AuthService {
   private apiUrl = `${environment.apiUrl}/auth`;
@@ -41,7 +42,11 @@ export class AuthService {
    * @param http   The Angular HttpClient for making HTTP requests.
    * @param router The Angular Router for navigating between application routes.
    */
-  constructor(private http: HttpClient, private router: Router) {}
+  constructor(
+    private http: HttpClient,
+    private router: Router,
+    private memoire: MemoireReponses,
+  ) {}
 
   /**
    * Registers a new user with the provided data.
@@ -51,9 +56,9 @@ export class AuthService {
    * @returns An Observable emitting the HTTP response from the backend.
    */
   register(data: any): Observable<any> {
-    return this.http.post(`${this.apiUrl}/register`, data).pipe(
-      tap((response: any) => this.saveToken(response.token))
-    );
+    return this.http
+      .post(`${this.apiUrl}/register`, data)
+      .pipe(tap((response: any) => this.saveToken(response.token)));
   }
 
   /**
@@ -64,9 +69,9 @@ export class AuthService {
    * @returns An Observable emitting the HTTP response containing the authentication token.
    */
   login(credentials: any): Observable<any> {
-    return this.http.post(`${this.apiUrl}/authenticate`, credentials).pipe(
-      tap((response: any) => this.saveToken(response.token))
-    );
+    return this.http
+      .post(`${this.apiUrl}/authenticate`, credentials)
+      .pipe(tap((response: any) => this.saveToken(response.token)));
   }
 
   /**
@@ -126,6 +131,7 @@ export class AuthService {
    */
   logout(): void {
     localStorage.removeItem('chiron_jwt');
+    void this.memoire.vider();
     this.router.navigate(['/login']);
   }
 }

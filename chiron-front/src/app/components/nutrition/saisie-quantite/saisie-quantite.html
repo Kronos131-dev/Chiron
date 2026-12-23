@@ -1,0 +1,30 @@
+<input
+  #champ
+  type="text"
+  inputmode="decimal"
+  autocomplete="off"
+  class="chiffres min-h-11 w-16 rounded-l-champ border border-champ bg-fond px-2 text-center text-xl font-bold outline-none focus:border-encre"
+  [attr.aria-label]="'nutrition.quantiteDe' | t: { nom: nom() }"
+  [value]="affichee()"
+  (change)="saisir(champ)"
+  (focus)="champ.select()"
+/>
+@if (unites().length > 1) {
+  <select
+    #choix
+    class="liste-deroulante min-h-11 max-w-36 rounded-r-champ border border-l-0 border-champ bg-fond pl-3 text-[0.9375rem]"
+    [attr.aria-label]="'nutrition.uniteDe' | t: { nom: nom() }"
+    (change)="choisir(choix.value)"
+  >
+    @for (option of unites(); track option.unite) {
+      <option [value]="option.unite" [selected]="option.unite === valeur().unite">
+        {{ 'nutrition.unite.' + option.unite | t }}
+      </option>
+    }
+  </select>
+} @else {
+  <span
+    class="grid min-h-11 place-items-center rounded-r-champ border border-l-0 border-champ px-3 text-[0.9375rem] text-encre-douce"
+    >{{ 'nutrition.unite.G' | t }}</span
+  >
+}

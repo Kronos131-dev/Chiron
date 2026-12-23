@@ -11,16 +11,37 @@
    HEADER — per tier
    ══════════════════════════════════════════════════════════════════ */
 
-.header-novice  { background: rgba(8, 12, 22, 0.88);  border-color: rgba(156,124,79,0.18); backdrop-filter: blur(12px); }
-.header-athlete { background: rgba(16, 8, 14, 0.90);  border-color: rgba(140,66,80,0.18);  backdrop-filter: blur(12px); }
-.header-legend  { background: rgba(14, 11, 4, 0.92);  border-color: rgba(212,184,106,0.22); backdrop-filter: blur(12px); }
+.header-novice {
+  background: color-mix(in srgb, var(--color-fond) 88%, transparent);
+  border-color: color-mix(in srgb, var(--color-or) 18%, transparent);
+}
+.header-athlete {
+  background: color-mix(in srgb, var(--color-fond) 90%, transparent);
+  border-color: color-mix(in srgb, var(--color-erreur) 18%, transparent);
+}
+.header-legend {
+  background: color-mix(in srgb, var(--color-fond) 92%, transparent);
+  border-color: color-mix(in srgb, var(--color-or) 22%, transparent);
+}
 
-.header-icon-novice  { color: #9aa3ab; }
-.header-icon-novice:hover  { color: #e9edf1; }
-.header-icon-athlete { color: #a86a55; }
-.header-icon-athlete:hover { color: #e9d9d2; }
-.header-icon-legend  { color: #d4b86a; }
-.header-icon-legend:hover  { color: #f3ead4; }
+.header-icon-novice {
+  color: var(--color-encre-douce);
+}
+.header-icon-novice:hover {
+  color: var(--color-encre);
+}
+.header-icon-athlete {
+  color: var(--color-erreur);
+}
+.header-icon-athlete:hover {
+  color: var(--color-encre);
+}
+.header-icon-legend {
+  color: var(--color-or);
+}
+.header-icon-legend:hover {
+  color: var(--color-encre);
+}
 
 /* ══════════════════════════════════════════════════════════════════
    FONDS D'AMBIANCE — par catégorie
@@ -28,9 +49,12 @@
 
 /* ── Novice : ciel nocturne du Sanctuaire (étoiles + constellation) ── */
 .tier-novice-bg {
-  background-color: #070a12;
-  background-image:
-    radial-gradient(ellipse 80% 50% at 50% -8%, rgba(156,124,79,0.10) 0%, transparent 100%);
+  background-color: var(--color-fond);
+  background-image: radial-gradient(
+    ellipse 80% 50% at 50% -8%,
+    color-mix(in srgb, var(--color-or) 10%, transparent) 0%,
+    transparent 100%
+  );
 }
 .tier-novice-bg::after {
   content: '';
@@ -41,33 +65,91 @@
   background-image:
     /* fine constellation (lignes ténues) */
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'%3E%3Cg fill='none' stroke='%23aab4c4' stroke-width='0.6' opacity='0.18'%3E%3Cpath d='M180 140 L260 110 L300 180 L250 240 L300 180 L390 200'/%3E%3Cpath d='M860 520 L920 470 L1000 500 L1040 430 L1000 500 L980 590'/%3E%3C/g%3E%3Cg fill='%23ccd4e0'%3E%3Ccircle cx='180' cy='140' r='1.6'/%3E%3Ccircle cx='260' cy='110' r='1.3'/%3E%3Ccircle cx='300' cy='180' r='1.6'/%3E%3Ccircle cx='250' cy='240' r='1.2'/%3E%3Ccircle cx='390' cy='200' r='1.4'/%3E%3Ccircle cx='860' cy='520' r='1.5'/%3E%3Ccircle cx='920' cy='470' r='1.2'/%3E%3Ccircle cx='1000' cy='500' r='1.6'/%3E%3Ccircle cx='1040' cy='430' r='1.3'/%3E%3Ccircle cx='980' cy='590' r='1.3'/%3E%3C/g%3E%3C/svg%3E"),
-    radial-gradient(1px 1px at 15%  12%, rgba(255,255,255,0.45) 0%, transparent 100%),
-    radial-gradient(1px 1px at 82%  7%,  rgba(255,255,255,0.30) 0%, transparent 100%),
-    radial-gradient(1px 1px at 45%  3%,  rgba(255,255,255,0.35) 0%, transparent 100%),
-    radial-gradient(1px 1px at 70%  20%, rgba(255,255,255,0.28) 0%, transparent 100%),
-    radial-gradient(1px 1px at 25%  35%, rgba(255,255,255,0.22) 0%, transparent 100%),
-    radial-gradient(1px 1px at 90%  45%, rgba(255,255,255,0.26) 0%, transparent 100%),
-    radial-gradient(1px 1px at 55%  55%, rgba(255,255,255,0.18) 0%, transparent 100%),
-    radial-gradient(1px 1px at 8%   65%, rgba(255,255,255,0.30) 0%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 38% 18%, rgba(220,210,190,0.34) 0%, transparent 100%),
-    radial-gradient(1.5px 1.5px at 65% 80%, rgba(220,210,190,0.26) 0%, transparent 100%),
-    radial-gradient(1px 1px at 92%  75%, rgba(255,255,255,0.22) 0%, transparent 100%),
-    radial-gradient(1px 1px at 12%  88%, rgba(255,255,255,0.26) 0%, transparent 100%);
+    radial-gradient(
+      1px 1px at 15% 12%,
+      color-mix(in srgb, var(--color-encre) 45%, transparent) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 82% 7%,
+      color-mix(in srgb, var(--color-encre) 30%, transparent) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 45% 3%,
+      color-mix(in srgb, var(--color-encre) 35%, transparent) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 70% 20%,
+      color-mix(in srgb, var(--color-encre) 28%, transparent) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 25% 35%,
+      color-mix(in srgb, var(--color-encre) 22%, transparent) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 90% 45%,
+      color-mix(in srgb, var(--color-encre) 26%, transparent) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 55% 55%,
+      color-mix(in srgb, var(--color-encre) 18%, transparent) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 8% 65%,
+      color-mix(in srgb, var(--color-encre) 30%, transparent) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1.5px 1.5px at 38% 18%,
+      color-mix(in srgb, var(--color-encre) 34%, transparent) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1.5px 1.5px at 65% 80%,
+      color-mix(in srgb, var(--color-encre) 26%, transparent) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 92% 75%,
+      color-mix(in srgb, var(--color-encre) 22%, transparent) 0%,
+      transparent 100%
+    ),
+    radial-gradient(
+      1px 1px at 12% 88%,
+      color-mix(in srgb, var(--color-encre) 26%, transparent) 0%,
+      transparent 100%
+    );
   background-repeat: no-repeat;
   background-size: cover;
 }
 
 /* ── Athlète : silhouette de colonnes de temple au sol ── */
 .tier-athlete-bg {
-  background-color: #100711;
+  background-color: var(--color-fond);
   background-image:
-    radial-gradient(ellipse 70% 45% at 50% 102%, rgba(132,114,166,0.14) 0%, transparent 62%),
-    radial-gradient(ellipse 55% 40% at 50%  -2%, rgba(140,66,80,0.12)   0%, transparent 60%);
+    radial-gradient(
+      ellipse 70% 45% at 50% 102%,
+      color-mix(in srgb, var(--color-azur) 14%, transparent) 0%,
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 55% 40% at 50% -2%,
+      color-mix(in srgb, var(--color-erreur) 12%, transparent) 0%,
+      transparent 60%
+    );
 }
 .tier-athlete-bg::after {
   content: '';
   position: fixed;
-  left: 0; right: 0; bottom: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   height: 42vh;
   pointer-events: none;
   z-index: 0;
@@ -76,20 +158,36 @@
   background-repeat: no-repeat;
   background-position: bottom center;
   background-size: 115% auto;
-  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 90%);
-          mask-image: linear-gradient(to top, #000 0%, transparent 90%);
+  -webkit-mask-image: linear-gradient(to top, var(--color-fond) 0%, transparent 90%);
+  mask-image: linear-gradient(to top, var(--color-fond) 0%, transparent 90%);
 }
 
 /* ── Légende : rayons divins + nuées de l'Olympe ── */
 .tier-legend-bg {
-  background-color: #0b0800;
+  background-color: var(--color-fond);
   background-image:
-    conic-gradient(from 180deg at 50% -10%,
-      transparent 0deg, rgba(212,184,106,0.07) 12deg, transparent 24deg,
-      rgba(212,184,106,0.05) 36deg, transparent 48deg, rgba(212,184,106,0.07) 60deg,
-      transparent 72deg, rgba(212,184,106,0.05) 84deg, transparent 96deg),
-    radial-gradient(ellipse 80% 55% at 50% 40%,  rgba(176,144,74,0.14) 0%, transparent 55%),
-    radial-gradient(ellipse 70% 40% at 50% 102%, rgba(212,184,106,0.10) 0%, transparent 58%);
+    conic-gradient(
+      from 180deg at 50% -10%,
+      transparent 0deg,
+      color-mix(in srgb, var(--color-or) 7%, transparent) 12deg,
+      transparent 24deg,
+      color-mix(in srgb, var(--color-or) 5%, transparent) 36deg,
+      transparent 48deg,
+      color-mix(in srgb, var(--color-or) 7%, transparent) 60deg,
+      transparent 72deg,
+      color-mix(in srgb, var(--color-or) 5%, transparent) 84deg,
+      transparent 96deg
+    ),
+    radial-gradient(
+      ellipse 80% 55% at 50% 40%,
+      color-mix(in srgb, var(--color-or) 14%, transparent) 0%,
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse 70% 40% at 50% 102%,
+      color-mix(in srgb, var(--color-or) 10%, transparent) 0%,
+      transparent 58%
+    );
 }
 .tier-legend-bg::after {
   content: '';
@@ -98,27 +196,47 @@
   pointer-events: none;
   z-index: 0;
   background-image:
-    radial-gradient(ellipse 50% 22% at 30% 78%, rgba(220,210,190,0.05) 0%, transparent 70%),
-    radial-gradient(ellipse 55% 24% at 72% 70%, rgba(220,210,190,0.045) 0%, transparent 70%);
+    radial-gradient(
+      ellipse 50% 22% at 30% 78%,
+      color-mix(in srgb, var(--color-encre) 5%, transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 55% 24% at 72% 70%,
+      color-mix(in srgb, var(--color-encre) 4.5%, transparent) 0%,
+      transparent 70%
+    );
 }
 
 /* ══════════════════════════════════════════════════════════════════
    AMBIENT GLOW (overlay dans <main>)
    ══════════════════════════════════════════════════════════════════ */
 
-.ambient-novice  { background: none; }
-.ambient-athlete {
-  background: radial-gradient(ellipse 55% 35% at 50% 100%, rgba(132,114,166,0.08) 0%, transparent 72%);
+.ambient-novice {
+  background: none;
 }
-.ambient-legend  {
-  background: radial-gradient(ellipse 60% 45% at 50% 35%, rgba(212,184,106,0.07) 0%, transparent 66%);
+.ambient-athlete {
+  background: radial-gradient(
+    ellipse 55% 35% at 50% 100%,
+    color-mix(in srgb, var(--color-azur) 8%, transparent) 0%,
+    transparent 72%
+  );
+}
+.ambient-legend {
+  background: radial-gradient(
+    ellipse 60% 45% at 50% 35%,
+    color-mix(in srgb, var(--color-or) 7%, transparent) 0%,
+    transparent 66%
+  );
 }
 
 /* ══════════════════════════════════════════════════════════════════
    WRAPPER
    ══════════════════════════════════════════════════════════════════ */
 
-.hero-card-wrap { position: relative; }
+.hero-card-wrap {
+  position: relative;
+}
 
 /* ══════════════════════════════════════════════════════════════════
    CARTE PROFIL — cadre métallique mat (gradient-border, coins arrondis)
@@ -143,83 +261,161 @@
 }
 
 /* Cadre ornementé (border-image) : peint dans la zone de bordure transparente. */
-.frame-img-novice  { border-image: url("/images/themes/frame-novice.png")  16% 14% / 1 / 0 round; }
-.frame-img-athlete { border-image: url("/images/themes/frame-athlete.png") 16% 14% / 1 / 0 round; }
-.frame-img-legend  { border-image: url("/images/themes/frame-legend.png")  16% 14% / 1 / 0 round; }
+.frame-img-novice {
+  border-image: url('/images/themes/frame-novice.webp') 16% 14% / 1 / 0 round;
+}
+.frame-img-athlete {
+  border-image: url('/images/themes/frame-athlete.webp') 16% 14% / 1 / 0 round;
+}
+.frame-img-legend {
+  border-image: url('/images/themes/frame-legend.webp') 16% 14% / 1 / 0 round;
+}
 
 /* Remplissage NEUTRE et translucide (pas de teinte de palier) : le fond de
    scène transparaît nettement à travers la carte. Voile sombre léger juste
    suffisant pour la lisibilité du texte. */
 .profile-card-novice {
-  --card-fill: linear-gradient(165deg, rgba(4,6,10,0.30), rgba(4,6,10,0.42));
-  box-shadow: 0 22px 60px rgba(0,0,0,0.55), inset 0 0 40px rgba(0,0,0,0.35);
+  --card-fill: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--color-fond) 30%, transparent),
+    color-mix(in srgb, var(--color-fond) 42%, transparent)
+  );
+  box-shadow:
+    0 22px 60px rgb(0 0 0 / 0.275),
+    inset 0 0 40px color-mix(in srgb, var(--color-fond) 35%, transparent);
 }
 .profile-card-athlete {
-  --card-fill: linear-gradient(165deg, rgba(4,6,10,0.30), rgba(4,6,10,0.42));
-  box-shadow: 0 22px 60px rgba(0,0,0,0.55), inset 0 0 40px rgba(0,0,0,0.35);
+  --card-fill: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--color-fond) 30%, transparent),
+    color-mix(in srgb, var(--color-fond) 42%, transparent)
+  );
+  box-shadow:
+    0 22px 60px rgb(0 0 0 / 0.275),
+    inset 0 0 40px color-mix(in srgb, var(--color-fond) 35%, transparent);
 }
 .profile-card-legend {
-  --card-fill: linear-gradient(165deg, rgba(4,6,10,0.30), rgba(4,6,10,0.42));
-  box-shadow: 0 22px 60px rgba(0,0,0,0.55), inset 0 0 40px rgba(0,0,0,0.35);
+  --card-fill: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--color-fond) 30%, transparent),
+    color-mix(in srgb, var(--color-fond) 42%, transparent)
+  );
+  box-shadow:
+    0 22px 60px rgb(0 0 0 / 0.275),
+    inset 0 0 40px color-mix(in srgb, var(--color-fond) 35%, transparent);
   padding-top: 3.25rem !important;
 }
 
 /* ── Card inner glow ── */
 /* Halo de palier : très discret pour ne pas teinter/voiler la carte translucide. */
-.card-inner-novice  { background: radial-gradient(ellipse 80% 38% at 50% 0%, var(--tier-bg) 0%, transparent 72%); opacity: 0.18; }
-.card-inner-athlete { background: radial-gradient(ellipse 80% 38% at 50% 0%, var(--tier-bg) 0%, transparent 72%); opacity: 0.18; }
-.card-inner-legend  {
+.card-inner-novice {
+  background: radial-gradient(ellipse 80% 38% at 50% 0%, var(--tier-bg) 0%, transparent 72%);
+  opacity: 0.18;
+}
+.card-inner-athlete {
+  background: radial-gradient(ellipse 80% 38% at 50% 0%, var(--tier-bg) 0%, transparent 72%);
+  opacity: 0.18;
+}
+.card-inner-legend {
   background:
-    radial-gradient(ellipse 70% 45% at 50% 0%,   var(--tier-bg) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 45% at 50% 0%, var(--tier-bg) 0%, transparent 60%),
     radial-gradient(ellipse 60% 38% at 50% 100%, var(--tier-bg) 0%, transparent 60%);
   opacity: 0.2;
 }
 
 /* ── Boutons d'action ── */
-.action-btn-novice, .action-btn-athlete, .action-btn-legend {
-  background: rgba(7,9,16,0.92);
+.action-btn-novice,
+.action-btn-athlete,
+.action-btn-legend {
+  background: color-mix(in srgb, var(--color-fond) 92%, transparent);
   border-color: var(--tier-border);
   color: var(--tier-color);
 }
-.action-btn-novice:hover, .action-btn-athlete:hover, .action-btn-legend:hover {
-  background: var(--tier-bg); color: #fff;
+.action-btn-novice:hover,
+.action-btn-athlete:hover,
+.action-btn-legend:hover {
+  background: var(--tier-bg);
+  color: var(--color-encre);
 }
 
 /* ══════════════════════════════════════════════════════════════════
    AVATAR — halo + bord métallique mat
    ══════════════════════════════════════════════════════════════════ */
 
-.avatar-ambient-novice  { inset: -30px; background: radial-gradient(circle, var(--tier-bg) 0%, transparent 70%); }
-.avatar-ambient-athlete { inset: -36px; background: radial-gradient(circle, var(--tier-bg) 0%, transparent 68%); animation: pulse-soft 5s ease-in-out infinite; }
-.avatar-ambient-legend  { inset: -44px; background: radial-gradient(circle, var(--tier-bg) 0%, transparent 66%); animation: pulse-soft 5s ease-in-out infinite; }
+.avatar-ambient-novice {
+  inset: -30px;
+  background: radial-gradient(circle, var(--tier-bg) 0%, transparent 70%);
+}
+.avatar-ambient-athlete {
+  inset: -36px;
+  background: radial-gradient(circle, var(--tier-bg) 0%, transparent 68%);
+  animation: pulse-soft 5s ease-in-out infinite;
+}
+.avatar-ambient-legend {
+  inset: -44px;
+  background: radial-gradient(circle, var(--tier-bg) 0%, transparent 66%);
+  animation: pulse-soft 5s ease-in-out infinite;
+}
 
 @keyframes pulse-soft {
-  0%, 100% { opacity: 0.6; transform: scale(1); }
-  50%       { opacity: 0.9; transform: scale(1.05); }
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.05);
+  }
 }
 
-[class*="avatar-img-lvl-"] {
+[class*='avatar-img-lvl-'] {
   border-style: solid;
   border-color: var(--tier-color);
-  box-shadow: 0 0 16px var(--tier-bg), inset 0 0 18px rgba(0,0,0,0.25);
+  box-shadow:
+    0 0 16px var(--tier-bg),
+    inset 0 0 18px color-mix(in srgb, var(--color-fond) 25%, transparent);
 }
-.avatar-img-lvl-1, .avatar-img-lvl-2, .avatar-img-lvl-3, .avatar-img-lvl-4 { border-width: 3px; }
-.avatar-img-lvl-5 { border-width: 3px; box-shadow: 0 0 0 2px var(--tier-bg), 0 0 22px var(--tier-bg); }
-.avatar-img-lvl-6, .avatar-img-lvl-7 { border-width: 4px; }
+.avatar-img-lvl-1,
+.avatar-img-lvl-2,
+.avatar-img-lvl-3,
+.avatar-img-lvl-4 {
+  border-width: 3px;
+}
+.avatar-img-lvl-5 {
+  border-width: 3px;
+  box-shadow:
+    0 0 0 2px var(--tier-bg),
+    0 0 22px var(--tier-bg);
+}
+.avatar-img-lvl-6,
+.avatar-img-lvl-7 {
+  border-width: 4px;
+}
 .avatar-img-lvl-8 {
   border-width: 4px;
-  box-shadow: 0 0 0 3px rgba(60,44,16,0.8), 0 0 0 5px var(--tier-bg), 0 0 30px var(--tier-bg);
+  box-shadow:
+    0 0 0 3px rgb(0 0 0 / 0.4),
+    0 0 0 5px var(--tier-bg),
+    0 0 30px var(--tier-bg);
 }
 
 /* Anneau métallique fin sous l'avatar (liseré du métal du palier) */
-.avatar-wrapper-lvl-2, .avatar-wrapper-lvl-3, .avatar-wrapper-lvl-4, .avatar-wrapper-lvl-5,
-.avatar-wrapper-lvl-6, .avatar-wrapper-lvl-7, .avatar-wrapper-lvl-8 {
+.avatar-wrapper-lvl-2,
+.avatar-wrapper-lvl-3,
+.avatar-wrapper-lvl-4,
+.avatar-wrapper-lvl-5,
+.avatar-wrapper-lvl-6,
+.avatar-wrapper-lvl-7,
+.avatar-wrapper-lvl-8 {
   display: inline-block;
   padding: 3px;
   border-radius: 9999px;
   background: var(--tier-metal);
 }
-.avatar-wrapper-lvl-1 { display: inline-block; }
+.avatar-wrapper-lvl-1 {
+  display: inline-block;
+}
 
 /* ══════════════════════════════════════════════════════════════════
    COURONNE DE LAURIER — évolutive, métallique, par palier (1→8)
@@ -228,117 +424,164 @@
 
 .profile-crown {
   position: absolute;
-  top: 50%; left: 50%;
-  width: 200px; height: 200px;
+  top: 50%;
+  left: 50%;
+  width: 200px;
+  height: 200px;
   transform: translate(-50%, -52%);
   z-index: 5;
   background: var(--tier-metal);
   pointer-events: none;
-  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.55));
-  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  -webkit-mask-position: center; mask-position: center;
-  -webkit-mask-size: contain; mask-size: contain;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.275));
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
 }
-.crown-lvl-8 { animation: crown-breathe 6s ease-in-out infinite; }
+.crown-lvl-8 {
+  animation: crown-breathe 6s ease-in-out infinite;
+}
 @keyframes crown-breathe {
-  0%, 100% { filter: drop-shadow(0 2px 3px rgba(0,0,0,0.55)); }
-  50%       { filter: drop-shadow(0 2px 6px rgba(0,0,0,0.55)) drop-shadow(0 0 8px var(--tier-bg)); }
+  0%,
+  100% {
+    filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.275));
+  }
+  50% {
+    filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.275)) drop-shadow(0 0 8px var(--tier-bg));
+  }
 }
 
 /* L1 — brindille d'olivier (3 feuilles, sobre, en haut) */
 .crown-lvl-1 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M80 56 L80 26' fill='none' stroke='black' stroke-width='2'/%3E%3Cellipse cx='80' cy='24' rx='3' ry='6'/%3E%3Cellipse cx='90' cy='36' rx='6.5' ry='2.6' transform='rotate(42 90 36)'/%3E%3Cellipse cx='70' cy='36' rx='6.5' ry='2.6' transform='rotate(-42 70 36)'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M80 56 L80 26' fill='none' stroke='black' stroke-width='2'/%3E%3Cellipse cx='80' cy='24' rx='3' ry='6'/%3E%3Cellipse cx='90' cy='36' rx='6.5' ry='2.6' transform='rotate(42 90 36)'/%3E%3Cellipse cx='70' cy='36' rx='6.5' ry='2.6' transform='rotate(-42 70 36)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M80 56 L80 26' fill='none' stroke='black' stroke-width='2'/%3E%3Cellipse cx='80' cy='24' rx='3' ry='6'/%3E%3Cellipse cx='90' cy='36' rx='6.5' ry='2.6' transform='rotate(42 90 36)'/%3E%3Cellipse cx='70' cy='36' rx='6.5' ry='2.6' transform='rotate(-42 70 36)'/%3E%3C/svg%3E");
 }
 /* L2 — petit arc supérieur (4 feuilles) */
 .crown-lvl-2 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cg%3E%3Cellipse cx='105' cy='30' rx='8' ry='3.4' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='8' ry='3.4' transform='rotate(50 124 44)'/%3E%3Cellipse cx='55' cy='30' rx='8' ry='3.4' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='8' ry='3.4' transform='rotate(-50 36 44)'/%3E%3C/g%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cg%3E%3Cellipse cx='105' cy='30' rx='8' ry='3.4' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='8' ry='3.4' transform='rotate(50 124 44)'/%3E%3Cellipse cx='55' cy='30' rx='8' ry='3.4' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='8' ry='3.4' transform='rotate(-50 36 44)'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cg%3E%3Cellipse cx='105' cy='30' rx='8' ry='3.4' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='8' ry='3.4' transform='rotate(50 124 44)'/%3E%3Cellipse cx='55' cy='30' rx='8' ry='3.4' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='8' ry='3.4' transform='rotate(-50 36 44)'/%3E%3C/g%3E%3C/svg%3E");
 }
 /* L3 — demi-couronne supérieure (6 feuilles) */
 .crown-lvl-3 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cellipse cx='105' cy='30' rx='8' ry='3.4' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='8' ry='3.4' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='8' ry='3.4' transform='rotate(72 135 62)'/%3E%3Cellipse cx='55' cy='30' rx='8' ry='3.4' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='8' ry='3.4' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='8' ry='3.4' transform='rotate(-72 25 62)'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cellipse cx='105' cy='30' rx='8' ry='3.4' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='8' ry='3.4' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='8' ry='3.4' transform='rotate(72 135 62)'/%3E%3Cellipse cx='55' cy='30' rx='8' ry='3.4' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='8' ry='3.4' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='8' ry='3.4' transform='rotate(-72 25 62)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cellipse cx='105' cy='30' rx='8' ry='3.4' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='8' ry='3.4' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='8' ry='3.4' transform='rotate(72 135 62)'/%3E%3Cellipse cx='55' cy='30' rx='8' ry='3.4' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='8' ry='3.4' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='8' ry='3.4' transform='rotate(-72 25 62)'/%3E%3C/svg%3E");
 }
 /* L4 — couronne aux 3/4 + branches */
 .crown-lvl-4 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M135 105 Q140 84 139 84 Q138 52 105 30' fill='none' stroke='black' stroke-width='2.2'/%3E%3Cpath d='M25 105 Q20 84 21 84 Q22 52 55 30' fill='none' stroke='black' stroke-width='2.2'/%3E%3Cellipse cx='105' cy='30' rx='8' ry='3.4' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='8' ry='3.4' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='8' ry='3.4' transform='rotate(72 135 62)'/%3E%3Cellipse cx='139' cy='84' rx='8' ry='3.4' transform='rotate(92 139 84)'/%3E%3Cellipse cx='135' cy='105' rx='8' ry='3.4' transform='rotate(112 135 105)'/%3E%3Cellipse cx='55' cy='30' rx='8' ry='3.4' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='8' ry='3.4' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='8' ry='3.4' transform='rotate(-72 25 62)'/%3E%3Cellipse cx='21' cy='84' rx='8' ry='3.4' transform='rotate(-92 21 84)'/%3E%3Cellipse cx='25' cy='105' rx='8' ry='3.4' transform='rotate(-112 25 105)'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M135 105 Q140 84 139 84 Q138 52 105 30' fill='none' stroke='black' stroke-width='2.2'/%3E%3Cpath d='M25 105 Q20 84 21 84 Q22 52 55 30' fill='none' stroke='black' stroke-width='2.2'/%3E%3Cellipse cx='105' cy='30' rx='8' ry='3.4' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='8' ry='3.4' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='8' ry='3.4' transform='rotate(72 135 62)'/%3E%3Cellipse cx='139' cy='84' rx='8' ry='3.4' transform='rotate(92 139 84)'/%3E%3Cellipse cx='135' cy='105' rx='8' ry='3.4' transform='rotate(112 135 105)'/%3E%3Cellipse cx='55' cy='30' rx='8' ry='3.4' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='8' ry='3.4' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='8' ry='3.4' transform='rotate(-72 25 62)'/%3E%3Cellipse cx='21' cy='84' rx='8' ry='3.4' transform='rotate(-92 21 84)'/%3E%3Cellipse cx='25' cy='105' rx='8' ry='3.4' transform='rotate(-112 25 105)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M135 105 Q140 84 139 84 Q138 52 105 30' fill='none' stroke='black' stroke-width='2.2'/%3E%3Cpath d='M25 105 Q20 84 21 84 Q22 52 55 30' fill='none' stroke='black' stroke-width='2.2'/%3E%3Cellipse cx='105' cy='30' rx='8' ry='3.4' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='8' ry='3.4' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='8' ry='3.4' transform='rotate(72 135 62)'/%3E%3Cellipse cx='139' cy='84' rx='8' ry='3.4' transform='rotate(92 139 84)'/%3E%3Cellipse cx='135' cy='105' rx='8' ry='3.4' transform='rotate(112 135 105)'/%3E%3Cellipse cx='55' cy='30' rx='8' ry='3.4' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='8' ry='3.4' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='8' ry='3.4' transform='rotate(-72 25 62)'/%3E%3Cellipse cx='21' cy='84' rx='8' ry='3.4' transform='rotate(-92 21 84)'/%3E%3Cellipse cx='25' cy='105' rx='8' ry='3.4' transform='rotate(-112 25 105)'/%3E%3C/svg%3E");
 }
 /* L5 — couronne fermée complète */
 .crown-lvl-5 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M108 136 Q140 112 139 84 Q138 52 105 30' fill='none' stroke='black' stroke-width='2.4'/%3E%3Cpath d='M52 136 Q20 112 21 84 Q22 52 55 30' fill='none' stroke='black' stroke-width='2.4'/%3E%3Cellipse cx='105' cy='30' rx='8' ry='3.4' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='8' ry='3.4' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='8' ry='3.4' transform='rotate(72 135 62)'/%3E%3Cellipse cx='139' cy='84' rx='8' ry='3.4' transform='rotate(92 139 84)'/%3E%3Cellipse cx='135' cy='105' rx='8' ry='3.4' transform='rotate(112 135 105)'/%3E%3Cellipse cx='124' cy='123' rx='8' ry='3.4' transform='rotate(132 124 123)'/%3E%3Cellipse cx='108' cy='136' rx='8' ry='3.4' transform='rotate(152 108 136)'/%3E%3Cellipse cx='55' cy='30' rx='8' ry='3.4' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='8' ry='3.4' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='8' ry='3.4' transform='rotate(-72 25 62)'/%3E%3Cellipse cx='21' cy='84' rx='8' ry='3.4' transform='rotate(-92 21 84)'/%3E%3Cellipse cx='25' cy='105' rx='8' ry='3.4' transform='rotate(-112 25 105)'/%3E%3Cellipse cx='36' cy='123' rx='8' ry='3.4' transform='rotate(-132 36 123)'/%3E%3Cellipse cx='52' cy='136' rx='8' ry='3.4' transform='rotate(-152 52 136)'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M108 136 Q140 112 139 84 Q138 52 105 30' fill='none' stroke='black' stroke-width='2.4'/%3E%3Cpath d='M52 136 Q20 112 21 84 Q22 52 55 30' fill='none' stroke='black' stroke-width='2.4'/%3E%3Cellipse cx='105' cy='30' rx='8' ry='3.4' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='8' ry='3.4' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='8' ry='3.4' transform='rotate(72 135 62)'/%3E%3Cellipse cx='139' cy='84' rx='8' ry='3.4' transform='rotate(92 139 84)'/%3E%3Cellipse cx='135' cy='105' rx='8' ry='3.4' transform='rotate(112 135 105)'/%3E%3Cellipse cx='124' cy='123' rx='8' ry='3.4' transform='rotate(132 124 123)'/%3E%3Cellipse cx='108' cy='136' rx='8' ry='3.4' transform='rotate(152 108 136)'/%3E%3Cellipse cx='55' cy='30' rx='8' ry='3.4' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='8' ry='3.4' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='8' ry='3.4' transform='rotate(-72 25 62)'/%3E%3Cellipse cx='21' cy='84' rx='8' ry='3.4' transform='rotate(-92 21 84)'/%3E%3Cellipse cx='25' cy='105' rx='8' ry='3.4' transform='rotate(-112 25 105)'/%3E%3Cellipse cx='36' cy='123' rx='8' ry='3.4' transform='rotate(-132 36 123)'/%3E%3Cellipse cx='52' cy='136' rx='8' ry='3.4' transform='rotate(-152 52 136)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M108 136 Q140 112 139 84 Q138 52 105 30' fill='none' stroke='black' stroke-width='2.4'/%3E%3Cpath d='M52 136 Q20 112 21 84 Q22 52 55 30' fill='none' stroke='black' stroke-width='2.4'/%3E%3Cellipse cx='105' cy='30' rx='8' ry='3.4' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='8' ry='3.4' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='8' ry='3.4' transform='rotate(72 135 62)'/%3E%3Cellipse cx='139' cy='84' rx='8' ry='3.4' transform='rotate(92 139 84)'/%3E%3Cellipse cx='135' cy='105' rx='8' ry='3.4' transform='rotate(112 135 105)'/%3E%3Cellipse cx='124' cy='123' rx='8' ry='3.4' transform='rotate(132 124 123)'/%3E%3Cellipse cx='108' cy='136' rx='8' ry='3.4' transform='rotate(152 108 136)'/%3E%3Cellipse cx='55' cy='30' rx='8' ry='3.4' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='8' ry='3.4' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='8' ry='3.4' transform='rotate(-72 25 62)'/%3E%3Cellipse cx='21' cy='84' rx='8' ry='3.4' transform='rotate(-92 21 84)'/%3E%3Cellipse cx='25' cy='105' rx='8' ry='3.4' transform='rotate(-112 25 105)'/%3E%3Cellipse cx='36' cy='123' rx='8' ry='3.4' transform='rotate(-132 36 123)'/%3E%3Cellipse cx='52' cy='136' rx='8' ry='3.4' transform='rotate(-152 52 136)'/%3E%3C/svg%3E");
 }
 /* L6 — couronne pleine + baies */
 .crown-lvl-6 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M108 136 Q140 112 139 84 Q138 52 105 30' fill='none' stroke='black' stroke-width='2.6'/%3E%3Cpath d='M52 136 Q20 112 21 84 Q22 52 55 30' fill='none' stroke='black' stroke-width='2.6'/%3E%3Cellipse cx='105' cy='30' rx='8.5' ry='3.6' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='8.5' ry='3.6' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='8.5' ry='3.6' transform='rotate(72 135 62)'/%3E%3Cellipse cx='139' cy='84' rx='8.5' ry='3.6' transform='rotate(92 139 84)'/%3E%3Cellipse cx='135' cy='105' rx='8.5' ry='3.6' transform='rotate(112 135 105)'/%3E%3Cellipse cx='124' cy='123' rx='8.5' ry='3.6' transform='rotate(132 124 123)'/%3E%3Cellipse cx='108' cy='136' rx='8.5' ry='3.6' transform='rotate(152 108 136)'/%3E%3Cellipse cx='55' cy='30' rx='8.5' ry='3.6' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='8.5' ry='3.6' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='8.5' ry='3.6' transform='rotate(-72 25 62)'/%3E%3Cellipse cx='21' cy='84' rx='8.5' ry='3.6' transform='rotate(-92 21 84)'/%3E%3Cellipse cx='25' cy='105' rx='8.5' ry='3.6' transform='rotate(-112 25 105)'/%3E%3Cellipse cx='36' cy='123' rx='8.5' ry='3.6' transform='rotate(-132 36 123)'/%3E%3Cellipse cx='52' cy='136' rx='8.5' ry='3.6' transform='rotate(-152 52 136)'/%3E%3Ccircle cx='116' cy='38' r='2.4'/%3E%3Ccircle cx='131' cy='73' r='2.4'/%3E%3Ccircle cx='44' cy='38' r='2.4'/%3E%3Ccircle cx='29' cy='73' r='2.4'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M108 136 Q140 112 139 84 Q138 52 105 30' fill='none' stroke='black' stroke-width='2.6'/%3E%3Cpath d='M52 136 Q20 112 21 84 Q22 52 55 30' fill='none' stroke='black' stroke-width='2.6'/%3E%3Cellipse cx='105' cy='30' rx='8.5' ry='3.6' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='8.5' ry='3.6' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='8.5' ry='3.6' transform='rotate(72 135 62)'/%3E%3Cellipse cx='139' cy='84' rx='8.5' ry='3.6' transform='rotate(92 139 84)'/%3E%3Cellipse cx='135' cy='105' rx='8.5' ry='3.6' transform='rotate(112 135 105)'/%3E%3Cellipse cx='124' cy='123' rx='8.5' ry='3.6' transform='rotate(132 124 123)'/%3E%3Cellipse cx='108' cy='136' rx='8.5' ry='3.6' transform='rotate(152 108 136)'/%3E%3Cellipse cx='55' cy='30' rx='8.5' ry='3.6' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='8.5' ry='3.6' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='8.5' ry='3.6' transform='rotate(-72 25 62)'/%3E%3Cellipse cx='21' cy='84' rx='8.5' ry='3.6' transform='rotate(-92 21 84)'/%3E%3Cellipse cx='25' cy='105' rx='8.5' ry='3.6' transform='rotate(-112 25 105)'/%3E%3Cellipse cx='36' cy='123' rx='8.5' ry='3.6' transform='rotate(-132 36 123)'/%3E%3Cellipse cx='52' cy='136' rx='8.5' ry='3.6' transform='rotate(-152 52 136)'/%3E%3Ccircle cx='116' cy='38' r='2.4'/%3E%3Ccircle cx='131' cy='73' r='2.4'/%3E%3Ccircle cx='44' cy='38' r='2.4'/%3E%3Ccircle cx='29' cy='73' r='2.4'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M108 136 Q140 112 139 84 Q138 52 105 30' fill='none' stroke='black' stroke-width='2.6'/%3E%3Cpath d='M52 136 Q20 112 21 84 Q22 52 55 30' fill='none' stroke='black' stroke-width='2.6'/%3E%3Cellipse cx='105' cy='30' rx='8.5' ry='3.6' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='8.5' ry='3.6' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='8.5' ry='3.6' transform='rotate(72 135 62)'/%3E%3Cellipse cx='139' cy='84' rx='8.5' ry='3.6' transform='rotate(92 139 84)'/%3E%3Cellipse cx='135' cy='105' rx='8.5' ry='3.6' transform='rotate(112 135 105)'/%3E%3Cellipse cx='124' cy='123' rx='8.5' ry='3.6' transform='rotate(132 124 123)'/%3E%3Cellipse cx='108' cy='136' rx='8.5' ry='3.6' transform='rotate(152 108 136)'/%3E%3Cellipse cx='55' cy='30' rx='8.5' ry='3.6' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='8.5' ry='3.6' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='8.5' ry='3.6' transform='rotate(-72 25 62)'/%3E%3Cellipse cx='21' cy='84' rx='8.5' ry='3.6' transform='rotate(-92 21 84)'/%3E%3Cellipse cx='25' cy='105' rx='8.5' ry='3.6' transform='rotate(-112 25 105)'/%3E%3Cellipse cx='36' cy='123' rx='8.5' ry='3.6' transform='rotate(-132 36 123)'/%3E%3Cellipse cx='52' cy='136' rx='8.5' ry='3.6' transform='rotate(-152 52 136)'/%3E%3Ccircle cx='116' cy='38' r='2.4'/%3E%3Ccircle cx='131' cy='73' r='2.4'/%3E%3Ccircle cx='44' cy='38' r='2.4'/%3E%3Ccircle cx='29' cy='73' r='2.4'/%3E%3C/svg%3E");
 }
 /* L7 — couronne épaisse + ruban (taenia) noué */
 .crown-lvl-7 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M108 136 Q140 112 139 84 Q138 52 105 30' fill='none' stroke='black' stroke-width='3'/%3E%3Cpath d='M52 136 Q20 112 21 84 Q22 52 55 30' fill='none' stroke='black' stroke-width='3'/%3E%3Cellipse cx='105' cy='30' rx='9' ry='3.8' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='9' ry='3.8' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='9' ry='3.8' transform='rotate(72 135 62)'/%3E%3Cellipse cx='139' cy='84' rx='9' ry='3.8' transform='rotate(92 139 84)'/%3E%3Cellipse cx='135' cy='105' rx='9' ry='3.8' transform='rotate(112 135 105)'/%3E%3Cellipse cx='124' cy='123' rx='9' ry='3.8' transform='rotate(132 124 123)'/%3E%3Cellipse cx='108' cy='136' rx='9' ry='3.8' transform='rotate(152 108 136)'/%3E%3Cellipse cx='55' cy='30' rx='9' ry='3.8' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='9' ry='3.8' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='9' ry='3.8' transform='rotate(-72 25 62)'/%3E%3Cellipse cx='21' cy='84' rx='9' ry='3.8' transform='rotate(-92 21 84)'/%3E%3Cellipse cx='25' cy='105' rx='9' ry='3.8' transform='rotate(-112 25 105)'/%3E%3Cellipse cx='36' cy='123' rx='9' ry='3.8' transform='rotate(-132 36 123)'/%3E%3Cellipse cx='52' cy='136' rx='9' ry='3.8' transform='rotate(-152 52 136)'/%3E%3Ccircle cx='80' cy='144' r='4'/%3E%3Cpath d='M80 144 q-12 6 -18 20 M80 144 q12 6 18 20' fill='none' stroke='black' stroke-width='3.4'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M108 136 Q140 112 139 84 Q138 52 105 30' fill='none' stroke='black' stroke-width='3'/%3E%3Cpath d='M52 136 Q20 112 21 84 Q22 52 55 30' fill='none' stroke='black' stroke-width='3'/%3E%3Cellipse cx='105' cy='30' rx='9' ry='3.8' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='9' ry='3.8' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='9' ry='3.8' transform='rotate(72 135 62)'/%3E%3Cellipse cx='139' cy='84' rx='9' ry='3.8' transform='rotate(92 139 84)'/%3E%3Cellipse cx='135' cy='105' rx='9' ry='3.8' transform='rotate(112 135 105)'/%3E%3Cellipse cx='124' cy='123' rx='9' ry='3.8' transform='rotate(132 124 123)'/%3E%3Cellipse cx='108' cy='136' rx='9' ry='3.8' transform='rotate(152 108 136)'/%3E%3Cellipse cx='55' cy='30' rx='9' ry='3.8' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='9' ry='3.8' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='9' ry='3.8' transform='rotate(-72 25 62)'/%3E%3Cellipse cx='21' cy='84' rx='9' ry='3.8' transform='rotate(-92 21 84)'/%3E%3Cellipse cx='25' cy='105' rx='9' ry='3.8' transform='rotate(-112 25 105)'/%3E%3Cellipse cx='36' cy='123' rx='9' ry='3.8' transform='rotate(-132 36 123)'/%3E%3Cellipse cx='52' cy='136' rx='9' ry='3.8' transform='rotate(-152 52 136)'/%3E%3Ccircle cx='80' cy='144' r='4'/%3E%3Cpath d='M80 144 q-12 6 -18 20 M80 144 q12 6 18 20' fill='none' stroke='black' stroke-width='3.4'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M108 136 Q140 112 139 84 Q138 52 105 30' fill='none' stroke='black' stroke-width='3'/%3E%3Cpath d='M52 136 Q20 112 21 84 Q22 52 55 30' fill='none' stroke='black' stroke-width='3'/%3E%3Cellipse cx='105' cy='30' rx='9' ry='3.8' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='9' ry='3.8' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='9' ry='3.8' transform='rotate(72 135 62)'/%3E%3Cellipse cx='139' cy='84' rx='9' ry='3.8' transform='rotate(92 139 84)'/%3E%3Cellipse cx='135' cy='105' rx='9' ry='3.8' transform='rotate(112 135 105)'/%3E%3Cellipse cx='124' cy='123' rx='9' ry='3.8' transform='rotate(132 124 123)'/%3E%3Cellipse cx='108' cy='136' rx='9' ry='3.8' transform='rotate(152 108 136)'/%3E%3Cellipse cx='55' cy='30' rx='9' ry='3.8' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='9' ry='3.8' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='9' ry='3.8' transform='rotate(-72 25 62)'/%3E%3Cellipse cx='21' cy='84' rx='9' ry='3.8' transform='rotate(-92 21 84)'/%3E%3Cellipse cx='25' cy='105' rx='9' ry='3.8' transform='rotate(-112 25 105)'/%3E%3Cellipse cx='36' cy='123' rx='9' ry='3.8' transform='rotate(-132 36 123)'/%3E%3Cellipse cx='52' cy='136' rx='9' ry='3.8' transform='rotate(-152 52 136)'/%3E%3Ccircle cx='80' cy='144' r='4'/%3E%3Cpath d='M80 144 q-12 6 -18 20 M80 144 q12 6 18 20' fill='none' stroke='black' stroke-width='3.4'/%3E%3C/svg%3E");
 }
 /* L8 — couronne d'Olympien : riche + gemme centrale */
 .crown-lvl-8 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M108 136 Q140 112 139 84 Q138 52 105 30' fill='none' stroke='black' stroke-width='3.2'/%3E%3Cpath d='M52 136 Q20 112 21 84 Q22 52 55 30' fill='none' stroke='black' stroke-width='3.2'/%3E%3Cellipse cx='105' cy='30' rx='9.5' ry='4' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='9.5' ry='4' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='9.5' ry='4' transform='rotate(72 135 62)'/%3E%3Cellipse cx='139' cy='84' rx='9.5' ry='4' transform='rotate(92 139 84)'/%3E%3Cellipse cx='135' cy='105' rx='9.5' ry='4' transform='rotate(112 135 105)'/%3E%3Cellipse cx='124' cy='123' rx='9.5' ry='4' transform='rotate(132 124 123)'/%3E%3Cellipse cx='108' cy='136' rx='9.5' ry='4' transform='rotate(152 108 136)'/%3E%3Cellipse cx='55' cy='30' rx='9.5' ry='4' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='9.5' ry='4' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='9.5' ry='4' transform='rotate(-72 25 62)'/%3E%3Cellipse cx='21' cy='84' rx='9.5' ry='4' transform='rotate(-92 21 84)'/%3E%3Cellipse cx='25' cy='105' rx='9.5' ry='4' transform='rotate(-112 25 105)'/%3E%3Cellipse cx='36' cy='123' rx='9.5' ry='4' transform='rotate(-132 36 123)'/%3E%3Cellipse cx='52' cy='136' rx='9.5' ry='4' transform='rotate(-152 52 136)'/%3E%3Ccircle cx='80' cy='146' r='4'/%3E%3Cpath d='M80 146 q-13 6 -20 22 M80 146 q13 6 20 22' fill='none' stroke='black' stroke-width='3.6'/%3E%3Cpath d='M80 16 l9 11 -9 11 -9 -11 z'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M108 136 Q140 112 139 84 Q138 52 105 30' fill='none' stroke='black' stroke-width='3.2'/%3E%3Cpath d='M52 136 Q20 112 21 84 Q22 52 55 30' fill='none' stroke='black' stroke-width='3.2'/%3E%3Cellipse cx='105' cy='30' rx='9.5' ry='4' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='9.5' ry='4' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='9.5' ry='4' transform='rotate(72 135 62)'/%3E%3Cellipse cx='139' cy='84' rx='9.5' ry='4' transform='rotate(92 139 84)'/%3E%3Cellipse cx='135' cy='105' rx='9.5' ry='4' transform='rotate(112 135 105)'/%3E%3Cellipse cx='124' cy='123' rx='9.5' ry='4' transform='rotate(132 124 123)'/%3E%3Cellipse cx='108' cy='136' rx='9.5' ry='4' transform='rotate(152 108 136)'/%3E%3Cellipse cx='55' cy='30' rx='9.5' ry='4' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='9.5' ry='4' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='9.5' ry='4' transform='rotate(-72 25 62)'/%3E%3Cellipse cx='21' cy='84' rx='9.5' ry='4' transform='rotate(-92 21 84)'/%3E%3Cellipse cx='25' cy='105' rx='9.5' ry='4' transform='rotate(-112 25 105)'/%3E%3Cellipse cx='36' cy='123' rx='9.5' ry='4' transform='rotate(-132 36 123)'/%3E%3Cellipse cx='52' cy='136' rx='9.5' ry='4' transform='rotate(-152 52 136)'/%3E%3Ccircle cx='80' cy='146' r='4'/%3E%3Cpath d='M80 146 q-13 6 -20 22 M80 146 q13 6 20 22' fill='none' stroke='black' stroke-width='3.6'/%3E%3Cpath d='M80 16 l9 11 -9 11 -9 -11 z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cpath d='M108 136 Q140 112 139 84 Q138 52 105 30' fill='none' stroke='black' stroke-width='3.2'/%3E%3Cpath d='M52 136 Q20 112 21 84 Q22 52 55 30' fill='none' stroke='black' stroke-width='3.2'/%3E%3Cellipse cx='105' cy='30' rx='9.5' ry='4' transform='rotate(28 105 30)'/%3E%3Cellipse cx='124' cy='44' rx='9.5' ry='4' transform='rotate(50 124 44)'/%3E%3Cellipse cx='135' cy='62' rx='9.5' ry='4' transform='rotate(72 135 62)'/%3E%3Cellipse cx='139' cy='84' rx='9.5' ry='4' transform='rotate(92 139 84)'/%3E%3Cellipse cx='135' cy='105' rx='9.5' ry='4' transform='rotate(112 135 105)'/%3E%3Cellipse cx='124' cy='123' rx='9.5' ry='4' transform='rotate(132 124 123)'/%3E%3Cellipse cx='108' cy='136' rx='9.5' ry='4' transform='rotate(152 108 136)'/%3E%3Cellipse cx='55' cy='30' rx='9.5' ry='4' transform='rotate(-28 55 30)'/%3E%3Cellipse cx='36' cy='44' rx='9.5' ry='4' transform='rotate(-50 36 44)'/%3E%3Cellipse cx='25' cy='62' rx='9.5' ry='4' transform='rotate(-72 25 62)'/%3E%3Cellipse cx='21' cy='84' rx='9.5' ry='4' transform='rotate(-92 21 84)'/%3E%3Cellipse cx='25' cy='105' rx='9.5' ry='4' transform='rotate(-112 25 105)'/%3E%3Cellipse cx='36' cy='123' rx='9.5' ry='4' transform='rotate(-132 36 123)'/%3E%3Cellipse cx='52' cy='136' rx='9.5' ry='4' transform='rotate(-152 52 136)'/%3E%3Ccircle cx='80' cy='146' r='4'/%3E%3Cpath d='M80 146 q-13 6 -20 22 M80 146 q13 6 20 22' fill='none' stroke='black' stroke-width='3.6'/%3E%3Cpath d='M80 16 l9 11 -9 11 -9 -11 z'/%3E%3C/svg%3E");
 }
 
 /* ══════════════════════════════════════════════════════════════════
    TIER BADGE (pastille sous l'avatar)
    ══════════════════════════════════════════════════════════════════ */
 
-[class*="tier-badge-lvl-"] {
-  background: rgba(7,9,16,0.95);
+[class*='tier-badge-lvl-'] {
+  background: color-mix(in srgb, var(--color-fond) 95%, transparent);
   border: 2px solid var(--tier-color);
   color: var(--tier-accent);
   box-shadow: 0 0 10px var(--tier-bg);
 }
-.tier-badge-lvl-8 { letter-spacing: 0.25em; color: #f3ead4; }
+.tier-badge-lvl-8 {
+  color: var(--color-encre);
+}
 
 /* ══════════════════════════════════════════════════════════════════
    USERNAME
    ══════════════════════════════════════════════════════════════════ */
 
-.username-novice  { color: #eef0f3; }
-.username-athlete { color: #f2ece9; text-shadow: 0 0 18px var(--tier-bg); }
-.username-legend  {
-  background: linear-gradient(90deg, #b0904a 0%, #efe6cf 32%, #d4b86a 50%, #efe6cf 68%, #b0904a 100%);
+.username-novice {
+  color: var(--color-encre);
+}
+.username-athlete {
+  color: var(--color-encre);
+  text-shadow: 0 0 18px var(--tier-bg);
+}
+.username-legend {
+  background: linear-gradient(
+    90deg,
+    var(--color-or) 0%,
+    var(--color-encre) 32%,
+    var(--color-or) 50%,
+    var(--color-encre) 68%,
+    var(--color-or) 100%
+  );
   background-size: 200% auto;
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
   background-clip: text;
   animation: shimmer-gold 6s linear infinite;
 }
 @keyframes shimmer-gold {
-  0%   { background-position: 0%   center; }
-  100% { background-position: 200% center; }
+  0% {
+    background-position: 0% center;
+  }
+  100% {
+    background-position: 200% center;
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════════
    STATS CARDS
    ══════════════════════════════════════════════════════════════════ */
 
-.stats-novice, .stats-athlete, .stats-legend {
-  background: rgba(4,6,10,0.32);
+.stats-novice,
+.stats-athlete,
+.stats-legend {
+  background: color-mix(in srgb, var(--color-fond) 32%, transparent);
   border: 1px solid var(--tier-border);
 }
-.stats-hover-novice, .stats-hover-athlete, .stats-hover-legend {
+.stats-hover-novice,
+.stats-hover-athlete,
+.stats-hover-legend {
   background: linear-gradient(to top, var(--tier-bg), transparent);
 }
-.stats-val-novice  { color: #eef0f3; }
-.stats-val-athlete { color: var(--tier-accent); text-shadow: 0 0 14px var(--tier-bg); }
-.stats-val-legend  {
-  background: linear-gradient(90deg, #b0904a, #efe6cf, #d4b86a);
+.stats-val-novice {
+  color: var(--color-encre);
+}
+.stats-val-athlete {
+  color: var(--tier-accent);
+  text-shadow: 0 0 14px var(--tier-bg);
+}
+.stats-val-legend {
+  background: linear-gradient(90deg, var(--color-or), var(--color-encre), var(--color-or));
   background-size: 200% auto;
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
   background-clip: text;
   animation: shimmer-gold 7s linear infinite;
 }
-.stats-alt-novice  { color: var(--tier-accent); }
-.stats-alt-athlete { color: var(--tier-accent); }
-.stats-alt-legend  { color: #d4b86a; }
+.stats-alt-novice {
+  color: var(--tier-accent);
+}
+.stats-alt-athlete {
+  color: var(--tier-accent);
+}
+.stats-alt-legend {
+  color: var(--color-or);
+}
 
 /* ══════════════════════════════════════════════════════════════════
    MÉDAILLE TRÉSOR
@@ -358,7 +601,9 @@
   border-radius: 50%;
   background: var(--tier-metal);
   opacity: 0.18;
-  box-shadow: 0 0 22px var(--tier-bg), inset 0 0 22px rgba(0,0,0,0.45);
+  box-shadow:
+    0 0 22px var(--tier-bg),
+    inset 0 0 22px color-mix(in srgb, var(--color-fond) 45%, transparent);
   z-index: 0;
 }
 .medal-disc::after {
@@ -370,60 +615,109 @@
   opacity: 0.45;
   z-index: 0;
 }
-.medal-legend::before { opacity: 0.24; animation: pulse-soft 6s ease-in-out infinite; }
+.medal-legend::before {
+  opacity: 0.24;
+  animation: pulse-soft 6s ease-in-out infinite;
+}
 
-.tresor-section { cursor: pointer; }
+.tresor-section {
+  cursor: pointer;
+}
 .tresor-section-badge {
   position: relative;
   z-index: 1;
-  width: 220px; height: 220px;
+  width: 220px;
+  height: 220px;
   max-width: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.275));
   transition: transform 0.45s cubic-bezier(0.25, 1, 0.5, 1);
 }
-.tresor-section:hover .tresor-section-badge { transform: scale(1.04) rotate(-2deg); }
+.tresor-section:hover .tresor-section-badge {
+  transform: scale(1.04) rotate(-2deg);
+}
 
 /* ══════════════════════════════════════════════════════════════════
    TRÉSOR LINK
    ══════════════════════════════════════════════════════════════════ */
 
-.tresor-link-novice, .tresor-link-athlete, .tresor-link-legend {
+.tresor-link-novice,
+.tresor-link-athlete,
+.tresor-link-legend {
   border-color: var(--tier-border);
   background: var(--tier-bg);
 }
-.tresor-link-novice:hover, .tresor-link-athlete:hover, .tresor-link-legend:hover {
+.tresor-link-novice:hover,
+.tresor-link-athlete:hover,
+.tresor-link-legend:hover {
   border-color: var(--tier-color);
   box-shadow: 0 0 20px var(--tier-bg);
 }
-.tresor-icon-novice, .tresor-icon-athlete, .tresor-icon-legend { color: var(--tier-color); }
-.tresor-text-novice  { color: #eef0f3; }
-.tresor-text-athlete { color: var(--tier-accent); }
-.tresor-text-legend  { color: #f3ead4; }
+.tresor-icon-novice,
+.tresor-icon-athlete,
+.tresor-icon-legend {
+  color: var(--tier-color);
+}
+.tresor-text-novice {
+  color: var(--color-encre);
+}
+.tresor-text-athlete {
+  color: var(--tier-accent);
+}
+.tresor-text-legend {
+  color: var(--color-encre);
+}
 
 /* ══════════════════════════════════════════════════════════════════
    SECTION TITLES & PROGRAMME CARDS
    ══════════════════════════════════════════════════════════════════ */
 
-.section-title-novice  { color: #eef0f3; }
-.section-title-athlete { color: #f2ece9; }
-.section-title-legend  { color: #f3ead4; }
+.section-title-novice {
+  color: var(--color-encre);
+}
+.section-title-athlete {
+  color: var(--color-encre);
+}
+.section-title-legend {
+  color: var(--color-encre);
+}
 
-.section-icon-novice, .section-icon-athlete, .section-icon-legend { color: var(--tier-color); }
+.section-icon-novice,
+.section-icon-athlete,
+.section-icon-legend {
+  color: var(--tier-color);
+}
 
-.prog-card-novice, .prog-card-athlete, .prog-card-legend {
-  background: rgba(4,6,10,0.32);
+.prog-card-novice,
+.prog-card-athlete,
+.prog-card-legend {
+  background: color-mix(in srgb, var(--color-fond) 32%, transparent);
   border-color: var(--tier-border);
 }
-.prog-card-novice:hover, .prog-card-athlete:hover, .prog-card-legend:hover { border-color: var(--tier-color); }
+.prog-card-novice:hover,
+.prog-card-athlete:hover,
+.prog-card-legend:hover {
+  border-color: var(--tier-color);
+}
 
-.copy-btn-novice, .copy-btn-athlete, .copy-btn-legend {
+.copy-btn-novice,
+.copy-btn-athlete,
+.copy-btn-legend {
   color: var(--tier-color);
   border-color: var(--tier-border);
 }
-.copy-btn-novice:hover, .copy-btn-athlete:hover, .copy-btn-legend:hover { background: var(--tier-bg); color: #fff; }
+.copy-btn-novice:hover,
+.copy-btn-athlete:hover,
+.copy-btn-legend:hover {
+  background: var(--tier-bg);
+  color: var(--color-encre);
+}
 
-.toggle-active-novice, .toggle-active-athlete, .toggle-active-legend { background-color: var(--tier-color); }
+.toggle-active-novice,
+.toggle-active-athlete,
+.toggle-active-legend {
+  background-color: var(--tier-color);
+}
 
 /* ══════════════════════════════════════════════════════════════════
    FOND DE SCÈNE PLEIN ÉCRAN — image immersive par univers (+ overlay)
@@ -443,37 +737,43 @@
 /* Fonds responsifs : le navigateur choisit la résolution selon le DPR de
    l'appareil (mobile-first). La ligne url() simple sert de fallback. */
 .scene-novice {
-  background-image: url("/images/themes/bg-novice.webp");
+  background-image: url('/images/themes/bg-novice.webp');
   background-image: -webkit-image-set(
-    url("/images/themes/bg-novice-720.webp") 1x,
-    url("/images/themes/bg-novice.webp") 1.5x,
-    url("/images/themes/bg-novice-1440.webp") 2x);
+    url('/images/themes/bg-novice-720.webp') 1x,
+    url('/images/themes/bg-novice.webp') 1.5x,
+    url('/images/themes/bg-novice-1440.webp') 2x
+  );
   background-image: image-set(
-    url("/images/themes/bg-novice-720.webp") 1x,
-    url("/images/themes/bg-novice.webp") 1.5x,
-    url("/images/themes/bg-novice-1440.webp") 2x);
+    url('/images/themes/bg-novice-720.webp') 1x,
+    url('/images/themes/bg-novice.webp') 1.5x,
+    url('/images/themes/bg-novice-1440.webp') 2x
+  );
 }
 .scene-athlete {
-  background-image: url("/images/themes/bg-athlete.webp");
+  background-image: url('/images/themes/bg-athlete.webp');
   background-image: -webkit-image-set(
-    url("/images/themes/bg-athlete-720.webp") 1x,
-    url("/images/themes/bg-athlete.webp") 1.5x,
-    url("/images/themes/bg-athlete-1440.webp") 2x);
+    url('/images/themes/bg-athlete-720.webp') 1x,
+    url('/images/themes/bg-athlete.webp') 1.5x,
+    url('/images/themes/bg-athlete-1440.webp') 2x
+  );
   background-image: image-set(
-    url("/images/themes/bg-athlete-720.webp") 1x,
-    url("/images/themes/bg-athlete.webp") 1.5x,
-    url("/images/themes/bg-athlete-1440.webp") 2x);
+    url('/images/themes/bg-athlete-720.webp') 1x,
+    url('/images/themes/bg-athlete.webp') 1.5x,
+    url('/images/themes/bg-athlete-1440.webp') 2x
+  );
 }
 .scene-legend {
-  background-image: url("/images/themes/bg-legend.webp");
+  background-image: url('/images/themes/bg-legend.webp');
   background-image: -webkit-image-set(
-    url("/images/themes/bg-legend-720.webp") 1x,
-    url("/images/themes/bg-legend.webp") 1.5x,
-    url("/images/themes/bg-legend-1440.webp") 2x);
+    url('/images/themes/bg-legend-720.webp') 1x,
+    url('/images/themes/bg-legend.webp') 1.5x,
+    url('/images/themes/bg-legend-1440.webp') 2x
+  );
   background-image: image-set(
-    url("/images/themes/bg-legend-720.webp") 1x,
-    url("/images/themes/bg-legend.webp") 1.5x,
-    url("/images/themes/bg-legend-1440.webp") 2x);
+    url('/images/themes/bg-legend-720.webp') 1x,
+    url('/images/themes/bg-legend.webp') 1.5x,
+    url('/images/themes/bg-legend-1440.webp') 2x
+  );
 }
 
 /* Overlay sombre : garantit la lisibilité du texte et l'esprit « fond noir ».
@@ -484,8 +784,17 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 120% 80% at 50% 0%, transparent 0%, rgba(5,7,12,0.38) 72%),
-    linear-gradient(to bottom, rgba(5,7,12,0.30) 0%, rgba(5,7,12,0.42) 45%, rgba(5,7,12,0.66) 100%);
+    radial-gradient(
+      ellipse 120% 80% at 50% 0%,
+      transparent 0%,
+      color-mix(in srgb, var(--color-fond) 38%, transparent) 72%
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-fond) 30%, transparent) 0%,
+      color-mix(in srgb, var(--color-fond) 42%, transparent) 45%,
+      color-mix(in srgb, var(--color-fond) 66%, transparent) 100%
+    );
 }
 
 /* ══════════════════════════════════════════════════════════════════
@@ -507,47 +816,50 @@
   pointer-events: none;
   opacity: 0.16;
   background: var(--tier-metal);
-  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  -webkit-mask-position: center bottom; mask-position: center bottom;
-  -webkit-mask-size: contain; mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center bottom;
+  mask-position: center bottom;
+  -webkit-mask-size: contain;
+  mask-size: contain;
 }
 /* L1 — sentier & étoile du départ */
 .accent-lvl-1 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M20 84 Q90 60 120 74 Q150 88 220 58' fill='none' stroke='black' stroke-width='2' stroke-dasharray='5 6'/%3E%3Cpath d='M120 18 l3 9 9 0 -7 6 3 9 -8 -5 -8 5 3 -9 -7 -6 9 0 z'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M20 84 Q90 60 120 74 Q150 88 220 58' fill='none' stroke='black' stroke-width='2' stroke-dasharray='5 6'/%3E%3Cpath d='M120 18 l3 9 9 0 -7 6 3 9 -8 -5 -8 5 3 -9 -7 -6 9 0 z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M20 84 Q90 60 120 74 Q150 88 220 58' fill='none' stroke='black' stroke-width='2' stroke-dasharray='5 6'/%3E%3Cpath d='M120 18 l3 9 9 0 -7 6 3 9 -8 -5 -8 5 3 -9 -7 -6 9 0 z'/%3E%3C/svg%3E");
 }
 /* L2 — la nef Argo (coque, voile, rames) */
 .accent-lvl-2 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M60 60 L180 60 Q170 78 150 80 L90 80 Q70 78 60 60 Z'/%3E%3Cpath d='M120 60 L120 14'  stroke='black' stroke-width='3'/%3E%3Cpath d='M122 18 Q160 28 158 52 L122 52 Z'/%3E%3Cpath d='M70 64 l-10 12 M88 64 l-10 12 M106 64 l-10 12' stroke='black' stroke-width='2' fill='none'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M60 60 L180 60 Q170 78 150 80 L90 80 Q70 78 60 60 Z'/%3E%3Cpath d='M120 60 L120 14'  stroke='black' stroke-width='3'/%3E%3Cpath d='M122 18 Q160 28 158 52 L122 52 Z'/%3E%3Cpath d='M70 64 l-10 12 M88 64 l-10 12 M106 64 l-10 12' stroke='black' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M60 60 L180 60 Q170 78 150 80 L90 80 Q70 78 60 60 Z'/%3E%3Cpath d='M120 60 L120 14'  stroke='black' stroke-width='3'/%3E%3Cpath d='M122 18 Q160 28 158 52 L122 52 Z'/%3E%3Cpath d='M70 64 l-10 12 M88 64 l-10 12 M106 64 l-10 12' stroke='black' stroke-width='2' fill='none'/%3E%3C/svg%3E");
 }
 /* L3 — boucliers & lances croisées (phalange) */
 .accent-lvl-3 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M70 30 L170 84 M170 30 L70 84' stroke='black' stroke-width='3'/%3E%3Ccircle cx='120' cy='55' r='22' fill='none' stroke='black' stroke-width='4'/%3E%3Ccircle cx='120' cy='55' r='6'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M70 30 L170 84 M170 30 L70 84' stroke='black' stroke-width='3'/%3E%3Ccircle cx='120' cy='55' r='22' fill='none' stroke='black' stroke-width='4'/%3E%3Ccircle cx='120' cy='55' r='6'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M70 30 L170 84 M170 30 L70 84' stroke='black' stroke-width='3'/%3E%3Ccircle cx='120' cy='55' r='22' fill='none' stroke='black' stroke-width='4'/%3E%3Ccircle cx='120' cy='55' r='6'/%3E%3C/svg%3E");
 }
 /* L4 — flamme des Myrmidons */
 .accent-lvl-4 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M120 84 C95 70 100 50 116 36 C112 50 124 52 124 40 C140 52 142 70 126 82 C140 74 138 58 134 52 C150 66 146 86 120 86 Z'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M120 84 C95 70 100 50 116 36 C112 50 124 52 124 40 C140 52 142 70 126 82 C140 74 138 58 134 52 C150 66 146 86 120 86 Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M120 84 C95 70 100 50 116 36 C112 50 124 52 124 40 C140 52 142 70 126 82 C140 74 138 58 134 52 C150 66 146 86 120 86 Z'/%3E%3C/svg%3E");
 }
 /* L5 — branche de laurier triomphale */
 .accent-lvl-5 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M40 80 Q120 40 200 80' fill='none' stroke='black' stroke-width='3'/%3E%3Cg%3E%3Cellipse cx='70' cy='70' rx='9' ry='3.4' transform='rotate(30 70 70)'/%3E%3Cellipse cx='100' cy='58' rx='9' ry='3.4' transform='rotate(18 100 58)'/%3E%3Cellipse cx='140' cy='58' rx='9' ry='3.4' transform='rotate(-18 140 58)'/%3E%3Cellipse cx='170' cy='70' rx='9' ry='3.4' transform='rotate(-30 170 70)'/%3E%3C/g%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M40 80 Q120 40 200 80' fill='none' stroke='black' stroke-width='3'/%3E%3Cg%3E%3Cellipse cx='70' cy='70' rx='9' ry='3.4' transform='rotate(30 70 70)'/%3E%3Cellipse cx='100' cy='58' rx='9' ry='3.4' transform='rotate(18 100 58)'/%3E%3Cellipse cx='140' cy='58' rx='9' ry='3.4' transform='rotate(-18 140 58)'/%3E%3Cellipse cx='170' cy='70' rx='9' ry='3.4' transform='rotate(-30 170 70)'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M40 80 Q120 40 200 80' fill='none' stroke='black' stroke-width='3'/%3E%3Cg%3E%3Cellipse cx='70' cy='70' rx='9' ry='3.4' transform='rotate(30 70 70)'/%3E%3Cellipse cx='100' cy='58' rx='9' ry='3.4' transform='rotate(18 100 58)'/%3E%3Cellipse cx='140' cy='58' rx='9' ry='3.4' transform='rotate(-18 140 58)'/%3E%3Cellipse cx='170' cy='70' rx='9' ry='3.4' transform='rotate(-30 170 70)'/%3E%3C/g%3E%3C/svg%3E");
 }
 /* L6 — lyre d'Apollon (ascension) */
 .accent-lvl-6 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M96 80 Q80 50 96 26 M144 80 Q160 50 144 26' fill='none' stroke='black' stroke-width='4'/%3E%3Cpath d='M92 30 L148 30' stroke='black' stroke-width='4'/%3E%3Cpath d='M106 32 L106 76 M120 32 L120 78 M134 32 L134 76' stroke='black' stroke-width='2'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M96 80 Q80 50 96 26 M144 80 Q160 50 144 26' fill='none' stroke='black' stroke-width='4'/%3E%3Cpath d='M92 30 L148 30' stroke='black' stroke-width='4'/%3E%3Cpath d='M106 32 L106 76 M120 32 L120 78 M134 32 L134 76' stroke='black' stroke-width='2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M96 80 Q80 50 96 26 M144 80 Q160 50 144 26' fill='none' stroke='black' stroke-width='4'/%3E%3Cpath d='M92 30 L148 30' stroke='black' stroke-width='4'/%3E%3Cpath d='M106 32 L106 76 M120 32 L120 78 M134 32 L134 76' stroke='black' stroke-width='2'/%3E%3C/svg%3E");
 }
 /* L7 — foudre de Zeus */
 .accent-lvl-7 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M132 14 L96 52 L118 52 L104 84 L150 40 L126 40 Z'/%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M132 14 L96 52 L118 52 L104 84 L150 40 L126 40 Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cpath d='M132 14 L96 52 L118 52 L104 84 L150 40 L126 40 Z'/%3E%3C/svg%3E");
 }
 /* L8 — constellation du Héros (catastérisme) */
 .accent-lvl-8 {
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cg fill='none' stroke='black' stroke-width='1.6'%3E%3Cpath d='M50 70 L86 44 L120 56 L150 30 L196 50'/%3E%3Cpath d='M120 56 L132 82'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='50' cy='70' r='3'/%3E%3Ccircle cx='86' cy='44' r='3.6'/%3E%3Ccircle cx='120' cy='56' r='3'/%3E%3Ccircle cx='150' cy='30' r='4'/%3E%3Ccircle cx='196' cy='50' r='3'/%3E%3Ccircle cx='132' cy='82' r='2.6'/%3E%3C/g%3E%3C/svg%3E");
-          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cg fill='none' stroke='black' stroke-width='1.6'%3E%3Cpath d='M50 70 L86 44 L120 56 L150 30 L196 50'/%3E%3Cpath d='M120 56 L132 82'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='50' cy='70' r='3'/%3E%3Ccircle cx='86' cy='44' r='3.6'/%3E%3Ccircle cx='120' cy='56' r='3'/%3E%3Ccircle cx='150' cy='30' r='4'/%3E%3Ccircle cx='196' cy='50' r='3'/%3E%3Ccircle cx='132' cy='82' r='2.6'/%3E%3C/g%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 90'%3E%3Cg fill='none' stroke='black' stroke-width='1.6'%3E%3Cpath d='M50 70 L86 44 L120 56 L150 30 L196 50'/%3E%3Cpath d='M120 56 L132 82'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='50' cy='70' r='3'/%3E%3Ccircle cx='86' cy='44' r='3.6'/%3E%3Ccircle cx='120' cy='56' r='3'/%3E%3Ccircle cx='150' cy='30' r='4'/%3E%3Ccircle cx='196' cy='50' r='3'/%3E%3Ccircle cx='132' cy='82' r='2.6'/%3E%3C/g%3E%3C/svg%3E");
 }

@@ -1,0 +1,16 @@
+@switch (chargement().etat) {
+  @case ('attente') {
+    <p class="text-encre-douce" role="status">{{ 'journal.loadingTrace' | t }}</p>
+  }
+  @case ('echec') {
+    <div class="flex flex-wrap items-center gap-3" role="alert">
+      <p>{{ 'journal.traceError' | t }}</p>
+      <button appBouton type="button" ton="contour" taille="moyen" (click)="charger()">
+        {{ 'common.retry' | t }}
+      </button>
+    </div>
+  }
+  @case ('pret') {
+    <app-bilan-course [trace]="trace()!" />
+  }
+}

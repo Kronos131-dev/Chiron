@@ -1,0 +1,12 @@
+<input
+  #champ
+  type="text"
+  inputmode="decimal"
+  autocomplete="off"
+  placeholder="0"
+  class="chiffres block h-12 w-full rounded-xl bg-white/7 text-center text-2xl font-bold outline-none placeholder:text-encre-douce hover:bg-white/10 focus:bg-fond focus:outline-2 focus:outline-azur"
+  [attr.aria-label]="libelle()"
+  [value]="affiche()"
+  (change)="saisir(champ)"
+  (focus)="champ.select()"
+/>

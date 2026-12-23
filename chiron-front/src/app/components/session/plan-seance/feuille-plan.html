@@ -1,0 +1,35 @@
+<app-feuille [titre]="'execution.plan' | t">
+  <app-plan-seance
+    class="-mx-3"
+    [seance]="seance"
+    (choisir)="aller($event)"
+    (ajouter)="choisir('ajouter')"
+  />
+  <app-champ class="mt-6 block" [libelle]="'session.namePlaceholder' | t">
+    <input
+      #titre
+      appSaisie
+      type="text"
+      maxlength="120"
+      [value]="seance.titre()"
+      (change)="renommer(titre.value)"
+    />
+  </app-champ>
+  <button appBouton type="button" ton="contour" class="mt-6 w-full" (click)="choisir('repos')">
+    {{ 'repos.titre' | t }}
+  </button>
+  <div class="mt-6 flex flex-col gap-1">
+    <button appBouton type="button" (click)="choisir('terminer')">
+      {{ 'session.finishInteractive' | t }}
+    </button>
+    <button
+      appBouton
+      type="button"
+      ton="discret"
+      class="text-erreur"
+      (click)="choisir('abandonner')"
+    >
+      {{ 'execution.abandonner' | t }}
+    </button>
+  </div>
+</app-feuille>

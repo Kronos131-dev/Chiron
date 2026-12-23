@@ -78,7 +78,7 @@ describe('ExportAssistant', () => {
   }
 
   function texte(): string {
-    return (fixture.nativeElement as HTMLElement).textContent ?? '';
+    return ((fixture.nativeElement as HTMLElement).textContent ?? '').replaceAll('\u00a0', ' ');
   }
 
   function cocherRoutines(...ids: number[]) {

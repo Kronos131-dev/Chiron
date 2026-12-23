@@ -1,0 +1,217 @@
+<app-header showBack [title]="(brouillon() ? 'journal.modification' : 'session.title') | t" />
+<main
+  class="mx-auto max-w-6xl overflow-x-clip px-5 pt-[calc(var(--hauteur-entete)-var(--encoche)+0.5rem)] pb-[calc(var(--hauteur-barre-onglets)+2rem)] lg:px-12 lg:pt-28"
+>
+  @switch (seance().etat) {
+    @case ('attente') {
+      <div class="mt-4 animate-attente space-y-4" aria-hidden="true">
+        <div class="h-11 w-3/5 rounded-2xl bg-surface-haute"></div>
+        <div class="h-24 rounded-panneau bg-surface"></div>
+        <div class="h-44 rounded-panneau bg-surface"></div>
+      </div>
+    }
+    @case ('echec') {
+      <app-etat alerte class="mt-4" [titre]="'execution.introuvable' | t">
+        <button appBouton type="button" ton="contour" (click)="lire()">
+          {{ 'common.retry' | t }}
+        </button>
+      </app-etat>
+    }
+    @case ('pret') {
+      @if (brouillon(); as edition) {
+        <div class="mx-auto max-w-2xl pt-3 pb-28">
+          <app-champ [libelle]="'session.namePlaceholder' | t">
+            <input
+              #titre
+              appSaisie
+              type="text"
+              maxlength="120"
+              [value]="edition.titre"
+              (input)="retoucher({ titre: titre.value })"
+            />
+          </app-champ>
+          <app-champ class="mt-4 block" [libelle]="'session.noteTitle' | t">
+            <textarea
+              #note
+              appSaisie
+              [placeholder]="'session.notePlaceholder' | t"
+              [value]="edition.note"
+              (input)="retoucher({ note: note.value })"
+            ></textarea>
+          </app-champ>
+          <app-editeur-exercices
+            dejaFaits
+            class="-mx-2 mt-6 sm:mx-0"
+            [(exercices)]="exercicesModifies"
+          />
+        </div>
+        <div
+          class="fixed right-0 bottom-(--hauteur-barre-onglets) left-(--largeur-rail) z-30 bg-linear-to-t from-fond from-60% to-transparent px-5 pt-8 pb-4"
+        >
+          <div class="mx-auto flex max-w-2xl gap-2.5">
+            <button appBouton type="button" ton="contour" (click)="annuler()">
+              {{ 'common.cancel' | t }}
+            </button>
+            <button
+              appBouton
+              type="button"
+              class="flex-1"
+              [occupe]="enCours()"
+              [disabled]="!exercicesModifies().length"
+              (click)="enregistrer()"
+            >
+              {{ 'common.save' | t }}
+            </button>
+          </div>
+        </div>
+      } @else {
+        <section class="relative isolate flex min-h-80 flex-col justify-end lg:min-h-108">
+          <app-statue
+            class="absolute -top-6 -right-12 -z-10 w-[min(18rem,68vw)] mask-[linear-gradient(transparent,#000_16%,#000_60%,transparent)] lg:-top-10 lg:right-0 lg:w-120"
+            vivante
+            [cadre]="pose()"
+            [chaleurs]="chaleurs()"
+          />
+          <h2 class="titre text-[2.5rem] text-balance wrap-anywhere lg:text-[4rem]">
+            {{ lue()!.titre || ('seance.sansTitre' | t) }}
+          </h2>
+          @if (date()) {
+            <p class="mt-2 text-encre-douce first-letter:uppercase">{{ date() }}</p>
+          }
+          <dl class="mt-5 flex flex-wrap gap-x-8 gap-y-4">
+            @for (chiffre of chiffres(); track chiffre.cle) {
+              <div class="flex flex-col-reverse">
+                <dt class="text-encre-douce">{{ chiffre.cle | t }}</dt>
+                <dd class="chiffres text-[2.75rem] leading-none font-bold">
+                  {{ chiffre.valeur }}
+                </dd>
+              </div>
+            }
+          </dl>
+        </section>
+        @if (!externe()) {
+          <div class="mt-6 flex gap-2.5 lg:max-w-md">
+            <button
+              appBouton
+              type="button"
+              taille="geant"
+              class="flex-1"
+              [occupe]="enCours()"
+              (click)="preparerLePartage()"
+            >
+              <ng-icon name="phosphorShareNetwork" size="1.25rem" aria-hidden="true" />
+              {{ 'share.action' | t }}
+            </button>
+            <button
+              appBouton
+              type="button"
+              ton="contour"
+              taille="carre"
+              [attr.aria-label]="'journal.editTitle' | t"
+              (click)="modifier()"
+            >
+              <ng-icon name="phosphorPencilSimple" size="1.375rem" />
+            </button>
+            <button
+              appBouton
+              type="button"
+              ton="contour"
+              taille="carre"
+              class="text-erreur"
+              [attr.aria-label]="'common.delete' | t"
+              (click)="supprimer()"
+            >
+              <ng-icon name="phosphorTrash" size="1.375rem" />
+            </button>
+          </div>
+        }
+        @if (lue()!.note) {
+          <p class="mt-7 max-w-prose text-lg whitespace-pre-line">{{ lue()!.note }}</p>
+        }
+        @if (activite(); as montre) {
+          <app-activite-montre class="mt-7 lg:max-w-2xl" [activite]="montre" />
+        }
+        <ol class="mt-8 grid gap-x-12 lg:grid-cols-2">
+          @for (exercice of exercices(); track exercice.id; let rang = $index) {
+            <li class="border-t border-trait py-5">
+              @if (suitLePrecedent(rang)) {
+                <p class="mb-1 text-[0.9375rem] font-semibold text-action first-letter:uppercase">
+                  {{ 'execution.enchaine' | t }}
+                </p>
+              }
+              <h3 class="text-lg leading-snug font-bold">{{ exercice.nom }}</h3>
+              @if (faconDeNoter(exercice); as facon) {
+                <p class="text-[0.9375rem] text-encre-douce">{{ facon }}</p>
+              }
+              <ul class="mt-2 flex flex-wrap gap-x-6 gap-y-1.5">
+                @for (serie of exercice.series; track serie.id) {
+                  <li class="chiffres text-2xl font-bold">
+                    @if (exercice.wodType) {
+                      {{ serie.reps ?? 0 }}
+                      <span class="text-base font-medium text-encre-douce">{{
+                        'journal.wodRounds' | t: { minutes: serie.dureeMin ?? 20 }
+                      }}</span>
+                    } @else if (exercice.cardioType) {
+                      @if (serie.dureeMin) {
+                        {{ nombre(serie.dureeMin) }}
+                        <span class="mr-3 text-base font-medium text-encre-douce">min</span>
+                      }
+                      @if (serie.distanceM) {
+                        {{ nombre(serie.distanceM / 1000) }}
+                        <span class="mr-3 text-base font-medium text-encre-douce">km</span>
+                      }
+                      @if (serie.allureKmh) {
+                        {{ nombre(serie.allureKmh) }}
+                        <span class="mr-3 text-base font-medium text-encre-douce">km/h</span>
+                      }
+                      @if (serie.pentePct) {
+                        {{ nombre(serie.pentePct) }}
+                        <span class="mr-3 text-base font-medium text-encre-douce">{{
+                          'editeur.pente' | t
+                        }}</span>
+                      }
+                      @if (serie.calories) {
+                        {{ nombre(serie.calories) }}
+                        <span class="text-base font-medium text-encre-douce">kcal</span>
+                      }
+                    } @else {
+                      @if (serie.poids) {
+                        {{ nombre(serie.poids) }}
+                        <span class="text-base font-medium text-encre-douce">kg ×</span>
+                        {{ serie.reps ?? 0 }}
+                      } @else {
+                        {{ serie.reps ?? 0 }}
+                        <span class="text-base font-medium text-encre-douce">{{
+                          'execution.reps' | t
+                        }}</span>
+                      }
+                      @for (degressif of serie.degressifs; track degressif.id) {
+                        <span class="text-lg text-encre-douce"
+                          >+ {{ nombre(degressif.poids) }} × {{ degressif.reps ?? 0 }}</span
+                        >
+                      }
+                    }
+                  </li>
+                }
+              </ul>
+              @for (serie of exercice.series; track serie.id) {
+                @if (serie.courseTraceId; as trace) {
+                  <app-trace-course
+                    class="mt-4"
+                    [traceId]="trace"
+                    (chargee)="garderLaTrace($event)"
+                  />
+                }
+              }
+              @if (exercice.commentaire) {
+                <p class="mt-2 whitespace-pre-line text-encre-douce">
+                  {{ exercice.commentaire }}
+                </p>
+              }
+            </li>
+          }
+        </ol>
+      }
+    }
+  }
+</main>

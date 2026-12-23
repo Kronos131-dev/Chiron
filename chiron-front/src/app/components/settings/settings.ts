@@ -1,24 +1,22 @@
-import { Component, OnInit, OnDestroy, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import {
-  ChironApi,
-  NutritionLinkStatus,
-  FitbitLinkStatus,
-  TrainingPrefs,
-} from '../../service/chiron-api';
+import { Router, RouterLink } from '@angular/router';
+import { ChironApi, FitbitLinkStatus } from '../../service/chiron-api';
 import { AuthService } from '../../service/auth.service';
+import { DialogueService } from '../../service/dialogue.service';
 import { I18nService, Lang } from '../../service/i18n.service';
+import { NotificationService } from '../../service/notification.service';
 import { estNatif, ouvrirDansUnOnglet } from '../../service/plateforme';
 import { ChironCourse } from '../../service/chiron-course.plugin';
+import { ReglagesRepos } from '../shared/reglages-repos/reglages-repos';
 import { HeaderComponent } from '../shared/header/header';
 import { TranslatePipe } from '../../service/translate.pipe';
 
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule, HeaderComponent, TranslatePipe],
+  imports: [RouterLink, CommonModule, FormsModule, HeaderComponent, TranslatePipe],
   templateUrl: './settings.html',
 })
 export class Settings implements OnInit, OnDestroy {
@@ -37,8 +35,6 @@ export class Settings implements OnInit, OnDestroy {
   }
 
   // --- Préférences de calcul du tonnage ---
-  halteresParImplement = signal(true);
-  machineParCote = signal(false);
 
   // --- Fournisseur d'IA du coach ---
   /** Gemini réellement disponible côté serveur (clé configurée) ; sinon repli Mistral. */
@@ -63,15 +59,16 @@ export class Settings implements OnInit, OnDestroy {
   errorMessage = signal('');
   isLoading = signal(false);
 
-  // --- Liaison Olympus ---
-  nutritionStatus = signal<NutritionLinkStatus | null>(null);
-  olympusPseudo = signal('');
-  olympusPassword = signal('');
-  isLinking = signal(false);
-  linkError = signal<string | null>(null);
-
   // --- Liaison Fitbit ---
   fitbitStatus = signal<FitbitLinkStatus | null>(null);
+  finFitbit = computed(() => {
+    const fin = this.fitbitStatus()?.expireLe;
+    return fin
+      ? new Intl.DateTimeFormat(this.i18n.lang(), { day: 'numeric', month: 'long' }).format(
+          new Date(fin),
+        )
+      : null;
+  });
   isFitbitConnecting = signal(false);
   fitbitError = signal<string | null>(null);
   private fitbitPollHandle: ReturnType<typeof setInterval> | null = null;
@@ -81,6 +78,8 @@ export class Settings implements OnInit, OnDestroy {
     private authService: AuthService,
     private router: Router,
     public i18n: I18nService,
+    private dialogue: DialogueService,
+    private notifications: NotificationService,
   ) {
     this.username = this.authService.getUsername() || '';
     this.newUsername = this.username;
@@ -97,9 +96,11 @@ export class Settings implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    this.loadNutritionStatus();
     this.loadFitbitStatus();
-    this.loadTrainingPrefs();
+  }
+
+  protected reglerLeRepos(): void {
+    this.dialogue.ouvrirFeuille(ReglagesRepos);
   }
 
   /** Change la langue de l'application (switch à chaud) et la persiste. */
@@ -108,41 +109,6 @@ export class Settings implements OnInit, OnDestroy {
     this.i18n.setLang(l);
     this.successMessage.set(this.i18n.t('settings.language.updated'));
     setTimeout(() => this.successMessage.set(''), 2500);
-  }
-
-  private loadTrainingPrefs() {
-    this.chironApi.getTrainingPrefs().subscribe({
-      next: (prefs) => {
-        this.halteresParImplement.set(prefs.halteresParImplement);
-        this.machineParCote.set(prefs.machineParCote);
-      },
-      error: () => {}, // garde les défauts en cas d'échec
-    });
-  }
-
-  /** Persiste les préférences de tonnage à chaque changement de toggle. */
-  saveTrainingPrefs() {
-    const prefs: TrainingPrefs = {
-      halteresParImplement: this.halteresParImplement(),
-      machineParCote: this.machineParCote(),
-    };
-    this.chironApi.updateTrainingPrefs(prefs).subscribe({
-      next: () => {
-        this.successMessage.set(this.i18n.t('settings.tonnage.saved'));
-        setTimeout(() => this.successMessage.set(''), 2500);
-      },
-      error: () => this.errorMessage.set(this.i18n.t('settings.tonnage.error')),
-    });
-  }
-
-  toggleHalteres() {
-    this.halteresParImplement.update((v) => !v);
-    this.saveTrainingPrefs();
-  }
-
-  toggleMachine() {
-    this.machineParCote.update((v) => !v);
-    this.saveTrainingPrefs();
   }
 
   ngOnDestroy() {
@@ -271,47 +237,6 @@ export class Settings implements OnInit, OnDestroy {
     this.router.navigate(['/onboarding']);
   }
 
-  // --- Liaison Olympus ---
-
-  loadNutritionStatus() {
-    this.chironApi.getNutritionStatus().subscribe({
-      next: (status) => this.nutritionStatus.set(status),
-      error: () => this.nutritionStatus.set(null),
-    });
-  }
-
-  linkOlympus() {
-    const pseudo = this.olympusPseudo().trim();
-    const password = this.olympusPassword();
-    if (!pseudo || !password) {
-      this.linkError.set(this.i18n.t('settings.olympus.credsRequired'));
-      return;
-    }
-    this.isLinking.set(true);
-    this.linkError.set(null);
-    this.chironApi.linkOlympus(pseudo, password).subscribe({
-      next: (status) => {
-        this.nutritionStatus.set(status);
-        this.olympusPseudo.set('');
-        this.olympusPassword.set('');
-        this.isLinking.set(false);
-      },
-      error: (err) => {
-        this.isLinking.set(false);
-        const msg = err?.error?.message ?? this.i18n.t('settings.olympus.linkFail');
-        this.linkError.set(msg);
-      },
-    });
-  }
-
-  unlinkOlympus() {
-    if (!confirm(this.i18n.t('settings.olympus.unlinkConfirm'))) return;
-    this.chironApi.unlinkOlympus().subscribe({
-      next: () => this.loadNutritionStatus(),
-      error: () => alert(this.i18n.t('settings.olympus.unlinkError')),
-    });
-  }
-
   // --- Liaison Fitbit ---
 
   readonly natif = estNatif();
@@ -342,11 +267,17 @@ export class Settings implements OnInit, OnDestroy {
     });
   }
 
-  disconnectFitbit() {
-    if (!confirm(this.i18n.t('settings.fitbit.disconnectConfirm'))) return;
+  async disconnectFitbit(): Promise<void> {
+    const accord = await this.dialogue.confirmer({
+      titre: this.i18n.t('settings.fitbit.deconnecter.titre'),
+      message: this.i18n.t('settings.fitbit.deconnecter.message'),
+      action: this.i18n.t('settings.fitbit.deconnecter.action'),
+      danger: true,
+    });
+    if (!accord) return;
     this.chironApi.unlinkFitbit().subscribe({
       next: () => this.loadFitbitStatus(),
-      error: () => alert(this.i18n.t('settings.fitbit.disconnectError')),
+      error: () => this.notifications.erreur(this.i18n.t('settings.fitbit.disconnectError')),
     });
   }
 

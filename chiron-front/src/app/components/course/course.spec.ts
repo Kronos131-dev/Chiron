@@ -1,12 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { signal } from '@angular/core';
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CLE_TRACE_EN_ATTENTE, Course } from './course';
+import { ReglagesCourse } from './reglages-course/reglages-course';
 import { ActiveSessionService } from '../../service/active-session.service';
 import { ChironApi } from '../../service/chiron-api';
+import { DialogueService } from '../../service/dialogue.service';
 import { AuthService } from '../../service/auth.service';
 import { ExerciceForm } from '../../shared/exercise-forms';
 import { CLE_STOCKAGE_COURSE } from '../../service/course-tracker';
@@ -22,6 +25,7 @@ describe('Course', () => {
   let component: Course;
   let fixture: ComponentFixture<Course>;
   let router: { navigate: ReturnType<typeof vi.fn> };
+  const dialogue = { confirmer: vi.fn() };
   let activeSession: {
     exercices: ReturnType<typeof signal<ExerciceForm[]>>;
     startedAt: ReturnType<typeof signal<string | null>>;
@@ -100,6 +104,9 @@ describe('Course', () => {
       providers: [
         { provide: Router, useValue: router },
         { provide: ActiveSessionService, useValue: activeSession },
+        { provide: DialogueService, useValue: dialogue },
+        { provide: DIALOG_DATA, useFactory: () => component },
+        { provide: DialogRef, useValue: {} },
         { provide: ChironApi, useValue: chironApi },
         {
           provide: AuthService,
@@ -176,7 +183,7 @@ describe('Course', () => {
       },
     );
     vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockRejectedValue(new Error('absent'));
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    dialogue.confirmer.mockReset().mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -635,7 +642,9 @@ describe('Course', () => {
   describe('cadence des annonces', () => {
     function curseurCadence(): HTMLInputElement {
       const selecteur = `input[aria-label="${fr['course.announceEvery']}"]`;
-      return fixture.nativeElement.querySelector(selecteur) as HTMLInputElement;
+      const reglages = TestBed.createComponent(ReglagesCourse);
+      reglages.detectChanges();
+      return reglages.nativeElement.querySelector(selecteur) as HTMLInputElement;
     }
 
     // WHY: Angular pose la propriété `value` avant les liaisons `[attr.]`. Avec des bornes
@@ -643,8 +652,6 @@ describe('Course', () => {
     // curseur affichait « 100 m » pendant que la voix annonçait toujours au kilomètre.
     it('pose le curseur sur la cadence retenue, pas sur la borne basse', async () => {
       await boot([exoCourse('a')], 'a');
-      component.basculerReglages();
-      fixture.detectChanges();
 
       expect(component.intervalleAnnonce()).toBe(1000);
       expect(curseurCadence().value).toBe('1000');
@@ -656,11 +663,39 @@ describe('Course', () => {
       component.validerIntervalle();
 
       await boot([exoCourse('a')], 'a');
-      component.basculerReglages();
-      fixture.detectChanges();
 
       expect(component.intervalleAnnonce()).toBe(100);
       expect(curseurCadence().value).toBe('100');
+    });
+  });
+
+  describe('commandes à l’écran', () => {
+    const bouton = (cle: keyof typeof fr) =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === fr[cle],
+      );
+
+    it('ne laisse terminer qu’après une pause', async () => {
+      await boot([exoCourse('a')], 'a');
+      bouton('course.start')!.click();
+      fixture.detectChanges();
+      expect(bouton('course.arreter')).toBeUndefined();
+
+      bouton('course.pause')!.click();
+      fixture.detectChanges();
+      expect(bouton('course.arreter')).toBeDefined();
+    });
+
+    it('conseille d’accélérer quand l’allure passe sous la cible', async () => {
+      await boot([exoCourse('a')], 'a');
+      component.fixerCible(4);
+      component.demarrer();
+      for (let s = 0; s <= 60; s += 5) emettrePosition(position(s * 2.8, s));
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+
+      expect(component.positionSurLaCible()).toBeLessThan(50);
+      expect(fixture.nativeElement.textContent).toContain(fr['course.say.speedUpABit']);
     });
   });
 
@@ -749,6 +784,31 @@ describe('Course', () => {
 
       web()['interpreterCommande']('bonjour la lune');
       expect(paroles.some((p) => p.includes('Répète'))).toBe(true);
+    });
+  });
+
+  describe('abandon', () => {
+    it('continue la course si l’athlète refuse de l’arrêter', async () => {
+      await boot([exoCourse('a')], 'a');
+      component.demarrer();
+      dialogue.confirmer.mockResolvedValue(false);
+
+      await component.quitter();
+
+      expect(component.enCours()).toBe(true);
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('garde la distance parcourue quand il confirme', async () => {
+      await boot([exoCourse('a')], 'a');
+      component.demarrer();
+      emettrePosition(position(0, 0));
+      emettrePosition(position(1000, 300));
+
+      await component.quitter();
+
+      expect(activeSession.exercices()[0].series[0].distanceM).toBeCloseTo(1000, -1);
+      expect(router.navigate).toHaveBeenCalledWith(['/session', '7']);
     });
   });
 });

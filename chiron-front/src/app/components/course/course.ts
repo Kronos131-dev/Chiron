@@ -1,7 +1,13 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  phosphorArrowLeft,
+  phosphorMicrophone,
+  phosphorMinus,
+  phosphorPlus,
+  phosphorSlidersHorizontal,
+} from '@ng-icons/phosphor-icons/regular';
 import { Capacitor } from '@capacitor/core';
 import { retry } from 'rxjs';
 import { ActiveSessionService } from '../../service/active-session.service';
@@ -10,15 +16,19 @@ import { ChironApi, CoursePointDto, CourseTraceDto } from '../../service/chiron-
 import { CLES_PHRASES, CourseRuntime, OptionsCourse } from '../../service/course-runtime';
 import { RuntimeNatif } from '../../service/course-runtime-natif';
 import { RuntimeWeb } from '../../service/course-runtime-web';
+import { DialogueService } from '../../service/dialogue.service';
 import { I18nService } from '../../service/i18n.service';
 import { PartageSeance } from '../../service/partage-seance';
 import { CarteSeance } from '../../partage/carte';
 import { PartageCarte } from '../shared/partage-carte/partage-carte';
 import { TranslatePipe } from '../../service/translate.pipe';
-import { HeaderComponent } from '../shared/header/header';
+import { chaleursDeLaSeance } from '../../shared/statue';
+import { BilanCourse } from '../shared/bilan-course/bilan-course';
+import { Bouton } from '../ui/bouton/bouton';
+import { Statue } from '../ui/statue/statue';
+import { ReglagesCourse } from './reglages-course/reglages-course';
 import { ExerciceForm } from '../../shared/exercise-forms';
 import {
-  UNITES_ALLURE,
   UniteAllure,
   formaterAllure,
   formaterAllureSelon,
@@ -28,13 +38,8 @@ import {
   lireCible,
   minParKmVersKmh,
 } from '../../util/allure';
-import { TraceSvg, projeterTrace } from '../../util/trace-svg';
-import { GrapheAllure, construireGrapheAllure } from '../../util/graphe-allure';
 import { environment } from '../../../environments/environment';
 
-const COTE_TRACE = 320;
-const LARGEUR_GRAPHE = 320;
-const HAUTEUR_GRAPHE = 120;
 const SECONDES_PAR_MINUTE = 60;
 
 const CIBLE_DEFAUT_MIN_PAR_KM = 6;
@@ -42,6 +47,7 @@ const CIBLE_MIN = 2.5;
 const CIBLE_MAX = 15;
 const PAS_CIBLE_MIN_PAR_KM = 5 / SECONDES_PAR_MINUTE;
 const ECART_TOLERE_MIN_PAR_KM = 0.25;
+const ECART_AU_BORD_MIN_PAR_KM = 1.1;
 
 const INTERVALLE_MIN_M = 100;
 const INTERVALLE_MAX_M = 1000;
@@ -72,8 +78,16 @@ interface TraceEnAttente {
 
 @Component({
   selector: 'app-course',
-  standalone: true,
-  imports: [CommonModule, FormsModule, HeaderComponent, TranslatePipe, PartageCarte],
+  imports: [BilanCourse, Bouton, NgIcon, PartageCarte, Statue, TranslatePipe],
+  providers: [
+    provideIcons({
+      phosphorArrowLeft,
+      phosphorMicrophone,
+      phosphorMinus,
+      phosphorPlus,
+      phosphorSlidersHorizontal,
+    }),
+  ],
   templateUrl: './course.html',
   styleUrl: './course.css',
 })
@@ -83,6 +97,7 @@ export class Course implements OnInit, OnDestroy {
   private activeSession = inject(ActiveSessionService);
   private chironApi = inject(ChironApi);
   private i18n = inject(I18nService);
+  private dialogue = inject(DialogueService);
   private auth = inject(AuthService);
   private partage = inject(PartageSeance);
 
@@ -96,16 +111,11 @@ export class Course implements OnInit, OnDestroy {
 
   readonly cibleMinParKm = signal<number | null>(null);
   readonly cibleSaisie = signal('');
-  readonly reglagesOuverts = signal(false);
   readonly uniteAllure = signal<UniteAllure>('minParKm');
   readonly volumeVoix = signal(VOLUME_DEFAUT);
   readonly objectifKm = signal('');
   readonly motCle = signal(true);
   readonly intervalleAnnonce = signal(INTERVALLE_DEFAUT_M);
-  readonly graduations = [100, 250, 500, 750, 1000];
-  readonly unites = UNITES_ALLURE;
-  readonly volumeMin = VOLUME_MIN;
-  readonly volumeMax = VOLUME_MAX;
   readonly enregistrement = signal(false);
   readonly erreurEnregistrement = signal(false);
   readonly resume = signal<CourseTraceDto | null>(null);
@@ -153,13 +163,15 @@ export class Course implements OnInit, OnDestroy {
   readonly distanceKm = computed(() =>
     formaterDistance(this.mesuresConservees()?.distanceM ?? this.runtime.distanceM()),
   );
+  protected readonly distanceLisible = computed(() =>
+    this.i18n.lang() === 'fr' ? this.distanceKm().replace('.', ',') : this.distanceKm(),
+  );
   readonly allureCourante = computed(() => this.allureAffichee(this.runtime.allureCouranteKmh()));
   readonly allureMoyenne = computed(() =>
     this.allureAffichee(
       this.mesuresConservees()?.allureMoyenneKmh ?? this.runtime.allureMoyenneKmh(),
     ),
   );
-  readonly splits = computed(() => this.runtime.splits());
   readonly precisionM = computed(() => this.runtime.precisionM());
   readonly erreurGps = computed(() => this.runtime.erreurGps());
   readonly signalPerdu = computed(() => this.runtime.signalPerdu());
@@ -179,13 +191,34 @@ export class Course implements OnInit, OnDestroy {
     return this.i18n.t('course.micError.' + (connue ? raison : 'autre'));
   });
 
-  private readonly pointsTraces = computed(() => this.resume()?.points ?? this.runtime.points());
-
-  readonly trace = computed<TraceSvg>(() => projeterTrace(this.pointsTraces(), COTE_TRACE));
-
-  readonly graphe = computed<GrapheAllure | null>(() =>
-    construireGrapheAllure(this.pointsTraces(), LARGEUR_GRAPHE, HAUTEUR_GRAPHE),
+  protected readonly alertes = computed(() =>
+    [
+      this.messageMicro(),
+      this.demarree() && this.voixMuette() ? this.i18n.t('course.voiceSilent') : '',
+      this.demarree() && !this.audioActif() && !this.natif
+        ? this.i18n.t('course.audioWarning')
+        : '',
+    ].filter(Boolean),
   );
+  protected readonly aideDesCommandes = computed(() =>
+    this.microDisponible() ? 'course.pushToTalkHint' : 'course.pausePourTerminer',
+  );
+
+  readonly bilan = computed<CourseTraceDto>(
+    () =>
+      this.resume() ?? {
+        id: 0,
+        distanceM: this.runtime.distanceM(),
+        dureeS: this.runtime.dureeS(),
+        allureMoyenneKmh: this.runtime.allureMoyenneKmh(),
+        denivelePositifM: 0,
+        objectifDistanceM: this.objectifM() || null,
+        objectifDureeS: this.objectifDureeS() || null,
+        splits: this.runtime.splits(),
+        points: this.runtime.points(),
+      },
+  );
+  protected readonly chaleurs = chaleursDeLaSeance([{ muscle: 'CARDIO', series: 1 }]);
 
   readonly ecartAllure = computed(() => {
     const cible = this.cibleMinParKm();
@@ -194,6 +227,13 @@ export class Course implements OnInit, OnDestroy {
     return courante - cible;
   });
 
+  readonly positionSurLaCible = computed(
+    () => 50 - 46 * Math.min(1, Math.max(-1, this.ecartAllure() / ECART_AU_BORD_MIN_PAR_KM)),
+  );
+  readonly conseil = computed(() => {
+    if (this.tropLent()) return 'course.say.speedUpABit';
+    return this.tropRapide() ? 'course.say.slowDownABit' : 'course.rythme';
+  });
   readonly tropLent = computed(() => this.ecartAllure() > ECART_TOLERE_MIN_PAR_KM);
   readonly tropRapide = computed(() => this.ecartAllure() < -ECART_TOLERE_MIN_PAR_KM);
 
@@ -465,6 +505,7 @@ export class Course implements OnInit, OnDestroy {
     serie.allureKmh =
       Math.round((trace?.allureMoyenneKmh ?? this.runtime.allureMoyenneKmh()) * 100) / 100;
     serie.courseTraceId = trace?.id ?? null;
+    serie.faite = true;
     this.activeSession.snapshot();
   }
 
@@ -487,30 +528,17 @@ export class Course implements OnInit, OnDestroy {
   }
 
   async quitter(): Promise<void> {
-    if (this.demarree() && !this.termine() && !confirm(this.i18n.t('course.confirmLeave'))) return;
     if (this.demarree() && !this.termine()) {
+      const arreter = await this.dialogue.confirmer({
+        titre: this.i18n.t('course.quitter.titre'),
+        message: this.i18n.t('course.quitter.message'),
+        action: this.i18n.t('course.quitter.action'),
+      });
+      if (!arreter) return;
       await this.runtime.arreter();
       this.appliquerAuJournal(null);
     }
     this.retourSeance();
-  }
-
-  couleurSegment(allureKmh: number): string {
-    const { allureMinKmh, allureMaxKmh } = this.trace();
-    if (allureMaxKmh <= allureMinKmh) return 'hsl(200 90% 60%)';
-    const ratio = Math.min(
-      1,
-      Math.max(0, (allureKmh - allureMinKmh) / (allureMaxKmh - allureMinKmh)),
-    );
-    return `hsl(${Math.round(220 - 220 * ratio)} 90% ${Math.round(52 + 12 * ratio)}%)`;
-  }
-
-  allureSplit(kmh: number): string {
-    return this.allureAffichee(kmh);
-  }
-
-  dureeSplit(secondes: number): string {
-    return formaterChrono(secondes);
   }
 
   choisirUnite(unite: UniteAllure): void {
@@ -539,11 +567,9 @@ export class Course implements OnInit, OnDestroy {
   // WHY: le journal se demande au natif a l'ouverture du panneau, pas a chaque seconde. C'est
   // l'instrument qui dit lequel des maillons a lache — moteur, micro, ou interpretation — et il
   // ne sert qu'une fois le telephone ressorti de la poche.
-  basculerReglages(): void {
-    this.reglagesOuverts.update((ouvert) => !ouvert);
-    if (this.reglagesOuverts()) {
-      this.runtime.journalEcoute().then((lignes) => this.journalEcoute.set(lignes));
-    }
+  ouvrirReglages(): void {
+    this.runtime.journalEcoute().then((lignes) => this.journalEcoute.set(lignes));
+    this.dialogue.ouvrirFeuille(ReglagesCourse, this);
   }
 
   // WHY: la droite graduée envoie une chaîne. Elle est bornée et alignée sur le pas ici, à la
@@ -558,10 +584,6 @@ export class Course implements OnInit, OnDestroy {
   validerIntervalle(): void {
     this.ecrire(CLE_INTERVALLE, String(this.intervalleAnnonce()));
     this.runtime.configurer(this.options());
-  }
-
-  positionGraduation(metres: number): number {
-    return ((metres - INTERVALLE_MIN_M) / (INTERVALLE_MAX_M - INTERVALLE_MIN_M)) * 100;
   }
 
   libelleDistance(metres: number): string {

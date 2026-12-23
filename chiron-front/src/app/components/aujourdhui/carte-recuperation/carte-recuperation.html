@@ -1,0 +1,58 @@
+<section class="carte p-5 lg:p-6" aria-labelledby="titre-recuperation">
+  <div class="flex items-baseline justify-between gap-4">
+    <h2 id="titre-recuperation" class="sous-titre">
+      {{ 'sante.titre' | t }}
+    </h2>
+    @if (mesures().length) {
+      <a routerLink="/fitbit" class="-my-2 flex min-h-11 items-center font-semibold text-action">
+        {{ 'common.details' | t }}
+      </a>
+    }
+  </div>
+
+  @let etat = sante();
+  @switch (etat.etat) {
+    @case ('attente') {
+      <div class="mt-4 h-20 animate-attente rounded-2xl bg-surface-haute" aria-hidden="true"></div>
+    }
+    @case ('echec') {
+      <p class="mt-2 text-encre-douce">{{ 'sante.echec' | t }}</p>
+      <button
+        appBouton
+        type="button"
+        ton="contour"
+        taille="moyen"
+        class="mt-4"
+        (click)="reessayer.emit()"
+      >
+        {{ 'common.retry' | t }}
+      </button>
+    }
+    @case ('pret') {
+      @if (!etat.valeur.linked || etat.valeur.needsReconnect) {
+        <p class="mt-2 max-w-[46ch] text-encre-douce">
+          {{ (etat.valeur.needsReconnect ? 'sante.expire' : 'sante.nonLie') | t }}
+        </p>
+        <a appBouton ton="contour" taille="moyen" class="mt-4" routerLink="/settings">
+          {{ (etat.valeur.needsReconnect ? 'sante.reconnecter' : 'sante.relier') | t }}
+        </a>
+      } @else if (mesures().length) {
+        <dl class="mt-3 grid grid-cols-2 gap-x-6">
+          @for (mesure of mesures(); track mesure.cle) {
+            <div class="flex flex-col-reverse border-t border-trait py-3">
+              <dt class="text-encre-douce">{{ mesure.cle | t }}</dt>
+              <dd class="chiffres text-4xl leading-tight font-extrabold">
+                {{ mesure.valeur }}
+                @if (mesure.unite) {
+                  <span class="text-base font-normal text-encre-douce">{{ mesure.unite }}</span>
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+      } @else {
+        <p class="mt-2 max-w-[46ch] text-encre-douce">{{ 'sante.vide' | t }}</p>
+      }
+    }
+  }
+</section>

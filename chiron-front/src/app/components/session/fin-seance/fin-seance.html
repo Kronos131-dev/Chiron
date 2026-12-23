@@ -1,0 +1,121 @@
+@if (bilan(); as bilan) {
+  <main class="relative flex min-h-[calc(100svh-var(--encoche))] flex-col overflow-x-clip">
+    <app-statue
+      class="absolute -top-(--encoche) left-1/2 w-[max(104vw,min(26rem,60svh))] max-w-none -translate-x-1/2 mask-[linear-gradient(#000_72%,transparent)] sm:w-136 lg:right-0 lg:left-auto lg:w-[min(78rem,80%)] lg:translate-x-0"
+      panoramique
+      vivante
+      [cadre]="pose()"
+      [chaleurs]="chaleurs()"
+    />
+    <div
+      class="relative mt-auto bg-linear-to-t from-fond from-70% to-transparent px-5 pt-40 pb-[calc(1.5rem+var(--barre-gestuelle))] lg:bg-none lg:px-12 lg:pb-14"
+    >
+      <h1 class="titre text-[clamp(2.5rem,13vw,4rem)] text-balance lg:max-w-3xl lg:text-[6rem]">
+        {{ bilan.titre || ('session.title' | t) }}
+      </h1>
+      <p class="mt-2 text-lg text-encre-douce">
+        {{ (bilan.enAttente ? 'envoi.gardee' : 'execution.auJournal') | t }}
+      </p>
+      <dl class="mt-6 flex flex-wrap gap-x-9 gap-y-4">
+        @for (chiffre of chiffres(); track chiffre.cle) {
+          <div class="flex flex-col-reverse">
+            <dt class="text-encre-douce">{{ chiffre.cle | t }}</dt>
+            <dd class="chiffres text-[3.25rem] leading-none font-bold">
+              <app-chiffre-vivant class="[--duree-rouleau:1100ms]" [valeur]="chiffre.valeur" />
+            </dd>
+          </div>
+        }
+      </dl>
+      @if (sansCharge()) {
+        <p class="mt-3 text-[0.9375rem] text-encre-douce">
+          {{ 'execution.sansPoidsDuCorps' | t }}
+        </p>
+      }
+      @if (records().length) {
+        <section class="mt-6 lg:max-w-xl" aria-labelledby="titre-records">
+          <h2 id="titre-records" class="sous-titre text-or">
+            {{ (records().length === 1 ? 'execution.unRecord' : 'execution.records') | t }}
+          </h2>
+          <ul class="mt-1">
+            @for (record of records(); track $index) {
+              <li class="flex items-baseline gap-4 border-b border-trait py-2.5 last:border-0">
+                <span class="min-w-0 flex-1">{{ record.nom }}</span>
+                <span class="chiffres text-xl font-bold">{{ record.serie }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      <div class="mt-7 flex gap-2.5 lg:max-w-md">
+        <button appBouton type="button" taille="geant" class="flex-1" (click)="quitter.emit()">
+          {{ 'execution.fini' | t }}
+        </button>
+        <button
+          appBouton
+          type="button"
+          ton="verre"
+          taille="geant"
+          class="flex-1"
+          (click)="partager.emit(bilan)"
+        >
+          {{ 'share.action' | t }}
+        </button>
+      </div>
+    </div>
+  </main>
+} @else {
+  <main
+    class="mx-auto flex min-h-[calc(100svh-var(--encoche))] max-w-xl flex-col px-5 pt-10 pb-[calc(1.5rem+var(--barre-gestuelle))]"
+  >
+    <h1 class="titre text-[2.5rem]">{{ 'execution.finTitre' | t }}</h1>
+    <p class="mt-3 text-lg text-encre-douce">
+      @if (seance().faites()) {
+        {{ 'execution.finResume' | t: { faites: seance().faites(), total: seance().total() } }}
+      } @else {
+        {{ 'execution.finRienValide' | t }}
+      }
+    </p>
+    @if (partielle()) {
+      <app-options
+        class="mt-7"
+        [libelle]="'execution.quoiGarder' | t"
+        [options]="portees"
+        [(choix)]="portee"
+      />
+    }
+    @if (seance().suitUnModele() && seance().exercicesChanges()) {
+      <label class="mt-6 flex min-h-14 cursor-pointer items-center justify-between gap-4">
+        <span>
+          <span class="block font-semibold">{{ 'execution.modeleExercices' | t }}</span>
+          <span class="block text-[0.9375rem] text-encre-douce">{{
+            'execution.modeleExercicesAide' | t: { titre: seance().titre() }
+          }}</span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          class="interrupteur"
+          [checked]="exercicesDuModele()"
+          (change)="exercicesDuModele.set(!exercicesDuModele())"
+        />
+      </label>
+    }
+    <app-champ class="mt-6 block" [libelle]="'session.noteTitle' | t">
+      <textarea
+        #note
+        appSaisie
+        [placeholder]="'session.notePlaceholder' | t"
+        [value]="seance().note()"
+        (input)="noter(note.value)"
+      ></textarea>
+    </app-champ>
+    <div class="mt-auto flex flex-col gap-2 pt-8">
+      <button appBouton type="button" taille="geant" [occupe]="enCours()" (click)="enregistrer()">
+        {{ 'execution.enregistrer' | t }}
+      </button>
+      <button appBouton type="button" ton="discret" (click)="revenir.emit()">
+        {{ 'execution.reprendre' | t }}
+      </button>
+    </div>
+  </main>
+}

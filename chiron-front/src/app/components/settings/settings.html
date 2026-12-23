@@ -1,6 +1,6 @@
-<app-header [title]="'settings.title' | t" [showBack]="true" [backRoute]="'/chat'"></app-header>
+<app-header [title]="'settings.title' | t" [showBack]="true"></app-header>
 
-<main class="min-h-screen pt-24 pb-32 px-4 md:px-8 greek-bg heroic-texture">
+<main class="min-h-screen sous-entete pb-32 px-4 md:px-8 heroic-texture">
   <div class="max-w-xl mx-auto space-y-4 pt-4">
     <!-- Feedback global -->
     @if (successMessage()) {
@@ -26,13 +26,13 @@
           <span class="material-symbols-outlined text-secondary shrink-0">translate</span>
           <div class="min-w-0">
             <span class="text-white font-bold">{{ 'settings.language.title' | t }}</span>
-            <p class="text-white/40 text-xs mt-0.5 truncate">
+            <p class="text-on-surface-variant text-xs mt-0.5 truncate">
               {{ 'settings.language.subtitle' | t }}
             </p>
           </div>
         </div>
         <span
-          class="material-symbols-outlined shrink-0 text-secondary/60 transition-transform"
+          class="material-symbols-outlined shrink-0 text-on-surface-variant transition-transform"
           [class.rotate-180]="openSection() === 'language'"
           >expand_more</span
         >
@@ -76,87 +76,11 @@
         </div>
         <button
           (click)="goToOnboarding()"
-          class="w-full border border-secondary/30 text-secondary py-3 rounded-xl text-xs font-bold tracking-widest uppercase hover:bg-secondary/10 transition-colors flex items-center justify-center gap-2"
+          class="w-full border border-secondary/30 text-secondary py-3 rounded-xl text-xs font-bold hover:bg-secondary/10 transition-colors flex items-center justify-center gap-2"
         >
           <span class="material-symbols-outlined text-base">edit</span>
           {{ 'settings.profile.edit' | t }}
         </button>
-      </div>
-    </div>
-
-    <!-- ── Compte Olympus (nutrition) ── -->
-    <div class="bg-slate-900/80 border border-white/10 rounded-2xl overflow-hidden">
-      <div class="px-5 py-4">
-        <div class="flex items-center gap-3 mb-3">
-          <span class="material-symbols-outlined text-emerald-400">restaurant</span>
-          <span class="text-white font-bold">{{ 'settings.olympus.title' | t }}</span>
-        </div>
-
-        @if (nutritionStatus()?.linked && !nutritionStatus()?.expired) {
-          <div class="border border-emerald-500/20 bg-emerald-500/5 p-5 rounded-xl">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <p class="text-emerald-400 text-[10px] font-bold tracking-[0.2em] uppercase">
-                  {{ 'settings.olympus.linked' | t }}
-                </p>
-                <p class="text-white font-bold tracking-wide break-all">
-                  {{ nutritionStatus()?.olympusUsername }}
-                </p>
-              </div>
-              <span class="material-symbols-outlined text-emerald-400 text-3xl">link</span>
-            </div>
-            <p class="text-white/50 text-xs mb-4">
-              {{ 'settings.olympus.linkedDesc' | t }}
-            </p>
-            <button
-              (click)="unlinkOlympus()"
-              class="w-full border border-red-500/30 text-red-400 py-2 rounded-lg text-xs font-bold tracking-widest uppercase hover:bg-red-500/10 transition-colors"
-            >
-              {{ 'settings.olympus.unlink' | t }}
-            </button>
-          </div>
-        } @else if (nutritionStatus()?.expired) {
-          <div class="border border-amber-500/30 bg-amber-500/5 p-5 rounded-xl mb-4">
-            <p class="text-amber-400 text-[10px] font-bold tracking-[0.2em] uppercase mb-1">
-              {{ 'settings.olympus.expired' | t }}
-            </p>
-            <p class="text-white text-sm">{{ 'settings.olympus.expiredDesc' | t }}</p>
-          </div>
-        }
-
-        @if (!nutritionStatus()?.linked || nutritionStatus()?.expired) {
-          <div class="border border-white/5 bg-slate-900/30 p-5 rounded-xl space-y-3">
-            <p class="text-white/50 text-xs">
-              {{ 'settings.olympus.connectDesc' | t }}
-            </p>
-            <input
-              type="text"
-              [ngModel]="olympusPseudo()"
-              (ngModelChange)="olympusPseudo.set($event)"
-              [placeholder]="'settings.olympus.usernamePh' | t"
-              class="w-full bg-slate-950/60 text-white px-4 py-2.5 rounded-lg border border-white/10 focus:border-emerald-500/50 outline-none text-base"
-            />
-            <input
-              type="password"
-              [ngModel]="olympusPassword()"
-              (ngModelChange)="olympusPassword.set($event)"
-              [placeholder]="'settings.olympus.passwordPh' | t"
-              class="w-full bg-slate-950/60 text-white px-4 py-2.5 rounded-lg border border-white/10 focus:border-emerald-500/50 outline-none text-base"
-            />
-            @if (linkError()) {
-              <p class="text-red-400 text-xs">{{ linkError() }}</p>
-            }
-            <button
-              (click)="linkOlympus()"
-              [disabled]="isLinking()"
-              class="w-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 py-2.5 rounded-lg text-xs font-bold tracking-widest uppercase hover:bg-emerald-500/25 transition-colors disabled:opacity-50"
-            >
-              {{
-                isLinking() ? ('settings.olympus.linking' | t) : ('settings.olympus.linkBtn' | t)
-              }}
-            </button>
-          </div>
-        }
       </div>
     </div>
 
@@ -174,11 +98,11 @@
           <button
             type="button"
             (click)="exempterBatterie()"
-            class="w-full bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold text-xs px-4 py-3 rounded-xl uppercase tracking-widest active:scale-95 transition-all"
+            class="w-full bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold text-xs px-4 py-3 rounded-xl active:scale-95 transition-all"
           >
             {{ 'settings.battery.action' | t }}
           </button>
-          <p class="text-on-surface-variant text-[10px] leading-relaxed mt-3">
+          <p class="text-on-surface-variant text-xs leading-relaxed mt-3">
             {{ 'settings.battery.oemHint' | t }}
           </p>
         </div>
@@ -197,32 +121,37 @@
           <div class="border border-cyan-500/20 bg-cyan-500/5 p-5 rounded-xl">
             <div class="flex items-center justify-between mb-3">
               <div>
-                <p class="text-cyan-400 text-[10px] font-bold tracking-[0.2em] uppercase">
+                <p class="text-cyan-400 text-xs font-bold">
                   {{ 'settings.fitbit.connected' | t }}
                 </p>
-                <p class="text-white font-bold tracking-wide">{{ 'settings.fitbit.synced' | t }}</p>
+                <p class="text-white font-bold">{{ 'settings.fitbit.synced' | t }}</p>
               </div>
               <span class="material-symbols-outlined text-cyan-400 text-3xl">link</span>
             </div>
-            <p class="text-white/50 text-xs mb-4">
+            <p class="text-on-surface-variant text-xs mb-4">
               {{ 'settings.fitbit.connectedDesc' | t }}
             </p>
+            @if (finFitbit(); as date) {
+              <p class="text-effort text-sm mb-4">
+                {{ 'settings.fitbit.temporaire' | t: { date } }}
+              </p>
+            }
             <button
               (click)="goToFitbitDashboard()"
-              class="w-full bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 py-2.5 rounded-lg text-xs font-bold tracking-widest uppercase hover:bg-cyan-500/25 transition-colors mb-2"
+              class="w-full bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 py-2.5 rounded-lg text-xs font-bold hover:bg-cyan-500/25 transition-colors mb-2"
             >
               {{ 'settings.fitbit.dashboard' | t }}
             </button>
             <button
               (click)="disconnectFitbit()"
-              class="w-full border border-red-500/30 text-red-400 py-2 rounded-lg text-xs font-bold tracking-widest uppercase hover:bg-red-500/10 transition-colors"
+              class="w-full border border-red-500/30 text-red-400 py-2 rounded-lg text-xs font-bold hover:bg-red-500/10 transition-colors"
             >
               {{ 'settings.fitbit.disconnect' | t }}
             </button>
           </div>
         } @else if (fitbitStatus()?.needsReconnect) {
           <div class="border border-amber-500/30 bg-amber-500/5 p-5 rounded-xl mb-4">
-            <p class="text-amber-400 text-[10px] font-bold tracking-[0.2em] uppercase mb-1">
+            <p class="text-amber-400 text-xs font-bold mb-1">
               {{ 'settings.fitbit.expired' | t }}
             </p>
             <p class="text-white text-sm">{{ 'settings.fitbit.expiredDesc' | t }}</p>
@@ -231,7 +160,7 @@
 
         @if (!fitbitStatus()?.linked || fitbitStatus()?.needsReconnect) {
           <div class="border border-white/5 bg-slate-900/30 p-5 rounded-xl space-y-3">
-            <p class="text-white/50 text-xs">
+            <p class="text-on-surface-variant text-xs">
               {{ 'settings.fitbit.connectDesc' | t }}
             </p>
             @if (fitbitError()) {
@@ -245,7 +174,7 @@
             <button
               (click)="connectFitbit()"
               [disabled]="isFitbitConnecting()"
-              class="w-full bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 py-2.5 rounded-lg text-xs font-bold tracking-widest uppercase hover:bg-cyan-500/25 transition-colors disabled:opacity-50"
+              class="w-full bg-cyan-500/15 border border-cyan-500/40 text-cyan-400 py-2.5 rounded-lg text-xs font-bold hover:bg-cyan-500/25 transition-colors disabled:opacity-50"
             >
               {{
                 isFitbitConnecting()
@@ -269,7 +198,7 @@
           <span class="text-white font-bold">{{ 'settings.password.title' | t }}</span>
         </div>
         <span
-          class="material-symbols-outlined shrink-0 text-secondary/60 transition-transform"
+          class="material-symbols-outlined shrink-0 text-on-surface-variant transition-transform"
           [class.rotate-180]="openSection() === 'password'"
           >expand_more</span
         >
@@ -280,24 +209,24 @@
             type="password"
             [(ngModel)]="currentPasswordForPwd"
             [placeholder]="'settings.password.currentPh' | t"
-            class="w-full mt-4 bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:border-secondary outline-none"
+            class="w-full mt-4 bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-on-surface-variant focus:border-secondary outline-none"
           />
           <input
             type="password"
             [(ngModel)]="newPassword"
             [placeholder]="'settings.password.newPh' | t"
-            class="w-full bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:border-secondary outline-none"
+            class="w-full bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-on-surface-variant focus:border-secondary outline-none"
           />
           <input
             type="password"
             [(ngModel)]="confirmPassword"
             [placeholder]="'settings.password.confirmPh' | t"
-            class="w-full bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:border-secondary outline-none"
+            class="w-full bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-on-surface-variant focus:border-secondary outline-none"
           />
           <button
             (click)="onChangePassword()"
             [disabled]="isLoading()"
-            class="w-full bg-secondary text-slate-900 font-black uppercase tracking-widest py-3 rounded-xl hover:bg-secondary/80 transition-colors disabled:opacity-50"
+            class="w-full bg-secondary text-slate-900 font-semibold py-3 rounded-xl hover:bg-secondary/80 transition-colors disabled:opacity-50"
           >
             {{ 'settings.update' | t }}
           </button>
@@ -316,16 +245,16 @@
           <div class="min-w-0">
             <span class="text-white font-bold">{{ 'settings.email.title' | t }}</span>
             @if (currentEmail()) {
-              <p class="text-white/40 text-xs mt-0.5 truncate">{{ currentEmail() }}</p>
+              <p class="text-on-surface-variant text-xs mt-0.5 truncate">{{ currentEmail() }}</p>
             } @else {
-              <p class="text-white/30 text-xs mt-0.5 truncate italic">
+              <p class="text-on-surface-variant text-xs mt-0.5 truncate">
                 {{ 'settings.email.none' | t }}
               </p>
             }
           </div>
         </div>
         <span
-          class="material-symbols-outlined shrink-0 text-secondary/60 transition-transform"
+          class="material-symbols-outlined shrink-0 text-on-surface-variant transition-transform"
           [class.rotate-180]="openSection() === 'email'"
           >expand_more</span
         >
@@ -336,12 +265,12 @@
             type="email"
             [(ngModel)]="newEmail"
             [placeholder]="'settings.email.newPh' | t"
-            class="w-full mt-4 bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:border-secondary outline-none"
+            class="w-full mt-4 bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-on-surface-variant focus:border-secondary outline-none"
           />
           <button
             (click)="onChangeEmail()"
             [disabled]="isLoading()"
-            class="w-full bg-secondary text-slate-900 font-black uppercase tracking-widest py-3 rounded-xl hover:bg-secondary/80 transition-colors disabled:opacity-50"
+            class="w-full bg-secondary text-slate-900 font-semibold py-3 rounded-xl hover:bg-secondary/80 transition-colors disabled:opacity-50"
           >
             {{ 'settings.update' | t }}
           </button>
@@ -359,28 +288,28 @@
           <span class="material-symbols-outlined text-secondary shrink-0">badge</span>
           <div class="min-w-0">
             <span class="text-white font-bold">{{ 'settings.username.title' | t }}</span>
-            <p class="text-white/40 text-xs mt-0.5 truncate">{{ username }}</p>
+            <p class="text-on-surface-variant text-xs mt-0.5 truncate">{{ username }}</p>
           </div>
         </div>
         <span
-          class="material-symbols-outlined shrink-0 text-secondary/60 transition-transform"
+          class="material-symbols-outlined shrink-0 text-on-surface-variant transition-transform"
           [class.rotate-180]="openSection() === 'username'"
           >expand_more</span
         >
       </button>
       @if (openSection() === 'username') {
         <div class="px-5 pb-5 space-y-3 border-t border-white/5">
-          <p class="text-white/40 text-xs mt-4">{{ 'settings.username.hint' | t }}</p>
+          <p class="text-on-surface-variant text-xs mt-4">{{ 'settings.username.hint' | t }}</p>
           <input
             type="text"
             [(ngModel)]="newUsername"
             [placeholder]="'settings.username.newPh' | t"
-            class="w-full bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:border-secondary outline-none"
+            class="w-full bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-on-surface-variant focus:border-secondary outline-none"
           />
           <button
             (click)="onChangeUsername()"
             [disabled]="isLoading()"
-            class="w-full bg-secondary text-slate-900 font-black uppercase tracking-widest py-3 rounded-xl hover:bg-secondary/80 transition-colors disabled:opacity-50"
+            class="w-full bg-secondary text-slate-900 font-semibold py-3 rounded-xl hover:bg-secondary/80 transition-colors disabled:opacity-50"
           >
             {{ 'settings.update' | t }}
           </button>
@@ -399,43 +328,43 @@
           <div class="min-w-0">
             <span class="text-white font-bold">{{ 'settings.identity.title' | t }}</span>
             @if (currentPrenom() || currentNom()) {
-              <p class="text-white/40 text-xs mt-0.5 truncate">
+              <p class="text-on-surface-variant text-xs mt-0.5 truncate">
                 {{ currentPrenom() }} {{ currentNom() }}
               </p>
             } @else {
-              <p class="text-white/30 text-xs mt-0.5 truncate italic">
+              <p class="text-on-surface-variant text-xs mt-0.5 truncate">
                 {{ 'settings.identity.none' | t }}
               </p>
             }
           </div>
         </div>
         <span
-          class="material-symbols-outlined shrink-0 text-secondary/60 transition-transform"
+          class="material-symbols-outlined shrink-0 text-on-surface-variant transition-transform"
           [class.rotate-180]="openSection() === 'identity'"
           >expand_more</span
         >
       </button>
       @if (openSection() === 'identity') {
         <div class="px-5 pb-5 space-y-3 border-t border-white/5">
-          <p class="text-white/40 text-xs mt-4">
+          <p class="text-on-surface-variant text-xs mt-4">
             {{ 'settings.identity.hint' | t }}
           </p>
           <input
             type="text"
             [(ngModel)]="newPrenom"
             [placeholder]="'settings.identity.firstNamePh' | t"
-            class="w-full bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:border-secondary outline-none"
+            class="w-full bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-on-surface-variant focus:border-secondary outline-none"
           />
           <input
             type="text"
             [(ngModel)]="newNom"
             [placeholder]="'settings.identity.lastNamePh' | t"
-            class="w-full bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-white/30 focus:border-secondary outline-none"
+            class="w-full bg-slate-950/60 border border-white/10 rounded-xl px-4 py-3 text-white placeholder:text-on-surface-variant focus:border-secondary outline-none"
           />
           <button
             (click)="onChangeIdentity()"
             [disabled]="isLoading()"
-            class="w-full bg-secondary text-slate-900 font-black uppercase tracking-widest py-3 rounded-xl hover:bg-secondary/80 transition-colors disabled:opacity-50"
+            class="w-full bg-secondary text-slate-900 font-semibold py-3 rounded-xl hover:bg-secondary/80 transition-colors disabled:opacity-50"
           >
             {{ 'settings.update' | t }}
           </button>
@@ -444,83 +373,20 @@
     </div>
 
     <!-- ── Coach IA (fournisseur) ── -->
-    <!-- ── Calcul du tonnage ── -->
-    <div class="bg-slate-900/80 border border-white/10 rounded-2xl overflow-hidden">
-      <button
-        (click)="toggle('tonnage')"
-        class="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-white/5 transition-colors"
-      >
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="material-symbols-outlined text-secondary shrink-0">scale</span>
-          <div class="min-w-0">
-            <span class="text-white font-bold">{{ 'settings.tonnage.title' | t }}</span>
-            <p class="text-white/40 text-xs mt-0.5 truncate">
-              {{ 'settings.tonnage.subtitle' | t }}
-            </p>
-          </div>
-        </div>
-        <span
-          class="material-symbols-outlined shrink-0 text-secondary/60 transition-transform"
-          [class.rotate-180]="openSection() === 'tonnage'"
-          >expand_more</span
-        >
-      </button>
-      @if (openSection() === 'tonnage') {
-        <div class="px-5 pb-5 space-y-4 border-t border-white/5">
-          <p class="text-white/40 text-xs mt-4 leading-relaxed">
-            {{ 'settings.tonnage.desc' | t }}
-          </p>
+    <button
+      type="button"
+      class="w-full rounded-panneau bg-surface p-5 text-left font-bold text-encre"
+      (click)="reglerLeRepos()"
+    >
+      {{ 'repos.titre' | t }}
+    </button>
 
-          <!-- Haltères -->
-          <button
-            type="button"
-            (click)="toggleHalteres()"
-            class="w-full flex items-center justify-between gap-3 text-left"
-          >
-            <span class="text-white text-sm">
-              {{ 'settings.tonnage.dumbbell' | t }}
-              <span class="text-white/40 block text-xs mt-0.5">{{
-                'settings.tonnage.countsX2' | t
-              }}</span>
-            </span>
-            <span
-              class="relative shrink-0 w-11 h-6 rounded-full transition-colors"
-              [class.bg-secondary]="halteresParImplement()"
-              [class.bg-slate-700]="!halteresParImplement()"
-            >
-              <span
-                class="absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform"
-                [class.translate-x-5]="halteresParImplement()"
-              ></span>
-            </span>
-          </button>
-
-          <!-- Machine -->
-          <button
-            type="button"
-            (click)="toggleMachine()"
-            class="w-full flex items-center justify-between gap-3 text-left"
-          >
-            <span class="text-white text-sm">
-              {{ 'settings.tonnage.machine' | t }}
-              <span class="text-white/40 block text-xs mt-0.5">{{
-                'settings.tonnage.countsX2' | t
-              }}</span>
-            </span>
-            <span
-              class="relative shrink-0 w-11 h-6 rounded-full transition-colors"
-              [class.bg-secondary]="machineParCote()"
-              [class.bg-slate-700]="!machineParCote()"
-            >
-              <span
-                class="absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-transform"
-                [class.translate-x-5]="machineParCote()"
-              ></span>
-            </span>
-          </button>
-        </div>
-      }
-    </div>
+    <a
+      routerLink="/assistants"
+      class="block w-full rounded-panneau bg-surface p-5 font-bold text-encre"
+    >
+      {{ 'assistants.titre' | t }}
+    </a>
 
     <!-- ── Supprimer le compte ── -->
     <div class="bg-slate-900/80 border border-red-500/20 rounded-2xl overflow-hidden">
@@ -543,7 +409,7 @@
           <p class="text-red-400/80 text-sm mt-4">
             {{ 'settings.delete.warning' | t }}
           </p>
-          <p class="text-white/50 text-xs">
+          <p class="text-on-surface-variant text-xs">
             {{ 'settings.delete.confirmPre' | t }}
             <span class="text-white font-bold">{{ username }}</span>
             {{ 'settings.delete.confirmPost' | t }}
@@ -552,12 +418,12 @@
             type="text"
             [(ngModel)]="deleteConfirm"
             [placeholder]="username"
-            class="w-full bg-slate-950/60 border border-red-500/30 rounded-xl px-4 py-3 text-white placeholder:text-white/20 focus:border-red-500 outline-none"
+            class="w-full bg-slate-950/60 border border-red-500/30 rounded-xl px-4 py-3 text-white placeholder:text-on-surface-variant focus:border-red-500 outline-none"
           />
           <button
             (click)="onDeleteAccount()"
             [disabled]="isLoading() || deleteConfirm !== username"
-            class="w-full bg-red-600 text-white font-black uppercase tracking-widest py-3 rounded-xl hover:bg-red-700 transition-colors disabled:opacity-40"
+            class="w-full bg-red-600 text-white font-semibold py-3 rounded-xl hover:bg-red-700 transition-colors disabled:opacity-40"
           >
             {{ 'settings.delete.confirmBtn' | t }}
           </button>
@@ -573,11 +439,11 @@
       </div>
       <div class="px-5 pb-5">
         <div class="border border-white/5 bg-slate-900/30 p-5 rounded-xl space-y-3">
-          <p class="text-white/70 text-sm">
+          <p class="text-on-surface-variant text-sm">
             {{ 'settings.visbody.desc' | t }}
           </p>
           <label
-            class="w-full inline-flex items-center justify-center gap-2 border border-secondary/40 text-secondary py-3 rounded-xl text-xs font-bold tracking-widest uppercase hover:bg-secondary/10 transition-colors cursor-pointer"
+            class="w-full inline-flex items-center justify-center gap-2 border border-secondary/40 text-secondary py-3 rounded-xl text-xs font-bold hover:bg-secondary/10 transition-colors cursor-pointer"
           >
             <span class="material-symbols-outlined text-base">upload_file</span>
             {{
@@ -612,11 +478,11 @@
       </div>
       <div class="px-5 pb-5">
         <div class="border border-white/5 bg-slate-900/30 p-5 rounded-xl space-y-3">
-          <p class="text-white/70 text-sm">
+          <p class="text-on-surface-variant text-sm">
             {{ 'settings.boditrax.desc' | t }}
           </p>
           <label
-            class="w-full inline-flex items-center justify-center gap-2 border border-secondary/40 text-secondary py-3 rounded-xl text-xs font-bold tracking-widest uppercase hover:bg-secondary/10 transition-colors cursor-pointer"
+            class="w-full inline-flex items-center justify-center gap-2 border border-secondary/40 text-secondary py-3 rounded-xl text-xs font-bold hover:bg-secondary/10 transition-colors cursor-pointer"
           >
             <span class="material-symbols-outlined text-base">upload_file</span>
             {{

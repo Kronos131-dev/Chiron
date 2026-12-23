@@ -1,0 +1,33 @@
+:host {
+  display: inline-block;
+}
+
+.signes {
+  display: inline-flex;
+  white-space: pre;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.colonne {
+  position: relative;
+  overflow: clip;
+  overflow-clip-margin: 0.05em;
+}
+
+.gabarit {
+  visibility: hidden;
+}
+
+.rouleau {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  text-align: center;
+  transition: transform var(--duree-rouleau, 500ms) var(--ease-ressort);
+}
+
+@starting-style {
+  .rouleau {
+    transform: translateY(0) !important;
+  }
+}

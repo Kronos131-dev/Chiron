@@ -1,0 +1,186 @@
+<search
+  class="sticky top-(--haut-du-catalogue) z-20 -mx-5 flex gap-2 bg-fond/90 px-5 py-3 backdrop-blur-xl lg:mx-0 lg:px-0"
+>
+  <div class="relative flex-1">
+    <ng-icon
+      name="phosphorMagnifyingGlass"
+      size="1.375rem"
+      class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-encre-douce"
+      aria-hidden="true"
+    />
+    <input
+      #saisie
+      type="search"
+      autocomplete="off"
+      enterkeyhint="search"
+      class="h-13 w-full rounded-bouton bg-surface-haute pr-12 pl-12 text-base outline-none placeholder:text-encre-douce focus:ring-2 focus:ring-encre [&::-webkit-search-cancel-button]:hidden"
+      [attr.aria-label]="'catalogue.rechercher' | t"
+      [placeholder]="'catalogue.rechercher' | t"
+      [value]="filtres().texte"
+      (input)="ecrire(saisie.value)"
+    />
+    @if (filtres().texte) {
+      <button
+        type="button"
+        class="absolute inset-y-0 right-0 grid w-12 place-items-center text-encre-douce hover:text-encre"
+        [attr.aria-label]="'catalogue.effacerTexte' | t"
+        (click)="ecrire(''); saisie.focus()"
+      >
+        <ng-icon name="phosphorX" size="1.125rem" />
+      </button>
+    }
+  </div>
+  <button
+    type="button"
+    class="relative grid size-13 shrink-0 place-items-center rounded-bouton transition-[scale] active:scale-95"
+    [class]="nombreDeFiltres() ? 'bg-encre text-fond' : 'bg-surface-haute hover:bg-white/12'"
+    [attr.aria-label]="'catalogue.ouvrirFiltres' | t: { nombre: nombreDeFiltres() }"
+    (click)="ouvrirFiltres()"
+  >
+    <ng-icon name="phosphorSlidersHorizontal" size="1.5rem" />
+    @if (nombreDeFiltres()) {
+      <span
+        class="chiffres absolute -top-1 -right-1 grid size-5.5 place-items-center rounded-full bg-action text-sm font-bold text-sur-action"
+        aria-hidden="true"
+        >{{ nombreDeFiltres() }}</span
+      >
+    }
+  </button>
+</search>
+
+@if (accueil()) {
+  <h2 class="sr-only">{{ 'catalogue.parMuscle' | t }}</h2>
+  <ul class="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:gap-3">
+    @for (groupe of groupes; track groupe) {
+      <li>
+        <button
+          type="button"
+          class="group relative block aspect-[5/4] w-full overflow-hidden rounded-3xl bg-surface text-left transition-[scale] duration-150 ease-sortie active:scale-[0.97]"
+          (click)="viser(groupe)"
+        >
+          <img
+            [src]="imageDuMuscle(groupe)"
+            alt=""
+            decoding="async"
+            class="size-full object-cover transition-[scale] duration-500 ease-sortie group-hover:scale-105"
+          />
+          <span
+            class="absolute inset-x-0 bottom-0 bg-linear-to-t from-fond via-fond/70 to-transparent px-4 pt-10 pb-3 text-[1.0625rem] leading-tight font-bold"
+            >{{ 'muscle.' + groupe | t }}</span
+          >
+        </button>
+      </li>
+    }
+  </ul>
+} @else if (filtres().muscle; as muscle) {
+  <button
+    type="button"
+    class="mt-1 inline-flex min-h-11 items-center gap-2 rounded-full bg-encre pr-3 pl-4 font-semibold text-fond"
+    [attr.aria-label]="'catalogue.retirerMuscle' | t: { muscle: 'muscle.' + muscle | t }"
+    (click)="viser(null)"
+  >
+    {{ 'muscle.' + muscle | t }}
+    <ng-icon name="phosphorX" size="1rem" aria-hidden="true" />
+  </button>
+}
+
+<section class="mt-7" aria-labelledby="titre-resultats">
+  <h2 id="titre-resultats" class="sous-titre" aria-live="polite">
+    @if (accueil()) {
+      {{ 'catalogue.plusPratiques' | t }}
+    } @else {
+      {{ (total() === 1 ? 'catalogue.resultat' : 'catalogue.resultats') | t: { nombre: total() } }}
+    }
+  </h2>
+
+  @switch (catalogue.exercices().etat) {
+    @case ('attente') {
+      <ul class="mt-3 grid gap-x-10 lg:grid-cols-2" aria-hidden="true">
+        @for (ligne of [1, 2, 3, 4, 5, 6]; track ligne) {
+          <li class="flex animate-attente items-center gap-4 py-2.5">
+            <span class="size-18 rounded-2xl bg-surface-haute"></span>
+            <span class="h-4 w-1/2 rounded-full bg-surface-haute"></span>
+          </li>
+        }
+      </ul>
+    }
+    @case ('echec') {
+      <app-etat class="mt-5" alerte [titre]="'catalogue.echec' | t">
+        <button appBouton type="button" ton="contour" (click)="catalogue.charger()">
+          {{ 'common.retry' | t }}
+        </button>
+      </app-etat>
+    }
+    @case ('pret') {
+      @if (total()) {
+        <ul class="mt-2 grid gap-x-10 lg:grid-cols-2">
+          @for (exercice of affiches(); track exercice.id) {
+            <li class="border-b border-trait last:border-0">
+              @if (selection()) {
+                <button
+                  type="button"
+                  class="group flex w-full items-center gap-4 py-2.5 text-left transition-[scale] active:scale-[0.985]"
+                  [attr.aria-pressed]="estChoisi(exercice.id)"
+                  (click)="choisir.emit(exercice)"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="ligne"
+                    [ngTemplateOutletContext]="{ $implicit: exercice }"
+                  />
+                  <span
+                    class="grid size-10 shrink-0 place-items-center rounded-full transition-colors"
+                    [class]="
+                      estChoisi(exercice.id) ? 'bg-encre text-fond' : 'bg-white/8 text-encre'
+                    "
+                  >
+                    <ng-icon
+                      [name]="estChoisi(exercice.id) ? 'phosphorCheck' : 'phosphorPlus'"
+                      size="1.25rem"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </button>
+              } @else {
+                <a
+                  class="group flex items-center gap-4 py-2.5 transition-[scale] active:scale-[0.985]"
+                  [routerLink]="['/exercice', exercice.id]"
+                >
+                  <ng-container
+                    [ngTemplateOutlet]="ligne"
+                    [ngTemplateOutletContext]="{ $implicit: exercice }"
+                  />
+                </a>
+              }
+            </li>
+          }
+        </ul>
+        @if (affiches().length < total()) {
+          <div #fin class="h-px"></div>
+        }
+      } @else {
+        <app-etat
+          class="mt-5"
+          [titre]="'catalogue.aucun' | t"
+          [message]="'catalogue.aucunAide' | t"
+        >
+          <button appBouton type="button" ton="contour" (click)="toutEffacer()">
+            {{ 'catalogue.toutEffacer' | t }}
+          </button>
+        </app-etat>
+      }
+    }
+  }
+</section>
+
+<ng-template #ligne let-exercice>
+  <app-vignette-exercice class="size-18 shrink-0" [exercice]="exercice" />
+  <span class="min-w-0 flex-1">
+    <span class="block leading-snug font-semibold group-hover:text-action">{{
+      exercice.nomFr | localize: exercice.nomEn
+    }}</span>
+    <span class="mt-0.5 block text-[0.9375rem] text-encre-douce">
+      {{ 'muscle.' + exercice.musclePrincipal | t }},
+      {{ 'equip.min.' + exercice.typeEquipement | t }}
+    </span>
+  </span>
+</ng-template>

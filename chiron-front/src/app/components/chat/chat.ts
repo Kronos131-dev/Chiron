@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { ChironApi, ConversationSummary } from '../../service/chiron-api';
 import { AuthService } from '../../service/auth.service';
 import { I18nService } from '../../service/i18n.service';
+import { NotificationService } from '../../service/notification.service';
 import { HeaderComponent } from '../shared/header/header';
 import { MarkdownPipe } from './markdown.pipe';
 import { TranslatePipe } from '../../service/translate.pipe';
@@ -69,7 +70,8 @@ export class Chat implements OnInit {
     private chironApi: ChironApi,
     private authService: AuthService,
     private router: Router,
-    public i18n: I18nService
+    public i18n: I18nService,
+    private notifications: NotificationService,
   ) {}
 
   /**
@@ -77,7 +79,6 @@ export class Chat implements OnInit {
    * Fetches the user's profile to determine admin rights.
    */
   ngOnInit() {
-
     this.currentUsername = this.authService.getUsername() || 'Guerrier';
 
     // Redirige vers l'onboarding si le profil n'a jamais été complété.
@@ -87,7 +88,9 @@ export class Chat implements OnInit {
           this.router.navigate(['/onboarding']);
         }
       },
-      error: () => { /* silencieux : si l'endpoint échoue, on laisse le chat fonctionner */ }
+      error: () => {
+        /* silencieux : si l'endpoint échoue, on laisse le chat fonctionner */
+      },
     });
 
     this.refreshConversations();
@@ -97,13 +100,15 @@ export class Chat implements OnInit {
   private refreshConversations() {
     this.chironApi.listConversations().subscribe({
       next: (list) => this.conversations.set(list),
-      error: () => { /* silencieux : le chat reste utilisable sans l'historique */ }
+      error: () => {
+        /* silencieux : le chat reste utilisable sans l'historique */
+      },
     });
   }
 
   /** Ouvre/ferme le panneau d'historique. */
   toggleHistory() {
-    this.showHistory.update(v => !v);
+    this.showHistory.update((v) => !v);
   }
 
   /** Démarre une nouvelle conversation (vide l'écran, oublie l'id actif). */
@@ -117,14 +122,16 @@ export class Chat implements OnInit {
   loadConversation(id: number) {
     this.chironApi.getConversationMessages(id).subscribe({
       next: (msgs) => {
-        this.messages.set(msgs.map(m => ({
-          role: m.role === 'AI' ? 'ai' : 'user',
-          content: m.content
-        })));
+        this.messages.set(
+          msgs.map((m) => ({
+            role: m.role === 'AI' ? 'ai' : 'user',
+            content: m.content,
+          })),
+        );
         this.activeConversationId.set(id);
         this.showHistory.set(false);
       },
-      error: (err) => console.error(err)
+      error: (err) => console.error(err),
     });
   }
 
@@ -138,7 +145,7 @@ export class Chat implements OnInit {
         }
         this.refreshConversations();
       },
-      error: (err) => console.error(err)
+      error: (err) => console.error(err),
     });
   }
 
@@ -147,7 +154,7 @@ export class Chat implements OnInit {
    */
   toggleRecording() {
     if (!this.recognition.disponible()) {
-      alert(this.i18n.t('chat.noSpeech'));
+      this.notifications.info(this.i18n.t('chat.noSpeech'));
       return;
     }
 
@@ -206,7 +213,7 @@ export class Chat implements OnInit {
         console.error(err);
         this.addMessage('ai', this.i18n.t('chat.error'));
         this.isLoading.set(false);
-      }
+      },
     });
   }
 
@@ -219,6 +226,6 @@ export class Chat implements OnInit {
    * @param content The text content of the message.
    */
   private addMessage(role: 'user' | 'ai', content: string) {
-    this.messages.update(anciensMessages => [...anciensMessages, { role, content }]);
+    this.messages.update((anciensMessages) => [...anciensMessages, { role, content }]);
   }
 }

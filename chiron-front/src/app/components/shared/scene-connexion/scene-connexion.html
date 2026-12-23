@@ -1,0 +1,36 @@
+<div
+  class="relative min-h-dvh overflow-clip lg:flex lg:justify-end"
+  [class.-mt-(--encoche)]="!sobre()"
+>
+  <app-statue
+    class="affiche absolute top-0 left-1/2 w-[max(100vw,min(27rem,50dvh))] max-w-none -translate-x-1/2 sm:w-136 lg:left-[14vw] lg:h-dvh lg:w-auto lg:translate-x-0"
+    [class.max-lg:hidden]="sobre()"
+    cadre="pied"
+    panoramique
+    vivante
+    [chaleurs]="chaleurs()"
+  />
+
+  <header
+    class="relative flex h-[clamp(17rem,50dvh,29rem)] flex-col justify-end px-5 pt-(--encoche) lg:h-auto lg:flex-1 lg:px-14 lg:pb-14"
+    [class.max-lg:hidden]="sobre()"
+  >
+    <p class="titre text-[4.25rem] lg:text-[9rem]">Chiron</p>
+    <p
+      class="mt-2 max-w-[26ch] text-lg leading-snug text-balance text-encre-douce lg:mt-4 lg:text-2xl"
+    >
+      {{ 'login.accroche' | t }}
+    </p>
+  </header>
+
+  <main
+    class="relative px-5 lg:mx-0 lg:flex lg:max-w-none lg:flex-col lg:px-0"
+    [class]="
+      sobre()
+        ? 'sm:mx-auto sm:max-w-xl lg:mr-[5vw] lg:w-[34rem] lg:py-6'
+        : 'pt-7 pb-10 sm:mx-auto sm:max-w-md lg:mr-[6vw] lg:w-[25rem] lg:justify-center'
+    "
+  >
+    <ng-content />
+  </main>
+</div>

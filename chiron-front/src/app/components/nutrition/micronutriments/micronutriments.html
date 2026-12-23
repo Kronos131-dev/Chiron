@@ -1,0 +1,40 @@
+<app-feuille [titre]="'nutrition.micronutriments' | t">
+  @let etat = nutriments();
+  @switch (etat.etat) {
+    @case ('attente') {
+      <div class="h-72 animate-attente rounded-panneau bg-surface-haute" aria-hidden="true"></div>
+    }
+    @case ('echec') {
+      <app-etat alerte [titre]="'nutrition.echec' | t">
+        <button appBouton type="button" ton="contour" (click)="charger()">
+          {{ 'common.retry' | t }}
+        </button>
+      </app-etat>
+    }
+    @case ('pret') {
+      @for (famille of familles; track famille) {
+        <section class="mt-6 first:mt-0">
+          <h3 class="sous-titre">{{ 'nutrition.famille.' + famille | t }}</h3>
+          <dl class="mt-2 space-y-3">
+            @for (nutriment of de(famille, etat.valeur); track nutriment.nutriment) {
+              <div class="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1">
+                <dt>{{ 'nutriment.' + nutriment.nutriment | t }}</dt>
+                <dd class="chiffres text-lg font-semibold">{{ apport(nutriment) }}</dd>
+                <dd
+                  class="col-span-2 h-1.5 overflow-hidden rounded-full bg-surface-haute"
+                  aria-hidden="true"
+                >
+                  <span
+                    class="block h-full rounded-full bg-encre"
+                    [style.width.%]="part(nutriment)"
+                  ></span>
+                </dd>
+              </div>
+            }
+          </dl>
+        </section>
+      }
+      <p class="mt-6 text-sm text-encre-douce">{{ 'nutrition.micronutrimentsAide' | t }}</p>
+    }
+  }
+</app-feuille>

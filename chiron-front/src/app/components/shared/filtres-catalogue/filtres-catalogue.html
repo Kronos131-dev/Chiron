@@ -1,0 +1,38 @@
+<app-feuille [titre]="'catalogue.filtres' | t">
+  <div class="space-y-7">
+    <app-options
+      disposition="puces"
+      multiple
+      [libelle]="'catalogue.materiel' | t"
+      [options]="materiels"
+      [choix]="reglage.filtres().materiels"
+      (choixChange)="regler({ materiels: $event })"
+    />
+    <app-options
+      disposition="puces"
+      multiple
+      [libelle]="'catalogue.mouvement' | t"
+      [options]="mouvements"
+      [choix]="reglage.filtres().mouvements"
+      (choixChange)="regler({ mouvements: $event })"
+    />
+    <app-options
+      disposition="puces"
+      multiple
+      [libelle]="'catalogue.niveau' | t"
+      [options]="niveaux"
+      [choix]="reglage.filtres().niveaux"
+      (choixChange)="regler({ niveaux: $event })"
+    />
+  </div>
+  <div
+    class="sticky -bottom-(--pied) -mx-6 mt-7 -mb-(--pied) flex gap-3 bg-surface px-6 pt-3 pb-(--pied) [--pied:calc(1.5rem+var(--barre-gestuelle))]"
+  >
+    <button appBouton type="button" ton="contour" (click)="effacer()">
+      {{ 'catalogue.effacer' | t }}
+    </button>
+    <button appBouton type="button" class="min-w-0 flex-1 px-3!" (click)="voir()">
+      {{ 'catalogue.voir' | t: { nombre: reglage.total() } }}
+    </button>
+  </div>
+</app-feuille>

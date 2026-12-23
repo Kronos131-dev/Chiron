@@ -1,0 +1,425 @@
+import { Injectable, computed, linkedSignal, signal } from '@angular/core';
+import { Observable, map, of } from 'rxjs';
+import { ActiveSessionService } from '../../service/active-session.service';
+import { AuthService } from '../../service/auth.service';
+import { CatalogueService } from '../../service/catalogue.service';
+import {
+  ChironApi,
+  ExerciceDefinitionDto,
+  MuscleSollicite,
+  PassagePrecedent,
+} from '../../service/chiron-api';
+import { EnvoisService } from '../../service/envois.service';
+import { I18nService } from '../../service/i18n.service';
+import { dureeDuRepos } from '../../shared/repos';
+import { ReposService } from '../../service/repos.service';
+import { vibrerDeReussite, vibrerLegerement } from '../../service/haptique';
+import {
+  BlockType,
+  DegressifForm,
+  ExerciceForm,
+  SerieForm,
+  exerciceFormFromDto,
+  exerciceFormToDto,
+  makeEmptyDegressif,
+  makeEmptyExercice,
+} from '../../shared/exercise-forms';
+import {
+  ListeModifiable,
+  ajouterSerie,
+  avecUnePremiereSerie,
+  commeLaDerniereFois,
+  delier,
+  deplacer,
+  estFini,
+  etapeDansLeBloc,
+  exerciceSuivant,
+  lierAuSuivant,
+  modifierExercice,
+  musclesSollicites,
+  nouvelExercice,
+  premiereAFaire,
+  reglerDegressifs,
+  reglerSerie,
+  retirerSerie,
+  sansBlocSolitaire,
+  seriesFaites,
+  seulementCeQuiEstFait,
+} from '../../shared/seance-active';
+import { chargesDe, ramener, unRepMax } from '../../shared/soulevement';
+import { getIsoWeekNumber, nowAsLocalDateTime } from '../../util/local-date-time';
+
+export interface OptionsDEnregistrement {
+  toutesLesSeries: boolean;
+  exercicesDuModele: boolean;
+}
+
+export interface SeanceTerminee {
+  titre: string;
+  startTime: string;
+  endTime: string;
+  exercices: ExerciceForm[];
+  muscles: MuscleSollicite[];
+  modeleAJour: boolean | null;
+  enAttente: boolean;
+}
+
+const SEANCE_LIBRE = 'libre';
+const ARRONDI_DE_CALCUL = 1e-6;
+
+function depasse(valeur: number, reference: number): boolean {
+  return valeur > reference + ARRONDI_DE_CALCUL;
+}
+
+@Injectable()
+export class SeanceEnCours implements ListeModifiable {
+  readonly exercices;
+  readonly titre;
+  readonly note;
+  readonly interactive;
+  readonly debut;
+
+  private readonly choisi = signal<ExerciceForm['id'] | null>(null);
+  private readonly passages = signal<Record<number, PassagePrecedent | null>>({});
+  private readonly exercicesAuDepart = signal('');
+
+  readonly derniereValidee = signal<SerieForm['id'] | null>(null);
+  readonly courant = computed<ExerciceForm | null>(() => {
+    const exercices = this.exercices();
+    return (
+      exercices.find(({ id }) => id === this.choisi()) ??
+      exercices.find((exercice) => !estFini(exercice)) ??
+      exercices.at(-1) ??
+      null
+    );
+  });
+  readonly serieActive = linkedSignal<ExerciceForm | null, SerieForm['id'] | null>({
+    source: this.courant,
+    computation: (exercice, avant) => {
+      const memeExercice = avant?.source?.id === exercice?.id;
+      const gardee = exercice?.series.find(({ id }) => id === avant?.value);
+      if (memeExercice && gardee) return gardee.id;
+      return exercice ? (premiereAFaire(exercice)?.id ?? null) : null;
+    },
+  });
+  readonly suivant = computed(() => {
+    const courant = this.courant();
+    return courant ? exerciceSuivant(this.exercices(), courant) : null;
+  });
+  readonly rang = computed(() => this.exercices().findIndex(({ id }) => id === this.courant()?.id));
+  readonly faites = computed(() =>
+    this.exercices().reduce((total, exercice) => total + seriesFaites(exercice), 0),
+  );
+  readonly total = computed(() =>
+    this.exercices().reduce((total, { series }) => total + series.length, 0),
+  );
+  readonly passage = computed(() => {
+    const id = this.courant()?.definitionId;
+    return id ? (this.passages()[id] ?? null) : null;
+  });
+  readonly fiche = computed(
+    () => this.catalogue.parId().get(this.courant()?.definitionId ?? 0) ?? null,
+  );
+  readonly suitUnModele = computed(
+    () => !this.interactive() && this.memoire.routineId() !== SEANCE_LIBRE,
+  );
+  readonly exercicesChanges = computed(
+    () => this.exercicesAuDepart() !== this.empreinte(this.exercices()),
+  );
+
+  constructor(
+    private memoire: ActiveSessionService,
+    private api: ChironApi,
+    private auth: AuthService,
+    private catalogue: CatalogueService,
+    private repos: ReposService,
+    private i18n: I18nService,
+    private envois: EnvoisService,
+  ) {
+    this.exercices = memoire.exercices;
+    this.titre = memoire.titre;
+    this.note = memoire.note;
+    this.interactive = memoire.interactive;
+    this.debut = memoire.startedAt;
+  }
+
+  ouvrir(id: string | null, interactive: boolean): Observable<void> {
+    this.catalogue.charger();
+    this.repos.charger();
+    const seance = id ?? SEANCE_LIBRE;
+    if (this.memoire.isActiveFor(seance)) {
+      if (interactive) this.interactive.set(true);
+      this.exercicesAuDepart.set(this.empreinte(this.exercices()));
+      return of(undefined);
+    }
+    if (seance === SEANCE_LIBRE) {
+      this.memoire.start(SEANCE_LIBRE, this.i18n.t('session.newSession'), []);
+      return of(undefined);
+    }
+    return this.lire(seance).pipe(
+      map((dto) => {
+        const exercices = (dto.exercices ?? []).map(exerciceFormFromDto);
+        this.memoire.start(seance, dto.titre ?? '', exercices, interactive, dto.note ?? '');
+        this.exercicesAuDepart.set(this.empreinte(exercices));
+        this.chargerTousLesPassages();
+      }),
+    );
+  }
+
+  relire(): void {
+    const id = this.memoire.routineId();
+    if (!id || id === SEANCE_LIBRE) return;
+    this.lire(id).subscribe({
+      next: (dto) => {
+        const dites = (dto.exercices ?? []).map(exerciceFormFromDto) as ExerciceForm[];
+        this.exercices.set(
+          dites.map((exercice) => ({
+            ...exercice,
+            series: exercice.series.map((serie) => ({ ...serie, faite: true })),
+          })),
+        );
+        this.choisi.set(dites.at(-1)?.id ?? null);
+        this.garder();
+      },
+      error: () => undefined,
+    });
+  }
+
+  garder(): void {
+    this.memoire.snapshot();
+  }
+
+  chargerLePassage(): void {
+    this.lirePassage(this.courant()?.definitionId);
+  }
+
+  // WHY: la salle de sport est souvent en sous-sol. La dernière performance de chaque exercice se lit
+  // au départ, tant que le réseau est là, plutôt qu'au moment d'en avoir besoin.
+  private chargerTousLesPassages(): void {
+    this.exercices().forEach(({ definitionId }) => this.lirePassage(definitionId));
+  }
+
+  private lirePassage(id: number | null | undefined): void {
+    if (!id || id in this.passages()) return;
+    this.api.getPassagePrecedent(id).subscribe({
+      next: (passage) => this.passages.update((tous) => ({ ...tous, [id]: passage })),
+      error: () => undefined,
+    });
+  }
+
+  aller(id: ExerciceForm['id']): void {
+    this.choisi.set(id);
+  }
+
+  regler(serie: SerieForm['id'], changement: Partial<SerieForm>): void {
+    this.changerLeCourant((exercice) => reglerSerie(exercice, serie, changement));
+  }
+
+  valider(): boolean {
+    const exercice = this.courant();
+    const serie = exercice?.series.find(({ id }) => id === this.serieActive());
+    if (!exercice || !serie) return false;
+
+    const record = this.estUnRecord(exercice, serie);
+    this.changerLeCourant((e) => reglerSerie(e, serie.id, { faite: true, record }));
+    this.derniereValidee.set(serie.id);
+    if (record) vibrerDeReussite();
+    else vibrerLegerement();
+
+    const { etape, repos } = etapeDansLeBloc(this.exercices(), this.courant()!);
+    if (repos && !this.toutEstFait()) {
+      this.repos.demarrer(
+        dureeDuRepos(this.repos.prefs(), this.exercices(), exercice, serie),
+        etape?.exercice.nom ?? this.suivant()?.nom,
+      );
+    }
+    if (etape) {
+      this.choisi.set(etape.exercice.id);
+      this.serieActive.set(etape.serie.id);
+    } else {
+      this.choisi.set(exercice.id);
+      this.serieActive.set(null);
+    }
+    return record;
+  }
+
+  rouvrir(serie: SerieForm['id']): void {
+    this.changerLeCourant((e) => reglerSerie(e, serie, { faite: false, record: false }));
+    this.serieActive.set(serie);
+  }
+
+  ajouterSerie(): void {
+    this.changerLeCourant(ajouterSerie);
+    this.serieActive.set(this.courant()?.series.at(-1)?.id ?? null);
+  }
+
+  retirerSerie(serie: SerieForm['id']): void {
+    this.changerLeCourant((e) => retirerSerie(e, serie));
+    const courant = this.courant();
+    this.serieActive.set(courant ? (premiereAFaire(courant)?.id ?? null) : null);
+  }
+
+  ajouterDegressif(serie: SerieForm['id']): void {
+    this.changerLeCourant((e) =>
+      reglerDegressifs(e, serie, (liste) => [...liste, makeEmptyDegressif()]),
+    );
+  }
+
+  reglerDegressif(
+    serie: SerieForm['id'],
+    degressif: DegressifForm['id'],
+    changement: Partial<DegressifForm>,
+  ): void {
+    this.changerLeCourant((e) =>
+      reglerDegressifs(e, serie, (liste) =>
+        liste.map((d) => (d.id === degressif ? { ...d, ...changement } : d)),
+      ),
+    );
+  }
+
+  retirerDegressif(serie: SerieForm['id'], degressif: DegressifForm['id']): void {
+    this.changerLeCourant((e) =>
+      reglerDegressifs(e, serie, (liste) => liste.filter(({ id }) => id !== degressif)),
+    );
+  }
+
+  changer(id: ExerciceForm['id'], changement: Partial<ExerciceForm>): void {
+    this.exercices.update((liste) =>
+      modifierExercice(liste, id, (exercice) => ({ ...exercice, ...changement })),
+    );
+    this.garder();
+  }
+
+  ajouter(definition: ExerciceDefinitionDto | null, aLaPlaceDe?: ExerciceForm['id']): ExerciceForm {
+    const exercice = definition
+      ? nouvelExercice(definition, this.i18n.pick(definition.nomFr, definition.nomEn))
+      : avecUnePremiereSerie(makeEmptyExercice(this.i18n.t('execution.exerciceLibre')), null);
+    if (aLaPlaceDe === undefined) {
+      this.exercices.update((liste) => [...liste, exercice]);
+    } else {
+      this.exercices.update((liste) => modifierExercice(liste, aLaPlaceDe, () => exercice));
+      this.choisi.set(exercice.id);
+    }
+    if (definition) this.reprendreLaDerniereFois(exercice.id, definition.id);
+    this.garder();
+    return exercice;
+  }
+
+  retirer(id: ExerciceForm['id']): void {
+    if (this.choisi() === id) this.choisi.set(null);
+    this.exercices.update((liste) =>
+      sansBlocSolitaire(liste.filter((exercice) => exercice.id !== id)),
+    );
+    this.garder();
+  }
+
+  deplacer(depuis: number, vers: number): void {
+    this.exercices.update((liste) => sansBlocSolitaire(deplacer(liste, depuis, vers)));
+    this.garder();
+  }
+
+  lierAuSuivant(id: ExerciceForm['id'], type: BlockType): void {
+    this.exercices.update((liste) => lierAuSuivant(liste, id, type));
+    this.garder();
+  }
+
+  delier(blocId: number): void {
+    this.exercices.update((liste) => delier(liste, blocId));
+    this.garder();
+  }
+
+  enregistrer({
+    toutesLesSeries,
+    exercicesDuModele,
+  }: OptionsDEnregistrement): Observable<SeanceTerminee> {
+    const modele = this.suitUnModele() ? this.memoire.routineId() : null;
+    const tous = this.exercices();
+    const faits = toutesLesSeries ? tous : seulementCeQuiEstFait(tous);
+    const seance = {
+      id: this.interactive() ? Number(this.memoire.routineId()) : null,
+      modeleId: modele ? Number(modele) : null,
+      titre: this.titre(),
+      note: this.note() || null,
+      weekNumber: getIsoWeekNumber(new Date()),
+      startTime: this.debut() ?? nowAsLocalDateTime(),
+      endTime: nowAsLocalDateTime(),
+      historique: true,
+      exercices: faits.map(exerciceFormToDto),
+    };
+
+    const envoi = this.envois.envoyer(
+      seance,
+      modele ? { id: modele, exercices: tous, remplacer: exercicesDuModele } : null,
+    );
+    return envoi.pipe(
+      map((sort) => {
+        const bilan = {
+          titre: seance.titre,
+          startTime: seance.startTime,
+          endTime: seance.endTime,
+          exercices: faits,
+          muscles: musclesSollicites(faits, this.catalogue.parId()),
+          modeleAJour: modele ? sort !== 'modeleEnEchec' : null,
+          enAttente: sort === 'enAttente',
+        };
+        this.memoire.clear();
+        this.repos.arreter();
+        return bilan;
+      }),
+    );
+  }
+
+  private toutEstFait(): boolean {
+    return this.exercices().every(estFini);
+  }
+
+  private estUnRecord(exercice: ExerciceForm, serie: SerieForm): boolean {
+    const passage = exercice.definitionId ? this.passages()[exercice.definitionId] : null;
+    if (!passage || !serie.reps || chargesDe(exercice) === 0) return false;
+    const dejaFaites = exercice.series.filter(({ faite }) => faite);
+    if (!serie.poids) {
+      const sansCharge = dejaFaites.filter(({ poids }) => !poids).map(({ reps }) => reps ?? 0);
+      const reference = passage.repsSansCharge ?? 0;
+      return reference > 0 && serie.reps > Math.max(reference, ...sansCharge);
+    }
+    const commeIci = (poids: number) => ramener(poids, passage.exercice, exercice);
+    const mieux = Math.max(commeIci(passage.meilleur1Rm), ...dejaFaites.map(unRepMax));
+    const plusLourd = Math.max(
+      commeIci(passage.chargeMax),
+      ...dejaFaites.map(({ poids }) => poids ?? 0),
+    );
+    return depasse(unRepMax(serie), mieux) || depasse(serie.poids, plusLourd);
+  }
+
+  private reprendreLaDerniereFois(id: ExerciceForm['id'], definitionId: number): void {
+    this.api.getPassagePrecedent(definitionId).subscribe({
+      next: (passage) => {
+        this.passages.update((tous) => ({ ...tous, [definitionId]: passage }));
+        if (!passage) return;
+        this.exercices.update((liste) =>
+          modifierExercice(liste, id, (exercice) =>
+            commeLaDerniereFois(exercice, passage.exercice),
+          ),
+        );
+        this.garder();
+      },
+      error: () => undefined,
+    });
+  }
+
+  private changerLeCourant(changer: (exercice: ExerciceForm) => ExerciceForm): void {
+    const courant = this.courant();
+    if (!courant) return;
+    this.choisi.set(courant.id);
+    this.exercices.update((liste) => modifierExercice(liste, courant.id, changer));
+    this.garder();
+  }
+
+  private lire(id: string): Observable<any> {
+    return this.api.getProgrammeById(this.auth.getUsername()!, id);
+  }
+
+  private empreinte(exercices: ExerciceForm[]): string {
+    return exercices.map(({ id }) => id).join();
+  }
+}

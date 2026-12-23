@@ -1,0 +1,52 @@
+<ul cdkDropList (cdkDropListDropped)="deposer($event)">
+  @for (exercice of seance().exercices(); track exercice.id; let rang = $index) {
+    <li
+      cdkDrag
+      class="flex items-center rounded-2xl"
+      [class.bg-surface-haute]="exercice.id === seance().courant()?.id"
+    >
+      <button
+        type="button"
+        class="flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2 pl-3 text-left"
+        [attr.aria-current]="exercice.id === seance().courant()?.id ? 'step' : null"
+        (click)="choisir.emit(exercice.id)"
+      >
+        <span
+          class="grid size-8 shrink-0 place-items-center rounded-full"
+          [class]="estFini(exercice) ? 'cuivre' : 'bg-white/8'"
+        >
+          @if (estFini(exercice)) {
+            <ng-icon name="phosphorCheck" size="1.125rem" aria-hidden="true" />
+          } @else {
+            <span class="chiffres text-lg font-bold">{{ rang + 1 }}</span>
+          }
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block leading-snug font-semibold">{{
+            exercice.nom || ('execution.exerciceLibre' | t)
+          }}</span>
+          <span class="block text-[0.9375rem] text-encre-douce">
+            {{
+              (exercice.series.length === 1 ? 'execution.avancementUn' : 'execution.avancement')
+                | t: { faites: seriesFaites(exercice), total: exercice.series.length }
+            }}
+            @if (suitLePrecedent(rang)) {
+              {{ 'execution.enchaine' | t }}
+            }
+          </span>
+        </span>
+      </button>
+      <span
+        cdkDragHandle
+        class="grid size-12 shrink-0 cursor-grab touch-none place-items-center text-encre-douce"
+        aria-hidden="true"
+      >
+        <ng-icon name="phosphorDotsSixVertical" size="1.375rem" />
+      </span>
+    </li>
+  }
+</ul>
+<button appBouton type="button" ton="contour" class="mt-4 w-full" (click)="ajouter.emit()">
+  <ng-icon name="phosphorPlus" size="1.25rem" aria-hidden="true" />
+  {{ 'catalogue.ajouter' | t }}
+</button>

@@ -6,7 +6,9 @@ import { ChironApi } from '../../service/chiron-api';
 import { AuthService } from '../../service/auth.service';
 import { HeaderComponent } from '../shared/header/header';
 import { TranslatePipe } from '../../service/translate.pipe';
+import { DialogueService } from '../../service/dialogue.service';
 import { I18nService } from '../../service/i18n.service';
+import { NotificationService } from '../../service/notification.service';
 import { tierBadgeUrl } from '../../shared/tier-badges';
 
 /**
@@ -19,10 +21,9 @@ import { tierBadgeUrl } from '../../shared/tier-badges';
   standalone: true,
   imports: [CommonModule, FormsModule, HeaderComponent, TranslatePipe],
   templateUrl: './profile.html',
-  styleUrls: ['./profile.css']
+  styleUrls: ['./profile.css'],
 })
 export class Profile implements OnInit {
-
   /** Reference to the hidden file input element used for avatar uploads. */
   @ViewChild('fileInput') fileInput!: ElementRef;
 
@@ -63,7 +64,9 @@ export class Profile implements OnInit {
     private router: Router,
     public chironApi: ChironApi,
     private authService: AuthService,
-    private i18n: I18nService
+    private i18n: I18nService,
+    private dialogue: DialogueService,
+    private notifications: NotificationService,
   ) {}
 
   /**
@@ -81,11 +84,14 @@ export class Profile implements OnInit {
             this.isAdmin.set(true);
           }
         },
-        error: () => console.log("Erreur lors de la récupération de mon propre profil pour vérifier les droits admin")
+        error: () =>
+          console.log(
+            'Erreur lors de la récupération de mon propre profil pour vérifier les droits admin',
+          ),
       });
     }
 
-    this.route.paramMap.subscribe(params => {
+    this.route.paramMap.subscribe((params) => {
       this.userId = params.get('id');
 
       if (this.userId && this.userId !== currentUsername) {
@@ -118,11 +124,11 @@ export class Profile implements OnInit {
         this.isLoading.set(false);
       },
       error: (err) => {
-        console.error("Erreur chargement profil", err);
+        console.error('Erreur chargement profil', err);
         this.isLoading.set(false);
-        alert(this.i18n.t('profile.notFound'));
-        this.router.navigate(['/chat']);
-      }
+        this.notifications.erreur(this.i18n.t('profile.notFound'));
+        this.router.navigate(['/agora']);
+      },
     });
   }
 
@@ -141,7 +147,7 @@ export class Profile implements OnInit {
 
     this.chironApi.searchProfiles(query, currentUsername).subscribe({
       next: (results) => this.searchResults.set(results),
-      error: (err) => console.error("Erreur de recherche", err)
+      error: (err) => console.error('Erreur de recherche', err),
     });
   }
 
@@ -157,9 +163,9 @@ export class Profile implements OnInit {
 
     const currentUsername = this.myUsername();
     if (username === currentUsername) {
-       this.router.navigate(['/profile']).then(() => window.location.reload());
+      this.router.navigate(['/profile']).then(() => window.location.reload());
     } else {
-       this.router.navigate(['/profile', username]);
+      this.router.navigate(['/profile', username]);
     }
   }
 
@@ -192,10 +198,10 @@ export class Profile implements OnInit {
           window.location.reload();
         },
         error: (err) => {
-          console.error("Erreur upload image", err);
-          alert(this.i18n.t('profile.imageError'));
+          console.error('Erreur upload image', err);
+          this.notifications.erreur(this.i18n.t('profile.imageError'));
           this.isLoading.set(false);
-        }
+        },
       });
     }
   }
@@ -208,13 +214,13 @@ export class Profile implements OnInit {
     if (!currentUsername) return;
 
     const newVisibility = !this.athleteProfile().isPublic;
-    this.athleteProfile.update(profile => ({ ...profile, isPublic: newVisibility }));
+    this.athleteProfile.update((profile) => ({ ...profile, isPublic: newVisibility }));
 
     this.chironApi.updateProfileVisibility(currentUsername, newVisibility).subscribe({
       error: (err) => {
-        console.error("Erreur mise à jour visibilité", err);
-        this.athleteProfile.update(profile => ({ ...profile, isPublic: !newVisibility }));
-      }
+        console.error('Erreur mise à jour visibilité', err);
+        this.athleteProfile.update((profile) => ({ ...profile, isPublic: !newVisibility }));
+      },
     });
   }
 
@@ -228,7 +234,7 @@ export class Profile implements OnInit {
     // Coach editing an athlete's programme → open the builder in coach mode.
     if (!this.isMyProfile() && this.athleteProfile().amICoach) {
       this.router.navigate(['/programme', progId, 'edit'], {
-        queryParams: { asUser: this.athleteProfile()?.username }
+        queryParams: { asUser: this.athleteProfile()?.username },
       });
       return;
     }
@@ -247,7 +253,7 @@ export class Profile implements OnInit {
    */
   createProgrammeForAthlete() {
     this.router.navigate(['/programme', 'new'], {
-      queryParams: { asUser: this.athleteProfile()?.username }
+      queryParams: { asUser: this.athleteProfile()?.username },
     });
   }
 
@@ -259,7 +265,7 @@ export class Profile implements OnInit {
    */
   copyProgramme(progId: number, event?: Event) {
     if (event) {
-        event.stopPropagation();
+      event.stopPropagation();
     }
 
     const currentUsername = this.myUsername();
@@ -268,14 +274,14 @@ export class Profile implements OnInit {
     this.isLoading.set(true);
     this.chironApi.copyProgrammeToMyProfile(progId, currentUsername).subscribe({
       next: () => {
-        alert(this.i18n.t('profile.copySuccess'));
+        this.notifications.succes(this.i18n.t('profile.copySuccess'));
         this.isLoading.set(false);
       },
       error: (err) => {
-        console.error("Erreur copie", err);
-        alert(this.i18n.t('profile.copyError'));
+        console.error('Erreur copie', err);
+        this.notifications.erreur(this.i18n.t('profile.copyError'));
         this.isLoading.set(false);
-      }
+      },
     });
   }
 
@@ -293,28 +299,28 @@ export class Profile implements OnInit {
     if (currentlyCoach) {
       this.chironApi.removeCoach(currentUsername, targetUsername).subscribe({
         next: () => {
-          this.athleteProfile.update(p => {
-             return { ...p, isMyCoach: false };
+          this.athleteProfile.update((p) => {
+            return { ...p, isMyCoach: false };
           });
-          alert(this.i18n.t('profile.coachRevoked', { user: targetUsername }));
+          this.notifications.succes(this.i18n.t('profile.coachRevoked', { user: targetUsername }));
         },
         error: (err) => {
-            console.error("Erreur remove coach", err);
-            alert(this.i18n.t('profile.coachRevokeError'));
-        }
+          console.error('Erreur remove coach', err);
+          this.notifications.erreur(this.i18n.t('profile.coachRevokeError'));
+        },
       });
     } else {
       this.chironApi.addCoach(currentUsername, targetUsername).subscribe({
         next: () => {
-          this.athleteProfile.update(p => {
-             return { ...p, isMyCoach: true };
+          this.athleteProfile.update((p) => {
+            return { ...p, isMyCoach: true };
           });
-          alert(this.i18n.t('profile.coachGranted', { user: targetUsername }));
+          this.notifications.succes(this.i18n.t('profile.coachGranted', { user: targetUsername }));
         },
         error: (err) => {
-            console.error("Erreur add coach", err);
-            alert(this.i18n.t('profile.coachGrantError'));
-        }
+          console.error('Erreur add coach', err);
+          this.notifications.erreur(this.i18n.t('profile.coachGrantError'));
+        },
       });
     }
   }
@@ -322,28 +328,33 @@ export class Profile implements OnInit {
   /**
    * Deletes the currently viewed profile.
    */
-  deleteProfile() {
+  async deleteProfile(): Promise<void> {
     const targetUsername = this.athleteProfile()?.username;
     if (!targetUsername) return;
 
-    if (confirm(this.i18n.t('profile.confirmDelete', { user: targetUsername }))) {
-      this.isLoading.set(true);
-      this.chironApi.deleteProfile(targetUsername).subscribe({
-        next: () => {
-          alert(this.i18n.t('profile.deleteSuccess'));
-          if (this.isMyProfile()) {
-            this.authService.logout();
-          } else {
-             this.router.navigate(['/chat']);
-          }
-        },
-        error: (err) => {
-          console.error("Erreur suppression compte", err);
-          alert(this.i18n.t('profile.deleteError'));
-          this.isLoading.set(false);
+    const accord = await this.dialogue.confirmer({
+      titre: this.i18n.t('profile.supprimer.titre', { user: targetUsername }),
+      message: this.i18n.t('profile.supprimer.message'),
+      action: this.i18n.t('profile.supprimer.action'),
+      danger: true,
+    });
+    if (!accord) return;
+
+    this.isLoading.set(true);
+    this.chironApi.deleteProfile(targetUsername).subscribe({
+      next: () => {
+        this.notifications.succes(this.i18n.t('profile.deleteSuccess'));
+        if (this.isMyProfile()) {
+          this.authService.logout();
+        } else {
+          this.router.navigate(['/agora']);
         }
-      });
-    }
+      },
+      error: () => {
+        this.notifications.erreur(this.i18n.t('profile.deleteError'));
+        this.isLoading.set(false);
+      },
+    });
   }
 
   // ── Tier helpers ───────────────────────────────────────────────────────────
@@ -361,7 +372,7 @@ export class Profile implements OnInit {
 
   getTierCategoryLabel(): string {
     const cat = this.getTierCategory();
-    if (cat === 'novice')  return 'Novice';
+    if (cat === 'novice') return 'Novice';
     if (cat === 'athlete') return 'Athlète';
     return 'Légende';
   }
@@ -378,47 +389,79 @@ export class Profile implements OnInit {
   // ── Tokens couleur (--tier-*) par niveau ────────────────────────────────────
 
   /** Classe `tier-{lvl}` (styles.css) exposant --tier-color / --tier-metal / etc. */
-  getTierVarClass(): string { return `tier-${this.getTierLevel()}`; }
+  getTierVarClass(): string {
+    return `tier-${this.getTierLevel()}`;
+  }
 
   // ── Main background ─────────────────────────────────────────────────────────
 
-  getTierBgClass(): string { return `tier-${this.getTierCategory()}-bg`; }
-  getAmbientGlowClass(): string { return `ambient-${this.getTierCategory()}`; }
+  getTierBgClass(): string {
+    return `tier-${this.getTierCategory()}-bg`;
+  }
+  getAmbientGlowClass(): string {
+    return `ambient-${this.getTierCategory()}`;
+  }
 
   // ── Décor antique (couronne, cadre, colonnes, médaille) ──────────────────────
 
   /** Couronne de laurier évolutive, distincte à chaque palier. */
-  getCrownClass(): string { return `crown-lvl-${this.getTierLevel()}`; }
-  getMedalClass(): string { return `medal-${this.getTierCategory()}`; }
+  getCrownClass(): string {
+    return `crown-lvl-${this.getTierLevel()}`;
+  }
+  getMedalClass(): string {
+    return `medal-${this.getTierCategory()}`;
+  }
 
   // ── Univers immersif (fond de scène, fronton, accents par niveau) ────────────
 
   /** Fond de scène plein écran (image + fallback CSS) par univers. */
-  getSceneClass(): string { return `scene-${this.getTierCategory()}`; }
+  getSceneClass(): string {
+    return `scene-${this.getTierCategory()}`;
+  }
   /** Cadre ornementé (border-image) par univers ; fallback gradient-border. */
-  getFrameImgClass(): string { return `frame-img-${this.getTierCategory()}`; }
+  getFrameImgClass(): string {
+    return `frame-img-${this.getTierCategory()}`;
+  }
   /** Calque d'accent narratif distinct par palier (nef, boucliers, étoiles…). */
-  getAccentClass(): string { return `accent-lvl-${this.getTierLevel()}`; }
+  getAccentClass(): string {
+    return `accent-lvl-${this.getTierLevel()}`;
+  }
 
   // ── Profile card ────────────────────────────────────────────────────────────
 
-  getProfileCardClass(): string { return `profile-card-${this.getTierCategory()}`; }
-  getCardInnerGlowClass(): string { return `card-inner-${this.getTierCategory()}`; }
-  getActionBtnClass(): string { return `action-btn-${this.getTierCategory()}`; }
+  getProfileCardClass(): string {
+    return `profile-card-${this.getTierCategory()}`;
+  }
+  getCardInnerGlowClass(): string {
+    return `card-inner-${this.getTierCategory()}`;
+  }
+  getActionBtnClass(): string {
+    return `action-btn-${this.getTierCategory()}`;
+  }
 
   // ── Avatar ──────────────────────────────────────────────────────────────────
 
-  getAvatarAmbientClass(): string { return `avatar-ambient-${this.getTierCategory()}`; }
+  getAvatarAmbientClass(): string {
+    return `avatar-ambient-${this.getTierCategory()}`;
+  }
 
-  getAvatarWrapperClass(): string { return `avatar-wrapper-lvl-${this.getTierLevel()}`; }
+  getAvatarWrapperClass(): string {
+    return `avatar-wrapper-lvl-${this.getTierLevel()}`;
+  }
 
-  getAvatarImgClass(): string { return `avatar-img-lvl-${this.getTierLevel()}`; }
+  getAvatarImgClass(): string {
+    return `avatar-img-lvl-${this.getTierLevel()}`;
+  }
 
-  getTierBadgeClass(): string { return `tier-badge-lvl-${this.getTierLevel()}`; }
+  getTierBadgeClass(): string {
+    return `tier-badge-lvl-${this.getTierLevel()}`;
+  }
 
   // ── Username & symbols ──────────────────────────────────────────────────────
 
-  getUsernameClass(): string { return `username-${this.getTierCategory()}`; }
+  getUsernameClass(): string {
+    return `username-${this.getTierCategory()}`;
+  }
 
   /** Réduit la taille du pseudo affiché selon sa longueur, pour qu'il tienne dans le cadre. */
   getUsernameSizeClass(): string {
@@ -431,24 +474,48 @@ export class Profile implements OnInit {
 
   // ── Stats ───────────────────────────────────────────────────────────────────
 
-  getStatsCardClass(): string { return `stats-${this.getTierCategory()}`; }
-  getStatsHoverClass(): string { return `stats-hover-${this.getTierCategory()}`; }
-  getStatsValueClass(): string { return `stats-val-${this.getTierCategory()}`; }
-  getStatsAltValueClass(): string { return `stats-alt-${this.getTierCategory()}`; }
+  getStatsCardClass(): string {
+    return `stats-${this.getTierCategory()}`;
+  }
+  getStatsHoverClass(): string {
+    return `stats-hover-${this.getTierCategory()}`;
+  }
+  getStatsValueClass(): string {
+    return `stats-val-${this.getTierCategory()}`;
+  }
+  getStatsAltValueClass(): string {
+    return `stats-alt-${this.getTierCategory()}`;
+  }
 
   // ── Trésor link ─────────────────────────────────────────────────────────────
 
-  getTresorLinkClass(): string { return `tresor-link-${this.getTierCategory()}`; }
-  getTresorIconClass(): string { return `tresor-icon-${this.getTierCategory()}`; }
-  getTresorTextClass(): string { return `tresor-text-${this.getTierCategory()}`; }
+  getTresorLinkClass(): string {
+    return `tresor-link-${this.getTierCategory()}`;
+  }
+  getTresorIconClass(): string {
+    return `tresor-icon-${this.getTierCategory()}`;
+  }
+  getTresorTextClass(): string {
+    return `tresor-text-${this.getTierCategory()}`;
+  }
 
   // ── Sections & programmes ───────────────────────────────────────────────────
 
-  getSectionTitleClass(): string { return `section-title-${this.getTierCategory()}`; }
-  getSectionIconClass(): string  { return `section-icon-${this.getTierCategory()}`; }
-  getProgrammeCardClass(): string { return `prog-card-${this.getTierCategory()}`; }
-  getCopyBtnClass(): string { return `copy-btn-${this.getTierCategory()}`; }
-  getToggleActiveClass(): string { return `toggle-active-${this.getTierCategory()}`; }
+  getSectionTitleClass(): string {
+    return `section-title-${this.getTierCategory()}`;
+  }
+  getSectionIconClass(): string {
+    return `section-icon-${this.getTierCategory()}`;
+  }
+  getProgrammeCardClass(): string {
+    return `prog-card-${this.getTierCategory()}`;
+  }
+  getCopyBtnClass(): string {
+    return `copy-btn-${this.getTierCategory()}`;
+  }
+  getToggleActiveClass(): string {
+    return `toggle-active-${this.getTierCategory()}`;
+  }
 
   // ── Navigation ──────────────────────────────────────────────────────────────
 

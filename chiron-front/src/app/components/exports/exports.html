@@ -4,21 +4,9 @@
   [backRoute]="'/statistics'"
 ></app-header>
 
-<main class="min-h-screen pt-24 pb-32 px-4 md:px-8 greek-bg heroic-texture">
+<main class="min-h-screen sous-entete pb-32 px-4 md:px-8 heroic-texture">
   <div class="max-w-xl mx-auto space-y-4 pt-4">
-    <div>
-      <p class="text-secondary text-xs font-bold tracking-[0.2em] uppercase mb-1">
-        {{ 'export.list.eyebrow' | t }}
-      </p>
-      <h2
-        class="font-headline text-3xl min-[400px]:text-4xl font-black text-on-surface uppercase tracking-tight"
-      >
-        {{ 'export.list.heading' | t }}
-      </h2>
-      <div class="h-1 w-12 bg-secondary mt-2 rounded-full"></div>
-    </div>
-
-    <p class="text-white/50 text-xs">{{ 'export.list.intro' | t }}</p>
+    <p class="text-on-surface-variant text-xs">{{ 'export.list.intro' | t }}</p>
 
     @if (erreur()) {
       <div class="bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3 text-red-400 text-sm">
@@ -29,7 +17,7 @@
     <button
       (click)="nouvelExport()"
       type="button"
-      class="w-full bg-gradient-to-r from-secondary to-[#c77a30] text-slate-950 font-bold text-xs px-6 py-4 rounded-lg uppercase tracking-widest hover:scale-105 active:scale-95 transition-transform shadow-lg shadow-secondary/20 flex items-center justify-center gap-3"
+      class="w-full bg-action text-slate-950 font-bold text-xs px-6 py-4 rounded-lg transition-opacity hover:opacity-90 shadow-lg flex items-center justify-center gap-3"
     >
       <span class="material-symbols-outlined text-lg">add</span>
       <span>{{ 'export.list.new' | t }}</span>
@@ -42,7 +30,9 @@
         ></span>
       </div>
     } @else if (exports().length === 0) {
-      <p class="text-white/50 text-sm border border-white/10 rounded-xl px-4 py-6 text-center">
+      <p
+        class="text-on-surface-variant text-sm border border-white/10 rounded-xl px-4 py-6 text-center"
+      >
         {{ 'export.list.empty' | t }}
       </p>
     }
@@ -54,17 +44,16 @@
         <div class="flex items-start gap-3">
           <span class="material-symbols-outlined text-emerald-400 shrink-0">table_chart</span>
           <div class="min-w-0 flex-1">
-            <h3 class="text-white font-bold text-lg leading-tight [overflow-wrap:anywhere]">
+            <h2 class="text-white font-bold text-lg leading-tight [overflow-wrap:anywhere]">
               {{ classeur.nom }}
-            </h3>
-            <p class="text-white/50 text-xs mt-1">
+            </h2>
+            <p class="text-on-surface-variant text-xs mt-1">
               {{
                 (classeur.nbSeances === 1
                   ? 'export.list.sessionsCount1'
                   : 'export.list.sessionsCount'
                 ) | t: { n: classeur.nbSeances }
-              }}
-              · {{ 'export.list.createdOn' | t: { date: formaterDate(classeur.creeA) } }}
+              }}, {{ 'export.list.createdOn' | t: { date: formaterDate(classeur.creeA) } }}
             </p>
           </div>
         </div>
@@ -72,7 +61,7 @@
         <div class="flex flex-wrap gap-1.5">
           @for (modele of classeur.modeles; track modele.id) {
             <span
-              class="max-w-full truncate bg-white/5 border border-white/10 rounded-full px-2.5 py-0.5 text-[11px] text-white/70"
+              class="max-w-full truncate bg-white/5 border border-white/10 rounded-full px-2.5 py-0.5 text-xs text-on-surface-variant"
               >{{ modele.titre }}</span
             >
           }
@@ -82,7 +71,7 @@
           (click)="telecharger(classeur)"
           [disabled]="occupe() !== null"
           type="button"
-          class="w-full bg-gradient-to-r from-secondary to-[#c77a30] text-slate-950 font-bold text-xs px-2 py-3 rounded-lg uppercase tracking-widest disabled:opacity-40 cursor-pointer flex items-center justify-center gap-2"
+          class="w-full bg-action text-slate-950 font-bold text-xs px-2 py-3 rounded-lg disabled:opacity-40 cursor-pointer flex items-center justify-center gap-2"
         >
           @if (occupe() === classeur.id) {
             <span
@@ -96,7 +85,7 @@
             (click)="copierPourIa(classeur)"
             [disabled]="occupe() !== null"
             type="button"
-            class="border border-secondary/40 text-secondary px-2 py-2.5 rounded-lg text-[11px] font-bold tracking-wider min-[400px]:tracking-widest uppercase hover:bg-secondary/10 transition-colors disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5 min-w-0"
+            class="border border-secondary/40 text-secondary px-2 py-2.5 rounded-lg text-xs font-bold hover:bg-secondary/10 transition-colors disabled:opacity-40 cursor-pointer flex items-center justify-center gap-1.5 min-w-0"
           >
             <span class="material-symbols-outlined text-sm shrink-0 hidden min-[400px]:inline"
               >content_copy</span
@@ -107,7 +96,7 @@
             (click)="telechargerMarkdown(classeur)"
             [disabled]="occupe() !== null"
             type="button"
-            class="border border-secondary/40 text-secondary px-2 py-2.5 rounded-lg text-[11px] font-bold tracking-wider min-[400px]:tracking-widest uppercase hover:bg-secondary/10 transition-colors disabled:opacity-40 cursor-pointer min-w-0 leading-tight"
+            class="border border-secondary/40 text-secondary px-2 py-2.5 rounded-lg text-xs font-bold hover:bg-secondary/10 transition-colors disabled:opacity-40 cursor-pointer min-w-0 leading-tight"
           >
             {{ 'export.list.downloadMd' | t }}
           </button>
@@ -124,7 +113,7 @@
             (click)="modifier(classeur)"
             [disabled]="occupe() !== null"
             type="button"
-            class="border border-white/10 text-white px-2 py-2.5 rounded-lg text-[11px] font-bold tracking-widest uppercase hover:bg-white/5 transition-colors disabled:opacity-40 cursor-pointer"
+            class="border border-white/10 text-white px-2 py-2.5 rounded-lg text-xs font-bold hover:bg-white/5 transition-colors disabled:opacity-40 cursor-pointer"
           >
             {{ 'export.list.edit' | t }}
           </button>
@@ -132,7 +121,7 @@
             (click)="supprimer(classeur)"
             [disabled]="occupe() !== null"
             type="button"
-            class="border border-red-500/30 text-red-400 px-2 py-2.5 rounded-lg text-[11px] font-bold tracking-widest uppercase hover:bg-red-500/10 transition-colors disabled:opacity-40 cursor-pointer"
+            class="border border-red-500/30 text-red-400 px-2 py-2.5 rounded-lg text-xs font-bold hover:bg-red-500/10 transition-colors disabled:opacity-40 cursor-pointer"
           >
             {{ 'export.list.delete' | t }}
           </button>
@@ -140,6 +129,6 @@
       </article>
     }
 
-    <p class="text-white/40 text-[11px]">{{ 'export.list.banner' | t }}</p>
+    <p class="text-on-surface-variant text-xs">{{ 'export.list.banner' | t }}</p>
   </div>
 </main>

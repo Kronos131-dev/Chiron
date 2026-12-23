@@ -1,0 +1,189 @@
+<ol cdkDropList class="flex flex-col" (cdkDropListDropped)="deposer($event)">
+  @for (exercice of exercices(); track exercice.id; let rang = $index) {
+    <li
+      cdkDrag
+      class="carte p-4 lg:p-5"
+      [class]="estEnchaine(rang) ? 'mt-1' : 'mt-3 first:mt-0'"
+      [attr.aria-label]="exercice.nom"
+    >
+      @if (estEnchaine(rang)) {
+        <p class="mb-2 text-[0.9375rem] font-semibold text-action first-letter:uppercase">
+          {{ 'execution.enchaine' | t }}
+        </p>
+      }
+      <div class="flex items-center gap-3">
+        <app-vignette-exercice class="size-14 shrink-0" [exercice]="fiche(exercice)" />
+        <div class="min-w-0 flex-1">
+          <h3 class="leading-snug font-bold wrap-anywhere">
+            {{ exercice.nom || ('execution.exerciceLibre' | t) }}
+          </h3>
+          @if (exercice.unilateral) {
+            <p class="text-[0.9375rem] text-encre-douce">{{ 'execution.unCote' | t }}</p>
+          }
+        </div>
+        <button
+          appBouton
+          type="button"
+          ton="discret"
+          taille="icone"
+          class="-mr-1"
+          [attr.aria-label]="'execution.options' | t: { nom: exercice.nom }"
+          (click)="ouvrirLeMenu(exercice)"
+        >
+          <ng-icon name="phosphorDotsThree" size="1.75rem" />
+        </button>
+        <span
+          cdkDragHandle
+          class="-mr-2 grid h-11 w-8 shrink-0 cursor-grab touch-none place-items-center text-encre-douce"
+          aria-hidden="true"
+        >
+          <ng-icon name="phosphorDotsSixVertical" size="1.375rem" />
+        </span>
+      </div>
+
+      @if (exercice.commentaire) {
+        <p class="mt-3 text-[0.9375rem] whitespace-pre-line text-encre-douce">
+          {{ exercice.commentaire }}
+        </p>
+      }
+
+      @let mesures = colonnes(exercice);
+      @if (mesures.length) {
+        <div
+          class="mt-3 grid gap-x-2 pb-1 text-center text-sm text-encre-douce"
+          aria-hidden="true"
+          [style.grid-template-columns]="gabarit(mesures)"
+        >
+          <span></span>
+          @for (colonne of mesures; track colonne.mesure) {
+            <span class="self-end leading-tight">{{ unite(colonne, exercice) | t }}</span>
+          }
+        </div>
+        <ol class="space-y-1.5">
+          @for (serie of exercice.series; track serie.id; let n = $index) {
+            <li (focusin)="viser(serie.id)">
+              <div
+                class="grid items-center gap-x-2"
+                [style.grid-template-columns]="gabarit(mesures)"
+              >
+                <span class="chiffres text-xl text-encre-douce">{{ n + 1 }}</span>
+                @for (colonne of mesures; track colonne.mesure) {
+                  <app-case-nombre
+                    [libelle]="'editeur.case' | t: { mesure: colonne.libelle | t, n: n + 1 }"
+                    [max]="colonne.mesure === 'distanceM' ? 200000 : 9999"
+                    [valeur]="serie[colonne.mesure] ?? null"
+                    (valeurChange)="regler(exercice.id, serie.id, colonne.mesure, $event)"
+                  />
+                }
+                @if (exercice.series.length > 1) {
+                  <button
+                    appBouton
+                    type="button"
+                    ton="discret"
+                    taille="icone"
+                    class="text-encre-douce"
+                    [attr.aria-label]="'editeur.retirerSerie' | t: { n: n + 1 }"
+                    (click)="retirerSerie(exercice.id, serie.id)"
+                  >
+                    <ng-icon name="phosphorX" size="1.125rem" />
+                  </button>
+                }
+              </div>
+              @for (degressif of serie.degressifs; track degressif.id) {
+                <div
+                  class="mt-1.5 grid items-center gap-x-2"
+                  [style.grid-template-columns]="gabarit(mesures)"
+                >
+                  <ng-icon
+                    name="phosphorTrendDown"
+                    size="1.125rem"
+                    class="text-action"
+                    aria-hidden="true"
+                  />
+                  <app-case-nombre
+                    [libelle]="'exCard.aria.poidsDegressif' | t: { n: n + 1 }"
+                    [valeur]="degressif.poids"
+                    (valeurChange)="
+                      reglerDegressif(exercice.id, serie.id, degressif.id, { poids: $event })
+                    "
+                  />
+                  <app-case-nombre
+                    [libelle]="'exCard.aria.repsDegressif' | t: { n: n + 1 }"
+                    [valeur]="degressif.reps"
+                    (valeurChange)="
+                      reglerDegressif(exercice.id, serie.id, degressif.id, { reps: $event })
+                    "
+                  />
+                  <button
+                    appBouton
+                    type="button"
+                    ton="discret"
+                    taille="icone"
+                    class="text-encre-douce"
+                    [attr.aria-label]="'exCard.removeDrop' | t"
+                    (click)="retirerDegressif(exercice.id, serie.id, degressif.id)"
+                  >
+                    <ng-icon name="phosphorX" size="1.125rem" />
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ol>
+        @if (!exercice.wodType) {
+          <div class="mt-2 -mb-1 flex flex-wrap gap-x-1">
+            <button
+              appBouton
+              type="button"
+              ton="discret"
+              taille="moyen"
+              class="-ml-2 text-encre-douce"
+              [attr.aria-label]="(exercice.cardioType ? 'exCard.addInterval' : 'exCard.addSet') | t"
+              (click)="ajouterSerie(exercice.id)"
+            >
+              <ng-icon name="phosphorPlus" size="1.125rem" aria-hidden="true" />
+              {{ (exercice.cardioType ? 'exCard.interval' : 'exCard.set') | t }}
+            </button>
+            @if (!exercice.cardioType && exercice.series.length) {
+              <button
+                appBouton
+                type="button"
+                ton="discret"
+                taille="moyen"
+                class="text-encre-douce"
+                [attr.aria-label]="'editeur.degressifSur' | t: { n: rangVise(exercice) + 1 }"
+                (click)="ajouterDegressif(exercice)"
+              >
+                <ng-icon name="phosphorTrendDown" size="1.125rem" aria-hidden="true" />
+                {{ 'editeur.degressif' | t: { n: rangVise(exercice) + 1 } }}
+              </button>
+            }
+          </div>
+        }
+      } @else {
+        <p class="mt-3 text-encre-douce">
+          @if (wodSpec(exercice.wodType); as wod) {
+            {{ 'editeur.wod' | t: { minutes: wod.dureeMin } }}
+          } @else {
+            {{ 'editeur.gps' | t }}
+          }
+        </p>
+      }
+    </li>
+  }
+</ol>
+
+<button appBouton type="button" ton="contour" class="mt-4 w-full" (click)="ouvrirLeSelecteur()">
+  <ng-icon name="phosphorPlus" size="1.25rem" aria-hidden="true" />
+  {{ 'catalogue.ajouter' | t }}
+</button>
+
+<app-exercise-picker
+  [open]="selecteurOuvert()"
+  [addedExercises]="choisis()"
+  [remplace]="aRemplacer()?.nom ?? null"
+  (closeRequest)="fermerLeSelecteur()"
+  (addFromDefinition)="ajouter($event)"
+  (addCustom)="ajouter(null)"
+  (removeAdded)="retirer($event.id)"
+/>

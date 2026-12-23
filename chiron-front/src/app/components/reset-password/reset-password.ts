@@ -1,85 +1,91 @@
-import { Component, signal, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import { ChironApi } from '../../service/chiron-api';
 import { I18nService } from '../../service/i18n.service';
 import { TranslatePipe } from '../../service/translate.pipe';
+import { SceneConnexion } from '../shared/scene-connexion/scene-connexion';
+import { Bouton } from '../ui/bouton/bouton';
+import { Champ } from '../ui/champ/champ';
+import { Saisie } from '../ui/champ/saisie';
+
+const ARDEUR_AU_REPOS = 0.3;
+const LONGUEUR_MIN = 6;
+const REDIRECTION_MS = 3000;
+const CRITERES_DE_FORCE = [/.{8,}/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/];
 
 @Component({
   selector: 'app-reset-password',
-  standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe],
+  imports: [Bouton, Champ, FormsModule, RouterLink, Saisie, SceneConnexion, TranslatePipe],
   templateUrl: './reset-password.html',
-  styleUrls: ['./reset-password.css'],
 })
-export class ResetPassword implements OnInit {
-  token = '';
-  newPassword = '';
-  confirmPassword = '';
+export class ResetPassword implements OnInit, OnDestroy {
+  protected readonly jeton = signal('');
+  protected readonly motDePasse = signal('');
+  protected readonly confirmation = signal('');
+  protected readonly enCours = signal(false);
+  protected readonly reussite = signal(false);
+  protected readonly erreur = signal('');
+  private readonly tentative = signal(false);
+  private redirection?: ReturnType<typeof setTimeout>;
 
-  showNew = false;
-  showConfirm = false;
+  protected readonly paliersDeForce = CRITERES_DE_FORCE.map((_, rang) => rang + 1);
+  protected readonly force = computed(
+    () => CRITERES_DE_FORCE.filter((critere) => critere.test(this.motDePasse())).length,
+  );
 
-  isLoading = signal(false);
-  success = signal(false);
-  errorMessage = signal('');
+  protected readonly erreurLongueur = computed(() =>
+    this.tentative() && this.motDePasse().length < LONGUEUR_MIN
+      ? this.i18n.t('reset.minChars')
+      : '',
+  );
+  protected readonly erreurConfirmation = computed(() =>
+    this.tentative() && this.confirmation() !== this.motDePasse()
+      ? this.i18n.t('reset.noMatch')
+      : '',
+  );
+
+  protected readonly ardeur = computed(() => {
+    if (this.enCours() || this.reussite()) return 1;
+    return ARDEUR_AU_REPOS + (1 - ARDEUR_AU_REPOS) * (this.force() / this.paliersDeForce.length);
+  });
 
   constructor(
     private route: ActivatedRoute,
-    public router: Router,
+    private router: Router,
     private chironApi: ChironApi,
-    public i18n: I18nService
+    private i18n: I18nService,
   ) {}
 
-  ngOnInit() {
-    this.token = this.route.snapshot.queryParamMap.get('token') || '';
-    if (!this.token) {
-      this.errorMessage.set(this.i18n.t('reset.invalidLink'));
+  ngOnInit(): void {
+    this.jeton.set(this.route.snapshot.queryParamMap.get('token') ?? '');
+    if (!this.jeton()) this.erreur.set(this.i18n.t('reset.invalidLink'));
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.redirection);
+  }
+
+  protected envoyer(): void {
+    if (this.enCours()) return;
+    this.tentative.set(true);
+    if (this.motDePasse().length < LONGUEUR_MIN || this.confirmation() !== this.motDePasse()) {
+      return;
     }
-  }
 
-  get strength(): number {
-    const p = this.newPassword;
-    if (!p) return 0;
-    let score = 0;
-    if (p.length >= 8) score++;
-    if (/[A-Z]/.test(p)) score++;
-    if (/[0-9]/.test(p)) score++;
-    if (/[^A-Za-z0-9]/.test(p)) score++;
-    return score;
-  }
-
-  get strengthColor(): string {
-    return ['', '#ef4444', '#f97316', '#eab308', '#22c55e'][this.strength] || '';
-  }
-
-  get strengthWidth(): string {
-    return ['0%', '25%', '50%', '75%', '100%'][this.strength];
-  }
-
-  get passwordsMatch(): boolean {
-    return !!this.confirmPassword && this.newPassword === this.confirmPassword;
-  }
-
-  get canSubmit(): boolean {
-    return !!this.token && this.newPassword.length >= 6 && this.passwordsMatch;
-  }
-
-  onSubmit() {
-    if (!this.canSubmit) return;
-    this.isLoading.set(true);
-    this.errorMessage.set('');
-    this.chironApi.resetPassword(this.token, this.newPassword).subscribe({
-      next: () => {
-        this.isLoading.set(false);
-        this.success.set(true);
-        setTimeout(() => this.router.navigate(['/login']), 3000);
-      },
-      error: (err) => {
-        this.isLoading.set(false);
-        this.errorMessage.set(err.error?.message || this.i18n.t('reset.invalidOrExpired'));
-      }
-    });
+    this.enCours.set(true);
+    this.erreur.set('');
+    this.chironApi
+      .resetPassword(this.jeton(), this.motDePasse())
+      .pipe(finalize(() => this.enCours.set(false)))
+      .subscribe({
+        next: () => {
+          this.reussite.set(true);
+          this.redirection = setTimeout(() => this.router.navigate(['/login']), REDIRECTION_MS);
+        },
+        error: (erreur) =>
+          this.erreur.set(erreur.error?.message || this.i18n.t('reset.invalidOrExpired')),
+      });
   }
 }

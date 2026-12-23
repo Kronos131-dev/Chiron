@@ -1,0 +1,7 @@
+@if (image() && !echec()) {
+  <img [src]="image()" alt="" class="size-full object-cover" (error)="echec.set(true)" />
+} @else {
+  <span class="titre text-[1.05em] text-encre" aria-hidden="true">
+    {{ initiale() }}
+  </span>
+}

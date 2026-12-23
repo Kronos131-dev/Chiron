@@ -7,6 +7,7 @@ import { ChartConfiguration, ChartData } from 'chart.js';
 import { HeaderComponent } from '../shared/header/header';
 import { TranslatePipe } from '../../service/translate.pipe';
 import { I18nService } from '../../service/i18n.service';
+import { couleurDuTheme } from '../../util/couleurs-theme';
 import { AuthService } from '../../service/auth.service';
 import { formatDuration } from '../../util/duration';
 import { CompositionGaugeComponent } from './composition-gauge/composition-gauge';
@@ -27,7 +28,15 @@ import {
   UserProfileSetup,
 } from '../../service/chiron-api';
 
-type Tab = 'overview' | 'force' | 'exercices' | 'volume' | 'corps' | 'composition' | 'nutrition' | 'recup';
+type Tab =
+  | 'overview'
+  | 'force'
+  | 'exercices'
+  | 'volume'
+  | 'corps'
+  | 'composition'
+  | 'nutrition'
+  | 'recup';
 type Periode = 30 | 90 | 365 | 3650;
 type ProgressMetric = 'e1rm' | 'chargeMax' | 'volume';
 
@@ -39,7 +48,14 @@ type ProgressMetric = 'e1rm' | 'chargeMax' | 'volume';
 @Component({
   selector: 'app-statistics',
   standalone: true,
-  imports: [CommonModule, FormsModule, HeaderComponent, BaseChartDirective, CompositionGaugeComponent, TranslatePipe],
+  imports: [
+    CommonModule,
+    FormsModule,
+    HeaderComponent,
+    BaseChartDirective,
+    CompositionGaugeComponent,
+    TranslatePipe,
+  ],
   templateUrl: './statistics.html',
   styleUrls: ['./statistics.css'],
 })
@@ -54,18 +70,24 @@ export class Statistics implements OnInit {
 
   private username = this.auth.getUsername() ?? '';
 
-  // Palette alignée sur le thème.
-  private readonly COL = {
-    orange: '#ffb779',
-    cyan: '#22d3ee',
-    indigo: '#818cf8',
-    green: '#34d399',
-    red: '#f87171',
-    violet: '#c084fc',
-    amber: '#fbbf24',
-    grid: 'rgba(255,255,255,0.06)',
-    text: '#94a3b8',
-  };
+  private readonly couleurs = computed(() => {
+    return {
+      orange: couleurDuTheme('serie-1'),
+      cyan: couleurDuTheme('serie-2'),
+      indigo: couleurDuTheme('serie-4'),
+      green: couleurDuTheme('serie-5'),
+      red: couleurDuTheme('serie-3'),
+      violet: couleurDuTheme('azur'),
+      amber: couleurDuTheme('or'),
+      grid: couleurDuTheme('trait'),
+      text: couleurDuTheme('encre-douce'),
+      fond: couleurDuTheme('fond'),
+    };
+  });
+
+  private get COL() {
+    return this.couleurs();
+  }
 
   readonly tabs: { id: Tab; label: string; icon: string }[] = [
     { id: 'overview', label: 'stats.tab.overview', icon: 'dashboard' },
@@ -115,7 +137,14 @@ export class Statistics implements OnInit {
 
   // États de chargement / erreur, par onglet
   loading = signal<Record<Tab, boolean>>({
-    overview: false, force: false, exercices: false, volume: false, corps: false, composition: false, nutrition: false, recup: false,
+    overview: false,
+    force: false,
+    exercices: false,
+    volume: false,
+    corps: false,
+    composition: false,
+    nutrition: false,
+    recup: false,
   });
   private loaded = new Set<Tab>();
 
@@ -154,7 +183,10 @@ export class Statistics implements OnInit {
     switch (tab) {
       case 'overview':
         this.api.getStatsOverview().subscribe({
-          next: (d) => { this.overview.set(d); this.done(tab); },
+          next: (d) => {
+            this.overview.set(d);
+            this.done(tab);
+          },
           error: () => this.done(tab),
         });
         break;
@@ -183,35 +215,63 @@ export class Statistics implements OnInit {
       case 'volume': {
         const weeks = Math.min(Math.max(Math.ceil(this.days() / 7), 4), 52);
         let pending = 2;
-        const fin = () => { if (--pending === 0) this.done(tab); };
-        this.api.getStatsVolume(weeks).subscribe({ next: (d) => { this.volume.set(d); fin(); }, error: fin });
-        this.api.getStatsMuscles(this.days()).subscribe({ next: (d) => { this.muscles.set(d); fin(); }, error: fin });
+        const fin = () => {
+          if (--pending === 0) this.done(tab);
+        };
+        this.api.getStatsVolume(weeks).subscribe({
+          next: (d) => {
+            this.volume.set(d);
+            fin();
+          },
+          error: fin,
+        });
+        this.api.getStatsMuscles(this.days()).subscribe({
+          next: (d) => {
+            this.muscles.set(d);
+            fin();
+          },
+          error: fin,
+        });
         break;
       }
       case 'corps':
         this.api.getStatsBodyweight(this.days()).subscribe({
-          next: (d) => { this.bodyweight.set(d); this.done(tab); },
+          next: (d) => {
+            this.bodyweight.set(d);
+            this.done(tab);
+          },
           error: () => this.done(tab),
         });
         break;
       case 'composition':
         if (this.profile() == null) {
-          this.api.getProfileSetup().subscribe({ next: (p) => this.profile.set(p), error: () => {} });
+          this.api
+            .getProfileSetup()
+            .subscribe({ next: (p) => this.profile.set(p), error: () => {} });
         }
         this.api.getStatsBodyComposition(this.days()).subscribe({
-          next: (d) => { this.bodyComposition.set(d); this.done(tab); },
+          next: (d) => {
+            this.bodyComposition.set(d);
+            this.done(tab);
+          },
           error: () => this.done(tab),
         });
         break;
       case 'nutrition':
         this.api.getStatsNutrition(Math.min(this.days(), 365)).subscribe({
-          next: (d) => { this.nutrition.set(d); this.done(tab); },
+          next: (d) => {
+            this.nutrition.set(d);
+            this.done(tab);
+          },
           error: () => this.done(tab),
         });
         break;
       case 'recup':
         this.api.getRecovery(Math.min(this.days(), 90)).subscribe({
-          next: (d) => { this.recovery.set(d); this.done(tab); },
+          next: (d) => {
+            this.recovery.set(d);
+            this.done(tab);
+          },
           error: () => this.done(tab),
         });
         break;
@@ -237,16 +297,18 @@ export class Statistics implements OnInit {
     const h = this.liftHistory();
     return {
       labels: h.map((p) => this.dateLabel(p.recordedAt)),
-      datasets: [{
-        data: h.map((p) => p.rm1Estime ?? 0),
-        label: this.i18n.t('stats.chart.e1rm'),
-        borderColor: this.COL.orange,
-        backgroundColor: 'rgba(255,183,121,0.15)',
-        fill: true,
-        tension: 0.3,
-        pointRadius: 3,
-        pointBackgroundColor: this.COL.orange,
-      }],
+      datasets: [
+        {
+          data: h.map((p) => p.rm1Estime ?? 0),
+          label: this.i18n.t('stats.chart.e1rm'),
+          borderColor: this.COL.orange,
+          backgroundColor: this.hexA(this.COL.orange, 0.15),
+          fill: true,
+          tension: 0.3,
+          pointRadius: 3,
+          pointBackgroundColor: this.COL.orange,
+        },
+      ],
     };
   });
 
@@ -274,19 +336,31 @@ export class Statistics implements OnInit {
   exerciseChart = computed<ChartData<'line'>>(() => {
     const pts = this.exerciseProgress();
     const metric = this.progressMetric();
-    const label = metric === 'e1rm' ? this.i18n.t('stats.chart.e1rm') : metric === 'chargeMax' ? this.i18n.t('stats.chart.maxLoad') : this.i18n.t('stats.chart.volumeKg');
-    const color = metric === 'e1rm' ? this.COL.orange : metric === 'chargeMax' ? this.COL.cyan : this.COL.indigo;
+    const label =
+      metric === 'e1rm'
+        ? this.i18n.t('stats.chart.e1rm')
+        : metric === 'chargeMax'
+          ? this.i18n.t('stats.chart.maxLoad')
+          : this.i18n.t('stats.chart.volumeKg');
+    const color =
+      metric === 'e1rm'
+        ? this.COL.orange
+        : metric === 'chargeMax'
+          ? this.COL.cyan
+          : this.COL.indigo;
     return {
       labels: pts.map((p) => this.dateLabel(p.date)),
-      datasets: [{
-        data: pts.map((p) => p[metric]),
-        label,
-        borderColor: color,
-        backgroundColor: this.hexA(color, 0.15),
-        fill: true,
-        tension: 0.3,
-        pointRadius: 2,
-      }],
+      datasets: [
+        {
+          data: pts.map((p) => p[metric]),
+          label,
+          borderColor: color,
+          backgroundColor: this.hexA(color, 0.15),
+          fill: true,
+          tension: 0.3,
+          pointRadius: 2,
+        },
+      ],
     };
   });
 
@@ -296,12 +370,14 @@ export class Statistics implements OnInit {
     const v = this.volume();
     return {
       labels: v.map((p) => p.label),
-      datasets: [{
-        data: v.map((p) => p.tonnage),
-        label: this.i18n.t('stats.chart.tonnage'),
-        backgroundColor: this.hexA(this.COL.orange, 0.55),
-        borderRadius: 4,
-      }],
+      datasets: [
+        {
+          data: v.map((p) => p.tonnage),
+          label: this.i18n.t('stats.chart.tonnage'),
+          backgroundColor: this.hexA(this.COL.orange, 0.55),
+          borderRadius: 4,
+        },
+      ],
     };
   });
 
@@ -309,12 +385,14 @@ export class Statistics implements OnInit {
     const v = this.volume();
     return {
       labels: v.map((p) => p.label),
-      datasets: [{
-        data: v.map((p) => p.nbSeances),
-        label: this.i18n.t('stats.chart.sessions'),
-        backgroundColor: this.hexA(this.COL.cyan, 0.55),
-        borderRadius: 4,
-      }],
+      datasets: [
+        {
+          data: v.map((p) => p.nbSeances),
+          label: this.i18n.t('stats.chart.sessions'),
+          backgroundColor: this.hexA(this.COL.cyan, 0.55),
+          borderRadius: 4,
+        },
+      ],
     };
   });
 
@@ -325,31 +403,34 @@ export class Statistics implements OnInit {
     const v = this.volume();
     return {
       labels: v.map((p) => p.label),
-      datasets: [{
-        data: v.map((p) => p.dureeMoyenneMin ?? 0),
-        label: this.i18n.t('stats.chart.avgDuration'),
-        backgroundColor: this.hexA(this.COL.indigo, 0.55),
-        borderRadius: 4,
-      }],
+      datasets: [
+        {
+          data: v.map((p) => p.dureeMoyenneMin ?? 0),
+          label: this.i18n.t('stats.chart.avgDuration'),
+          backgroundColor: this.hexA(this.COL.indigo, 0.55),
+          borderRadius: 4,
+        },
+      ],
     };
   });
 
   muscleChart = computed<ChartData<'doughnut'>>(() => {
     const m = this.muscles();
     const items = m?.muscles ?? [];
-    const palette = [
-      this.COL.orange, this.COL.cyan, this.COL.indigo, this.COL.green,
-      this.COL.violet, this.COL.amber, this.COL.red, '#38bdf8',
-      '#fb7185', '#4ade80', '#facc15', '#a78bfa', '#2dd4bf', '#f472b6', '#60a5fa',
-    ];
+    const series = [this.COL.orange, this.COL.cyan, this.COL.red, this.COL.indigo, this.COL.green];
+    const palette = [1, 0.65, 0.35].flatMap((opacite) =>
+      series.map((couleur) => this.hexA(couleur, opacite)),
+    );
     return {
       labels: items.map((i) => this.muscleLabel(i.muscle)),
-      datasets: [{
-        data: items.map((i) => i.tonnage),
-        backgroundColor: items.map((_, idx) => palette[idx % palette.length]),
-        borderColor: '#020617',
-        borderWidth: 2,
-      }],
+      datasets: [
+        {
+          data: items.map((i) => i.tonnage),
+          backgroundColor: items.map((_, idx) => palette[idx % palette.length]),
+          borderColor: this.COL.fond,
+          borderWidth: 2,
+        },
+      ],
     };
   });
 
@@ -359,15 +440,17 @@ export class Statistics implements OnInit {
     const pts = this.bodyweight()?.points ?? [];
     return {
       labels: pts.map((p) => this.dateLabel(p.date)),
-      datasets: [{
-        data: pts.map((p) => p.poids),
-        label: this.i18n.t('stats.chart.weight'),
-        borderColor: this.COL.green,
-        backgroundColor: this.hexA(this.COL.green, 0.15),
-        fill: true,
-        tension: 0.3,
-        pointRadius: 2,
-      }],
+      datasets: [
+        {
+          data: pts.map((p) => p.poids),
+          label: this.i18n.t('stats.chart.weight'),
+          borderColor: this.COL.green,
+          backgroundColor: this.hexA(this.COL.green, 0.15),
+          fill: true,
+          tension: 0.3,
+          pointRadius: 2,
+        },
+      ],
     };
   });
 
@@ -380,9 +463,36 @@ export class Statistics implements OnInit {
     return {
       labels,
       datasets: [
-        { data: pts.map((p) => p.poids), label: this.i18n.t('stats.chart.weight'), borderColor: this.COL.orange, backgroundColor: this.hexA(this.COL.orange, 0.12), fill: false, tension: 0.3, pointRadius: 3, spanGaps: true },
-        { data: pts.map((p) => p.masseMusculaire), label: this.i18n.t('stats.chart.muscleMass'), borderColor: this.COL.green, backgroundColor: 'transparent', fill: false, tension: 0.3, pointRadius: 3, spanGaps: true },
-        { data: pts.map((p) => p.mgc), label: this.i18n.t('stats.chart.fatMass'), borderColor: this.COL.red, backgroundColor: 'transparent', fill: false, tension: 0.3, pointRadius: 3, spanGaps: true },
+        {
+          data: pts.map((p) => p.poids),
+          label: this.i18n.t('stats.chart.weight'),
+          borderColor: this.COL.orange,
+          backgroundColor: this.hexA(this.COL.orange, 0.12),
+          fill: false,
+          tension: 0.3,
+          pointRadius: 3,
+          spanGaps: true,
+        },
+        {
+          data: pts.map((p) => p.masseMusculaire),
+          label: this.i18n.t('stats.chart.muscleMass'),
+          borderColor: this.COL.green,
+          backgroundColor: 'transparent',
+          fill: false,
+          tension: 0.3,
+          pointRadius: 3,
+          spanGaps: true,
+        },
+        {
+          data: pts.map((p) => p.mgc),
+          label: this.i18n.t('stats.chart.fatMass'),
+          borderColor: this.COL.red,
+          backgroundColor: 'transparent',
+          fill: false,
+          tension: 0.3,
+          pointRadius: 3,
+          spanGaps: true,
+        },
       ],
     };
   });
@@ -393,9 +503,36 @@ export class Statistics implements OnInit {
     return {
       labels: pts.map((p) => this.dateLabel(p.date)),
       datasets: [
-        { data: pts.map((p) => p.tgcPct), label: this.i18n.t('stats.chart.fatPct'), borderColor: this.COL.amber, backgroundColor: this.hexA(this.COL.amber, 0.15), fill: true, tension: 0.3, pointRadius: 3, spanGaps: true },
-        { data: pts.map((p) => p.imc), label: this.i18n.t('stats.chart.bmi'), borderColor: this.COL.cyan, backgroundColor: 'transparent', fill: false, tension: 0.3, pointRadius: 3, spanGaps: true },
-        { data: pts.map((p) => p.graisseViscerale), label: this.i18n.t('stats.chart.visceralFat'), borderColor: this.COL.violet, backgroundColor: 'transparent', fill: false, tension: 0.3, pointRadius: 3, spanGaps: true },
+        {
+          data: pts.map((p) => p.tgcPct),
+          label: this.i18n.t('stats.chart.fatPct'),
+          borderColor: this.COL.amber,
+          backgroundColor: this.hexA(this.COL.amber, 0.15),
+          fill: true,
+          tension: 0.3,
+          pointRadius: 3,
+          spanGaps: true,
+        },
+        {
+          data: pts.map((p) => p.imc),
+          label: this.i18n.t('stats.chart.bmi'),
+          borderColor: this.COL.cyan,
+          backgroundColor: 'transparent',
+          fill: false,
+          tension: 0.3,
+          pointRadius: 3,
+          spanGaps: true,
+        },
+        {
+          data: pts.map((p) => p.graisseViscerale),
+          label: this.i18n.t('stats.chart.visceralFat'),
+          borderColor: this.COL.violet,
+          backgroundColor: 'transparent',
+          fill: false,
+          tension: 0.3,
+          pointRadius: 3,
+          spanGaps: true,
+        },
       ],
     };
   });
@@ -406,9 +543,36 @@ export class Statistics implements OnInit {
     return {
       labels: pts.map((p) => this.dateLabel(p.date)),
       datasets: [
-        { data: pts.map((p) => p.mms), label: this.i18n.t('stats.chart.skeletalMuscle'), borderColor: this.COL.green, backgroundColor: 'transparent', fill: false, tension: 0.3, pointRadius: 3, spanGaps: true },
-        { data: pts.map((p) => p.mmc), label: this.i18n.t('stats.chart.leanMass'), borderColor: this.COL.indigo, backgroundColor: 'transparent', fill: false, tension: 0.3, pointRadius: 3, spanGaps: true },
-        { data: pts.map((p) => p.masseProteine), label: this.i18n.t('stats.chart.protein'), borderColor: this.COL.violet, backgroundColor: 'transparent', fill: false, tension: 0.3, pointRadius: 3, spanGaps: true },
+        {
+          data: pts.map((p) => p.mms),
+          label: this.i18n.t('stats.chart.skeletalMuscle'),
+          borderColor: this.COL.green,
+          backgroundColor: 'transparent',
+          fill: false,
+          tension: 0.3,
+          pointRadius: 3,
+          spanGaps: true,
+        },
+        {
+          data: pts.map((p) => p.mmc),
+          label: this.i18n.t('stats.chart.leanMass'),
+          borderColor: this.COL.indigo,
+          backgroundColor: 'transparent',
+          fill: false,
+          tension: 0.3,
+          pointRadius: 3,
+          spanGaps: true,
+        },
+        {
+          data: pts.map((p) => p.masseProteine),
+          label: this.i18n.t('stats.chart.protein'),
+          borderColor: this.COL.violet,
+          backgroundColor: 'transparent',
+          fill: false,
+          tension: 0.3,
+          pointRadius: 3,
+          spanGaps: true,
+        },
       ],
     };
   });
@@ -419,9 +583,36 @@ export class Statistics implements OnInit {
     return {
       labels: pts.map((p) => this.dateLabel(p.date)),
       datasets: [
-        { data: pts.map((p) => p.eauTotale), label: this.i18n.t('stats.chart.totalWater'), borderColor: this.COL.cyan, backgroundColor: this.hexA(this.COL.cyan, 0.15), fill: true, tension: 0.3, pointRadius: 3, spanGaps: true },
-        { data: pts.map((p) => p.eauIntra), label: this.i18n.t('stats.chart.intracellular'), borderColor: this.COL.green, backgroundColor: 'transparent', fill: false, tension: 0.3, pointRadius: 3, spanGaps: true },
-        { data: pts.map((p) => p.eauExtra), label: this.i18n.t('stats.chart.extracellular'), borderColor: this.COL.indigo, backgroundColor: 'transparent', fill: false, tension: 0.3, pointRadius: 3, spanGaps: true },
+        {
+          data: pts.map((p) => p.eauTotale),
+          label: this.i18n.t('stats.chart.totalWater'),
+          borderColor: this.COL.cyan,
+          backgroundColor: this.hexA(this.COL.cyan, 0.15),
+          fill: true,
+          tension: 0.3,
+          pointRadius: 3,
+          spanGaps: true,
+        },
+        {
+          data: pts.map((p) => p.eauIntra),
+          label: this.i18n.t('stats.chart.intracellular'),
+          borderColor: this.COL.green,
+          backgroundColor: 'transparent',
+          fill: false,
+          tension: 0.3,
+          pointRadius: 3,
+          spanGaps: true,
+        },
+        {
+          data: pts.map((p) => p.eauExtra),
+          label: this.i18n.t('stats.chart.extracellular'),
+          borderColor: this.COL.indigo,
+          backgroundColor: 'transparent',
+          fill: false,
+          tension: 0.3,
+          pointRadius: 3,
+          spanGaps: true,
+        },
       ],
     };
   });
@@ -431,16 +622,18 @@ export class Statistics implements OnInit {
     const pts = this.bodyComposition()?.points ?? [];
     return {
       labels: pts.map((p) => this.dateLabel(p.date)),
-      datasets: [{
-        data: pts.map((p) => p.mbKcal),
-        label: this.i18n.t('stats.chart.bmr'),
-        borderColor: this.COL.orange,
-        backgroundColor: this.hexA(this.COL.orange, 0.15),
-        fill: true,
-        tension: 0.3,
-        pointRadius: 3,
-        spanGaps: true,
-      }],
+      datasets: [
+        {
+          data: pts.map((p) => p.mbKcal),
+          label: this.i18n.t('stats.chart.bmr'),
+          borderColor: this.COL.orange,
+          backgroundColor: this.hexA(this.COL.orange, 0.15),
+          fill: true,
+          tension: 0.3,
+          pointRadius: 3,
+          spanGaps: true,
+        },
+      ],
     };
   });
 
@@ -461,19 +654,33 @@ export class Statistics implements OnInit {
     const p = this.latestComposition();
     if (!p) return null;
     return this.bodySegMode() === 'muscle'
-      ? { brasG: p.muscleBrasGauche, brasD: p.muscleBrasDroit, tronc: p.muscleTronc, jambeG: p.muscleJambeGauche, jambeD: p.muscleJambeDroite }
-      : { brasG: p.mgcBrasGauche, brasD: p.mgcBrasDroit, tronc: p.mgcTronc, jambeG: p.mgcJambeGauche, jambeD: p.mgcJambeDroite };
+      ? {
+          brasG: p.muscleBrasGauche,
+          brasD: p.muscleBrasDroit,
+          tronc: p.muscleTronc,
+          jambeG: p.muscleJambeGauche,
+          jambeD: p.muscleJambeDroite,
+        }
+      : {
+          brasG: p.mgcBrasGauche,
+          brasD: p.mgcBrasDroit,
+          tronc: p.mgcTronc,
+          jambeG: p.mgcJambeGauche,
+          jambeD: p.mgcJambeDroite,
+        };
   });
 
   /** Couleur du schéma selon le mode. */
-  bodySegColor = computed<string>(() => this.bodySegMode() === 'muscle' ? this.COL.green : this.COL.orange);
+  bodySegColor = computed<string>(() =>
+    this.bodySegMode() === 'muscle' ? this.COL.green : this.COL.orange,
+  );
 
   bodySegFill = computed<string>(() => this.hexA(this.bodySegColor(), 0.22));
 
   /** Formate une valeur numérique (2 décimales max) ou « — » si absente. */
   fmt(v: number | null | undefined, suffix = ''): string {
     if (v == null) return '—';
-    return (Math.round(v * 100) / 100) + suffix;
+    return Math.round(v * 100) / 100 + suffix;
   }
 
   /**
@@ -549,9 +756,33 @@ export class Statistics implements OnInit {
     return {
       labels: j.map((p) => this.dateLabel(p.date)),
       datasets: [
-        { data: j.map((p) => p.proteines), label: this.i18n.t('stats.chart.proteinsG'), borderColor: this.COL.red, backgroundColor: 'transparent', tension: 0.3, pointRadius: 0, spanGaps: true },
-        { data: j.map((p) => p.glucides), label: this.i18n.t('stats.chart.carbsG'), borderColor: this.COL.amber, backgroundColor: 'transparent', tension: 0.3, pointRadius: 0, spanGaps: true },
-        { data: j.map((p) => p.lipides), label: this.i18n.t('stats.chart.fatsG'), borderColor: this.COL.indigo, backgroundColor: 'transparent', tension: 0.3, pointRadius: 0, spanGaps: true },
+        {
+          data: j.map((p) => p.proteines),
+          label: this.i18n.t('stats.chart.proteinsG'),
+          borderColor: this.COL.red,
+          backgroundColor: 'transparent',
+          tension: 0.3,
+          pointRadius: 0,
+          spanGaps: true,
+        },
+        {
+          data: j.map((p) => p.glucides),
+          label: this.i18n.t('stats.chart.carbsG'),
+          borderColor: this.COL.amber,
+          backgroundColor: 'transparent',
+          tension: 0.3,
+          pointRadius: 0,
+          spanGaps: true,
+        },
+        {
+          data: j.map((p) => p.lipides),
+          label: this.i18n.t('stats.chart.fatsG'),
+          borderColor: this.COL.indigo,
+          backgroundColor: 'transparent',
+          tension: 0.3,
+          pointRadius: 0,
+          spanGaps: true,
+        },
       ],
     };
   });
@@ -562,13 +793,19 @@ export class Statistics implements OnInit {
     const g = n?.moyGlucides ?? 0;
     const l = n?.moyLipides ?? 0;
     return {
-      labels: [this.i18n.t('stats.chart.proteins'), this.i18n.t('stats.chart.carbs'), this.i18n.t('stats.chart.fats')],
-      datasets: [{
-        data: [p, g, l],
-        backgroundColor: [this.COL.red, this.COL.amber, this.COL.indigo],
-        borderColor: '#020617',
-        borderWidth: 2,
-      }],
+      labels: [
+        this.i18n.t('stats.chart.proteins'),
+        this.i18n.t('stats.chart.carbs'),
+        this.i18n.t('stats.chart.fats'),
+      ],
+      datasets: [
+        {
+          data: [p, g, l],
+          backgroundColor: [this.COL.red, this.COL.amber, this.COL.indigo],
+          borderColor: this.COL.fond,
+          borderWidth: 2,
+        },
+      ],
     };
   });
 
@@ -578,16 +815,18 @@ export class Statistics implements OnInit {
     const r = this.recoveryChrono();
     return {
       labels: r.map((p) => this.dateLabel(p.date)),
-      datasets: [{
-        data: r.map((p) => p.sommeilHeures),
-        label: this.i18n.t('stats.chart.sleep'),
-        borderColor: this.COL.indigo,
-        backgroundColor: this.hexA(this.COL.indigo, 0.15),
-        fill: true,
-        tension: 0.3,
-        pointRadius: 2,
-        spanGaps: true,
-      }],
+      datasets: [
+        {
+          data: r.map((p) => p.sommeilHeures),
+          label: this.i18n.t('stats.chart.sleep'),
+          borderColor: this.COL.indigo,
+          backgroundColor: this.hexA(this.COL.indigo, 0.15),
+          fill: true,
+          tension: 0.3,
+          pointRadius: 2,
+          spanGaps: true,
+        },
+      ],
     };
   });
 
@@ -596,71 +835,131 @@ export class Statistics implements OnInit {
     return {
       labels: r.map((p) => this.dateLabel(p.date)),
       datasets: [
-        { data: r.map((p) => p.energie), label: this.i18n.t('stats.chart.energy'), borderColor: this.COL.green, backgroundColor: 'transparent', tension: 0.3, pointRadius: 2, spanGaps: true },
-        { data: r.map((p) => p.fatigue), label: this.i18n.t('stats.chart.fatigue'), borderColor: this.COL.red, backgroundColor: 'transparent', tension: 0.3, pointRadius: 2, spanGaps: true },
-        { data: r.map((p) => p.stress), label: this.i18n.t('stats.chart.stress'), borderColor: this.COL.amber, backgroundColor: 'transparent', tension: 0.3, pointRadius: 2, spanGaps: true },
-        { data: r.map((p) => p.courbatures), label: this.i18n.t('stats.chart.soreness'), borderColor: this.COL.violet, backgroundColor: 'transparent', tension: 0.3, pointRadius: 2, spanGaps: true },
+        {
+          data: r.map((p) => p.energie),
+          label: this.i18n.t('stats.chart.energy'),
+          borderColor: this.COL.green,
+          backgroundColor: 'transparent',
+          tension: 0.3,
+          pointRadius: 2,
+          spanGaps: true,
+        },
+        {
+          data: r.map((p) => p.fatigue),
+          label: this.i18n.t('stats.chart.fatigue'),
+          borderColor: this.COL.red,
+          backgroundColor: 'transparent',
+          tension: 0.3,
+          pointRadius: 2,
+          spanGaps: true,
+        },
+        {
+          data: r.map((p) => p.stress),
+          label: this.i18n.t('stats.chart.stress'),
+          borderColor: this.COL.amber,
+          backgroundColor: 'transparent',
+          tension: 0.3,
+          pointRadius: 2,
+          spanGaps: true,
+        },
+        {
+          data: r.map((p) => p.courbatures),
+          label: this.i18n.t('stats.chart.soreness'),
+          borderColor: this.COL.violet,
+          backgroundColor: 'transparent',
+          tension: 0.3,
+          pointRadius: 2,
+          spanGaps: true,
+        },
       ],
     };
   });
 
   private recoveryChrono(): RecoveryPoint[] {
-    return this.recovery().slice().sort((a, b) => a.date.localeCompare(b.date));
+    return this.recovery()
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date));
   }
 
   // ----------------------------------------------------------- Options chart
 
-  lineOptions: ChartConfiguration<'line'>['options'] = {
+  readonly lineOptions = computed<ChartConfiguration<'line'>['options']>(() => ({
     responsive: true,
     maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
     plugins: { legend: { labels: { color: this.COL.text, boxWidth: 12, font: { size: 11 } } } },
     scales: {
-      x: { ticks: { color: this.COL.text, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, grid: { color: this.COL.grid } },
+      x: {
+        ticks: { color: this.COL.text, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
+        grid: { color: this.COL.grid },
+      },
       y: { ticks: { color: this.COL.text }, grid: { color: this.COL.grid }, beginAtZero: true },
     },
-  };
+  }));
 
-  barOptions: ChartConfiguration<'bar'>['options'] = {
+  readonly barOptions = computed<ChartConfiguration<'bar'>['options']>(() => ({
     responsive: true,
     maintainAspectRatio: false,
     plugins: { legend: { labels: { color: this.COL.text, boxWidth: 12, font: { size: 11 } } } },
     scales: {
-      x: { ticks: { color: this.COL.text, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 }, grid: { color: this.COL.grid } },
+      x: {
+        ticks: { color: this.COL.text, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 },
+        grid: { color: this.COL.grid },
+      },
       y: { ticks: { color: this.COL.text }, grid: { color: this.COL.grid }, beginAtZero: true },
     },
-  };
+  }));
 
-  wellbeingOptions: ChartConfiguration<'line'>['options'] = {
+  readonly wellbeingOptions = computed<ChartConfiguration<'line'>['options']>(() => ({
     responsive: true,
     maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
     plugins: { legend: { labels: { color: this.COL.text, boxWidth: 12, font: { size: 11 } } } },
     scales: {
-      x: { ticks: { color: this.COL.text, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, grid: { color: this.COL.grid } },
-      y: { ticks: { color: this.COL.text, stepSize: 1 }, grid: { color: this.COL.grid }, min: 0, max: 5 },
+      x: {
+        ticks: { color: this.COL.text, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
+        grid: { color: this.COL.grid },
+      },
+      y: {
+        ticks: { color: this.COL.text, stepSize: 1 },
+        grid: { color: this.COL.grid },
+        min: 0,
+        max: 5,
+      },
     },
-  };
+  }));
 
-  doughnutOptions: ChartConfiguration<'doughnut'>['options'] = {
+  readonly doughnutOptions = computed<ChartConfiguration<'doughnut'>['options']>(() => ({
     responsive: true,
     maintainAspectRatio: false,
-    plugins: { legend: { position: 'bottom', labels: { color: this.COL.text, boxWidth: 12, font: { size: 11 } } } },
-  };
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { color: this.COL.text, boxWidth: 12, font: { size: 11 } },
+      },
+    },
+  }));
 
   /** Comme lineOptions mais Y auto-échelle (les masses ne partent pas de 0). */
-  compositionOptions: ChartConfiguration<'line'>['options'] = {
+  readonly compositionOptions = computed<ChartConfiguration<'line'>['options']>(() => ({
     responsive: true,
     maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
     plugins: { legend: { labels: { color: this.COL.text, boxWidth: 12, font: { size: 11 } } } },
     scales: {
-      x: { ticks: { color: this.COL.text, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }, grid: { color: this.COL.grid } },
+      x: {
+        ticks: { color: this.COL.text, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
+        grid: { color: this.COL.grid },
+      },
       y: { ticks: { color: this.COL.text }, grid: { color: this.COL.grid }, beginAtZero: false },
     },
-  };
+  }));
 
   // ----------------------------------------------------------- Helpers
+
+  ouvrirLaNutrition() {
+    this.router.navigate(['/nutrition']);
+  }
 
   goToProfile(): void {
     this.router.navigate(['/profile']);
@@ -686,18 +985,40 @@ export class Statistics implements OnInit {
 
   muscleLabel(key: string): string {
     const fr: Record<string, string> = {
-      PECTORAUX: 'Pectoraux', DOS: 'Dos', EPAULES: 'Épaules', BICEPS: 'Biceps',
-      TRICEPS: 'Triceps', ABDOMINAUX: 'Abdos', QUADRICEPS: 'Quadriceps',
-      ISCHIO_JAMBIERS: 'Ischios', FESSIERS: 'Fessiers', MOLLETS: 'Mollets',
-      AVANT_BRAS: 'Avant-bras', TRAPEZES: 'Trapèzes', LOMBAIRES: 'Lombaires',
-      ADDUCTEURS: 'Adducteurs', ABDUCTEURS: 'Abducteurs', CARDIO: 'Cardio',
+      PECTORAUX: 'Pectoraux',
+      DOS: 'Dos',
+      EPAULES: 'Épaules',
+      BICEPS: 'Biceps',
+      TRICEPS: 'Triceps',
+      ABDOMINAUX: 'Abdos',
+      QUADRICEPS: 'Quadriceps',
+      ISCHIO_JAMBIERS: 'Ischios',
+      FESSIERS: 'Fessiers',
+      MOLLETS: 'Mollets',
+      AVANT_BRAS: 'Avant-bras',
+      TRAPEZES: 'Trapèzes',
+      LOMBAIRES: 'Lombaires',
+      ADDUCTEURS: 'Adducteurs',
+      ABDUCTEURS: 'Abducteurs',
+      CARDIO: 'Cardio',
     };
     const en: Record<string, string> = {
-      PECTORAUX: 'Chest', DOS: 'Back', EPAULES: 'Shoulders', BICEPS: 'Biceps',
-      TRICEPS: 'Triceps', ABDOMINAUX: 'Abs', QUADRICEPS: 'Quads',
-      ISCHIO_JAMBIERS: 'Hamstrings', FESSIERS: 'Glutes', MOLLETS: 'Calves',
-      AVANT_BRAS: 'Forearms', TRAPEZES: 'Traps', LOMBAIRES: 'Lower back',
-      ADDUCTEURS: 'Adductors', ABDUCTEURS: 'Abductors', CARDIO: 'Cardio',
+      PECTORAUX: 'Chest',
+      DOS: 'Back',
+      EPAULES: 'Shoulders',
+      BICEPS: 'Biceps',
+      TRICEPS: 'Triceps',
+      ABDOMINAUX: 'Abs',
+      QUADRICEPS: 'Quads',
+      ISCHIO_JAMBIERS: 'Hamstrings',
+      FESSIERS: 'Glutes',
+      MOLLETS: 'Calves',
+      AVANT_BRAS: 'Forearms',
+      TRAPEZES: 'Traps',
+      LOMBAIRES: 'Lower back',
+      ADDUCTEURS: 'Adductors',
+      ABDUCTEURS: 'Abductors',
+      CARDIO: 'Cardio',
     };
     const map = this.i18n.lang() === 'en' ? en : fr;
     return map[key] ?? key;
