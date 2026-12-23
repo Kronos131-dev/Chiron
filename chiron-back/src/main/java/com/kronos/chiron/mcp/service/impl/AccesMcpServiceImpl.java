@@ -3,6 +3,7 @@ package com.kronos.chiron.mcp.service.impl;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.badRequest;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
 
+import com.kronos.chiron.core.configuration.AdresseSite;
 import com.kronos.chiron.core.exceptions.ChironTechnicalException;
 import com.kronos.chiron.mcp.dto.AccesMcpDto;
 import com.kronos.chiron.mcp.dto.AutorisationRequest;
@@ -69,7 +70,7 @@ public class AccesMcpServiceImpl implements AccesMcpService {
         this.acces = acces;
         this.utilisateurs = utilisateurs;
         this.clock = clock;
-        this.emetteur = adresse.replaceAll("/+$", "");
+        this.emetteur = AdresseSite.origine(adresse);
     }
 
     @Override

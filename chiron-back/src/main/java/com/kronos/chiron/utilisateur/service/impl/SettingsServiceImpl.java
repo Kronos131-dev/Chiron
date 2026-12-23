@@ -4,6 +4,7 @@ import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.badRequest;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.conflict;
 
+import com.kronos.chiron.core.configuration.AdresseSite;
 import com.kronos.chiron.utilisateur.service.SettingsService;
 
 import java.time.Clock;
@@ -131,8 +132,7 @@ public class SettingsServiceImpl implements SettingsService {
                 .build();
         tokenRepository.save(token);
 
-        String baseUrl = frontendUrl.replaceAll("/+$", "").replaceAll("/(chat|login|register)/?$", "");
-        String resetLink = baseUrl + "/reset-password?token=" + tokenValue;
+        String resetLink = AdresseSite.origine(frontendUrl) + "/reset-password?token=" + tokenValue;
         try {
             emailService.sendPasswordResetEmail(email, resetLink);
         } catch (Exception ex) {
