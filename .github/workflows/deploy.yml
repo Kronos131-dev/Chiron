@@ -481,9 +481,10 @@ jobs:
 
       - name: Upload secrets
         run: |
-          printf 'JWT_SECRET=%s\nOPENROUTER_API_KEY=%s\nGMAIL_USERNAME=%s\nGMAIL_APP_PASSWORD=%s\nFRONTEND_URL=%s\nFITBIT_CLIENT_ID=%s\nFITBIT_CLIENT_SECRET=%s\nFITBIT_REDIRECT_URI=%s\nOLYMPUS_DB_URL=%s\nOLYMPUS_DB_USERNAME=%s\nOLYMPUS_DB_PASSWORD=%s\nVISBODY_MAILBOX_ENABLED=%s\nVAPID_PUBLIC_KEY=%s\nVAPID_PRIVATE_KEY=%s\nVAPID_SUBJECT=%s\n' \
+          printf 'JWT_SECRET=%s\nOPENROUTER_API_KEY=%s\nGEMINI_API_KEY=%s\nGMAIL_USERNAME=%s\nGMAIL_APP_PASSWORD=%s\nFRONTEND_URL=%s\nFITBIT_CLIENT_ID=%s\nFITBIT_CLIENT_SECRET=%s\nFITBIT_REDIRECT_URI=%s\nOLYMPUS_DB_URL=%s\nOLYMPUS_DB_USERNAME=%s\nOLYMPUS_DB_PASSWORD=%s\nVISBODY_MAILBOX_ENABLED=%s\nVAPID_PUBLIC_KEY=%s\nVAPID_PRIVATE_KEY=%s\nVAPID_SUBJECT=%s\n' \
             '${{ secrets.JWT_SECRET }}' \
             '${{ secrets.OPENROUTER_API_KEY }}' \
+            '${{ secrets.OLYMPUS_GEMINI_API_KEY }}' \
             '${{ secrets.GMAIL_USERNAME }}' \
             '${{ secrets.GMAIL_APP_PASSWORD }}' \
             '${{ secrets.FRONTEND_URL }}' \
@@ -513,6 +514,17 @@ jobs:
 
             # docker-compose (v1) ou docker compose (v2)
             if command -v docker-compose &> /dev/null; then COMPOSE="docker-compose"; else COMPOSE="docker compose"; fi
+
+            # WHY: les migrations Flyway partent au démarrage du nouveau backend et ne se défont pas.
+            # La copie se fait avant l'arrêt : si elle échoue, `set -e` coupe ici et l'ancienne
+            # version continue de tourner. Les dix dernières sont gardées.
+            echo "▶ Sauvegarde de la base avant migration..."
+            mkdir -p $CHIRON_DIR/sauvegardes
+            DUMP=$CHIRON_DIR/sauvegardes/chiron_db-$(date +%Y%m%d-%H%M%S).dump
+            docker exec chiron_postgres pg_dump -Fc -U chiron_user chiron_db > $DUMP
+            docker exec -i chiron_postgres pg_restore --list < $DUMP > /dev/null
+            ls -lh $DUMP
+            ls -1t $CHIRON_DIR/sauvegardes/chiron_db-*.dump | tail -n +11 | xargs -r rm --
 
             echo "▶ Arrêt et suppression du backend..."
             docker stop chiron_backend || true
