@@ -9,6 +9,7 @@ import static com.kronos.chiron.core.exceptions.ErrorFactory.forbidden;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
 import com.kronos.chiron.core.exceptions.ChironTechnicalException;
 
+import com.kronos.chiron.fitbit.service.FitbitService;
 import com.kronos.chiron.performance.service.PerformanceService;
 
 import com.kronos.chiron.performance.dto.PerformanceSummaryDto;
@@ -20,6 +21,7 @@ import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
@@ -34,10 +37,12 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ProfileServiceImpl implements ProfileService {
 
     // WHY: le profil montre les dernieres seances, pas toutes. Le champ s'appelle
@@ -45,9 +50,14 @@ public class ProfileServiceImpl implements ProfileService {
     // centaines de seances a chaque ouverture, pour n'en lire que le haut.
     private static final int HISTORIQUE_RECENT_MAX = 6;
 
+    // WHY: l'image par défaut est un fichier du même dossier, partagé par tous les comptes. Seul
+    // l'identifiant ajouté à l'envoi distingue la photo d'un athlète de ces images communes.
+    private static final Pattern PHOTO_ENVOYEE = Pattern.compile(".*_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}_.*");
+
     private final UtilisateurRepository utilisateurRepository;
     private final SeanceRepository seanceRepository;
     private final PerformanceService performanceService;
+    private final FitbitService fitbitService;
 
     private final Clock clock;
     @Value("${chiron.uploads-dir:./uploads/images}")
@@ -201,8 +211,10 @@ public class ProfileServiceImpl implements ProfileService {
 
             Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
 
+            String ancienne = user.getIcon();
             user.setIcon(fileName);
             utilisateurRepository.save(user);
+            effacerPhoto(ancienne);
 
             return fileName;
 
@@ -260,7 +272,21 @@ public class ProfileServiceImpl implements ProfileService {
         userToDelete.getCoaches().clear();
         userToDelete.getCoachedUsers().clear();
 
+        fitbitService.revoquerAcces(userToDelete);
         utilisateurRepository.delete(userToDelete);
+        utilisateurRepository.flush();
+        effacerPhoto(userToDelete.getIcon());
+    }
+
+    private void effacerPhoto(String nom) {
+        if (nom == null || !PHOTO_ENVOYEE.matcher(nom).matches()) return;
+        try {
+            Path dossier = Paths.get(uploadsDir).toAbsolutePath().normalize();
+            Path photo = dossier.resolve(nom).normalize();
+            if (dossier.equals(photo.getParent())) Files.deleteIfExists(photo);
+        } catch (IOException | InvalidPathException e) {
+            log.warn("PHOTO_NON_EFFACEE : {}", e.getClass().getSimpleName());
+        }
     }
 
     private int calculateAverageSeriesPerMonth(Long userId) {

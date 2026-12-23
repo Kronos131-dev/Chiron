@@ -16,6 +16,7 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -34,7 +35,8 @@ class FitbitClientTest {
         RestClient.Builder builder = RestClient.builder();
         mockServer = MockRestServiceServer.bindTo(builder).build();
         fitbitClient = new FitbitClient(builder, BASE_URL,
-                "https://oauth2.googleapis.com/token", "https://chiron.test/callback", "client-id", "client-secret");
+                "https://oauth2.googleapis.com/token", "https://oauth2.googleapis.com/revoke",
+                "https://chiron.test/callback", "client-id", "client-secret");
     }
 
     private static RequestMatcher requestPath(String path) {
@@ -48,6 +50,19 @@ class FitbitClientTest {
             String decoded = URLDecoder.decode(rawQuery, StandardCharsets.UTF_8);
             assertThat(decoded).isEqualTo("filter=" + expectedFilter);
         };
+    }
+
+    @Test
+    void revoquer_jeton_lEnvoieDansLeCorps() {
+        // Given
+        mockServer.expect(requestTo("https://oauth2.googleapis.com/revoke")).andExpect(method(HttpMethod.POST))
+                .andExpect(content().string("token=jeton")).andRespond(withSuccess());
+
+        // When
+        fitbitClient.revoquer("jeton");
+
+        // Then
+        mockServer.verify();
     }
 
     @Test

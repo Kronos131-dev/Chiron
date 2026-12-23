@@ -827,8 +827,8 @@ export class ChironApi {
     return this.http.get<{ authorizeUrl: string }>(`${this.apiUrl}/fitbit/authorize-url`);
   }
 
-  unlinkFitbit(): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/fitbit/link`);
+  unlinkFitbit(effacer: boolean): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/fitbit/link`, { params: { effacer } });
   }
 
   getFitbitDashboard(days: number = 7): Observable<FitbitDashboard> {

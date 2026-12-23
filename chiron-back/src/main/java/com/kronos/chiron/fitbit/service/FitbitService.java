@@ -2,6 +2,7 @@ package com.kronos.chiron.fitbit.service;
 
 import com.kronos.chiron.fitbit.dto.FitbitDashboardDto;
 import com.kronos.chiron.fitbit.dto.FitbitLinkStatus;
+import com.kronos.chiron.utilisateur.model.Utilisateur;
 
 public interface FitbitService {
 
@@ -20,7 +21,9 @@ public interface FitbitService {
 
     FitbitLinkStatus getStatus(String chironUsername);
 
-    void unlink(String chironUsername);
+    void unlink(String chironUsername, boolean effacerLesDonnees);
+
+    void revoquerAcces(Utilisateur utilisateur);
 
     String getValidToken(String chironUsername);
 

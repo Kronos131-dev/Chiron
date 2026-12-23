@@ -3,6 +3,9 @@ package com.kronos.chiron.sante.persistence;
 import com.kronos.chiron.sante.model.SanteJour;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -17,4 +20,8 @@ public interface SanteJourRepository extends JpaRepository<SanteJour, Long> {
 
     Optional<SanteJour> findFirstByUtilisateurAndFcReposIsNotNullAndDateBetweenOrderByDateDesc(
             Utilisateur utilisateur, LocalDate from, LocalDate to);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from SanteJour d where d.utilisateur = :utilisateur")
+    void effacerTout(@Param("utilisateur") Utilisateur utilisateur);
 }

@@ -1,0 +1,12 @@
+<ul class="flex flex-wrap gap-x-6">
+  @for (lien of liens(); track lien.cle) {
+    <li>
+      <a
+        [href]="lien.adresse"
+        class="inline-flex min-h-11 items-center text-encre-douce underline underline-offset-4 hover:text-encre"
+      >
+        {{ lien.cle | t }}
+      </a>
+    </li>
+  }
+</ul>

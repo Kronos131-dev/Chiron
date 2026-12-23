@@ -24,6 +24,7 @@ public class FitbitClient {
 
     private final RestClient restClient;
     private final String tokenUrl;
+    private final String revokeUrl;
     private final String redirectUri;
     private final String clientId;
     private final String clientSecret;
@@ -32,10 +33,12 @@ public class FitbitClient {
             RestClient.Builder restClientBuilder,
             @Value("${fitbit.api-base-url}") String apiBaseUrl,
             @Value("${fitbit.token-url}") String tokenUrl,
+            @Value("${fitbit.revoke-url:https://oauth2.googleapis.com/revoke}") String revokeUrl,
             @Value("${fitbit.redirect-uri}") String redirectUri,
             @Value("${fitbit.client-id}") String clientId,
             @Value("${fitbit.client-secret}") String clientSecret) {
         this.tokenUrl = tokenUrl;
+        this.revokeUrl = revokeUrl;
         this.redirectUri = redirectUri;
         this.clientId = clientId;
         this.clientSecret = clientSecret;
@@ -57,6 +60,17 @@ public class FitbitClient {
         form.add("grant_type", "refresh_token");
         form.add("refresh_token", refreshToken);
         return postToken(form);
+    }
+
+    public void revoquer(String token) {
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("token", token);
+        restClient.post()
+                .uri(revokeUrl)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(form)
+                .retrieve()
+                .toBodilessEntity();
     }
 
     private MultiValueMap<String, String> baseForm() {

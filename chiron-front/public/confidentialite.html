@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Politique de confidentialité de Chiron</title>
+    <meta
+      name="description"
+      content="Quelles données Chiron utilise, pourquoi, avec qui, combien de temps, et comment les effacer."
+    />
+    <meta name="theme-color" content="#05070d" />
+    <link rel="canonical" href="https://chiron-sanctuaire.fr/confidentialite.html" />
+    <link rel="alternate" hreflang="fr" href="https://chiron-sanctuaire.fr/confidentialite.html" />
+    <link rel="alternate" hreflang="en" href="https://chiron-sanctuaire.fr/privacy.html" />
+    <link rel="icon" href="/favicon.ico" />
+    <style>
+      @font-face {
+        font-family: 'Mona Sans';
+        src: url('/polices/mona-sans-v1.woff2') format('woff2');
+        font-weight: 200 900;
+        font-stretch: 75% 125%;
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: dark;
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: #05070d;
+        color: #f7f3ed;
+        font:
+          400 1.0625rem/1.65 'Mona Sans',
+          system-ui,
+          sans-serif;
+        overflow-wrap: break-word;
+      }
+      a {
+        color: #ffb779;
+        text-underline-offset: 0.2em;
+      }
+      a:focus-visible {
+        outline: 3px solid #ffcf87;
+        outline-offset: 3px;
+        border-radius: 0.25rem;
+      }
+      header.haut,
+      main,
+      footer {
+        width: min(100% - 2.5rem, 46rem);
+        margin-inline: auto;
+      }
+      header.haut {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1.5rem;
+        padding: 1.25rem 0;
+      }
+      header.haut a {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: 2.75rem;
+        color: inherit;
+        text-decoration: none;
+      }
+      header.haut a.marque {
+        font-weight: 700;
+        font-stretch: 125%;
+        font-size: 1.25rem;
+      }
+      header.haut a.langue {
+        color: #a5adbb;
+        text-decoration: underline;
+      }
+      header.haut img {
+        width: 2.75rem;
+        height: 2.75rem;
+        border-radius: 0.75rem;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.2;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(2rem, 7vw, 3.25rem);
+        font-weight: 750;
+        font-stretch: 125%;
+        margin: 2rem 0 1rem;
+      }
+      h2 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        font-stretch: 115%;
+        margin: 3rem 0 0.75rem;
+      }
+      h3 {
+        font-size: 1.125rem;
+        font-weight: 700;
+        margin: 1.75rem 0 0.25rem;
+      }
+      p,
+      ul {
+        margin: 0.75rem 0;
+      }
+      ul {
+        padding-left: 1.25rem;
+      }
+      li {
+        margin: 0.4rem 0;
+      }
+      li::marker {
+        color: #ffb779;
+      }
+      .douce {
+        color: #a5adbb;
+      }
+      .resume {
+        border-left: 3px solid #ffb779;
+        padding: 0.25rem 0 0.25rem 1.25rem;
+        margin: 2rem 0;
+      }
+      dl {
+        margin: 1rem 0;
+      }
+      dt {
+        font-weight: 700;
+        margin-top: 1.25rem;
+      }
+      dd {
+        margin: 0.15rem 0 0;
+        color: #cfd3da;
+      }
+      .bouton {
+        display: inline-flex;
+        align-items: center;
+        min-height: 3.25rem;
+        padding: 0 1.75rem;
+        border-radius: 1.125rem;
+        background: #ffb779;
+        color: #1d0e04;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      footer {
+        border-top: 1px solid #262d3a;
+        margin-top: 4rem;
+        padding: 1.5rem 0 3rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1.75rem;
+      }
+      footer a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+      }
+      .accroche {
+        position: relative;
+        padding-top: clamp(17rem, 62vw, 30rem);
+      }
+      .accroche img {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        translate: -50% 0;
+        height: clamp(20rem, 72vw, 35rem);
+        width: auto;
+        max-width: none;
+        -webkit-mask-image: linear-gradient(#000 55%, transparent 92%);
+        mask-image: linear-gradient(#000 55%, transparent 92%);
+      }
+      .accroche > :not(img) {
+        position: relative;
+      }
+      .accroche p {
+        font-size: 1.25rem;
+        max-width: 34rem;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="haut">
+      <a class="marque" href="/presentation.html"
+        ><img src="/icons/icon-96x96.png" alt="" width="44" height="44" />Chiron</a
+      >
+      <a class="langue" href="/privacy.html" hreflang="en" lang="en">English</a>
+    </header>
+    <main>
+      <h1>Politique de confidentialité</h1>
+      <p class="douce">En vigueur depuis le 23 décembre 2026</p>
+      <div class="resume">
+        <p>
+          Chiron utilise tes données pour faire fonctionner ton carnet et ton coach, et pour rien
+          d’autre. Elles ne sont pas vendues, ne servent à aucune publicité et n’entraînent aucune
+          intelligence artificielle. Tu peux les effacer depuis l’application.
+        </p>
+      </div>
+
+      <h2>Qui est responsable</h2>
+      <p>
+        Chiron (<a href="https://chiron-sanctuaire.fr/">chiron-sanctuaire.fr</a> et son application
+        Android) est édité par un particulier, à titre non professionnel, en France. Pour toute
+        question ou demande sur tes données :
+        <a href="mailto:contact.chiron.sanctuaire@gmail.com">contact.chiron.sanctuaire@gmail.com</a
+        >.
+      </p>
+
+      <h2>Les données que tu donnes à Chiron</h2>
+      <ul>
+        <li>
+          <strong>Ton compte</strong> : nom d’utilisateur, adresse e-mail, mot de passe (enregistré
+          sous une forme chiffrée irréversible) et photo de profil si tu en ajoutes une.
+        </li>
+        <li>
+          <strong>Ton profil sportif</strong> : poids, taille, sexe, date de naissance, objectifs,
+          et ce que tu choisis de signaler, comme une blessure.
+        </li>
+        <li>
+          <strong>Ton carnet</strong> : séances, charges, programmes, ressenti, repas, pesées et
+          bilans de composition corporelle que tu importes.
+        </li>
+        <li>
+          <strong>Tes échanges avec le coach</strong>, et les notes qu’il garde pour s’en souvenir.
+        </li>
+        <li>
+          <strong>Ta position</strong>, seulement pendant une sortie que tu as lancée, pour calculer
+          la distance, l’allure et le tracé.
+        </li>
+        <li>
+          <strong>Ta voix</strong>, seulement quand tu utilises la dictée ou les commandes vocales.
+          Elle est transcrite par ton téléphone ou ton navigateur. Chiron reçoit le texte, jamais
+          l’enregistrement.
+        </li>
+        <li>
+          <strong>Les photos de repas</strong>, envoyées pour être analysées. Chiron ne les conserve
+          pas.
+        </li>
+      </ul>
+      <p>
+        Le serveur tient aussi des journaux techniques (adresse IP, date, page demandée, erreurs),
+        utilisés seulement pour la sécurité et le dépannage.
+      </p>
+
+      <h2 id="google">Les données que Chiron reçoit de Google</h2>
+      <p>Chiron ne reçoit rien de Google sans ton autorisation, donnée sur l’écran de Google.</p>
+      <h3>Connexion avec Google</h3>
+      <p>
+        Ton adresse e-mail et ton identifiant de compte Google, pour créer ton compte, te
+        reconnaître et relier un compte existant.
+      </p>
+      <h3>Fitbit et Google Health</h3>
+      <ul>
+        <li>
+          <strong>Activité et forme</strong> : pas, distance, calories, minutes actives, activités
+          détectées.
+        </li>
+        <li><strong>Sommeil</strong> : horaires, durée et phases.</li>
+        <li>
+          <strong>Mesures de santé</strong> : fréquence cardiaque, fréquence cardiaque au repos,
+          variabilité cardiaque, fréquence respiratoire.
+        </li>
+      </ul>
+      <p>
+        À la première liaison, Chiron récupère jusqu’à 90 jours d’historique, puis se met à jour
+        régulièrement. Ces données servent à :
+      </p>
+      <ul>
+        <li>afficher ta page Santé et tes statistiques ;</li>
+        <li>estimer l’effort et les calories de tes séances ;</li>
+        <li>évaluer ta récupération ;</li>
+        <li>permettre au coach de répondre en tenant compte de ton sommeil et de ta forme.</li>
+      </ul>
+      <p>
+        Chiron écrit aussi dans Google Health tes séances de musculation terminées : titre, horaires
+        et résumé. Il n’y modifie rien d’autre.
+      </p>
+      <h3>Nos engagements sur ces données</h3>
+      <p>
+        L’utilisation et le transfert, par Chiron, des informations reçues des API Google respectent
+        les
+        <a href="https://developers.google.com/terms/api-services-user-data-policy"
+          >Règles relatives aux données utilisateur des services d’API Google</a
+        >, y compris les exigences d’utilisation limitée (Limited Use). En particulier :
+      </p>
+      <ul>
+        <li>elles servent uniquement aux fonctions visibles décrites ci-dessus ;</li>
+        <li>
+          elles ne sont ni vendues, ni louées, ni transmises à des régies publicitaires ou à des
+          courtiers en données ;
+        </li>
+        <li>
+          elles ne servent ni à la publicité, ni à évaluer un crédit, une assurance ou un emploi ;
+        </li>
+        <li>
+          elles ne servent pas à développer, améliorer ou entraîner des modèles d’intelligence
+          artificielle ;
+        </li>
+        <li>
+          personne ne les lit, sauf si tu le demandes pour un cas précis, si la sécurité l’exige ou
+          si la loi l’impose.
+        </li>
+      </ul>
+
+      <h2 id="ia">Le coach et l’intelligence artificielle</h2>
+      <p>
+        Pour te répondre, le coach envoie à un modèle d’intelligence artificielle ta question, la
+        conversation en cours et les éléments utiles de ton carnet. Si tu as relié Fitbit ou Google
+        Health, cela peut comprendre ton sommeil, ton activité et ta fréquence cardiaque. L’analyse
+        d’un repas envoie la description ou la photo de ce repas.
+      </p>
+      <p>
+        Ces demandes passent par OpenRouter. Chiron lui impose, à chaque demande, des hébergeurs qui
+        n’utilisent pas ces contenus pour entraîner leurs modèles et, pour le coach, qui ne les
+        conservent pas. Ton nom d’utilisateur peut y figurer, jamais ton adresse e-mail ni ton mot
+        de passe.
+      </p>
+      <p>
+        En reliant Fitbit ou Google Health, tu acceptes cet envoi. Si tu n’en veux pas, ne relie pas
+        ces services, ou déconnecte-les en effaçant leurs données : le reste de Chiron fonctionne de
+        la même façon.
+      </p>
+
+      <h2>Qui d’autre reçoit des données</h2>
+      <dl>
+        <dt>Hetzner (Allemagne)</dt>
+        <dd>Héberge le serveur et la base de données de Chiron.</dd>
+        <dt>OpenRouter (États-Unis) et les hébergeurs de modèles qu’il sélectionne</dt>
+        <dd>Reçoivent les demandes au coach et l’analyse des repas.</dd>
+        <dt>Google</dt>
+        <dd>
+          Connexion, Google Health si tu l’as relié, envoi des e-mails de mot de passe oublié, et
+          analyse d’un repas en secours si OpenRouter est indisponible.
+        </dd>
+        <dt>Open Food Facts (France)</dt>
+        <dd>
+          Reçoit le code-barres ou le nom du produit cherché, sans aucune information sur toi.
+        </dd>
+        <dt>Le service de notifications de ton navigateur ou de ton téléphone</dt>
+        <dd>Achemine les notifications, si tu les as activées.</dd>
+        <dt>GitHub (États-Unis)</dt>
+        <dd>Fournit le téléchargement de l’application Android et de ses mises à jour.</dd>
+        <dt>L’assistant que tu relies toi-même</dt>
+        <dd>
+          Si tu connectes un assistant externe comme Gemini à ton compte, il accède à ton carnet et
+          à tes données de santé, à ta demande et selon ses propres règles. Tu peux couper cet accès
+          dans Réglages.
+        </dd>
+      </dl>
+      <p>
+        Certains de ces services sont hors de l’Union européenne. Les données n’y sont envoyées que
+        pour fournir la fonction que tu utilises. Chiron ne transmet rien à d’autres tiers, sauf
+        obligation légale.
+      </p>
+
+      <h2>Ce que voient les autres athlètes</h2>
+      <p>
+        Ton profil est privé par défaut : seuls les coachs que tu as ajoutés et l’éditeur, pour
+        administrer le service, y ont accès. Si tu le rends public, les autres athlètes voient ton
+        nom, ta photo, ton poids, ton rang, tes programmes et tes séances. Tes données Google, tes
+        repas et tes conversations ne sont jamais montrés. Une photo de profil reste accessible à
+        qui possède son adresse exacte.
+      </p>
+
+      <h2>Combien de temps</h2>
+      <ul>
+        <li>
+          Tes données sont gardées tant que ton compte existe, pour que ton historique reste
+          complet.
+        </li>
+        <li>
+          Quand tu les effaces ou que tu supprimes ton compte, elles disparaissent aussitôt de la
+          base de Chiron.
+        </li>
+        <li>
+          Elles peuvent subsister dans les sauvegardes de sécurité. Seules les dix dernières sont
+          gardées : les plus anciennes sont détruites à mesure que de nouvelles sont faites.
+        </li>
+      </ul>
+
+      <h2 id="effacer">Effacer tes données ou retirer ton accord</h2>
+      <ul>
+        <li>
+          <strong>Déconnecter Fitbit ou Google Health</strong> : Réglages, Compte Fitbit,
+          Déconnecter. Chiron demande à Google d’annuler l’autorisation et n’y a plus accès. Au même
+          endroit, tu peux effacer toutes les données de santé déjà reçues.
+        </li>
+        <li>
+          <strong>Depuis Google</strong> : tu peux aussi retirer l’accès sur
+          <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>.
+        </li>
+        <li>
+          <strong>Supprimer ton compte</strong> : Réglages, Supprimer mon compte. Tout est effacé, y
+          compris les données reçues de Google et ta photo.
+        </li>
+        <li>
+          <strong>Par e-mail</strong> : écris à
+          <a href="mailto:contact.chiron.sanctuaire@gmail.com"
+            >contact.chiron.sanctuaire@gmail.com</a
+          >
+          depuis l’adresse de ton compte. Tu auras une réponse sous un mois au plus.
+        </li>
+      </ul>
+      <p>
+        Les séances que Chiron a ajoutées à Google Health restent dans ton compte Google, où tu peux
+        les supprimer. Si tu utilisais l’ancienne application Olympus, écris-nous pour que son
+        compte soit effacé aussi.
+      </p>
+
+      <h2>Sécurité</h2>
+      <ul>
+        <li>Les échanges avec Chiron sont chiffrés (HTTPS).</li>
+        <li>Les autorisations d’accès à Google sont chiffrées dans la base de données.</li>
+        <li>Les mots de passe ne sont jamais enregistrés en clair.</li>
+        <li>L’accès au serveur est réservé à l’éditeur de Chiron, par clé personnelle.</li>
+      </ul>
+      <p>
+        Si une fuite de données présentait un risque pour toi, tu serais prévenu, ainsi que la CNIL,
+        dans les délais prévus par la loi.
+      </p>
+
+      <h2>Cookies et stockage</h2>
+      <p>
+        Chiron n’utilise ni cookie publicitaire ni outil de mesure d’audience. Ton appareil garde
+        seulement de quoi rester connecté, tes réglages, une séance en cours et les derniers écrans
+        consultés, pour fonctionner sans réseau.
+      </p>
+
+      <h2>Tes droits</h2>
+      <p>
+        Tu peux demander à consulter tes données, les corriger, les recevoir dans un format lisible,
+        les effacer, limiter leur utilisation ou t’y opposer. Tu peux retirer ton accord à tout
+        moment, sans effet sur ce qui a été fait avant.
+      </p>
+      <p>
+        Les données du compte et du carnet sont nécessaires au service que tu demandes. Les données
+        de santé reposent sur ton accord explicite. Les journaux techniques reposent sur notre
+        intérêt légitime à protéger le service.
+      </p>
+      <p>
+        Si une réponse ne te convient pas, tu peux saisir la
+        <a href="https://www.cnil.fr/fr/plaintes">CNIL</a>.
+      </p>
+
+      <h2>Âge minimum</h2>
+      <p>
+        Chiron est réservé aux personnes de 18 ans et plus. Un compte ouvert par une personne plus
+        jeune est supprimé dès que nous l’apprenons.
+      </p>
+
+      <h2>Changements</h2>
+      <p>
+        Si cette politique change, la date en haut de la page est mise à jour. Avant toute nouvelle
+        utilisation de tes données Google, l’application te demandera ton accord.
+      </p>
+    </main>
+    <footer>
+      <a href="/presentation.html">Présentation</a>
+      <a href="/confidentialite.html">Confidentialité</a>
+      <a href="/conditions.html">Conditions d’utilisation</a>
+      <a href="mailto:contact.chiron.sanctuaire@gmail.com">Contact</a>
+      <a href="/">Ouvrir Chiron</a>
+    </footer>
+  </body>
+</html>

@@ -9,6 +9,7 @@ import { ConnexionGoogleService, DemandeGoogle } from '../../service/connexion-g
 import { I18nService } from '../../service/i18n.service';
 import { NotificationService } from '../../service/notification.service';
 import { TranslatePipe } from '../../service/translate.pipe';
+import { LiensLegaux } from '../shared/liens-legaux/liens-legaux';
 import { SceneConnexion } from '../shared/scene-connexion/scene-connexion';
 import { Bouton } from '../ui/bouton/bouton';
 import { Champ } from '../ui/champ/champ';
@@ -22,7 +23,16 @@ const MOTIFS_CONNUS = ['refus', 'expiree'];
 
 @Component({
   selector: 'app-connexion-google',
-  imports: [Bouton, Champ, FormsModule, RouterLink, Saisie, SceneConnexion, TranslatePipe],
+  imports: [
+    Bouton,
+    Champ,
+    FormsModule,
+    RouterLink,
+    Saisie,
+    LiensLegaux,
+    SceneConnexion,
+    TranslatePipe,
+  ],
   templateUrl: './connexion-google.html',
 })
 export class ConnexionGoogle implements OnInit {

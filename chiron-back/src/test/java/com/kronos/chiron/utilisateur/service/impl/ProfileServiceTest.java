@@ -10,6 +10,7 @@ import org.springframework.web.ErrorResponseException;
 
 import org.springframework.http.HttpStatus;
 
+import com.kronos.chiron.fitbit.service.FitbitService;
 import com.kronos.chiron.performance.service.PerformanceService;
 
 import com.kronos.chiron.performance.dto.PerformanceSummaryDto;
@@ -21,12 +22,17 @@ import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.test.util.ReflectionTestUtils;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,12 +44,18 @@ import static org.mockito.Mockito.*;
 @MockitoSettings(strictness = Strictness.LENIENT)
 class ProfileServiceTest {
 
+    private static final String PHOTO = "alice_0f8fad5b-d9cb-469f-a165-70867728950e_moi.png";
+
     @Mock
     private UtilisateurRepository utilisateurRepository;
     @Mock
     private SeanceRepository seanceRepository;
     @Mock
     private PerformanceService performanceService;
+    @Mock
+    private FitbitService fitbitService;
+    @TempDir
+    private Path dossierDesPhotos;
 
     @Spy
     private Clock clock = Clock.system(ZoneId.of("Europe/Paris"));
@@ -262,6 +274,57 @@ class ProfileServiceTest {
     }
 
     // --- deleteProfile ---
+
+    @Test
+    void deleteProfile_ownProfile_revoqueGoogleEtEffaceLaPhoto() throws IOException {
+        // Given
+        ReflectionTestUtils.setField(profileService, "uploadsDir", dossierDesPhotos.toString());
+        Path photo = Files.writeString(dossierDesPhotos.resolve(PHOTO), "image");
+        Utilisateur user = Utilisateur.builder().id(1L).username("alice").role(Role.USER).icon(PHOTO).build();
+        when(utilisateurRepository.findByUsername("alice")).thenReturn(Optional.of(user));
+
+        // When
+        profileService.deleteProfile("alice", "alice");
+
+        // Then
+        verify(fitbitService).revoquerAcces(user);
+        assertThat(photo).doesNotExist();
+    }
+
+    @Test
+    void deleteProfile_imageParDefaut_restePourLesAutres() throws IOException {
+        // Given
+        ReflectionTestUtils.setField(profileService, "uploadsDir", dossierDesPhotos.toString());
+        Path commune = Files.writeString(dossierDesPhotos.resolve("default_icon.png"), "image");
+        Utilisateur user = Utilisateur.builder().id(1L).username("alice").role(Role.USER).icon("default_icon.png")
+                .build();
+        when(utilisateurRepository.findByUsername("alice")).thenReturn(Optional.of(user));
+
+        // When
+        profileService.deleteProfile("alice", "alice");
+
+        // Then
+        assertThat(commune).exists();
+    }
+
+    @Test
+    void deleteProfile_photoHorsDuDossier_nEffaceRienAilleurs() throws IOException {
+        // Given
+        Path uploads = Files.createDirectory(dossierDesPhotos.resolve("uploads"));
+        Path ailleurs = Files.writeString(dossierDesPhotos.resolve("x_0f8fad5b-d9cb-469f-a165-70867728950e_secret.txt"),
+                "secret");
+        ReflectionTestUtils.setField(profileService, "uploadsDir", uploads.toString());
+        Utilisateur user = Utilisateur.builder().id(1L).username("alice").role(Role.USER)
+                .icon("../x_0f8fad5b-d9cb-469f-a165-70867728950e_secret.txt")
+                .build();
+        when(utilisateurRepository.findByUsername("alice")).thenReturn(Optional.of(user));
+
+        // When
+        profileService.deleteProfile("alice", "alice");
+
+        // Then
+        assertThat(ailleurs).exists();
+    }
 
     @Test
     void deleteProfile_ownProfile_deletesUser() {

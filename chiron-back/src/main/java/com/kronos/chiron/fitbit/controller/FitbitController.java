@@ -95,8 +95,9 @@ public class FitbitController {
     }
 
     @DeleteMapping("/link")
-    public ResponseEntity<Void> unlink(@AuthenticationPrincipal UserDetails userDetails) {
-        fitbitService.unlink(userDetails.getUsername());
+    public ResponseEntity<Void> unlink(@AuthenticationPrincipal UserDetails userDetails,
+            @RequestParam(defaultValue = "false") boolean effacer) {
+        fitbitService.unlink(userDetails.getUsername(), effacer);
         return ResponseEntity.noContent().build();
     }
 

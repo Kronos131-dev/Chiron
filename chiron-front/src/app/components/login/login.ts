@@ -17,6 +17,7 @@ import { ChironApi } from '../../service/chiron-api';
 import { I18nService } from '../../service/i18n.service';
 import { TranslatePipe } from '../../service/translate.pipe';
 import { BoutonGoogle } from '../shared/bouton-google/bouton-google';
+import { LiensLegaux } from '../shared/liens-legaux/liens-legaux';
 import { SceneConnexion } from '../shared/scene-connexion/scene-connexion';
 import { Bouton } from '../ui/bouton/bouton';
 import { Champ } from '../ui/champ/champ';
@@ -42,6 +43,7 @@ function memesMotsDePasse(groupe: AbstractControl): ValidationErrors | null {
     FormsModule,
     ReactiveFormsModule,
     Saisie,
+    LiensLegaux,
     SceneConnexion,
     TranslatePipe,
   ],

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Chiron, carnet d’entraînement et coach</title>
+    <meta
+      name="description"
+      content="Chiron est un carnet de musculation avec un coach : séances, programmes, nutrition, sorties et récupération."
+    />
+    <meta name="theme-color" content="#05070d" />
+    <link rel="canonical" href="https://chiron-sanctuaire.fr/presentation.html" />
+    <link rel="alternate" hreflang="fr" href="https://chiron-sanctuaire.fr/presentation.html" />
+    <link rel="alternate" hreflang="en" href="https://chiron-sanctuaire.fr/about.html" />
+    <link rel="icon" href="/favicon.ico" />
+    <style>
+      @font-face {
+        font-family: 'Mona Sans';
+        src: url('/polices/mona-sans-v1.woff2') format('woff2');
+        font-weight: 200 900;
+        font-stretch: 75% 125%;
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        color-scheme: dark;
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        margin: 0;
+        background: #05070d;
+        color: #f7f3ed;
+        font:
+          400 1.0625rem/1.65 'Mona Sans',
+          system-ui,
+          sans-serif;
+        overflow-wrap: break-word;
+      }
+      a {
+        color: #ffb779;
+        text-underline-offset: 0.2em;
+      }
+      a:focus-visible {
+        outline: 3px solid #ffcf87;
+        outline-offset: 3px;
+        border-radius: 0.25rem;
+      }
+      header.haut,
+      main,
+      footer {
+        width: min(100% - 2.5rem, 46rem);
+        margin-inline: auto;
+      }
+      header.haut {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1.5rem;
+        padding: 1.25rem 0;
+      }
+      header.haut a {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: 2.75rem;
+        color: inherit;
+        text-decoration: none;
+      }
+      header.haut a.marque {
+        font-weight: 700;
+        font-stretch: 125%;
+        font-size: 1.25rem;
+      }
+      header.haut a.langue {
+        color: #a5adbb;
+        text-decoration: underline;
+      }
+      header.haut img {
+        width: 2.75rem;
+        height: 2.75rem;
+        border-radius: 0.75rem;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.2;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(2rem, 7vw, 3.25rem);
+        font-weight: 750;
+        font-stretch: 125%;
+        margin: 2rem 0 1rem;
+      }
+      h2 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        font-stretch: 115%;
+        margin: 3rem 0 0.75rem;
+      }
+      h3 {
+        font-size: 1.125rem;
+        font-weight: 700;
+        margin: 1.75rem 0 0.25rem;
+      }
+      p,
+      ul {
+        margin: 0.75rem 0;
+      }
+      ul {
+        padding-left: 1.25rem;
+      }
+      li {
+        margin: 0.4rem 0;
+      }
+      li::marker {
+        color: #ffb779;
+      }
+      .douce {
+        color: #a5adbb;
+      }
+      .resume {
+        border-left: 3px solid #ffb779;
+        padding: 0.25rem 0 0.25rem 1.25rem;
+        margin: 2rem 0;
+      }
+      dl {
+        margin: 1rem 0;
+      }
+      dt {
+        font-weight: 700;
+        margin-top: 1.25rem;
+      }
+      dd {
+        margin: 0.15rem 0 0;
+        color: #cfd3da;
+      }
+      .bouton {
+        display: inline-flex;
+        align-items: center;
+        min-height: 3.25rem;
+        padding: 0 1.75rem;
+        border-radius: 1.125rem;
+        background: #ffb779;
+        color: #1d0e04;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      footer {
+        border-top: 1px solid #262d3a;
+        margin-top: 4rem;
+        padding: 1.5rem 0 3rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1.75rem;
+      }
+      footer a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+      }
+      .accroche {
+        position: relative;
+        padding-top: clamp(17rem, 62vw, 30rem);
+      }
+      .accroche img {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        translate: -50% 0;
+        height: clamp(20rem, 72vw, 35rem);
+        width: auto;
+        max-width: none;
+        -webkit-mask-image: linear-gradient(#000 55%, transparent 92%);
+        mask-image: linear-gradient(#000 55%, transparent 92%);
+      }
+      .accroche > :not(img) {
+        position: relative;
+      }
+      .accroche p {
+        font-size: 1.25rem;
+        max-width: 34rem;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="haut">
+      <a class="marque" href="/presentation.html"
+        ><img src="/icons/icon-96x96.png" alt="" width="44" height="44" />Chiron</a
+      >
+      <a class="langue" href="/about.html" hreflang="en" lang="en">English</a>
+    </header>
+    <main>
+      <div class="accroche">
+        <img src="/images/statue/buste.webp" alt="" />
+        <h1>Chiron, ton carnet d’entraînement et ton coach</h1>
+        <p>
+          Chiron enregistre tes séances de musculation, tes repas et tes sorties, puis t’aide à
+          progresser à partir de ce que tu as vraiment fait.
+        </p>
+        <p><a class="bouton" href="/">Ouvrir Chiron</a></p>
+      </div>
+      <p class="douce">Gratuit, sans publicité, sur le web et sur Android.</p>
+
+      <h2>Ce que fait Chiron</h2>
+      <dl>
+        <dt>Suivre tes séances</dt>
+        <dd>
+          Exercices, séries, charges et temps de repos, au doigt ou à la voix, avec tes records et
+          ta progression.
+        </dd>
+        <dt>Construire tes programmes</dt>
+        <dd>Une bibliothèque d’exercices illustrés et des programmes que tu organises toi-même.</dd>
+        <dt>Suivre ta nutrition</dt>
+        <dd>
+          Repas décrits, photographiés ou scannés, avec calories, protéines, glucides, lipides et
+          fibres.
+        </dd>
+        <dt>Mesurer tes sorties</dt>
+        <dd>Course, marche ou vélo avec distance, allure et tracé.</dd>
+        <dt>Parler au coach</dt>
+        <dd>
+          Un assistant par intelligence artificielle qui lit ton carnet pour répondre à tes
+          questions.
+        </dd>
+        <dt>Comprendre ta récupération</dt>
+        <dd>
+          Si tu relies Fitbit ou Google Health : sommeil, activité et fréquence cardiaque, à côté de
+          tes séances.
+        </dd>
+      </dl>
+
+      <h2>Pourquoi Chiron demande l’accès à tes données Google</h2>
+      <p>Cet accès est facultatif. Chiron fonctionne sans, et tu peux le retirer à tout moment.</p>
+      <dl>
+        <dt>Se connecter avec Google</dt>
+        <dd>
+          Ton adresse e-mail et ton identifiant Google servent à ouvrir ton compte sans mot de
+          passe.
+        </dd>
+        <dt>Activité et forme</dt>
+        <dd>
+          Pas, distance, calories, minutes actives et activités détectées complètent ton journal et
+          tes statistiques.
+        </dd>
+        <dt>Sommeil</dt>
+        <dd>
+          Durée et phases servent à calculer ta récupération et à adapter les conseils du coach.
+        </dd>
+        <dt>Mesures de santé</dt>
+        <dd>
+          Fréquence cardiaque, variabilité cardiaque et respiration servent à estimer l’effort de
+          tes séances et ton état de forme.
+        </dd>
+        <dt>Écriture de l’activité</dt>
+        <dd>
+          Chiron ajoute tes séances de musculation terminées à Google Health, pour qu’elles y soient
+          aussi.
+        </dd>
+      </dl>
+      <p>
+        Ces données ne sont ni vendues, ni utilisées pour de la publicité, ni pour entraîner une
+        intelligence artificielle. Le détail est dans la
+        <a href="/confidentialite.html">politique de confidentialité</a>.
+      </p>
+    </main>
+    <footer>
+      <a href="/presentation.html">Présentation</a>
+      <a href="/confidentialite.html">Confidentialité</a>
+      <a href="/conditions.html">Conditions d’utilisation</a>
+      <a href="mailto:contact.chiron.sanctuaire@gmail.com">Contact</a>
+      <a href="/">Ouvrir Chiron</a>
+    </footer>
+  </body>
+</html>

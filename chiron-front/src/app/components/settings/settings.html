@@ -417,6 +417,11 @@
       {{ 'assistants.titre' | t }}
     </a>
 
+    <section class="rounded-panneau bg-surface px-5 pt-5 pb-3">
+      <h2 class="font-bold text-encre">{{ 'legal.reglages' | t }}</h2>
+      <app-liens-legaux [presentation]="true" />
+    </section>
+
     <!-- ── Supprimer le compte ── -->
     <div class="bg-slate-900/80 border border-red-500/20 rounded-2xl overflow-hidden">
       <button

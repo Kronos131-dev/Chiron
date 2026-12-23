@@ -2,6 +2,7 @@ import { Component, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { ChironApi, FitbitLinkStatus } from '../../service/chiron-api';
 import { AuthService } from '../../service/auth.service';
 import { DialogueService } from '../../service/dialogue.service';
@@ -9,7 +10,10 @@ import { I18nService, Lang } from '../../service/i18n.service';
 import { NotificationService } from '../../service/notification.service';
 import { estNatif, ouvrirDansUnOnglet } from '../../service/plateforme';
 import { ChironCourse } from '../../service/chiron-course.plugin';
+import { AccordSante } from '../shared/accord-sante/accord-sante';
 import { BoutonGoogle } from '../shared/bouton-google/bouton-google';
+import { ChoixDeconnexion, DeconnexionSante } from '../shared/deconnexion-sante/deconnexion-sante';
+import { LiensLegaux } from '../shared/liens-legaux/liens-legaux';
 import { ReglagesRepos } from '../shared/reglages-repos/reglages-repos';
 import { HeaderComponent } from '../shared/header/header';
 import { TranslatePipe } from '../../service/translate.pipe';
@@ -17,7 +21,15 @@ import { TranslatePipe } from '../../service/translate.pipe';
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [BoutonGoogle, RouterLink, CommonModule, FormsModule, HeaderComponent, TranslatePipe],
+  imports: [
+    BoutonGoogle,
+    CommonModule,
+    FormsModule,
+    HeaderComponent,
+    LiensLegaux,
+    RouterLink,
+    TranslatePipe,
+  ],
   templateUrl: './settings.html',
 })
 export class Settings implements OnInit, OnDestroy {
@@ -258,8 +270,12 @@ export class Settings implements OnInit, OnDestroy {
     });
   }
 
-  connectFitbit() {
+  async connectFitbit(): Promise<void> {
     this.fitbitError.set(null);
+    const accord = await firstValueFrom(this.dialogue.ouvrirFeuille<boolean>(AccordSante).closed, {
+      defaultValue: false,
+    });
+    if (!accord) return;
     this.isFitbitConnecting.set(true);
     this.chironApi.getFitbitAuthorizeUrl().subscribe({
       next: ({ authorizeUrl }) => {
@@ -274,15 +290,20 @@ export class Settings implements OnInit, OnDestroy {
   }
 
   async disconnectFitbit(): Promise<void> {
-    const accord = await this.dialogue.confirmer({
-      titre: this.i18n.t('settings.fitbit.deconnecter.titre'),
-      message: this.i18n.t('settings.fitbit.deconnecter.message'),
-      action: this.i18n.t('settings.fitbit.deconnecter.action'),
-      danger: true,
-    });
-    if (!accord) return;
-    this.chironApi.unlinkFitbit().subscribe({
-      next: () => this.loadFitbitStatus(),
+    const choix = await firstValueFrom(
+      this.dialogue.ouvrirFeuille<ChoixDeconnexion>(DeconnexionSante).closed,
+      { defaultValue: undefined },
+    );
+    if (!choix) return;
+    this.chironApi.unlinkFitbit(choix.effacer).subscribe({
+      next: () => {
+        this.loadFitbitStatus();
+        this.notifications.succes(
+          this.i18n.t(
+            choix.effacer ? 'settings.fitbit.effacer.fait' : 'settings.fitbit.deconnecter.fait',
+          ),
+        );
+      },
       error: () => this.notifications.erreur(this.i18n.t('settings.fitbit.disconnectError')),
     });
   }

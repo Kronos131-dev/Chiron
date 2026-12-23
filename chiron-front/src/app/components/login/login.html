@@ -69,6 +69,8 @@
         @if (erreur()) {
           <p role="alert" class="font-medium text-erreur">{{ erreur() }}</p>
         }
+        <p class="text-[0.9375rem] text-encre-douce">{{ 'legal.donnees' | t }}</p>
+        <p class="text-[0.9375rem] text-encre-douce">{{ 'legal.accord' | t }}</p>
         <button appBouton type="submit" class="w-full" [occupe]="enCours()">
           {{ 'login.register' | t }}
         </button>
@@ -142,4 +144,5 @@
       </div>
     }
   }
+  <app-liens-legaux class="mt-6 block" [presentation]="true" />
 </app-scene-connexion>

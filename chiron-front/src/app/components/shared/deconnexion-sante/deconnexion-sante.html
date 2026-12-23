@@ -1,0 +1,28 @@
+<app-feuille [titre]="'settings.fitbit.deconnecter.titre' | t">
+  <p class="text-encre-douce">{{ 'settings.fitbit.deconnecter.message' | t }}</p>
+  <label class="mt-5 flex cursor-pointer items-center justify-between gap-4">
+    <span>
+      <span class="block font-semibold">{{ 'settings.fitbit.effacer.titre' | t }}</span>
+      <span class="block text-[0.9375rem] text-encre-douce">
+        {{ 'settings.fitbit.effacer.aide' | t }}
+      </span>
+    </span>
+    <input
+      type="checkbox"
+      role="switch"
+      class="interrupteur"
+      [checked]="effacer()"
+      (change)="effacer.set(!effacer())"
+    />
+  </label>
+  <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+    <button appBouton type="button" ton="contour" (click)="annuler()">
+      {{ 'common.cancel' | t }}
+    </button>
+    <button appBouton type="button" ton="danger" (click)="deconnecter()">
+      {{
+        (effacer() ? 'settings.fitbit.effacer.action' : 'settings.fitbit.deconnecter.action') | t
+      }}
+    </button>
+  </div>
+</app-feuille>

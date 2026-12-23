@@ -1,0 +1,19 @@
+<app-feuille [titre]="'accordSante.titre' | t">
+  <dl class="space-y-4">
+    @for (point of points; track point) {
+      <div>
+        <dt class="font-semibold">{{ 'accordSante.' + point + '.titre' | t }}</dt>
+        <dd class="text-encre-douce">{{ 'accordSante.' + point + '.texte' | t }}</dd>
+      </div>
+    }
+  </dl>
+  <app-liens-legaux class="mt-4 block" />
+  <div class="mt-4 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+    <button appBouton type="button" ton="contour" (click)="repondre(false)">
+      {{ 'accordSante.refuser' | t }}
+    </button>
+    <button appBouton type="button" (click)="repondre(true)">
+      {{ 'accordSante.accepter' | t }}
+    </button>
+  </div>
+</app-feuille>

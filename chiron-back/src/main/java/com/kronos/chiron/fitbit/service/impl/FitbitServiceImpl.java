@@ -10,6 +10,7 @@ import com.kronos.chiron.fitbit.dto.FitbitDayPoint;
 import com.kronos.chiron.fitbit.dto.FitbitLinkStatus;
 import com.kronos.chiron.fitbit.service.FitbitAuthSessionStore;
 import com.kronos.chiron.fitbit.service.FitbitService;
+import com.kronos.chiron.sante.service.SanteEffacementService;
 import com.kronos.chiron.sante.service.SanteSyncService;
 
 import java.time.Clock;
@@ -45,6 +46,7 @@ public class FitbitServiceImpl implements FitbitService {
     private final TokenCipherService tokenCipher;
     private final FitbitAuthSessionStore authSessionStore;
     private final ObjectProvider<SanteSyncService> santeSyncServiceProvider;
+    private final SanteEffacementService santeEffacementService;
 
     private final Clock clock;
     @Value("${fitbit.authorize-url}")
@@ -123,11 +125,26 @@ public class FitbitServiceImpl implements FitbitService {
 
     @Transactional
     @Override
-    public void unlink(String chironUsername) {
+    public void unlink(String chironUsername, boolean effacerLesDonnees) {
         Utilisateur user = utilisateurRepository.findByUsername(chironUsername)
                 .orElseThrow(() -> notFound("Utilisateur introuvable : " + chironUsername));
+        revoquerAcces(user);
+        if (effacerLesDonnees) santeEffacementService.effacer(user);
         clearLink(user);
-        log.info("FITBIT_UNLINKED user={}", chironUsername);
+        log.info("FITBIT_UNLINKED user={} donneesEffacees={}", chironUsername, effacerLesDonnees);
+    }
+
+    @Override
+    public void revoquerAcces(Utilisateur utilisateur) {
+        String chiffre = utilisateur.getFitbitRefreshTokenEncrypted() != null
+                ? utilisateur.getFitbitRefreshTokenEncrypted()
+                : utilisateur.getFitbitAccessTokenEncrypted();
+        if (chiffre == null) return;
+        try {
+            fitbitClient.revoquer(tokenCipher.decrypt(chiffre));
+        } catch (RuntimeException e) {
+            log.warn("FITBIT_REVOCATION_ECHEC user={} : {}", utilisateur.getUsername(), e.getClass().getSimpleName());
+        }
     }
 
     // WHY: NotLinkedException et ExpiredException sont des reponses, pas des pannes. Sans cette

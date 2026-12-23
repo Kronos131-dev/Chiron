@@ -477,6 +477,37 @@ export const fr: Record<string, string> = {
   'settings.fitbit.deconnecter.message':
     'Chiron ne recevra plus ton activité, ton sommeil ni ta fréquence cardiaque.',
   'settings.fitbit.deconnecter.action': 'Déconnecter Fitbit',
+  'legal.presentation': 'Présentation',
+  'legal.confidentialite': 'Confidentialité',
+  'legal.conditions': "Conditions d'utilisation",
+  'legal.reglages': 'Confidentialité et conditions',
+  'legal.accord':
+    "En créant un compte, tu confirmes avoir au moins 18 ans et tu acceptes nos conditions d'utilisation et notre politique de confidentialité.",
+  'legal.donnees':
+    'Chiron enregistre tes séances et tes repas pour tes statistiques et les conseils du coach. Si tu relies Fitbit, il lit aussi ton activité, ton sommeil et ta fréquence cardiaque.',
+  'accordSante.titre': 'Avant de relier tes données de santé',
+  'accordSante.lit.titre': 'Ce que Chiron lit',
+  'accordSante.lit.texte':
+    'Ton activité, ton sommeil, ta fréquence cardiaque et ta respiration, sur les 90 derniers jours puis chaque jour.',
+  'accordSante.sert.titre': 'À quoi ça sert',
+  'accordSante.sert.texte':
+    "Afficher ta page Santé, estimer l'effort de tes séances et évaluer ta récupération.",
+  'accordSante.coach.titre': 'Le coach y a accès',
+  'accordSante.coach.texte':
+    "Pour te répondre, il envoie les mesures utiles à un service d'intelligence artificielle, OpenRouter, chez des hébergeurs qui ne les gardent pas.",
+  'accordSante.ecrit.titre': 'Ce que Chiron ajoute',
+  'accordSante.ecrit.texte': 'Tes séances de musculation terminées, dans Google Health.',
+  'accordSante.jamais.titre': 'Ce que Chiron ne fait jamais',
+  'accordSante.jamais.texte':
+    'Vendre ces données, les utiliser pour de la publicité ou entraîner une intelligence artificielle. Tu peux tout déconnecter et effacer dans Réglages.',
+  'accordSante.accepter': "J'accepte et je continue",
+  'accordSante.refuser': 'Pas maintenant',
+  'settings.fitbit.deconnecter.fait': 'Fitbit est déconnecté.',
+  'settings.fitbit.effacer.titre': 'Effacer aussi mes données de santé',
+  'settings.fitbit.effacer.aide':
+    "Activité, sommeil et fréquence cardiaque déjà reçus. Tes séances restent. C'est définitif.",
+  'settings.fitbit.effacer.action': 'Déconnecter et effacer',
+  'settings.fitbit.effacer.fait': 'Fitbit est déconnecté et tes données de santé sont effacées.',
   'settings.fitbit.temporaire':
     'Google coupera cet accès le {{date}}, car le projet Google de Chiron est en mode test. Une fois le projet publié, reconnecte Fitbit et ce message disparaîtra.',
   'course.notification': '{{km}} km · {{temps}} · {{allure}} {{unite}}',
@@ -581,7 +612,8 @@ export const fr: Record<string, string> = {
   // Fitbit dashboard
   'fitbit.loadError': 'Impossible de charger les données Fitbit.',
   'fitbit.notLinkedTitle': 'Compte Fitbit non connecté',
-  'fitbit.notLinkedText': 'Connecte ton compte Fitbit pour suivre ton activité ici.',
+  'fitbit.notLinkedText':
+    "Chiron lit ton activité, ton sommeil et ta fréquence cardiaque pour afficher tes statistiques, évaluer ta récupération et adapter les conseils du coach. Rien n'est lu sans ton accord.",
   'fitbit.goToProfile': 'Aller au profil',
   'fitbit.expiredTitle': 'Connexion Fitbit expirée',
   'fitbit.expiredText': 'Reconnecte ton compte pour réactiver la synchronisation.',

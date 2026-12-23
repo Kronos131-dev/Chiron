@@ -5,6 +5,7 @@ import com.kronos.chiron.fitbit.dto.FitbitDashboardDto;
 import com.kronos.chiron.fitbit.dto.FitbitLinkStatus;
 import com.kronos.chiron.fitbit.service.FitbitAuthSessionStore;
 import com.kronos.chiron.fitbit.service.FitbitService;
+import com.kronos.chiron.sante.service.SanteEffacementService;
 import com.kronos.chiron.sante.service.SanteSyncService;
 
 import org.mockito.Spy;
@@ -50,6 +51,8 @@ class FitbitServiceTest {
     private ObjectProvider<SanteSyncService> santeSyncServiceProvider;
     @Mock
     private SanteSyncService santeSyncService;
+    @Mock
+    private SanteEffacementService santeEffacementService;
 
     @Spy
     private Clock clock = Clock.system(ZoneId.of("Europe/Paris"));
@@ -64,6 +67,36 @@ class FitbitServiceTest {
         user = Utilisateur.builder().id(1L).username("athlete").build();
         when(utilisateurRepository.findByUsername("athlete")).thenReturn(Optional.of(user));
         when(santeSyncServiceProvider.getIfAvailable()).thenReturn(santeSyncService);
+    }
+
+    @Test
+    void unlink_parDefaut_revoqueChezGoogleEtGardeLesDonnees() {
+        // Given
+        user.setFitbitRefreshTokenEncrypted("enc-refresh");
+        when(tokenCipher.decrypt("enc-refresh")).thenReturn("plain-refresh");
+
+        // When
+        fitbitService.unlink("athlete", false);
+
+        // Then
+        verify(fitbitClient).revoquer("plain-refresh");
+        verify(santeEffacementService, never()).effacer(any());
+        assertThat(user.getFitbitRefreshTokenEncrypted()).isNull();
+    }
+
+    @Test
+    void unlink_googleInjoignable_deliEtEffaceQuandMeme() {
+        // Given
+        user.setFitbitRefreshTokenEncrypted("enc-refresh");
+        when(tokenCipher.decrypt("enc-refresh")).thenReturn("plain-refresh");
+        doThrow(new IllegalStateException("panne")).when(fitbitClient).revoquer(anyString());
+
+        // When
+        fitbitService.unlink("athlete", true);
+
+        // Then
+        verify(santeEffacementService).effacer(user);
+        assertThat(user.getFitbitRefreshTokenEncrypted()).isNull();
     }
 
     // WHY: le comportement tient entierement a l'annotation, et rien d'autre ne peut l'attraper

@@ -6,6 +6,7 @@ import com.kronos.chiron.sante.model.StatutEnrichissement;
 import com.kronos.chiron.sante.model.TypeActivite;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -16,6 +17,8 @@ import java.util.Optional;
 public interface SanteActiviteRepository extends JpaRepository<SanteActivite, Long> {
 
     Optional<SanteActivite> findBySeanceId(Long seanceId);
+
+    List<SanteActivite> findByUtilisateurAndSource(Utilisateur utilisateur, SourceActivite source);
 
     // WHY: la relation SanteActivite.seance est LAZY et l'identifiant de Seance est mappé sur
     // le champ, donc Hibernate n'intercepte pas getId() sur le proxy : y toucher hors session,
@@ -52,4 +55,8 @@ public interface SanteActiviteRepository extends JpaRepository<SanteActivite, Lo
     List<SanteActivite> findByUtilisateurAndSourceAndStartTimeGreaterThanEqualAndEndTimeLessThanEqual(
             Utilisateur utilisateur, SourceActivite source, LocalDateTime startTimeInclusive,
             LocalDateTime endTimeInclusive);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from SanteActivite d where d.utilisateur = :utilisateur and d.source = com.kronos.chiron.sante.model.SourceActivite.GOOGLE_DETECTE")
+    void effacerCellesDeGoogle(@Param("utilisateur") Utilisateur utilisateur);
 }

@@ -474,6 +474,37 @@ export const en: Record<string, string> = {
   'settings.fitbit.deconnecter.message':
     'Chiron will stop receiving your activity, sleep and heart rate.',
   'settings.fitbit.deconnecter.action': 'Disconnect Fitbit',
+  'legal.presentation': 'About',
+  'legal.confidentialite': 'Privacy',
+  'legal.conditions': 'Terms of service',
+  'legal.reglages': 'Privacy and terms',
+  'legal.accord':
+    'By creating an account, you confirm that you are at least 18 and accept our terms of service and privacy policy.',
+  'legal.donnees':
+    "Chiron records your workouts and meals for your statistics and the coach's advice. If you connect Fitbit, it also reads your activity, sleep and heart rate.",
+  'accordSante.titre': 'Before you connect your health data',
+  'accordSante.lit.titre': 'What Chiron reads',
+  'accordSante.lit.texte':
+    'Your activity, sleep, heart rate and breathing rate, for the last 90 days and then every day.',
+  'accordSante.sert.titre': 'What it is for',
+  'accordSante.sert.texte':
+    'Showing your Health page, estimating the effort of your workouts and assessing your recovery.',
+  'accordSante.coach.titre': 'The coach can use it',
+  'accordSante.coach.texte':
+    'To answer you, it sends the relevant measurements to an artificial intelligence service, OpenRouter, on hosts that do not keep them.',
+  'accordSante.ecrit.titre': 'What Chiron adds',
+  'accordSante.ecrit.texte': 'Your completed strength workouts, in Google Health.',
+  'accordSante.jamais.titre': 'What Chiron never does',
+  'accordSante.jamais.texte':
+    'Sell this data, use it for advertising or train artificial intelligence with it. You can disconnect and delete everything in Settings.',
+  'accordSante.accepter': 'I agree, continue',
+  'accordSante.refuser': 'Not now',
+  'settings.fitbit.deconnecter.fait': 'Fitbit is disconnected.',
+  'settings.fitbit.effacer.titre': 'Also delete my health data',
+  'settings.fitbit.effacer.aide':
+    'Activity, sleep and heart rate already received. Your workouts stay. This is permanent.',
+  'settings.fitbit.effacer.action': 'Disconnect and delete',
+  'settings.fitbit.effacer.fait': 'Fitbit is disconnected and your health data is deleted.',
   'settings.fitbit.temporaire':
     'Google will cut this access on {{date}}, because Chiron’s Google project is in testing mode. Once the project is published, reconnect Fitbit and this message will go away.',
   'course.notification': '{{km}} km · {{temps}} · {{allure}} {{unite}}',
@@ -579,7 +610,8 @@ export const en: Record<string, string> = {
   // Fitbit dashboard
   'fitbit.loadError': 'Unable to load Fitbit data.',
   'fitbit.notLinkedTitle': 'Fitbit account not connected',
-  'fitbit.notLinkedText': 'Connect your Fitbit account to track your activity here.',
+  'fitbit.notLinkedText':
+    "Chiron reads your activity, sleep and heart rate to show your statistics, assess your recovery and adapt the coach's advice. Nothing is read without your consent.",
   'fitbit.goToProfile': 'Go to profile',
   'fitbit.expiredTitle': 'Fitbit connection expired',
   'fitbit.expiredText': 'Reconnect your account to resume syncing.',

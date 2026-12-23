@@ -3,6 +3,9 @@ package com.kronos.chiron.noctua.persistence;
 import com.kronos.chiron.noctua.model.NoctuaBriefing;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -20,4 +23,8 @@ public interface NoctuaBriefingRepository extends JpaRepository<NoctuaBriefing, 
     boolean existsByUtilisateurAndCleDeclencheur(Utilisateur utilisateur, String cleDeclencheur);
 
     long countByUtilisateurAndLuFalse(Utilisateur utilisateur);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from NoctuaBriefing d where d.utilisateur = :utilisateur")
+    void effacerTout(@Param("utilisateur") Utilisateur utilisateur);
 }
