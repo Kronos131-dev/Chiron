@@ -45,7 +45,7 @@ public class WebPushServiceImpl implements WebPushService {
 
     public WebPushServiceImpl(PushSubscriptionRepository pushSubscriptionRepository,
             VapidKeyProvider vapidKeyProvider, RestClient.Builder restClientBuilder, Clock clock,
-            @Value("${vapid.subject:mailto:contact@chiron-sanctuaire.fr}") String vapidSubject) {
+            @Value("${vapid.subject:mailto:contact.chiron.sanctuaire@gmail.com}") String vapidSubject) {
         this.pushSubscriptionRepository = pushSubscriptionRepository;
         this.vapidKeyProvider = vapidKeyProvider;
         this.restClient = restClientBuilder.build();

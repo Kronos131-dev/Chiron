@@ -79,7 +79,7 @@ jwt:
 vapid:
   public-key: ${VAPID_PUBLIC_KEY:}
   private-key: ${VAPID_PRIVATE_KEY:}
-  subject: ${VAPID_SUBJECT:mailto:contact@chiron-sanctuaire.fr}
+  subject: ${VAPID_SUBJECT:mailto:contact.chiron.sanctuaire@gmail.com}
 
 chiron:
   # WHY: modèles choisis le 2026-12-23. Texte : mesuré sur nos phrases de repas. Photo : la famille
@@ -169,4 +169,4 @@ logging:
   level:
     org.springframework.security: DEBUG
     com.kronos.chiron.security: DEBUG
-    com.kronos.chiron.fitbit: DEBUG
+    com.kronos.chiron.fitbit: INFO

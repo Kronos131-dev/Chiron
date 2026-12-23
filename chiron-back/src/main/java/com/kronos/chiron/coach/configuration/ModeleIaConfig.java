@@ -30,6 +30,9 @@ public class ModeleIaConfig {
     @Value("${langchain4j.open-ai.chat-model.model-name}")
     private String modele;
 
+    @Value("${chiron.ia.journaliser:false}")
+    private boolean journaliser;
+
     public boolean configure() {
         return cleApi != null && !cleApi.isBlank();
     }
@@ -55,8 +58,18 @@ public class ModeleIaConfig {
                 .timeout(delai)
                 .maxRetries(1)
                 .customHeaders(Map.of("X-Title", "Chiron"))
-                .logRequests(true)
-                .logResponses(true)
+                .customParameters(confidentialite())
+                .logRequests(journaliser)
+                .logResponses(journaliser)
                 .build();
+    }
+
+    // WHY: le coach lit des données de santé venues de Google, dont les règles interdisent tout
+    // entraînement de modèle. « deny » et « zdr » limitent OpenRouter aux hébergeurs qui ne gardent
+    // rien ; ces champs lui sont propres, un autre fournisseur refuserait la requête.
+    private Map<String, Object> confidentialite() {
+        return baseUrl.contains("openrouter.ai")
+                ? Map.of("provider", Map.of("data_collection", "deny", "zdr", true))
+                : Map.of();
     }
 }
