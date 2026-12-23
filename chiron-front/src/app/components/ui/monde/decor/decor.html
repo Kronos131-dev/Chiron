@@ -1,0 +1,14 @@
+<picture>
+  <source media="(orientation: portrait)" [srcset]="dossier() + '/decor-tel.webp'" />
+  <img
+    alt=""
+    decoding="async"
+    [src]="dossier() + '/decor.webp'"
+    [class.pret]="pret()"
+    (load)="pret.set(true)"
+  />
+</picture>
+@if (monde().atmosphere === 'braises') {
+  <div class="feu"></div>
+}
+<canvas #particules></canvas>

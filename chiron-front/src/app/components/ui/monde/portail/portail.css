@@ -1,0 +1,160 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.scene {
+  --u: calc(100cqw / 10.2);
+
+  position: relative;
+  isolation: isolate;
+}
+
+/* WHY: ce voile s'arrête avant le bord extérieur des montants : autour des colonnes, il dépasserait
+   du cadre. */
+.scene::before {
+  position: absolute;
+  z-index: -1;
+  inset: calc((var(--fronton) - 5) * var(--u)) calc(var(--retrait) * var(--u))
+    calc(var(--socle) * 0.5 * var(--u));
+  background-image: linear-gradient(180deg, transparent, rgb(5 7 13 / 0.86) calc(4.6 * var(--u)));
+  content: '';
+}
+
+.gloire {
+  position: absolute;
+  z-index: -2;
+  top: calc(var(--centre) * var(--u));
+  left: 50%;
+  width: calc(26 * var(--u));
+  aspect-ratio: 1;
+  background-image:
+    repeating-conic-gradient(
+      transparent 0deg,
+      rgb(255 208 130 / 0.2) 5deg,
+      transparent 11deg,
+      transparent 20deg
+    ),
+    repeating-conic-gradient(
+      transparent 0deg,
+      rgb(255 226 170 / 0.12) 4deg,
+      transparent 9deg,
+      transparent 36deg
+    );
+  mask-image: radial-gradient(closest-side, #000 12%, transparent 88%);
+  translate: -50% -50%;
+  animation: tourner 160s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes tourner {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gloire {
+    animation: none;
+  }
+}
+
+/* WHY: seul le métal attend ses images. Le nom et les chiffres restent lisibles si elles ne
+   viennent jamais, hors réseau par exemple. */
+.ossature,
+.couronne {
+  opacity: 0;
+  transition: opacity 500ms var(--ease-sortie);
+}
+
+.pret > .ossature,
+.pret > .couronne {
+  opacity: 1;
+}
+
+/* WHY: la photo passe sous l'anneau. Le métal en couvre le bord, ce qui évite un liseré entre les
+   deux quand le navigateur arrondit les tailles. */
+.photo {
+  position: absolute;
+  z-index: 0;
+  top: calc(var(--centre) * var(--u));
+  left: 50%;
+  width: calc(4 * var(--u));
+  translate: -50% -50%;
+}
+
+.ossature {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.ossature > .passe {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.passe.gauche,
+.passe.droite {
+  mix-blend-mode: plus-lighter;
+}
+
+.passe.gauche {
+  opacity: calc(var(--eclat-gauche, 0.16) * var(--force));
+}
+
+.passe.droite {
+  opacity: calc(var(--eclat-droite, 0.16) * var(--force));
+}
+
+.fronton,
+.socle {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.fronton {
+  height: calc(var(--fronton) * var(--u));
+}
+
+.socle {
+  height: calc(var(--socle) * var(--u));
+}
+
+/* WHY: round ajuste le module pour qu'il tombe un nombre entier de fois. Avec repeat, le dernier
+   serait coupé et le motif sauterait au ras du socle. */
+.montant {
+  flex: 1;
+  background-repeat: no-repeat round;
+  background-size: 100% calc(var(--module) * var(--u));
+}
+
+.couronne {
+  position: absolute;
+  z-index: 2;
+  top: calc((var(--centre) + 0.1) * var(--u));
+  left: 50%;
+  width: calc(7.4 * var(--u));
+  aspect-ratio: 1;
+  isolation: isolate;
+  pointer-events: none;
+  translate: -50% -50%;
+}
+
+.couronne > .passe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.contenu {
+  position: relative;
+  z-index: 3;
+  padding: calc((var(--fronton) - var(--remontee) + 0.15) * var(--u)) calc(1.5 * var(--u))
+    calc((var(--socle) + 0.45) * var(--u));
+}

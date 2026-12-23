@@ -11,6 +11,6 @@ export const TIERS: Tier[] = [
   { level: 4, name: 'Myrmidon', cat: 'Athlète' },
   { level: 5, name: 'Spartiate', cat: 'Athlète' },
   { level: 6, name: 'Héros', cat: 'Légende' },
-  { level: 7, name: 'Demi-Dieu', cat: 'Légende' },
+  { level: 7, name: 'Dieu', cat: 'Légende' },
   { level: 8, name: 'Olympien', cat: 'Légende' },
 ];

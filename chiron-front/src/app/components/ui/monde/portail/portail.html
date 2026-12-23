@@ -1,0 +1,46 @@
+<div class="scene" [class.pret]="pret()">
+  @if (monde().atmosphere === 'or') {
+    <div class="gloire" aria-hidden="true"></div>
+  }
+  <app-avatar class="photo text-[calc(var(--u)*1.7)]" [image]="image()" [nom]="nom()" />
+
+  <div class="ossature" aria-hidden="true">
+    @for (passe of passes; track passe) {
+      <div class="passe" [class]="passe">
+        <img
+          alt=""
+          class="fronton"
+          decoding="async"
+          [src]="dossier() + '/fronton' + taille(passe) + '.webp'"
+          (load)="passe === 'base' && pret.set(true)"
+        />
+        <div
+          class="montant"
+          [style.background-image]="'url(' + dossier() + '/montant' + taille(passe) + '.webp)'"
+        ></div>
+        <img
+          alt=""
+          class="socle"
+          decoding="async"
+          [src]="dossier() + '/socle' + taille(passe) + '.webp'"
+        />
+      </div>
+    }
+  </div>
+
+  <div class="couronne" aria-hidden="true">
+    @for (passe of passes; track passe) {
+      <img
+        alt=""
+        class="passe"
+        decoding="async"
+        [class]="passe"
+        [src]="dossier() + '/couronne' + taille(passe) + '.webp'"
+      />
+    }
+  </div>
+
+  <div class="contenu">
+    <ng-content />
+  </div>
+</div>

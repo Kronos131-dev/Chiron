@@ -1,0 +1,97 @@
+import { PerformanceExercise } from '../service/chiron-api';
+import { TIERS } from './tiers';
+
+export type Atmosphere = 'poussiere' | 'braises' | 'or';
+
+export interface Monde {
+  niveau: number;
+  module: number;
+  fronton: number;
+  socle: number;
+  centre: number;
+  retrait: number;
+  remontee: number;
+  force: number;
+  atmosphere: Atmosphere;
+}
+
+export interface RangSuivant {
+  niveau: number;
+  nom: string;
+  paliersManquants: number;
+  exercices: PerformanceExercise[];
+}
+
+export const NIVEAU_MAX = TIERS.length;
+const EXERCICES_COMPTES = 3;
+
+const MONDES: readonly Monde[] = [
+  {
+    niveau: 1,
+    module: 1.6,
+    fronton: 8.7,
+    socle: 1.7,
+    centre: 5.75,
+    retrait: 0.62,
+    remontee: 0,
+    force: 0.55,
+    atmosphere: 'poussiere',
+  },
+  {
+    niveau: 5,
+    module: 1.2,
+    fronton: 10.7,
+    socle: 1.9,
+    centre: 5.95,
+    retrait: 0.7,
+    remontee: 0.95,
+    force: 0.9,
+    atmosphere: 'braises',
+  },
+  {
+    niveau: 8,
+    module: 1,
+    fronton: 11.7,
+    socle: 2,
+    centre: 7.95,
+    retrait: 0.75,
+    remontee: 0.15,
+    force: 0.38,
+    atmosphere: 'or',
+  },
+];
+
+export function niveauValide(niveau: number | null | undefined): number {
+  return Math.max(1, Math.min(NIVEAU_MAX, Math.round(Number(niveau)) || 1));
+}
+
+export function mondeEstPret(niveau: number): boolean {
+  return MONDES.some((monde) => monde.niveau === niveau);
+}
+
+export function mondeDuNiveau(niveau: number | null | undefined): Monde {
+  const voulu = niveauValide(niveau);
+  return MONDES.reduce((choisi, monde) =>
+    Math.abs(monde.niveau - voulu) < Math.abs(choisi.niveau - voulu) ? monde : choisi,
+  );
+}
+
+export function rangSuivant(
+  niveau: number,
+  performances: readonly PerformanceExercise[],
+): RangSuivant | null {
+  if (niveau >= NIVEAU_MAX || !performances.length) return null;
+  const exercices = [...performances]
+    .sort(
+      (a, b) =>
+        b.tierLevel - a.tierLevel || Number(b.recordedAt !== null) - Number(a.recordedAt !== null),
+    )
+    .slice(0, EXERCICES_COMPTES);
+  const acquis = exercices.reduce((somme, { tierLevel }) => somme + tierLevel, 0);
+  return {
+    niveau: niveau + 1,
+    nom: TIERS[niveau].name,
+    paliersManquants: Math.max(1, (niveau + 1) * exercices.length - acquis),
+    exercices,
+  };
+}

@@ -1,541 +1,290 @@
-import { Component, OnInit, signal, ViewChild, ElementRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
-import { ChironApi } from '../../service/chiron-api';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  computed,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  phosphorCamera,
+  phosphorCaretRight,
+  phosphorCopy,
+  phosphorMagnifyingGlass,
+  phosphorPencilSimple,
+  phosphorPlus,
+  phosphorShieldStar,
+  phosphorTrash,
+  phosphorHandshake,
+} from '@ng-icons/phosphor-icons/regular';
 import { AuthService } from '../../service/auth.service';
-import { HeaderComponent } from '../shared/header/header';
-import { TranslatePipe } from '../../service/translate.pipe';
+import {
+  ChironApi,
+  PerformanceExercise,
+  PerformanceSummary,
+  Profil,
+} from '../../service/chiron-api';
+import { CompteService } from '../../service/compte.service';
 import { DialogueService } from '../../service/dialogue.service';
 import { I18nService } from '../../service/i18n.service';
 import { NotificationService } from '../../service/notification.service';
+import { TranslatePipe } from '../../service/translate.pipe';
+import { NIVEAU_MAX, mondeEstPret, niveauValide, rangSuivant } from '../../shared/mondes';
 import { tierBadgeUrl } from '../../shared/tier-badges';
+import { TIERS } from '../../shared/tiers';
+import { HeaderComponent } from '../shared/header/header';
+import { Bouton } from '../ui/bouton/bouton';
+import { ChiffreVivant } from '../ui/chiffre-vivant/chiffre-vivant';
+import { Etat } from '../ui/etat/etat';
+import { Decor } from '../ui/monde/decor/decor';
+import { Portail } from '../ui/monde/portail/portail';
 
-/**
- * Component representing the user profile view.
- * Handles the display of a user's statistics, history, programs, and settings.
- * Also manages avatar uploads and coaching relationship modifications.
- */
+const ICONE_PAR_DEFAUT = 'default_icon.png';
+
 @Component({
   selector: 'app-profile',
-  standalone: true,
-  imports: [CommonModule, FormsModule, HeaderComponent, TranslatePipe],
+  imports: [
+    Bouton,
+    ChiffreVivant,
+    Decor,
+    Etat,
+    HeaderComponent,
+    NgIcon,
+    Portail,
+    RouterLink,
+    TranslatePipe,
+  ],
+  providers: [
+    provideIcons({
+      phosphorCamera,
+      phosphorCaretRight,
+      phosphorCopy,
+      phosphorMagnifyingGlass,
+      phosphorPencilSimple,
+      phosphorPlus,
+      phosphorShieldStar,
+      phosphorTrash,
+      phosphorHandshake,
+    }),
+  ],
   templateUrl: './profile.html',
-  styleUrls: ['./profile.css'],
 })
 export class Profile implements OnInit {
-  /** Reference to the hidden file input element used for avatar uploads. */
-  @ViewChild('fileInput') fileInput!: ElementRef;
+  protected readonly profil = signal<Profil | null>(null);
+  protected readonly echec = signal(false);
+  protected readonly occupe = signal(false);
+  protected readonly estLeMien = signal(true);
+  protected readonly apercu = signal<number | null>(null);
+  private readonly performances = signal<PerformanceExercise[]>([]);
+  private readonly champPhoto = viewChild<ElementRef<HTMLInputElement>>('champPhoto');
 
-  /** The ID (username) of the profile currently being viewed, if provided via route params. */
-  userId: string | null = null;
+  protected readonly rangs = TIERS.map((rang) => ({ ...rang, pret: mondeEstPret(rang.level) }));
+  protected readonly total = NIVEAU_MAX;
+  protected readonly niveau = computed(() => niveauValide(this.profil()?.performanceTierLevel));
+  protected readonly niveauMontre = computed(() => this.apercu() ?? this.niveau());
+  protected readonly rangMontre = computed(() => TIERS[this.niveauMontre() - 1].name);
+  protected readonly medaille = computed(() => tierBadgeUrl(this.niveauMontre()));
+  protected readonly prochain = computed(() => rangSuivant(this.niveau(), this.performances()));
+  protected readonly photo = computed(() => {
+    const icone = this.profil()?.icon;
+    return icone && icone !== ICONE_PAR_DEFAUT ? this.chironApi.getImageUrl(icone) : null;
+  });
+  protected readonly tailleDuNom = computed(() => {
+    const longueur = this.profil()?.username.length ?? 0;
+    if (longueur <= 9) return 'text-[clamp(1.625rem,8vw,2.5rem)]';
+    if (longueur <= 15) return 'text-[clamp(1.25rem,6vw,2rem)]';
+    return 'text-[clamp(1rem,4.6vw,1.375rem)]';
+  });
 
-  /** Indicates whether the currently viewed profile belongs to the authenticated user. */
-  isMyProfile = signal(true);
+  private nomDemande = '';
 
-  /** The current search string entered in the user search bar. */
-  searchQuery = signal('');
-
-  /** The list of profiles matching the current search query. */
-  searchResults = signal<any[]>([]);
-
-  /** Data object containing the profile statistics, history, and status. */
-  athleteProfile = signal<any>(null);
-
-  /** Loading state indicator. */
-  isLoading = signal(true);
-
-  /** The username of the currently authenticated user. */
-  myUsername = signal<string | null>(null);
-
-  /** Indicates whether the currently authenticated user has administrator privileges. */
-  isAdmin = signal(false);
-
-  /**
-   * Initializes a new instance of the Profile component.
-   *
-   * @param route       ActivatedRoute to extract route parameters.
-   * @param router      Router for application navigation.
-   * @param chironApi   Service for API interactions.
-   * @param authService Service for authentication state management.
-   */
   constructor(
+    protected readonly compte: CompteService,
     private route: ActivatedRoute,
     private router: Router,
-    public chironApi: ChironApi,
+    private chironApi: ChironApi,
     private authService: AuthService,
     private i18n: I18nService,
     private dialogue: DialogueService,
     private notifications: NotificationService,
+    private destruction: DestroyRef,
   ) {}
 
-  /**
-   * Lifecycle hook triggered on initialization.
-   * Checks the user's role and determines which profile to load based on the route parameters.
-   */
-  ngOnInit() {
-    const currentUsername = this.authService.getUsername();
-    this.myUsername.set(currentUsername);
-
-    if (currentUsername) {
-      this.chironApi.getProfile(currentUsername, currentUsername).subscribe({
-        next: (profile) => {
-          if (profile && profile.isAdmin) {
-            this.isAdmin.set(true);
-          }
-        },
-        error: () =>
-          console.log(
-            'Erreur lors de la récupération de mon propre profil pour vérifier les droits admin',
-          ),
-      });
-    }
-
-    this.route.paramMap.subscribe((params) => {
-      this.userId = params.get('id');
-
-      if (this.userId && this.userId !== currentUsername) {
-        this.isMyProfile.set(false);
-        this.loadProfile(this.userId, currentUsername);
-      } else {
-        this.isMyProfile.set(true);
-        if (currentUsername) {
-          this.loadProfile(currentUsername, currentUsername);
-        }
-      }
+  ngOnInit(): void {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destruction)).subscribe((parametres) => {
+      const moi = this.moi();
+      this.nomDemande = parametres.get('id') || moi;
+      this.estLeMien.set(this.nomDemande === moi);
+      this.profil.set(null);
+      this.apercu.set(null);
+      this.performances.set([]);
+      this.charger();
     });
   }
 
-  /**
-   * Fetches the profile data for a specific user from the API.
-   *
-   * @param username        The username of the profile to retrieve.
-   * @param requestUsername The username of the user initiating the request.
-   */
-  loadProfile(username: string, requestUsername: string | null = null) {
-    this.isLoading.set(true);
-    if (!requestUsername) {
-      requestUsername = this.myUsername() || '';
-    }
-
-    this.chironApi.getProfile(username, requestUsername).subscribe({
-      next: (data) => {
-        this.athleteProfile.set(data);
-        this.isLoading.set(false);
+  protected charger(): void {
+    const nom = this.nomDemande;
+    if (!nom) return;
+    this.echec.set(false);
+    this.chironApi.getProfile(nom, this.moi()).subscribe({
+      next: (profil: Profil) => {
+        if (nom === this.nomDemande) this.profil.set(profil);
       },
-      error: (err) => {
-        console.error('Erreur chargement profil', err);
-        this.isLoading.set(false);
-        this.notifications.erreur(this.i18n.t('profile.notFound'));
-        this.router.navigate(['/agora']);
-      },
+      error: () => this.signalerLEchec(),
     });
+    if (this.estLeMien()) this.chargerLesPerformances(nom);
   }
 
-  /**
-   * Triggers a search for other user profiles based on the current search query.
-   */
-  searchProfiles() {
-    const query = this.searchQuery().trim();
-    if (!query) {
-      this.searchResults.set([]);
-      return;
-    }
-
-    const currentUsername = this.myUsername();
-    if (!currentUsername) return;
-
-    this.chironApi.searchProfiles(query, currentUsername).subscribe({
-      next: (results) => this.searchResults.set(results),
-      error: (err) => console.error('Erreur de recherche', err),
-    });
+  protected montrer(niveau: number): void {
+    this.apercu.set(niveau === this.niveau() ? null : niveau);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  /**
-   * Navigates to a specific user's profile view.
-   * Reloads the page if navigating to the same profile to ensure data freshness.
-   *
-   * @param username The username of the profile to navigate to.
-   */
-  goToProfile(username: string) {
-    this.searchQuery.set('');
-    this.searchResults.set([]);
-
-    const currentUsername = this.myUsername();
-    if (username === currentUsername) {
-      this.router.navigate(['/profile']).then(() => window.location.reload());
-    } else {
-      this.router.navigate(['/profile', username]);
-    }
+  protected choisirUnePhoto(): void {
+    this.champPhoto()?.nativeElement.click();
   }
 
-  /**
-   * Programmatically opens the hidden file input dialog for avatar selection.
-   */
-  triggerFileInput() {
-    if (this.fileInput && this.fileInput.nativeElement) {
-      this.fileInput.nativeElement.click();
-    }
-  }
-
-  /**
-   * Handles the selection of a new avatar image and uploads it to the backend.
-   *
-   * @param event The file selection event.
-   */
-  onFileSelected(event: any) {
-    const file: File = event.target.files[0];
-    if (file) {
-      const currentUsername = this.myUsername();
-      if (!currentUsername) return;
-
-      this.isLoading.set(true);
-      const formData = new FormData();
-      formData.append('file', file);
-
-      this.chironApi.updateProfileIcon(currentUsername, formData).subscribe({
-        next: () => {
-          window.location.reload();
-        },
-        error: (err) => {
-          console.error('Erreur upload image', err);
-          this.notifications.erreur(this.i18n.t('profile.imageError'));
-          this.isLoading.set(false);
-        },
-      });
-    }
-  }
-
-  /**
-   * Toggles the public visibility setting of the authenticated user's profile.
-   */
-  toggleVisibility() {
-    const currentUsername = this.myUsername();
-    if (!currentUsername) return;
-
-    const newVisibility = !this.athleteProfile().isPublic;
-    this.athleteProfile.update((profile) => ({ ...profile, isPublic: newVisibility }));
-
-    this.chironApi.updateProfileVisibility(currentUsername, newVisibility).subscribe({
-      error: (err) => {
-        console.error('Erreur mise à jour visibilité', err);
-        this.athleteProfile.update((profile) => ({ ...profile, isPublic: !newVisibility }));
-      },
-    });
-  }
-
-  /**
-   * Navigates to the detailed view of a specific workout program.
-   * Configures query parameters to indicate read-only status or editing privileges for coaches.
-   *
-   * @param progId The ID of the program to view.
-   */
-  viewProgramme(progId: number) {
-    // Coach editing an athlete's programme → open the builder in coach mode.
-    if (!this.isMyProfile() && this.athleteProfile().amICoach) {
-      this.router.navigate(['/programme', progId, 'edit'], {
-        queryParams: { asUser: this.athleteProfile()?.username },
-      });
-      return;
-    }
-
-    // Otherwise: open the session view (read-only journal-style).
-    const queryParams: any = { from: 'journal' };
-    if (!this.isMyProfile() && !this.athleteProfile().amICoach) {
-      queryParams.external = 'true';
-    }
-    this.router.navigate(['/session', progId], { queryParams });
-  }
-
-  /**
-   * Coach action: create a new programme for the viewed athlete.
-   * Visible only when the logged-in user is one of the athlete's coaches.
-   */
-  createProgrammeForAthlete() {
-    this.router.navigate(['/programme', 'new'], {
-      queryParams: { asUser: this.athleteProfile()?.username },
-    });
-  }
-
-  /**
-   * Copies a program from the viewed profile into the authenticated user's own profile.
-   *
-   * @param progId The ID of the program to copy.
-   * @param event  The optional DOM click event to prevent propagation.
-   */
-  copyProgramme(progId: number, event?: Event) {
-    if (event) {
-      event.stopPropagation();
-    }
-
-    const currentUsername = this.myUsername();
-    if (!currentUsername) return;
-
-    this.isLoading.set(true);
-    this.chironApi.copyProgrammeToMyProfile(progId, currentUsername).subscribe({
+  protected envoyerLaPhoto(champ: HTMLInputElement): void {
+    const photo = champ.files?.[0];
+    champ.value = '';
+    if (!photo) return;
+    const formulaire = new FormData();
+    formulaire.append('file', photo);
+    this.occupe.set(true);
+    this.chironApi.updateProfileIcon(this.moi(), formulaire).subscribe({
       next: () => {
-        this.notifications.succes(this.i18n.t('profile.copySuccess'));
-        this.isLoading.set(false);
+        this.occupe.set(false);
+        this.charger();
+        this.compte.rafraichir();
       },
-      error: (err) => {
-        console.error('Erreur copie', err);
-        this.notifications.erreur(this.i18n.t('profile.copyError'));
-        this.isLoading.set(false);
+      error: () => this.refuser('profile.imageError'),
+    });
+  }
+
+  protected basculerLaVisibilite(visible: boolean): void {
+    this.modifier({ isPublic: visible });
+    this.chironApi.updateProfileVisibility(this.moi(), visible).subscribe({
+      error: () => {
+        this.modifier({ isPublic: !visible });
+        this.notifications.erreur(this.i18n.t('profile.visibleErreur'));
       },
     });
   }
 
-  /**
-   * Grants or revokes coaching privileges for the currently viewed user over the authenticated user.
-   */
-  toggleCoachRights() {
-    const currentUsername = this.myUsername();
-    const targetUsername = this.athleteProfile()?.username;
-
-    if (!currentUsername || !targetUsername || this.isMyProfile()) return;
-
-    const currentlyCoach = this.athleteProfile().isMyCoach;
-
-    if (currentlyCoach) {
-      this.chironApi.removeCoach(currentUsername, targetUsername).subscribe({
-        next: () => {
-          this.athleteProfile.update((p) => {
-            return { ...p, isMyCoach: false };
-          });
-          this.notifications.succes(this.i18n.t('profile.coachRevoked', { user: targetUsername }));
-        },
-        error: (err) => {
-          console.error('Erreur remove coach', err);
-          this.notifications.erreur(this.i18n.t('profile.coachRevokeError'));
-        },
+  protected ouvrirLeProgramme(id: number): void {
+    const profil = this.profil();
+    if (!profil) return;
+    if (!this.estLeMien() && profil.amICoach) {
+      this.router.navigate(['/programme', id, 'edit'], {
+        queryParams: { asUser: profil.username },
       });
-    } else {
-      this.chironApi.addCoach(currentUsername, targetUsername).subscribe({
-        next: () => {
-          this.athleteProfile.update((p) => {
-            return { ...p, isMyCoach: true };
-          });
-          this.notifications.succes(this.i18n.t('profile.coachGranted', { user: targetUsername }));
-        },
-        error: (err) => {
-          console.error('Erreur add coach', err);
-          this.notifications.erreur(this.i18n.t('profile.coachGrantError'));
-        },
-      });
+      return;
     }
+    this.router.navigate(['/session', id], {
+      queryParams: this.estLeMien() ? { from: 'journal' } : { from: 'journal', external: 'true' },
+    });
   }
 
-  /**
-   * Deletes the currently viewed profile.
-   */
-  async deleteProfile(): Promise<void> {
-    const targetUsername = this.athleteProfile()?.username;
-    if (!targetUsername) return;
+  protected creerPourLAthlete(): void {
+    this.router.navigate(['/programme', 'new'], {
+      queryParams: { asUser: this.profil()?.username },
+    });
+  }
 
+  protected copier(id: number): void {
+    this.occupe.set(true);
+    this.chironApi.copyProgrammeToMyProfile(id, this.moi()).subscribe({
+      next: () => {
+        this.occupe.set(false);
+        this.notifications.succes(this.i18n.t('profile.copySuccess'));
+      },
+      error: () => this.refuser('profile.copyError'),
+    });
+  }
+
+  protected basculerLeCoach(): void {
+    const profil = this.profil();
+    if (!profil || this.estLeMien()) return;
+    const retirer = profil.isMyCoach;
+    const demande = retirer
+      ? this.chironApi.removeCoach(this.moi(), profil.username)
+      : this.chironApi.addCoach(this.moi(), profil.username);
+    this.occupe.set(true);
+    demande.subscribe({
+      next: () => {
+        this.occupe.set(false);
+        this.modifier({ isMyCoach: !retirer });
+        const cle = retirer ? 'profile.coachRevoked' : 'profile.coachGranted';
+        this.notifications.succes(this.i18n.t(cle, { user: profil.username }));
+      },
+      error: () => this.refuser(retirer ? 'profile.coachRevokeError' : 'profile.coachGrantError'),
+    });
+  }
+
+  protected async supprimerLeCompte(): Promise<void> {
+    const nom = this.profil()?.username;
+    if (!nom || this.estLeMien()) return;
     const accord = await this.dialogue.confirmer({
-      titre: this.i18n.t('profile.supprimer.titre', { user: targetUsername }),
+      titre: this.i18n.t('profile.supprimer.titre', { user: nom }),
       message: this.i18n.t('profile.supprimer.message'),
       action: this.i18n.t('profile.supprimer.action'),
       danger: true,
     });
     if (!accord) return;
-
-    this.isLoading.set(true);
-    this.chironApi.deleteProfile(targetUsername).subscribe({
+    this.occupe.set(true);
+    this.chironApi.deleteProfile(nom).subscribe({
       next: () => {
         this.notifications.succes(this.i18n.t('profile.deleteSuccess'));
-        if (this.isMyProfile()) {
-          this.authService.logout();
-        } else {
-          this.router.navigate(['/agora']);
-        }
+        this.router.navigate(['/agora']);
       },
-      error: () => {
-        this.notifications.erreur(this.i18n.t('profile.deleteError'));
-        this.isLoading.set(false);
-      },
+      error: () => this.refuser('profile.deleteError'),
     });
   }
 
-  // ── Tier helpers ───────────────────────────────────────────────────────────
-
-  getTierLevel(): number {
-    return this.athleteProfile()?.performanceTierLevel ?? 1;
+  protected manque(nombre: number): string {
+    return this.i18n.pluriel('profile.manque', nombre);
   }
 
-  getTierCategory(): 'novice' | 'athlete' | 'legend' {
-    const lvl = this.getTierLevel();
-    if (lvl <= 2) return 'novice';
-    if (lvl <= 5) return 'athlete';
-    return 'legend';
+  protected jour(date: string): string {
+    return new Date(date).toLocaleDateString(this.i18n.lang(), {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
   }
 
-  getTierCategoryLabel(): string {
-    const cat = this.getTierCategory();
-    if (cat === 'novice') return 'Novice';
-    if (cat === 'athlete') return 'Athlète';
-    return 'Légende';
+  private moi(): string {
+    return this.authService.getUsername() ?? '';
   }
 
-  getCurrentTierName(): string {
-    return this.athleteProfile()?.performanceTier ?? this.athleteProfile()?.rank ?? 'Éphèbe';
+  private modifier(changement: Partial<Profil>): void {
+    this.profil.update((profil) => profil && { ...profil, ...changement });
   }
 
-  /** Image du badge correspondant au palier moyen (top 3 exercices). */
-  getTierBadgeUrl(): string {
-    return tierBadgeUrl(this.getTierLevel());
+  private refuser(cle: string): void {
+    this.occupe.set(false);
+    this.notifications.erreur(this.i18n.t(cle));
   }
 
-  // ── Tokens couleur (--tier-*) par niveau ────────────────────────────────────
-
-  /** Classe `tier-{lvl}` (styles.css) exposant --tier-color / --tier-metal / etc. */
-  getTierVarClass(): string {
-    return `tier-${this.getTierLevel()}`;
-  }
-
-  // ── Main background ─────────────────────────────────────────────────────────
-
-  getTierBgClass(): string {
-    return `tier-${this.getTierCategory()}-bg`;
-  }
-  getAmbientGlowClass(): string {
-    return `ambient-${this.getTierCategory()}`;
-  }
-
-  // ── Décor antique (couronne, cadre, colonnes, médaille) ──────────────────────
-
-  /** Couronne de laurier évolutive, distincte à chaque palier. */
-  getCrownClass(): string {
-    return `crown-lvl-${this.getTierLevel()}`;
-  }
-  getMedalClass(): string {
-    return `medal-${this.getTierCategory()}`;
-  }
-
-  // ── Univers immersif (fond de scène, fronton, accents par niveau) ────────────
-
-  /** Fond de scène plein écran (image + fallback CSS) par univers. */
-  getSceneClass(): string {
-    return `scene-${this.getTierCategory()}`;
-  }
-  /** Cadre ornementé (border-image) par univers ; fallback gradient-border. */
-  getFrameImgClass(): string {
-    return `frame-img-${this.getTierCategory()}`;
-  }
-  /** Calque d'accent narratif distinct par palier (nef, boucliers, étoiles…). */
-  getAccentClass(): string {
-    return `accent-lvl-${this.getTierLevel()}`;
-  }
-
-  // ── Profile card ────────────────────────────────────────────────────────────
-
-  getProfileCardClass(): string {
-    return `profile-card-${this.getTierCategory()}`;
-  }
-  getCardInnerGlowClass(): string {
-    return `card-inner-${this.getTierCategory()}`;
-  }
-  getActionBtnClass(): string {
-    return `action-btn-${this.getTierCategory()}`;
-  }
-
-  // ── Avatar ──────────────────────────────────────────────────────────────────
-
-  getAvatarAmbientClass(): string {
-    return `avatar-ambient-${this.getTierCategory()}`;
-  }
-
-  getAvatarWrapperClass(): string {
-    return `avatar-wrapper-lvl-${this.getTierLevel()}`;
-  }
-
-  getAvatarImgClass(): string {
-    return `avatar-img-lvl-${this.getTierLevel()}`;
-  }
-
-  getTierBadgeClass(): string {
-    return `tier-badge-lvl-${this.getTierLevel()}`;
-  }
-
-  // ── Username & symbols ──────────────────────────────────────────────────────
-
-  getUsernameClass(): string {
-    return `username-${this.getTierCategory()}`;
-  }
-
-  /** Réduit la taille du pseudo affiché selon sa longueur, pour qu'il tienne dans le cadre. */
-  getUsernameSizeClass(): string {
-    const len = this.athleteProfile()?.username?.length ?? 0;
-    if (len <= 10) return 'text-4xl';
-    if (len <= 16) return 'text-3xl';
-    if (len <= 24) return 'text-2xl';
-    return 'text-xl';
-  }
-
-  // ── Stats ───────────────────────────────────────────────────────────────────
-
-  getStatsCardClass(): string {
-    return `stats-${this.getTierCategory()}`;
-  }
-  getStatsHoverClass(): string {
-    return `stats-hover-${this.getTierCategory()}`;
-  }
-  getStatsValueClass(): string {
-    return `stats-val-${this.getTierCategory()}`;
-  }
-  getStatsAltValueClass(): string {
-    return `stats-alt-${this.getTierCategory()}`;
-  }
-
-  // ── Trésor link ─────────────────────────────────────────────────────────────
-
-  getTresorLinkClass(): string {
-    return `tresor-link-${this.getTierCategory()}`;
-  }
-  getTresorIconClass(): string {
-    return `tresor-icon-${this.getTierCategory()}`;
-  }
-  getTresorTextClass(): string {
-    return `tresor-text-${this.getTierCategory()}`;
-  }
-
-  // ── Sections & programmes ───────────────────────────────────────────────────
-
-  getSectionTitleClass(): string {
-    return `section-title-${this.getTierCategory()}`;
-  }
-  getSectionIconClass(): string {
-    return `section-icon-${this.getTierCategory()}`;
-  }
-  getProgrammeCardClass(): string {
-    return `prog-card-${this.getTierCategory()}`;
-  }
-  getCopyBtnClass(): string {
-    return `copy-btn-${this.getTierCategory()}`;
-  }
-  getToggleActiveClass(): string {
-    return `toggle-active-${this.getTierCategory()}`;
-  }
-
-  // ── Navigation ──────────────────────────────────────────────────────────────
-
-  /**
-   * Navigates to the Trésor page for the currently viewed profile.
-   */
-  goToTresor() {
-    const target = this.athleteProfile()?.username;
-    if (!target) return;
-    if (this.isMyProfile()) {
-      this.router.navigate(['/tresor']);
-    } else {
-      this.router.navigate(['/tresor', target]);
+  private signalerLEchec(): void {
+    if (this.estLeMien()) {
+      if (!this.profil()) this.echec.set(true);
+      return;
     }
+    this.notifications.erreur(this.i18n.t('profile.notFound'));
+    this.router.navigate(['/agora']);
   }
 
-  /**
-   * Navigates back to the main chat interface.
-   */
-  goBack() {
-    this.router.navigate(['/chat']);
+  private chargerLesPerformances(nom: string): void {
+    this.chironApi.getPerformanceSummary(nom).subscribe({
+      next: ({ exercises }: PerformanceSummary) => {
+        if (nom === this.nomDemande) this.performances.set(exercises);
+      },
+      error: () => this.performances.set([]),
+    });
   }
 }

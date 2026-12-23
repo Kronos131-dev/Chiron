@@ -1,0 +1,61 @@
+:host {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(180deg, #000 55%, transparent);
+}
+
+img,
+canvas,
+.feu {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+img {
+  object-fit: cover;
+  opacity: 0;
+  filter: brightness(0.62) saturate(1.05);
+  scale: 1.06;
+  transition:
+    opacity 900ms var(--ease-sortie),
+    scale 2400ms var(--ease-sortie);
+}
+
+.pret {
+  opacity: 1;
+  scale: 1;
+}
+
+.feu {
+  background-image: radial-gradient(60% 40% at 50% 62%, rgb(255 110 30 / 0.34), transparent);
+  mix-blend-mode: plus-lighter;
+  animation: vaciller 3.1s ease-in-out infinite;
+}
+
+@keyframes vaciller {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  31% {
+    opacity: 0.6;
+  }
+  52% {
+    opacity: 1;
+  }
+  74% {
+    opacity: 0.68;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feu {
+    animation: none;
+  }
+}

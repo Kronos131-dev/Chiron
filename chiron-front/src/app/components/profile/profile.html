@@ -1,429 +1,352 @@
-<app-header [title]="'profile.title' | t" [showBack]="true"></app-header>
+<app-header [title]="'profile.title' | t" showBack />
 
-<!-- ═══════════════ MAIN ═══════════════ -->
 <main
-  class="min-h-screen sous-entete pb-32 px-4 md:px-8 relative overflow-x-clip"
-  [ngClass]="getTierBgClass()"
+  class="sous-entete relative isolate overflow-x-clip pb-[calc(var(--hauteur-barre-onglets)+2rem)]"
+  [class]="'tier-' + niveauMontre()"
 >
-  <!-- Fond de scène immersif (image + overlay) — fallback = dégradé de <main> -->
-  <div class="scene-bg" [ngClass]="getSceneClass()" aria-hidden="true"></div>
-
-  <!-- Ambient background glow (tier-specific) -->
-  <div class="pointer-events-none absolute inset-0" [ngClass]="getAmbientGlowClass()"></div>
-
-  <div class="max-w-xl mx-auto space-y-8 relative z-10" [ngClass]="getTierVarClass()">
-    <!-- Search Bar -->
-    <div class="relative">
-      <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-        <span class="material-symbols-outlined text-on-surface-variant">search</span>
-      </div>
-      <input
-        type="text"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event); searchProfiles()"
-        [placeholder]="'agora.searchPlaceholder' | t"
-        class="w-full bg-slate-900 text-white pl-10 pr-4 py-3 rounded-xl border border-secondary/20 focus:border-secondary outline-none transition-colors font-body shadow-lg"
-      />
-
-      @if (searchResults().length > 0) {
-        <div
-          class="absolute w-full mt-2 bg-slate-900 border border-secondary/30 rounded-xl shadow-2xl z-50 max-h-[50dvh] overflow-y-auto overscroll-contain"
-        >
-          @for (result of searchResults(); track result.username) {
-            <div
-              (click)="goToProfile(result.username)"
-              class="flex items-center gap-4 p-4 hover:bg-secondary/10 cursor-pointer border-b border-white/5 last:border-0 transition-colors"
-            >
-              <img
-                [src]="chironApi.getImageUrl(result.icon)"
-                (error)="$event.target.src = '/images/default_icon.png'"
-                class="w-10 h-10 rounded-full border border-secondary/30 object-cover"
-              />
-              <div class="min-w-0 flex-1">
-                <p class="text-white font-bold font-headline flex items-center gap-2 min-w-0">
-                  <span class="[overflow-wrap:anywhere] min-w-0">{{ result.username }}</span>
-                  @if (result.isAdmin) {
-                    <span class="material-symbols-outlined text-amber-500 text-xs flex-shrink-0"
-                      >shield</span
-                    >
-                  }
-                </p>
-                <p class="text-secondary text-xs font-bold">
-                  {{ result.rank }}
-                </p>
-              </div>
-            </div>
-          }
-        </div>
-      }
-    </div>
-
-    <!-- Loading -->
-    @if (isLoading()) {
-      <div class="flex justify-center py-20">
-        <span
-          class="w-12 h-12 border-4 border-secondary/20 border-t-secondary rounded-full animate-spin"
-        ></span>
-      </div>
+  @if (profil(); as profil) {
+    @for (niveau of [niveauMontre()]; track niveau) {
+      <app-decor class="arrive inset-x-0 top-0 -z-10 h-[max(100lvh,46rem)]" [niveau]="niveau" />
     }
 
-    <!-- ═══════ PROFILE HERO CARD ═══════ -->
-    @if (!isLoading() && athleteProfile()) {
-      <div class="hero-card-wrap">
-        <div
-          class="profile-hero-card relative rounded-3xl p-4 min-[400px]:p-8 text-center overflow-hidden"
-          [ngClass]="[getProfileCardClass(), getFrameImgClass()]"
-        >
-          <!-- Calque d'accent narratif (par palier) -->
-          <div class="theme-accent" [ngClass]="getAccentClass()" aria-hidden="true"></div>
-
-          <!-- Inner card glow -->
+    <div
+      class="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] lg:items-start lg:gap-14 lg:px-12"
+    >
+      <section class="mx-auto w-full max-w-[30rem] px-2 lg:px-0" aria-labelledby="nom-athlete">
+        @if (apercu()) {
           <div
-            class="absolute inset-0 pointer-events-none"
-            [ngClass]="getCardInnerGlowClass()"
-          ></div>
-
-          <!-- Edit avatar (own profile) -->
-          @if (isMyProfile()) {
-            <input
-              type="file"
-              #fileInput
-              class="hidden"
-              accept="image/*"
-              (change)="onFileSelected($event)"
-            />
-            <button
-              (click)="triggerFileInput()"
-              class="absolute top-3 left-3 min-[400px]:top-6 min-[400px]:left-6 border p-2 min-[400px]:p-2.5 rounded-xl transition-colors group z-10"
-              [ngClass]="getActionBtnClass()"
-              [title]="'profile.changeAvatar' | t"
-            >
-              <span
-                class="material-symbols-outlined text-xl group-hover:scale-110 transition-transform"
-                >add_photo_alternate</span
-              >
-            </button>
-          }
-
-          <!-- Delete (own profile or admin) -->
-          @if (isMyProfile() || isAdmin()) {
-            <button
-              (click)="deleteProfile()"
-              class="absolute top-3 right-3 min-[400px]:top-6 min-[400px]:right-6 bg-slate-950 border border-red-900/50 p-2 min-[400px]:p-2.5 rounded-xl hover:bg-red-900/20 text-red-400 transition-colors group z-10"
-              [title]="'profile.deleteAccount' | t"
-            >
-              <span
-                class="material-symbols-outlined text-xl group-hover:scale-110 transition-transform"
-                >delete_forever</span
-              >
-            </button>
-          }
-
-          <!-- ── AVATAR ── -->
-          <div class="relative inline-flex items-center justify-center mt-4 mb-8">
-            <!-- Ambient avatar glow -->
-            <div
-              class="absolute rounded-full pointer-events-none"
-              [ngClass]="getAvatarAmbientClass()"
-            ></div>
-
-            <!-- Couronne de laurier — évolutive par palier (1→8) -->
-            <div class="profile-crown" [ngClass]="getCrownClass()"></div>
-
-            <!-- Avatar image -->
-            <div class="relative z-10" [ngClass]="getAvatarWrapperClass()">
-              <img
-                [src]="chironApi.getImageUrl(athleteProfile().icon)"
-                (error)="$event.target.src = '/images/default_icon.png'"
-                class="w-32 h-32 rounded-full object-cover block"
-                [ngClass]="getAvatarImgClass()"
-                alt="avatar"
-              />
-            </div>
-
-            <!-- Tier badge (texte) -->
-            <div
-              class="absolute -bottom-3 left-1/2 -translate-x-1/2 px-5 py-1.5 rounded-full whitespace-nowrap z-20"
-              [ngClass]="getTierBadgeClass()"
-            >
-              <span class="text-xs font-semibold">{{ getCurrentTierName() }}</span>
-            </div>
-          </div>
-
-          <!-- ── USERNAME ── -->
-          <div class="flex items-center justify-center gap-3 mb-8 min-w-0 max-w-full">
-            <h2
-              class="font-semibold font-headline min-w-0 max-w-full text-center [overflow-wrap:anywhere]"
-              [ngClass]="[getUsernameClass(), getUsernameSizeClass()]"
-            >
-              {{ athleteProfile().username }}
-            </h2>
-
-            @if (athleteProfile()?.isAdmin) {
-              <span
-                class="material-symbols-outlined text-amber-500 text-lg"
-                [title]="'agora.admin' | t"
-                >shield</span
-              >
-            }
-            @if (!isMyProfile() && athleteProfile().isMyCoach) {
-              <span
-                class="material-symbols-outlined text-secondary"
-                [title]="'profile.yourCoach' | t"
-                >sports</span
-              >
-            }
-          </div>
-
-          <!-- Coach assignment -->
-          @if (!isMyProfile()) {
-            <div class="mb-6 flex justify-center">
-              <button
-                (click)="toggleCoachRights()"
-                class="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors"
-                [class]="
-                  athleteProfile().isMyCoach
-                    ? 'bg-red-900/20 text-red-400 border border-red-900/50 hover:bg-red-900/40'
-                    : 'bg-secondary/10 text-secondary border border-secondary/20 hover:bg-secondary/20'
-                "
-              >
-                <span class="material-symbols-outlined text-sm">
-                  {{ athleteProfile().isMyCoach ? 'person_remove' : 'sports' }}
-                </span>
-                {{
-                  (athleteProfile().isMyCoach ? 'profile.removeCoach' : 'profile.appointCoach') | t
-                }}
-              </button>
-            </div>
-          }
-
-          <!-- ── STATS ── -->
-          <div class="grid grid-cols-2 gap-2 min-[400px]:gap-4">
-            <div
-              class="p-3 min-[400px]:p-4 rounded-2xl relative overflow-hidden group"
-              [ngClass]="getStatsCardClass()"
-            >
-              <div
-                class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
-                [ngClass]="getStatsHoverClass()"
-              ></div>
-              <p
-                class="text-xs text-on-surface-variant font-bold min-[400px]:tracking-[0.2em] mb-1 relative z-10 [overflow-wrap:anywhere]"
-              >
-                {{ 'profile.sessions' | t }}
-              </p>
-              <p
-                class="text-2xl min-[400px]:text-4xl font-semibold font-headline relative z-10"
-                [ngClass]="getStatsValueClass()"
-              >
-                {{ athleteProfile().totalSessions }}
-              </p>
-            </div>
-            <div
-              class="p-3 min-[400px]:p-4 rounded-2xl relative overflow-hidden group"
-              [ngClass]="getStatsCardClass()"
-            >
-              <div
-                class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
-                [ngClass]="getStatsHoverClass()"
-              ></div>
-              <p
-                class="text-xs text-on-surface-variant font-bold min-[400px]:tracking-[0.2em] mb-1 relative z-10 [overflow-wrap:anywhere]"
-              >
-                {{ 'profile.seriesPerMonth' | t }}
-              </p>
-              <p
-                class="text-2xl min-[400px]:text-4xl font-semibold font-headline relative z-10"
-                [ngClass]="getStatsAltValueClass()"
-              >
-                {{ athleteProfile().averageSeriesPerMonth }}
-              </p>
-            </div>
-          </div>
-
-          <!-- Trésor : badge en grand au centre, légende dessous -->
-          <button
-            (click)="goToTresor()"
-            class="tresor-section mt-6 w-full flex flex-col items-center px-5 pt-6 pb-5 rounded-3xl transition-all group border"
-            [ngClass]="getTresorLinkClass()"
-            [title]="('profile.viewTresor' | t) + ' — ' + getCurrentTierName()"
+            class="verre monte mx-3 mb-4 flex items-center justify-between gap-3 rounded-full py-1.5 pr-1.5 pl-5"
+            role="status"
           >
-            <div class="medal-disc" [ngClass]="getMedalClass()">
-              <img
-                [src]="getTierBadgeUrl()"
-                [alt]="getCurrentTierName()"
-                class="tresor-section-badge"
-              />
-            </div>
-            <p class="font-headline text-2xl font-semibold mt-5" [ngClass]="getTresorTextClass()">
-              {{ 'profile.tresor' | t }}
+            <p class="text-[0.9375rem] font-semibold">
+              {{ 'profile.apercu' | t: { rang: rangMontre() } }}
             </p>
-            <p class="text-xs mt-1 text-on-surface-variant">
-              @if (athleteProfile().performanceTier) {
-                {{ 'profile.tier' | t }}
-                <span class="font-bold" [ngClass]="getTresorTextClass()">{{
-                  athleteProfile().performanceTier
-                }}</span>
-              } @else {
-                {{ 'profile.tiersSubtitle' | t }}
-              }
-            </p>
-            <span
-              class="material-symbols-outlined text-on-surface-variant group-hover:translate-y-0.5 transition-all text-base"
-            >
-              expand_more
-            </span>
-          </button>
-        </div>
-      </div>
-      <!-- /.hero-card-wrap -->
-
-      <!-- ═══════ PROGRAMMES ═══════ -->
-      <div class="mt-10">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-          <h3
-            class="flex items-center gap-3 min-w-0 text-lg min-[400px]:text-xl font-semibold font-headline"
-            [ngClass]="getSectionTitleClass()"
+            <button appBouton type="button" ton="contour" taille="moyen" (click)="apercu.set(null)">
+              {{ 'profile.revenir' | t }}
+            </button>
+          </div>
+        }
+        @for (niveau of [niveauMontre()]; track niveau) {
+          <app-portail
+            [niveau]="niveau"
+            [image]="photo()"
+            [nom]="profil.username"
+            [attr.data-niveau]="niveau"
           >
-            <span class="material-symbols-outlined" [ngClass]="getSectionIconClass()"
-              >view_list</span
-            >
-            {{ 'profile.programmes' | t }}
-          </h3>
+            <div class="text-center">
+              <h2
+                id="nom-athlete"
+                class="titre py-1 [overflow-wrap:anywhere] text-balance"
+                [class]="tailleDuNom()"
+              >
+                {{ profil.username }}
+                @if (profil.isAdmin) {
+                  <ng-icon
+                    name="phosphorShieldStar"
+                    class="align-middle text-[0.7em] text-(--tier-accent)"
+                    role="img"
+                    [attr.aria-label]="'agora.admin' | t"
+                  />
+                }
+              </h2>
 
-          @if (isMyProfile()) {
-            <label class="flex items-center cursor-pointer gap-3 shrink-0">
-              <span class="text-xs font-bold text-on-surface-variant">
-                {{ (athleteProfile().isPublic ? 'profile.public' : 'profile.private') | t }}
-              </span>
-              <div class="relative">
-                <input
-                  type="checkbox"
-                  class="sr-only"
-                  [checked]="athleteProfile().isPublic"
-                  (change)="toggleVisibility()"
+              <a
+                class="group mx-auto mt-3 flex w-fit items-center gap-3 rounded-bouton py-1 pr-3 text-left"
+                [routerLink]="estLeMien() ? '/tresor' : ['/tresor', profil.username]"
+              >
+                <img
+                  alt=""
+                  class="size-20 shrink-0 object-contain drop-shadow-[0_6px_14px_rgb(0_0_0/0.7)] transition-transform duration-300 ease-sortie group-hover:scale-106"
+                  [src]="medaille()"
                 />
-                <div
-                  class="block w-10 h-6 rounded-full border border-white/10 transition-colors"
-                  [class]="athleteProfile().isPublic ? getToggleActiveClass() : 'bg-slate-800'"
-                ></div>
-                <div
-                  class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition transform"
-                  [class.translate-x-4]="athleteProfile().isPublic"
-                ></div>
+                <span>
+                  <span class="sous-titre block text-(--tier-accent)">{{ rangMontre() }}</span>
+                  <span class="block text-[0.9375rem] text-encre-douce">{{
+                    'profile.niveauSur' | t: { niveau: niveauMontre(), total: total }
+                  }}</span>
+                </span>
+              </a>
+
+              <dl class="mt-4 grid grid-cols-2 gap-2">
+                <div class="flex flex-col-reverse justify-end">
+                  <dt class="text-[0.875rem] text-encre-douce">{{ 'profile.sessions' | t }}</dt>
+                  <dd class="chiffres text-[2.5rem] leading-none font-extrabold">
+                    <app-chiffre-vivant [valeur]="profil.totalSessions" />
+                  </dd>
+                </div>
+                <div class="flex flex-col-reverse justify-end">
+                  <dt class="text-[0.875rem] text-encre-douce">
+                    {{ 'profile.seriesPerMonth' | t }}
+                  </dt>
+                  <dd class="chiffres text-[2.5rem] leading-none font-extrabold">
+                    <app-chiffre-vivant [valeur]="profil.averageSeriesPerMonth" />
+                  </dd>
+                </div>
+              </dl>
+
+              @if (estLeMien()) {
+                <input
+                  #champPhoto
+                  type="file"
+                  accept="image/*"
+                  class="hidden"
+                  (change)="envoyerLaPhoto(champPhoto)"
+                />
+                <button
+                  appBouton
+                  type="button"
+                  ton="contour"
+                  taille="moyen"
+                  class="mt-5"
+                  [occupe]="occupe()"
+                  (click)="choisirUnePhoto()"
+                >
+                  <ng-icon name="phosphorCamera" size="1.25rem" />
+                  {{ 'profile.changeAvatar' | t }}
+                </button>
+              } @else {
+                <button
+                  appBouton
+                  type="button"
+                  taille="moyen"
+                  class="mt-5"
+                  [ton]="profil.isMyCoach ? 'contour' : 'principal'"
+                  [occupe]="occupe()"
+                  (click)="basculerLeCoach()"
+                >
+                  <ng-icon name="phosphorHandshake" size="1.25rem" />
+                  {{ (profil.isMyCoach ? 'profile.removeCoach' : 'profile.appointCoach') | t }}
+                </button>
+              }
+            </div>
+          </app-portail>
+        }
+      </section>
+
+      <div class="relative z-10 px-5 lg:px-0">
+        @if (estLeMien()) {
+          <section class="carte mt-8 py-5 lg:mt-0" aria-labelledby="titre-rangs">
+            <h2 id="titre-rangs" class="sous-titre px-5">{{ 'profile.rangs' | t }}</h2>
+            <p class="mt-1 px-5 text-[0.9375rem] text-encre-douce">
+              {{ 'profile.rangsAide' | t }}
+            </p>
+            <ol class="mt-3 grid grid-cols-4 gap-1 px-3">
+              @for (rang of rangs; track rang.level) {
+                <li>
+                  <button
+                    type="button"
+                    class="flex w-full flex-col items-center rounded-bouton pt-1 pb-2 transition-[background-color,opacity] disabled:opacity-40"
+                    [class.bg-white/8]="rang.level === niveauMontre()"
+                    [disabled]="!rang.pret && rang.level !== niveau()"
+                    [attr.aria-pressed]="rang.level === niveauMontre()"
+                    (click)="montrer(rang.level)"
+                  >
+                    <img
+                      alt=""
+                      class="aspect-square w-full max-w-20"
+                      loading="lazy"
+                      [src]="'/images/mondes/vignettes/' + rang.level + '.webp'"
+                    />
+                    <span class="text-[0.8125rem] font-semibold">{{ rang.name }}</span>
+                    <span class="text-[0.75rem] text-encre-douce">
+                      @if (rang.level === niveau()) {
+                        {{ 'profile.rangActuel' | t }}
+                      } @else if (!rang.pret) {
+                        {{ 'profile.bientot' | t }}
+                      } @else {
+                        &nbsp;
+                      }
+                    </span>
+                  </button>
+                </li>
+              }
+            </ol>
+
+            @if (prochain(); as prochain) {
+              <div class="mt-4 border-t border-trait px-5 pt-4">
+                <h3 class="font-semibold">
+                  {{ 'profile.pourMonter' | t: { rang: prochain.nom } }}
+                </h3>
+                <p class="mt-1 text-[0.9375rem] text-encre-douce">
+                  {{ manque(prochain.paliersManquants) }}
+                </p>
+                <ul class="mt-3 space-y-3">
+                  @for (exercice of prochain.exercices; track exercice.exerciseType) {
+                    <li>
+                      <p class="flex items-baseline justify-between gap-3 text-[0.9375rem]">
+                        <span>{{ exercice.nom }}</span>
+                        <span class="shrink-0 font-semibold">{{ exercice.tier }}</span>
+                      </p>
+                      <div class="mt-1.5 flex gap-1" aria-hidden="true">
+                        @for (rang of rangs; track rang.level) {
+                          <span
+                            class="h-1.5 flex-1 rounded-full"
+                            [class]="
+                              rang.level <= exercice.tierLevel ? 'bg-(--tier-color)' : 'bg-white/10'
+                            "
+                          ></span>
+                        }
+                      </div>
+                    </li>
+                  }
+                </ul>
               </div>
+            } @else if (niveau() === total) {
+              <p class="mt-4 border-t border-trait px-5 pt-4 text-encre-douce">
+                {{ 'profile.sommet' | t }}
+              </p>
+            }
+          </section>
+        }
+
+        <section class="carte mt-4 p-5" aria-labelledby="titre-programmes">
+          <h2 id="titre-programmes" class="sous-titre">
+            {{ 'profile.programmes' | t }}
+          </h2>
+          @if (estLeMien()) {
+            <label class="mt-3 flex min-h-13 cursor-pointer items-center justify-between gap-4">
+              <span>
+                <span class="block font-semibold">{{ 'profile.visible' | t }}</span>
+                <span class="block text-[0.9375rem] text-encre-douce">{{
+                  'profile.visibleAide' | t
+                }}</span>
+              </span>
+              <input
+                #visible
+                type="checkbox"
+                role="switch"
+                class="interrupteur"
+                [checked]="profil.isPublic"
+                (change)="basculerLaVisibilite(visible.checked)"
+              />
             </label>
           }
-        </div>
-
-        @if (athleteProfile().programmes?.length > 0) {
-          <div class="space-y-3">
-            @for (prog of athleteProfile().programmes; track prog.id) {
-              <div
-                class="border p-5 rounded-xl flex flex-col gap-4 transition-colors"
-                [ngClass]="getProgrammeCardClass()"
-              >
-                <div
-                  class="flex items-center justify-between cursor-pointer"
-                  (click)="viewProgramme(prog.id)"
+          <ul class="mt-3 divide-y divide-trait">
+            @for (programme of profil.programmes; track programme.id) {
+              <li class="flex items-center gap-1">
+                <button
+                  type="button"
+                  class="ligne-choix min-w-0 flex-1"
+                  (click)="ouvrirLeProgramme(programme.id)"
                 >
-                  <div>
-                    <h4 class="text-white font-bold">{{ prog.titre }}</h4>
-                    <p class="text-xs text-on-surface-variant mt-1">
-                      {{ prog.numberOfExercises }} {{ 'profile.exos' | t }} • {{ prog.totalSeries }}
-                      {{ 'profile.series' | t }}
-                    </p>
-                  </div>
-                  <span
-                    class="material-symbols-outlined text-on-surface-variant transition-all"
-                    [ngClass]="getSectionIconClass()"
-                    >chevron_right</span
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-semibold [overflow-wrap:anywhere]">{{
+                      programme.titre
+                    }}</span>
+                    <span class="block text-[0.9375rem] text-encre-douce">{{
+                      'profile.contenuDuProgramme'
+                        | t
+                          : {
+                              exercices: programme.numberOfExercises,
+                              series: programme.totalSeries,
+                            }
+                    }}</span>
+                  </span>
+                  <ng-icon
+                    size="1.25rem"
+                    class="shrink-0 text-encre-douce"
+                    [name]="
+                      !estLeMien() && profil.amICoach
+                        ? 'phosphorPencilSimple'
+                        : 'phosphorCaretRight'
+                    "
+                  />
+                </button>
+                @if (!estLeMien()) {
+                  <button
+                    appBouton
+                    type="button"
+                    ton="discret"
+                    taille="icone"
+                    [disabled]="occupe()"
+                    [attr.aria-label]="('profile.copy' | t) + ' ' + programme.titre"
+                    (click)="copier(programme.id)"
                   >
-                </div>
-
-                @if (!isMyProfile()) {
-                  <div class="flex gap-2">
-                    <button
-                      (click)="copyProgramme(prog.id, $event)"
-                      class="flex-1 flex items-center justify-center gap-2 border py-2 rounded-lg text-xs font-bold transition-colors"
-                      [ngClass]="getCopyBtnClass()"
-                    >
-                      <span class="material-symbols-outlined text-sm">content_copy</span>
-                      {{ 'profile.copy' | t }}
-                    </button>
-                    @if (athleteProfile().amICoach) {
-                      <button
-                        (click)="viewProgramme(prog.id); $event.stopPropagation()"
-                        class="flex-1 flex items-center justify-center gap-2 bg-blue-500/10 text-blue-400 border border-blue-500/20 py-2 rounded-lg text-xs font-bold hover:bg-blue-500 hover:text-white transition-colors"
-                      >
-                        <span class="material-symbols-outlined text-sm">edit</span>
-                        {{ 'profile.edit' | t }}
-                      </button>
-                    }
-                  </div>
+                    <ng-icon name="phosphorCopy" size="1.25rem" />
+                  </button>
                 }
-              </div>
+              </li>
+            } @empty {
+              <li class="py-3 text-encre-douce">{{ 'profile.noProgrammes' | t }}</li>
             }
-          </div>
-        } @else {
-          <p
-            class="text-on-surface-variant text-sm text-center py-4 bg-black/25 rounded-xl border border-white/5"
-          >
-            {{ 'profile.noProgrammes' | t }}
-          </p>
-        }
+          </ul>
+          @if (!estLeMien() && profil.amICoach) {
+            <button
+              appBouton
+              type="button"
+              ton="contour"
+              class="mt-4 w-full"
+              (click)="creerPourLAthlete()"
+            >
+              <ng-icon name="phosphorPlus" size="1.25rem" />
+              {{ 'profile.createForAthlete' | t }}
+            </button>
+          }
+        </section>
 
-        @if (!isMyProfile() && athleteProfile().amICoach) {
+        <section class="carte mt-4 p-5" aria-labelledby="titre-seances">
+          <h2 id="titre-seances" class="sous-titre">
+            {{ 'profile.recentBattles' | t }}
+          </h2>
+          <ul class="mt-3 divide-y divide-trait">
+            @for (seance of profil.historiqueRecent; track seance.id) {
+              <li>
+                <button type="button" class="ligne-choix" (click)="ouvrirLeProgramme(seance.id)">
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-semibold [overflow-wrap:anywhere]">{{
+                      seance.titre
+                    }}</span>
+                    <span class="block text-[0.9375rem] text-encre-douce">
+                      @if (seance.startTime; as debut) {
+                        {{
+                          'profile.contenuDeSeance'
+                            | t: { date: jour(debut), series: seance.totalSeries }
+                        }}
+                      }
+                    </span>
+                  </span>
+                  <ng-icon
+                    name="phosphorCaretRight"
+                    size="1.25rem"
+                    class="shrink-0 text-encre-douce"
+                  />
+                </button>
+              </li>
+            } @empty {
+              <li class="py-3 text-encre-douce">{{ 'profile.noHistory' | t }}</li>
+            }
+          </ul>
+        </section>
+
+        <a appBouton ton="contour" class="verre mt-4 w-full" routerLink="/agora">
+          <ng-icon name="phosphorMagnifyingGlass" size="1.25rem" />
+          {{ 'profile.chercher' | t }}
+        </a>
+        @if (!estLeMien() && compte.estAdmin()) {
           <button
-            (click)="createProgrammeForAthlete()"
-            class="w-full mt-3 flex items-center justify-center gap-2 bg-secondary/10 text-secondary border-2 border-dashed border-secondary/40 py-3 rounded-lg text-xs font-bold hover:bg-secondary/20 hover:border-secondary transition-all"
+            appBouton
+            type="button"
+            ton="danger"
+            class="mt-3 w-full"
+            [occupe]="occupe()"
+            (click)="supprimerLeCompte()"
           >
-            <span class="material-symbols-outlined text-base">add</span>
-            {{ 'profile.createForAthlete' | t }}
+            <ng-icon name="phosphorTrash" size="1.25rem" />
+            {{ 'profile.deleteAccount' | t }}
           </button>
         }
       </div>
-
-      <!-- ═══════ DERNIÈRES BATAILLES ═══════ -->
-      <div class="mt-10">
-        <h3
-          class="flex items-center gap-3 text-xl font-semibold font-headline mb-5"
-          [ngClass]="getSectionTitleClass()"
-        >
-          <span class="material-symbols-outlined text-blue-400">history</span>
-          {{ 'profile.recentBattles' | t }}
-        </h3>
-
-        @if (athleteProfile().historiqueRecent?.length > 0) {
-          <div class="space-y-3">
-            @for (hist of athleteProfile().historiqueRecent; track hist.id) {
-              <div
-                class="border border-white/5 p-5 rounded-xl flex items-center justify-between cursor-pointer hover:border-secondary/20 transition-colors bg-black/25"
-                (click)="viewProgramme(hist.id)"
-              >
-                <div>
-                  <h4 class="text-white font-bold">{{ hist.titre }}</h4>
-                  <p class="text-xs text-blue-400 font-bold mt-1">
-                    {{ hist.startTime | date: 'dd/MM/yyyy' }}
-                  </p>
-                </div>
-                <div class="flex items-center gap-3 text-right">
-                  <p class="text-xs text-on-surface-variant">
-                    {{ hist.totalSeries }} {{ 'profile.series' | t }}
-                  </p>
-                  <span class="material-symbols-outlined text-blue-500/50">chevron_right</span>
-                </div>
-              </div>
-            }
-          </div>
-        } @else {
-          <p
-            class="text-on-surface-variant text-sm text-center py-4 bg-black/25 rounded-xl border border-white/5"
-          >
-            {{ 'profile.noHistory' | t }}
-          </p>
-        }
-      </div>
-    }
-  </div>
+    </div>
+  } @else if (echec()) {
+    <app-etat alerte class="mx-auto block max-w-xl px-5" [titre]="'profile.echec' | t">
+      <button appBouton type="button" ton="contour" (click)="charger()">
+        {{ 'common.retry' | t }}
+      </button>
+    </app-etat>
+  } @else {
+    <div
+      class="mx-auto mt-6 h-[34rem] max-w-[29rem] animate-attente rounded-panneau bg-surface max-sm:mx-5"
+      aria-hidden="true"
+    ></div>
+  }
 </main>
