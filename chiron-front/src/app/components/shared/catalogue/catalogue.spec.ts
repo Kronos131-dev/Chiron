@@ -76,6 +76,54 @@ describe('Catalogue', () => {
     expect(element.querySelectorAll('a')).toHaveLength(2);
   });
 
+  it('ajoute un muscle depuis le panneau des filtres, puis retire le premier', () => {
+    ouvrir();
+    const retraits = () =>
+      [...element.querySelectorAll('button[aria-label^="Ne plus filtrer"]')].map((b) =>
+        b.textContent?.trim(),
+      );
+    bouton('Pectoraux').click();
+    fixture.detectChanges();
+    expect(retraits()).toEqual(['Pectoraux']);
+
+    element.querySelector<HTMLElement>('button[aria-label^="Filtrer les exercices"]')!.click();
+    TestBed.tick();
+    const panneau = document.querySelector('app-filtres-catalogue')!;
+    expect(panneau.querySelector('legend')?.textContent).toBe('Muscle');
+    const muscles = panneau.querySelector('fieldset')!;
+    expect(muscles.querySelector<HTMLInputElement>('[value=PECTORAUX]')!.checked).toBe(true);
+    muscles.querySelector<HTMLInputElement>('[value=QUADRICEPS]')!.click();
+    fixture.detectChanges();
+    expect(retraits()).toEqual(['Pectoraux', 'Quadriceps']);
+    expect(element.querySelectorAll('a')).toHaveLength(2);
+
+    bouton('Pectoraux').click();
+    fixture.detectChanges();
+    expect(retraits()).toEqual(['Quadriceps']);
+    expect(element.querySelector('a')?.getAttribute('href')).toBe('/exercice/1');
+  });
+
+  it('efface aussi les muscles depuis le panneau, sans toucher à la recherche', () => {
+    ouvrir();
+    const saisie = element.querySelector('input')!;
+    saisie.value = 'barre';
+    saisie.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    element.querySelector<HTMLElement>('button[aria-label^="Filtrer les exercices"]')!.click();
+    TestBed.tick();
+    const panneau = document.querySelector('app-filtres-catalogue')!;
+    panneau.querySelector<HTMLInputElement>('[value=PECTORAUX]')!.click();
+    fixture.detectChanges();
+    expect(element.querySelectorAll('a')).toHaveLength(0);
+
+    [...panneau.querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Effacer')!
+      .click();
+    fixture.detectChanges();
+    expect(element.querySelectorAll('a')).toHaveLength(1);
+    expect(saisie.value).toBe('barre');
+  });
+
   it('cherche au fil de la frappe et propose de tout effacer quand rien ne correspond', () => {
     ouvrir();
     const saisie = element.querySelector('input')!;

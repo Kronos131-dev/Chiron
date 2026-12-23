@@ -1322,6 +1322,7 @@ export const en: Record<string, string> = {
   'catalogue.voir': 'Show {{nombre}} exercises',
   'catalogue.parMuscle': 'By muscle',
   'catalogue.retirerMuscle': 'Stop filtering on {{muscle}}',
+  'catalogue.muscle': 'Muscle',
   'catalogue.plusPratiques': 'Most trained',
   'catalogue.resultat': '{{nombre}} exercise',
   'catalogue.resultats': '{{nombre}} exercises',

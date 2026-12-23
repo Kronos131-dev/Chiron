@@ -72,16 +72,22 @@
       </li>
     }
   </ul>
-} @else if (filtres().muscle; as muscle) {
-  <button
-    type="button"
-    class="mt-1 inline-flex min-h-11 items-center gap-2 rounded-full bg-encre pr-3 pl-4 font-semibold text-fond"
-    [attr.aria-label]="'catalogue.retirerMuscle' | t: { muscle: 'muscle.' + muscle | t }"
-    (click)="viser(null)"
-  >
-    {{ 'muscle.' + muscle | t }}
-    <ng-icon name="phosphorX" size="1rem" aria-hidden="true" />
-  </button>
+} @else if (filtres().muscles.length) {
+  <ul class="mt-1 flex flex-wrap gap-2">
+    @for (muscle of filtres().muscles; track muscle) {
+      <li>
+        <button
+          type="button"
+          class="inline-flex min-h-11 items-center gap-2 rounded-full bg-encre pr-3 pl-4 font-semibold text-fond"
+          [attr.aria-label]="'catalogue.retirerMuscle' | t: { muscle: 'muscle.' + muscle | t }"
+          (click)="viser(muscle)"
+        >
+          {{ 'muscle.' + muscle | t }}
+          <ng-icon name="phosphorX" size="1rem" aria-hidden="true" />
+        </button>
+      </li>
+    }
+  </ul>
 }
 
 <section class="mt-7" aria-labelledby="titre-resultats">

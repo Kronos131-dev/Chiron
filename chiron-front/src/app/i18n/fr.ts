@@ -1334,6 +1334,7 @@ export const fr: Record<string, string> = {
   'catalogue.voir': 'Voir {{nombre}} exercices',
   'catalogue.parMuscle': 'Par muscle',
   'catalogue.retirerMuscle': 'Ne plus filtrer sur {{muscle}}',
+  'catalogue.muscle': 'Muscle',
   'catalogue.plusPratiques': 'Les plus pratiqués',
   'catalogue.resultat': '{{nombre}} exercice',
   'catalogue.resultats': '{{nombre}} exercices',

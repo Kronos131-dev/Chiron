@@ -61,7 +61,7 @@ export const NIVEAUX = ['DEBUTANT', 'INTERMEDIAIRE', 'AVANCE'] as const;
 
 export interface Filtres {
   texte: string;
-  muscle: string | null;
+  muscles: string[];
   materiels: string[];
   mouvements: string[];
   niveaux: string[];
@@ -69,7 +69,7 @@ export interface Filtres {
 
 export const AUCUN_FILTRE: Filtres = {
   texte: '',
-  muscle: null,
+  muscles: [],
   materiels: [],
   mouvements: [],
   niveaux: [],
@@ -77,28 +77,34 @@ export const AUCUN_FILTRE: Filtres = {
 
 const VARIANTES_MAX = 8;
 
-export function nombreDeFiltres({ materiels, mouvements, niveaux }: Filtres): number {
-  return materiels.length + mouvements.length + niveaux.length;
+export function nombreDeFiltres({ muscles, materiels, mouvements, niveaux }: Filtres): number {
+  return muscles.length + materiels.length + mouvements.length + niveaux.length;
 }
 
 export function estVide(filtres: Filtres): boolean {
-  return !filtres.texte.trim() && !filtres.muscle && !nombreDeFiltres(filtres);
+  return !filtres.texte.trim() && !nombreDeFiltres(filtres);
 }
 
 function accepte(choisis: string[], valeur: string | null): boolean {
   return !choisis.length || (valeur !== null && choisis.includes(valeur));
 }
 
-function travaille(exercice: ExerciceCatalogue, muscle: string): boolean {
-  return exercice.musclePrincipal === muscle || exercice.mouvement === muscle;
+function travaille({ musclePrincipal, mouvement }: ExerciceCatalogue, muscles: string[]): boolean {
+  return accepte(muscles, musclePrincipal) || accepte(muscles, mouvement);
+}
+
+export function basculer(choisis: string[], valeur: string): string[] {
+  return choisis.includes(valeur)
+    ? choisis.filter((choisi) => choisi !== valeur)
+    : [...choisis, valeur];
 }
 
 export function filtrer(fiches: Fiche<ExerciceCatalogue>[], filtres: Filtres): ExerciceCatalogue[] {
-  const { texte, muscle, materiels, mouvements, niveaux } = filtres;
+  const { texte, muscles, materiels, mouvements, niveaux } = filtres;
   return rechercher(
     fiches.filter(
       ({ element }) =>
-        (!muscle || travaille(element, muscle)) &&
+        travaille(element, muscles) &&
         accepte(materiels, element.typeEquipement) &&
         accepte(mouvements, element.mouvement) &&
         accepte(niveaux, element.difficulte),

@@ -3,6 +3,14 @@
     <app-options
       disposition="puces"
       multiple
+      [libelle]="'catalogue.muscle' | t"
+      [options]="muscles"
+      [choix]="reglage.filtres().muscles"
+      (choixChange)="regler({ muscles: $event })"
+    />
+    <app-options
+      disposition="puces"
+      multiple
       [libelle]="'catalogue.materiel' | t"
       [options]="materiels"
       [choix]="reglage.filtres().materiels"

@@ -29,6 +29,7 @@ import {
   AUCUN_FILTRE,
   Filtres,
   GROUPES,
+  basculer,
   estVide,
   filtrer,
   imageDuMuscle,
@@ -110,8 +111,8 @@ export class Catalogue implements OnInit {
     this.filtres.update((filtres) => ({ ...filtres, texte }));
   }
 
-  protected viser(muscle: string | null): void {
-    this.filtres.update((filtres) => ({ ...filtres, muscle }));
+  protected viser(muscle: string): void {
+    this.filtres.update((filtres) => ({ ...filtres, muscles: basculer(filtres.muscles, muscle) }));
   }
 
   protected toutEffacer(): void {
