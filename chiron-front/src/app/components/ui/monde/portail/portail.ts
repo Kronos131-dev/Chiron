@@ -35,7 +35,7 @@ export class Portail {
 
   protected readonly passes = PASSES;
   protected readonly monde = computed(() => mondeDuNiveau(this.niveau()));
-  protected readonly dossier = computed(() => `/images/mondes/${this.monde().niveau}`);
+  protected readonly dossier = computed(() => this.monde().dossier);
   protected readonly pret = linkedSignal({ source: this.dossier, computation: () => false });
 
   constructor(hote: ElementRef<HTMLElement>, destruction: DestroyRef) {

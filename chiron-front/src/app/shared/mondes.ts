@@ -3,8 +3,11 @@ import { TIERS } from './tiers';
 
 export type Atmosphere = 'poussiere' | 'braises' | 'or';
 
+// WHY: nginx sert les images « immutable » pour un an. Des images redessinées changent donc de
+// dossier, sinon un navigateur qui a déjà vu ce monde garderait les anciennes.
 export interface Monde {
   niveau: number;
+  dossier: string;
   module: number;
   fronton: number;
   socle: number;
@@ -28,9 +31,10 @@ const EXERCICES_COMPTES = 3;
 const MONDES: readonly Monde[] = [
   {
     niveau: 1,
-    module: 1.6,
+    dossier: '/images/mondes/1-v2',
+    module: 3.2,
     fronton: 8.7,
-    socle: 1.7,
+    socle: 2.5,
     centre: 5.75,
     retrait: 0.62,
     remontee: 0,
@@ -39,6 +43,7 @@ const MONDES: readonly Monde[] = [
   },
   {
     niveau: 5,
+    dossier: '/images/mondes/5',
     module: 1.2,
     fronton: 10.7,
     socle: 1.9,
@@ -50,6 +55,7 @@ const MONDES: readonly Monde[] = [
   },
   {
     niveau: 8,
+    dossier: '/images/mondes/8',
     module: 1,
     fronton: 11.7,
     socle: 2,
