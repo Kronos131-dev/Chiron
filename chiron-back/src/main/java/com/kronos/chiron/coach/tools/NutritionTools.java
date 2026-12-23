@@ -130,7 +130,7 @@ public class NutritionTools {
                 + kilos(bornes.getMin()) + " à " + kilos(bornes.getMax());
     }
 
-    @Tool("Récupère la semaine type de l'utilisateur (repas prévus jour par jour) et la liste de ses recettes avec leurs valeurs par portion.")
+    @Tool("Récupère la semaine type de l'utilisateur (repas prévus jour par jour) et la liste des repas qu'il a créés dans la page Repas, avec leurs valeurs.")
     public String getPlanningRepas(@ToolMemoryId String memoryId) {
         String username = username(memoryId);
         Map<DayOfWeek, List<RepasPrevuDto>> parJour = semaineType.lister(username).stream()
@@ -140,8 +140,8 @@ public class NutritionTools {
         parJour.forEach((jour, prevus) -> res.append("- ").append(jour.getDisplayName(TextStyle.FULL, Locale.FRANCE))
                 .append(" : ").append(noms(prevus)).append("\n"));
         List<RecetteDto> siennes = recettes.lister(username);
-        res.append("Recettes, par portion :\n");
-        if (siennes.isEmpty()) res.append("Aucune recette.");
+        res.append("Repas créés :\n");
+        if (siennes.isEmpty()) res.append("Aucun repas créé.");
         siennes.forEach(
                 r -> res.append("- ").append(r.nom()).append(" : ").append(macros(r.parPortion())).append("\n"));
         return res.toString();
@@ -161,8 +161,7 @@ public class NutritionTools {
 
     private String noms(List<RepasPrevuDto> prevus) {
         return prevus.stream()
-                .map(p -> p.nom() + (p.quantiteG() == null ? "" : " " + entier(p.quantiteG()) + " g") + " ("
-                        + p.moment() + ")")
+                .map(p -> p.nom() + (p.quantiteG() == null ? "" : " " + entier(p.quantiteG()) + " g"))
                 .collect(Collectors.joining(", "));
     }
 

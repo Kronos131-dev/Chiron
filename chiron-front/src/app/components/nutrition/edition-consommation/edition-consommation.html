@@ -7,16 +7,6 @@
       [(valeur)]="quantite"
     />
   </div>
-  <label class="mt-4 flex items-center gap-3">
-    <span class="font-medium">{{ 'nutrition.moment' | t }}</span>
-    <select #choix appSaisie class="flex-1" (change)="choisirLeMoment(choix.value)">
-      @for (option of moments; track option) {
-        <option [value]="option" [selected]="option === moment()">
-          {{ 'nutrition.moment.' + option | t }}
-        </option>
-      }
-    </select>
-  </label>
   <dl class="mt-5 grid grid-cols-2 gap-x-8 gap-y-2">
     @for (ligne of valeurs(); track ligne.cle) {
       <div class="flex items-baseline justify-between gap-2">

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   Aliment,
-  Recette,
+  Consommation,
   fibresPartielles,
-  lignesDUnePortion,
   macrosPour,
   momentPour,
   quantiteHabituelle,
+  regrouperParRepas,
   sommeDesMacros,
   unitesPour,
 } from './nutrition';
@@ -54,14 +54,27 @@ describe('unitesPour', () => {
   });
 });
 
-describe('lignesDUnePortion', () => {
-  it('ramène chaque ingrédient à une portion', () => {
-    const recette = {
-      portions: 4,
-      ingredients: [{ aliment: aliment('Riz blanc, cru'), quantiteG: 320 }],
-    } as Recette;
+describe('regrouperParRepas', () => {
+  it('réunit les aliments d un même repas et laisse seuls les autres', () => {
+    const ligne = (id: number, lot: string | null): Consommation => ({
+      id,
+      moment: 'DEJEUNER',
+      aliment: aliment('Lait, demi-écrémé'),
+      quantiteG: 100,
+      unite: 'G',
+      quantite: 100,
+      macros: { kcal: 50, proteines: 3, glucides: 5, lipides: 2 },
+      lot,
+      lotNom: lot && 'Shaker',
+    });
+    const repas = regrouperParRepas([ligne(1, 'a'), ligne(2, null), ligne(3, 'a'), ligne(4, 'b')]);
 
-    expect(lignesDUnePortion(recette)[0].quantite.quantiteG).toBe(80);
+    expect(repas.map(({ nom, lignes }) => [nom, lignes.length])).toEqual([
+      ['Shaker', 2],
+      ['Lait', 1],
+      ['Shaker', 1],
+    ]);
+    expect(repas[0].macros.kcal).toBe(100);
   });
 });
 

@@ -5,35 +5,20 @@
       appSaisie
       type="text"
       maxlength="160"
+      [placeholder]="'recettes.nomExemple' | t"
       autocomplete="off"
       [value]="nom()"
       (input)="nom.set(champNom.value)"
     />
   </app-champ>
-  <app-compteur
+  <app-saisie-aliments
     class="mt-4"
-    [libelle]="'recettes.portions' | t"
-    [min]="1"
-    [max]="100"
-    [depart]="1"
-    [(valeur)]="portions"
+    [libelle]="'recettes.ajouterIngredient' | t"
+    [titreLignes]="'recettes.ingredients' | t"
+    [(lignes)]="lignes"
   />
-  <app-champ class="mt-4 block" [libelle]="'recettes.ajouterIngredient' | t">
-    <input
-      #champRecherche
-      appSaisie
-      type="search"
-      autocomplete="off"
-      [value]="recherche()"
-      (input)="recherche.set(champRecherche.value)"
-    />
-  </app-champ>
-  <app-recherche-aliment class="mt-2" [texte]="recherche()" (choisies)="ajouter($event)" />
-
   @if (lignes().length) {
-    <h3 class="sous-titre mt-5">{{ 'recettes.ingredients' | t }}</h3>
-    <app-lignes-repas [libelle]="'recettes.ingredients' | t" [(lignes)]="lignes" />
-    <p class="mt-2 text-encre-douce">{{ 'recettes.soit' | t: { kcal: parPortion() } }}</p>
+    <p class="mt-3 text-lg font-bold">{{ 'recettes.total' | t: { kcal: total() } }}</p>
   }
   @if (echec()) {
     <p role="alert" class="mt-4 text-erreur">{{ 'nutrition.enregistrementImpossible' | t }}</p>

@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { EMPTY } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../../../service/auth.service';
@@ -46,6 +46,41 @@ describe('Navigation', () => {
 
     expect(courants).toHaveLength(1);
     expect(courants[0].textContent).toContain('Séances');
+  });
+
+  it('devient la barre d Olympus dans la nutrition', () => {
+    const liens = Array.from(barre('/nutrition/repas').querySelectorAll('a'));
+
+    expect(liens.map((lien) => lien.textContent?.trim())).toEqual([
+      'Chiron',
+      'Bilan',
+      'Repas',
+      'Semaine',
+      'Objectifs',
+    ]);
+    expect(liens[0].getAttribute('href')).toBe('/');
+    const courants = liens.filter((lien) => lien.getAttribute('aria-current') === 'page');
+    expect(courants.map((lien) => lien.textContent?.trim())).toEqual(['Repas']);
+  });
+
+  it('passe à la barre d Olympus dès le toucher, sans sous-menu dans Chiron', async () => {
+    const router = TestBed.inject(Router);
+    router.resetConfig([
+      {
+        path: 'nutrition',
+        canActivate: [() => new Promise<boolean>(() => undefined)],
+        children: [],
+      },
+    ]);
+    barre('/');
+    void router.navigateByUrl('/nutrition');
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+    const rail = fixture.nativeElement.querySelector('nav:last-of-type') as HTMLElement;
+
+    expect(rail.textContent).toContain('Olympus');
+    expect(rail.textContent).not.toContain('Séances');
+    expect(rail.querySelectorAll('ul ul')).toHaveLength(0);
   });
 
   it('ouvre le compte depuis le rail de l ordinateur', () => {

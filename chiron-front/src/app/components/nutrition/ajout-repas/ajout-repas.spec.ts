@@ -41,7 +41,6 @@ describe('AjoutRepas', () => {
   let fixture: ComponentFixture<AjoutRepas>;
   const fermer = vi.fn();
   const api = {
-    getRecettes: vi.fn(() => of([])),
     getAlimentsRecents: vi.fn(() => of([])),
     chercherAliments: vi.fn(() => of([RIZ])),
     analyserRepas: vi.fn((): Observable<LigneAnalysee[]> => of(ANALYSE)),
@@ -56,6 +55,7 @@ describe('AjoutRepas', () => {
     fixture.detectChanges();
   };
   const analyser = () => {
+    toucher(/Décrire à l'IA/);
     const saisie = (fixture.nativeElement as HTMLElement).querySelector('textarea')!;
     saisie.value = 'du riz et un yaourt grec de 150 g';
     saisie.dispatchEvent(new Event('input'));
@@ -72,7 +72,7 @@ describe('AjoutRepas', () => {
         { provide: ChironApi, useValue: api },
         { provide: DialogueService, useValue: { ouvrirFeuille: vi.fn() } },
         { provide: DialogRef, useValue: { close: fermer } },
-        { provide: DIALOG_DATA, useValue: { jour: '2026-12-23', moment: 'DEJEUNER' } },
+        { provide: DIALOG_DATA, useValue: { jour: '2026-12-23' } },
       ],
     });
     fixture = TestBed.createComponent(AjoutRepas);
@@ -96,7 +96,6 @@ describe('AjoutRepas', () => {
     expect(api.ajouterRepas).toHaveBeenCalledWith(
       expect.objectContaining({
         jour: '2026-12-23',
-        moment: 'DEJEUNER',
         lignes: [
           expect.objectContaining({ alimentId: 248, quantiteG: 80 }),
           expect.objectContaining({ alimentId: 900, quantiteG: 150 }),

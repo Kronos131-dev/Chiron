@@ -45,7 +45,7 @@ export function intercepterRetourNatif(gestionnaire: () => boolean): () => void 
 
 const ENTREES: Record<string, string> = {
   'chiron://nutrition': '/nutrition',
-  'chiron://nutrition/ajout': '/nutrition?ajout=1',
+  'chiron://nutrition/ajout': '/nutrition/repas',
   'chiron://programme': '/programme',
   'chiron://journal': '/journal',
 };

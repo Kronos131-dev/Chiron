@@ -7,7 +7,14 @@ import {
   NavigationStart,
   Router,
 } from '@angular/router';
-import { indexDeLOnglet, montreLaNavigation, sectionsDe } from '../shared/navigation';
+import {
+  cheminSeul,
+  estOlympus,
+  indexDeLOnglet,
+  montreLaNavigation,
+  ongletsDe,
+  sectionsDe,
+} from '../shared/navigation';
 
 const PREMIERE_NAVIGATION = 1;
 
@@ -16,13 +23,19 @@ export class NavigationService {
   readonly url = signal(location.pathname + location.search);
   readonly ficheQuittee = signal<number | null>(null);
   // WHY: la page visée peut encore se télécharger. L'onglet répond au doigt, pas au réseau.
-  readonly onglet = computed(() => indexDeLOnglet(this.visee() ?? this.url()));
-  readonly sections = computed(() => sectionsDe(this.url()));
+  readonly onglet = computed(() => {
+    if (!this.dansOlympus()) return indexDeLOnglet(this.destination());
+    return this.onglets().findIndex(({ chemin }) => chemin === cheminSeul(this.destination()));
+  });
+  readonly dansOlympus = computed(() => estOlympus(this.destination()));
+  readonly onglets = computed(() => ongletsDe(this.destination()));
+  readonly sections = computed(() => (estOlympus(this.url()) ? [] : sectionsDe(this.url())));
   readonly visible = computed(() => montreLaNavigation(this.url()));
 
   readonly premierEcran: Promise<void>;
 
   private readonly visee = signal<string | null>(null);
+  private readonly destination = computed(() => this.visee() ?? this.url());
 
   constructor(
     private router: Router,

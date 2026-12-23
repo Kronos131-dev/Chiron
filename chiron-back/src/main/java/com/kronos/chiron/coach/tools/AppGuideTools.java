@@ -80,7 +80,7 @@ public class AppGuideTools {
                         "« Éditer » sur ses programmes : tu deviens responsable de sa planif.");
 
         GUIDES.put("nutrition",
-                "L'onglet Nutrition (Olympus) fait partie de Chiron, avec le même compte. Les produits bruts se cherchent par leur nom, les produits préparés s'ajoutent par leur code-barres. Tu peux créer tes recettes et ta semaine type. Je peux lire :\n"
+                "L'onglet Nutrition ouvre Olympus, qui fait partie de Chiron, avec le même compte et sa propre navigation : Bilan, Repas, Semaine, Objectifs. Dans Repas, tu crées autant de repas que tu veux (shaker, pancakes, plat habituel) avec leurs aliments et leurs grammes, puis tu touches un repas pour l'ajouter à ta journée. Les produits bruts se cherchent par leur nom, les produits préparés s'ajoutent par leur code-barres. Dans Semaine, tu prévois ta semaine type. Je peux lire :\n"
                         +
                         "• Tes apports journaliers (kcal, protéines, glucides, lipides).\n" +
                         "• Tes objectifs nutritionnels.\n" +

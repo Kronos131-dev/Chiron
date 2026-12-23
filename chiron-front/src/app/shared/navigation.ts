@@ -47,8 +47,8 @@ export const ONGLETS_NAV: OngletNav[] = [
     icone: 'phosphorForkKnife',
     iconeActive: 'phosphorForkKnifeFill',
     sections: [
-      { chemin: '/nutrition', cle: 'nav.journee' },
-      { chemin: '/nutrition/recettes', cle: 'nav.recettes' },
+      { chemin: '/nutrition', cle: 'nav.bilan' },
+      { chemin: '/nutrition/repas', cle: 'nav.repas' },
       { chemin: '/nutrition/semaine', cle: 'nav.semaineType' },
       { chemin: '/nutrition/objectifs', cle: 'nav.objectifs' },
     ],
@@ -65,6 +65,51 @@ export const ONGLETS_NAV: OngletNav[] = [
       { chemin: '/fitbit', cle: 'nav.sante' },
     ],
     prefixes: ['/statistics', '/tresor', '/fitbit'],
+  },
+];
+
+export const RACINE_OLYMPUS = '/nutrition';
+
+export const ONGLETS_OLYMPUS: OngletNav[] = [
+  {
+    chemin: '/',
+    cle: 'nav.chiron',
+    icone: 'phosphorArrowLeft',
+    iconeActive: 'phosphorArrowLeft',
+    sections: [],
+    prefixes: [],
+  },
+  {
+    chemin: RACINE_OLYMPUS,
+    cle: 'nav.bilan',
+    icone: 'phosphorChartDonut',
+    iconeActive: 'phosphorChartDonutFill',
+    sections: [],
+    prefixes: [],
+  },
+  {
+    chemin: '/nutrition/repas',
+    cle: 'nav.repas',
+    icone: 'phosphorForkKnife',
+    iconeActive: 'phosphorForkKnifeFill',
+    sections: [],
+    prefixes: [],
+  },
+  {
+    chemin: '/nutrition/semaine',
+    cle: 'nav.semaineType',
+    icone: 'phosphorCalendarBlank',
+    iconeActive: 'phosphorCalendarBlankFill',
+    sections: [],
+    prefixes: [],
+  },
+  {
+    chemin: '/nutrition/objectifs',
+    cle: 'nav.objectifs',
+    icone: 'phosphorTarget',
+    iconeActive: 'phosphorTargetFill',
+    sections: [],
+    prefixes: [],
   },
 ];
 
@@ -96,6 +141,14 @@ export function indexDeLOnglet(url: string): number {
   );
 }
 
+export function estOlympus(url: string): boolean {
+  return commencePar(cheminSeul(url), RACINE_OLYMPUS);
+}
+
+export function ongletsDe(url: string): OngletNav[] {
+  return estOlympus(url) ? ONGLETS_OLYMPUS : ONGLETS_NAV;
+}
+
 export function sectionsDe(url: string): SectionNav[] {
   const chemin = cheminSeul(url);
   const onglet = ONGLETS_NAV.find(({ sections }) =>
@@ -120,7 +173,15 @@ export function montreLaNavigation(url: string): boolean {
 // WHY: le glissement ne vaut qu'à la racine d'un onglet. Dans un éditeur ou une séance, un
 // mouvement horizontal appartient à la page, et l'emporter ailleurs perdrait ce qui y est saisi.
 export function ongletVoisin(url: string, sens: 1 | -1): string | null {
+  if (estOlympus(url)) return pageOlympusVoisine(url, sens);
   const actuel = ONGLETS_NAV.findIndex((onglet) => onglet.chemin === cheminSeul(url));
   if (actuel < 0) return null;
   return ONGLETS_NAV[actuel + sens]?.chemin ?? null;
+}
+
+function pageOlympusVoisine(url: string, sens: 1 | -1): string | null {
+  const pages = ONGLETS_OLYMPUS.filter(({ chemin }) => estOlympus(chemin));
+  const actuelle = pages.findIndex(({ chemin }) => chemin === cheminSeul(url));
+  if (actuelle < 0) return null;
+  return pages[actuelle + sens]?.chemin ?? null;
 }

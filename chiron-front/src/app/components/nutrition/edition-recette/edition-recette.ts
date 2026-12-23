@@ -1,6 +1,6 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { Component, Inject, Optional, computed, signal } from '@angular/core';
-import { Observable, finalize } from 'rxjs';
+import { Component, Inject, Optional, computed, signal, viewChild } from '@angular/core';
+import { Observable, finalize, switchMap } from 'rxjs';
 import { ChironApi } from '../../../service/chiron-api';
 import { DialogueService } from '../../../service/dialogue.service';
 import { I18nService } from '../../../service/i18n.service';
@@ -16,30 +16,28 @@ import { nombreLisible } from '../../../util/nombre';
 import { Bouton } from '../../ui/bouton/bouton';
 import { Champ } from '../../ui/champ/champ';
 import { Saisie } from '../../ui/champ/saisie';
-import { Compteur } from '../../ui/compteur/compteur';
 import { Feuille } from '../../ui/feuille/feuille';
-import { LignesRepas } from '../lignes-repas/lignes-repas';
-import { RechercheAliment } from '../recherche-aliment/recherche-aliment';
+import { SaisieAliments } from '../saisie-aliments/saisie-aliments';
+
+// WHY: les anciennes recettes pouvaient compter plusieurs portions, et l'API en demande toujours le
+// nombre. Un repas vaut désormais exactement ce qu'il contient : ses quantités sont ramenées à une.
+const UN_REPAS = 1;
 
 @Component({
   selector: 'app-edition-recette',
-  imports: [Bouton, Champ, Compteur, Feuille, LignesRepas, RechercheAliment, Saisie, TranslatePipe],
+  imports: [Bouton, Champ, Feuille, Saisie, SaisieAliments, TranslatePipe],
   templateUrl: './edition-recette.html',
 })
 export class EditionRecette {
   protected readonly nom = signal('');
-  protected readonly portions = signal<number | null>(1);
   protected readonly lignes = signal<LigneSaisie[]>([]);
-  protected readonly recherche = signal('');
   protected readonly envoi = signal(false);
   protected readonly echec = signal(false);
-  protected readonly complete = computed(
-    () => !!this.nom().trim() && !!this.portions() && this.lignes().length > 0,
+  protected readonly complete = computed(() => !!this.nom().trim() && this.lignes().length > 0);
+  protected readonly total = computed(() =>
+    nombreLisible(sommeDesMacros(this.lignes().map(macrosDeLaLigne)).kcal, this.i18n.lang()),
   );
-  protected readonly parPortion = computed(() => {
-    const total = sommeDesMacros(this.lignes().map(macrosDeLaLigne)).kcal;
-    return nombreLisible(total / (this.portions() || 1), this.i18n.lang());
-  });
+  private readonly saisie = viewChild.required(SaisieAliments);
 
   constructor(
     @Optional() @Inject(DIALOG_DATA) protected recette: Recette | null,
@@ -50,32 +48,29 @@ export class EditionRecette {
   ) {
     if (!recette) return;
     this.nom.set(recette.nom);
-    this.portions.set(recette.portions);
     this.lignes.set(
       recette.ingredients.map(({ aliment, quantiteG, unite, quantite }) =>
-        ligneDepuisAliment(aliment, { quantiteG, unite, quantite }),
+        ligneDepuisAliment(aliment, {
+          quantiteG: quantiteG / recette.portions,
+          unite,
+          quantite: quantite / recette.portions,
+        }),
       ),
     );
   }
 
-  protected ajouter(lignes: LigneSaisie[]): void {
-    this.lignes.update((actuelles) => [...actuelles, ...lignes]);
-    this.recherche.set('');
-  }
-
   protected enregistrer(): void {
     this.envoyer(
-      this.api.enregistrerRecette(
-        {
-          nom: this.nom().trim(),
-          portions: this.portions()!,
-          ingredients: this.lignes().map(({ aliment, quantite }) => ({
-            alimentId: aliment!.id,
-            ...quantite,
-          })),
-        },
-        this.recette?.id,
-      ),
+      this.saisie()
+        .lignesEnregistrables()
+        .pipe(
+          switchMap((ingredients) =>
+            this.api.enregistrerRecette(
+              { nom: this.nom().trim(), portions: UN_REPAS, ingredients },
+              this.recette?.id,
+            ),
+          ),
+        ),
     );
   }
 

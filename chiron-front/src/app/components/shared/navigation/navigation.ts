@@ -2,24 +2,30 @@ import { Component, OnInit } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
+  phosphorArrowLeft,
   phosphorBarbell,
+  phosphorCalendarBlank,
+  phosphorChartDonut,
   phosphorChartLineUp,
   phosphorChatCircleText,
   phosphorForkKnife,
   phosphorHouse,
+  phosphorTarget,
 } from '@ng-icons/phosphor-icons/regular';
 import {
   phosphorBarbellFill,
+  phosphorCalendarBlankFill,
+  phosphorChartDonutFill,
   phosphorChartLineUpFill,
   phosphorChatCircleTextFill,
   phosphorForkKnifeFill,
   phosphorHouseFill,
+  phosphorTargetFill,
 } from '@ng-icons/phosphor-icons/fill';
 import { CompteService } from '../../../service/compte.service';
 import { DialogueService } from '../../../service/dialogue.service';
 import { NavigationService } from '../../../service/navigation.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
-import { ONGLETS_NAV } from '../../../shared/navigation';
 import { Avatar } from '../../ui/avatar/avatar';
 import { MenuCompte } from '../menu-compte/menu-compte';
 
@@ -28,6 +34,13 @@ import { MenuCompte } from '../menu-compte/menu-compte';
   imports: [Avatar, NgIcon, RouterLink, RouterLinkActive, TranslatePipe],
   providers: [
     provideIcons({
+      phosphorArrowLeft,
+      phosphorCalendarBlank,
+      phosphorCalendarBlankFill,
+      phosphorChartDonut,
+      phosphorChartDonutFill,
+      phosphorTarget,
+      phosphorTargetFill,
       phosphorBarbell,
       phosphorBarbellFill,
       phosphorChartLineUp,
@@ -44,8 +57,6 @@ import { MenuCompte } from '../menu-compte/menu-compte';
   styleUrl: './navigation.css',
 })
 export class Navigation implements OnInit {
-  protected readonly onglets = ONGLETS_NAV;
-
   constructor(
     protected readonly navigation: NavigationService,
     protected readonly compte: CompteService,

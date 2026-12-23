@@ -59,7 +59,7 @@ export const routes: Routes = [
   },
   {
     path: 'nutrition',
-    title: titre('nav.nutrition'),
+    title: titre('nav.bilan'),
     loadComponent: () => import('./components/nutrition/nutrition').then((m) => m.Nutrition),
     canActivate: [authGuard],
   },
@@ -78,11 +78,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
-    path: 'nutrition/recettes',
-    title: titre('nav.recettes'),
-    loadComponent: () => import('./components/nutrition/recettes/recettes').then((m) => m.Recettes),
+    path: 'nutrition/repas',
+    title: titre('nav.repas'),
+    loadComponent: () => import('./components/nutrition/repas/repas').then((m) => m.Repas),
     canActivate: [authGuard],
   },
+  { path: 'nutrition/recettes', redirectTo: 'nutrition/repas' },
   {
     path: 'journal',
     title: titre('nav.journal'),

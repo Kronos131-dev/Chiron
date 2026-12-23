@@ -6,13 +6,7 @@ import { DialogueService } from '../../../service/dialogue.service';
 import { I18nService } from '../../../service/i18n.service';
 import { NotificationService } from '../../../service/notification.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
-import {
-  JOURS_SEMAINE,
-  JourSemaine,
-  MOMENTS,
-  RepasPrevu,
-  sommeDesMacros,
-} from '../../../shared/nutrition';
+import { JOURS_SEMAINE, JourSemaine, RepasPrevu, sommeDesMacros } from '../../../shared/nutrition';
 import { Chargement, EN_ATTENTE, suivre } from '../../../util/chargement';
 import { nombreLisible } from '../../../util/nombre';
 import { HeaderComponent } from '../../shared/header/header';
@@ -36,9 +30,7 @@ export class SemaineType implements OnInit {
     if (repas.etat !== 'pret') return [];
     const format = new Intl.DateTimeFormat(this.i18n.lang(), { weekday: 'long', timeZone: 'UTC' });
     return JOURS_SEMAINE.map((jour, rang) => {
-      const prevus = repas.valeur
-        .filter(({ jourSemaine }) => jourSemaine === jour)
-        .sort((a, b) => MOMENTS.indexOf(a.moment) - MOMENTS.indexOf(b.moment));
+      const prevus = repas.valeur.filter(({ jourSemaine }) => jourSemaine === jour);
       return {
         jour,
         nom: format.format(new Date(PREMIER_LUNDI + rang * MS_PAR_JOUR)),
@@ -70,6 +62,10 @@ export class SemaineType implements OnInit {
     this.dialogue.ouvrirFeuille<boolean>(PrevoirRepas, jour).closed.subscribe((ajoute) => {
       if (ajoute) this.charger();
     });
+  }
+
+  protected nombre(valeur: number): string {
+    return nombreLisible(valeur, this.i18n.lang());
   }
 
   protected retirer({ id }: RepasPrevu): void {

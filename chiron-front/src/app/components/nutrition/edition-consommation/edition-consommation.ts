@@ -8,15 +8,12 @@ import {
   Consommation,
   Journee,
   MACROS_AFFICHEES,
-  MOMENTS,
-  MomentRepas,
   Quantite,
   TEINTES_DES_MACROS,
   macrosPour,
 } from '../../../shared/nutrition';
 import { nombreLisible } from '../../../util/nombre';
 import { Bouton } from '../../ui/bouton/bouton';
-import { Saisie } from '../../ui/champ/saisie';
 import { Feuille } from '../../ui/feuille/feuille';
 import { SaisieQuantite } from '../saisie-quantite/saisie-quantite';
 
@@ -27,13 +24,11 @@ export interface DonneesEdition {
 
 @Component({
   selector: 'app-edition-consommation',
-  imports: [Bouton, Feuille, Saisie, SaisieQuantite, TranslatePipe],
+  imports: [Bouton, Feuille, SaisieQuantite, TranslatePipe],
   templateUrl: './edition-consommation.html',
 })
 export class EditionConsommation {
-  protected readonly moments = MOMENTS;
   protected readonly quantite = signal<Quantite>({ quantiteG: 0, unite: 'G', quantite: 0 });
-  protected readonly moment = signal<MomentRepas>('DEJEUNER');
   protected readonly envoi = signal(false);
   protected readonly echec = signal(false);
   protected readonly valeurs = computed(() => {
@@ -62,19 +57,14 @@ export class EditionConsommation {
     private i18n: I18nService,
     private reference: DialogRef<Journee>,
   ) {
-    const { moment, quantiteG, unite, quantite } = donnees.consommation;
-    this.moment.set(moment);
+    const { quantiteG, unite, quantite } = donnees.consommation;
     this.quantite.set({ quantiteG, unite, quantite });
   }
 
-  protected choisirLeMoment(moment: string): void {
-    this.moment.set(moment as MomentRepas);
-  }
-
   protected enregistrer(): void {
-    const { id, aliment } = this.donnees.consommation;
+    const { id, aliment, moment } = this.donnees.consommation;
     const ligne = { alimentId: aliment.id, ...this.quantite() };
-    this.envoyer(this.api.modifierConsommation(id, this.moment(), ligne));
+    this.envoyer(this.api.modifierConsommation(id, moment, ligne));
   }
 
   protected supprimer(): void {

@@ -4,7 +4,10 @@
       {{ 'nav.nutrition' | t }}
     </h2>
 
-    <a routerLink="/nutrition" class="-my-2 flex min-h-11 items-center font-semibold text-action">
+    <a
+      [routerLink]="kcal() ? '/nutrition' : '/nutrition/repas'"
+      class="-my-2 flex min-h-11 items-center font-semibold text-action"
+    >
       {{ (kcal() ? 'common.details' : 'nutrition.ajouter') | t }}
     </a>
   </div>

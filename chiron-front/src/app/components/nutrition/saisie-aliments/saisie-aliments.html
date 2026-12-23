@@ -1,0 +1,144 @@
+<app-champ class="block" [libelle]="libelle()">
+  <input
+    #champ
+    appSaisie
+    type="search"
+    autocomplete="off"
+    [placeholder]="'saisie.chercher' | t"
+    [value]="recherche()"
+    (input)="recherche.set(champ.value)"
+  />
+</app-champ>
+@if (recherche().trim() || !lignes().length) {
+  <app-recherche-aliment
+    class="mt-2"
+    [texte]="recherche()"
+    [moment]="moment()"
+    (choisies)="ajouter($event)"
+  />
+}
+
+<div class="mt-3 grid grid-cols-[3fr_4fr] gap-2">
+  <button
+    appBouton
+    type="button"
+    ton="contour"
+    taille="moyen"
+    class="gap-1.5 px-2! whitespace-nowrap"
+    (click)="scanner()"
+  >
+    <ng-icon name="phosphorBarcode" size="1.25rem" aria-hidden="true" />
+    {{ 'saisie.scanner' | t }}
+  </button>
+  <button
+    appBouton
+    type="button"
+    ton="contour"
+    taille="moyen"
+    class="gap-1.5 px-2! whitespace-nowrap"
+    aria-controls="description-ia"
+    [attr.aria-expanded]="descriptionOuverte()"
+    (click)="basculerLaDescription()"
+  >
+    <ng-icon name="phosphorSparkle" size="1.25rem" aria-hidden="true" />
+    {{ 'saisie.decrire' | t }}
+  </button>
+</div>
+
+@if (descriptionOuverte()) {
+  <section
+    id="description-ia"
+    class="mt-3 rounded-panneau bg-surface-haute p-4"
+    aria-labelledby="titre-ia"
+  >
+    <h4 id="titre-ia" class="font-semibold">{{ 'saisie.decrireTitre' | t }}</h4>
+    <p class="mt-0.5 mb-3 text-[0.9375rem] text-encre-douce">{{ 'saisie.decrireAide' | t }}</p>
+    <textarea
+      #saisie
+      appSaisie
+      rows="2"
+      maxlength="1000"
+      class="min-h-20! resize-none"
+      aria-labelledby="titre-ia"
+      [placeholder]="'nutrition.exemple' | t"
+      [value]="texte()"
+      (input)="texte.set(saisie.value)"
+    ></textarea>
+    @if (photo(); as image) {
+      <div class="relative mt-3 w-40">
+        <img
+          [src]="image"
+          [alt]="'nutrition.taPhoto' | t"
+          class="aspect-square w-full rounded-champ object-cover"
+        />
+        <button
+          appBouton
+          type="button"
+          ton="verre"
+          taille="icone"
+          class="absolute top-1.5 right-1.5"
+          [attr.aria-label]="'nutrition.retirerPhoto' | t"
+          (click)="photo.set(null)"
+        >
+          <ng-icon name="phosphorX" size="1.25rem" aria-hidden="true" />
+        </button>
+      </div>
+      <p class="mt-2 text-sm text-encre-douce">{{ 'nutrition.conseilPhoto' | t }}</p>
+    }
+
+    <div class="mt-3 grid grid-cols-2 gap-2">
+      <button appBouton type="button" ton="contour" taille="moyen" (click)="dicter()">
+        <ng-icon
+          [name]="ecoute() ? 'phosphorStop' : 'phosphorMicrophone'"
+          size="1.25rem"
+          aria-hidden="true"
+        />
+        {{ (ecoute() ? 'nutrition.arreter' : 'nutrition.dicter') | t }}
+      </button>
+      <button appBouton type="button" ton="contour" taille="moyen" (click)="fichier.click()">
+        <ng-icon name="phosphorCamera" size="1.25rem" aria-hidden="true" />
+        {{ 'nutrition.photo' | t }}
+      </button>
+    </div>
+    <input
+      #fichier
+      type="file"
+      accept="image/*"
+      hidden
+      [attr.capture]="natif ? 'environment' : null"
+      (change)="prendrePhoto(fichier)"
+    />
+    @if (natif) {
+      <input #galerie type="file" accept="image/*" hidden (change)="prendrePhoto(galerie)" />
+      <button
+        appBouton
+        type="button"
+        ton="discret"
+        taille="moyen"
+        class="-ml-3"
+        (click)="galerie.click()"
+      >
+        {{ 'nutrition.galerie' | t }}
+      </button>
+    }
+
+    <button
+      appBouton
+      type="button"
+      class="mt-3 w-full"
+      [disabled]="!analysable()"
+      [occupe]="analyse()"
+      (click)="analyser()"
+    >
+      {{ (analyse() ? 'nutrition.analyseEnCours' : 'nutrition.analyser') | t }}
+    </button>
+    @if (probleme()) {
+      <p role="alert" class="mt-3 text-erreur">{{ probleme() | t }}</p>
+    }
+  </section>
+}
+
+@if (lignes().length) {
+  <h3 class="sous-titre mt-6">{{ titreLignes() }}</h3>
+  <app-lignes-repas [libelle]="titreLignes()" [(lignes)]="lignes" (scanner)="scanner($event)" />
+}

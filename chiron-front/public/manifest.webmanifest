@@ -75,7 +75,7 @@
     },
     {
       "name": "Ajouter un repas",
-      "url": "/nutrition?ajout=1",
+      "url": "/nutrition/repas",
       "icons": [
         {
           "src": "icons/olympus-192x192.png",

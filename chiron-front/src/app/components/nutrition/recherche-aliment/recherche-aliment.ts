@@ -18,9 +18,7 @@ import {
   AlimentRecent,
   LigneSaisie,
   MomentRepas,
-  Recette,
   ligneDepuisAliment,
-  lignesDUnePortion,
 } from '../../../shared/nutrition';
 import { nombreLisible } from '../../../util/nombre';
 import { Bouton } from '../../ui/bouton/bouton';
@@ -37,7 +35,6 @@ const LETTRES_MIN = 2;
 export class RechercheAliment {
   readonly texte = input.required<string>();
   readonly moment = input<MomentRepas | null>(null);
-  readonly recettes = input<Recette[]>([]);
   readonly choisies = output<LigneSaisie[]>();
 
   protected readonly trouves = signal<Aliment[]>([]);
@@ -47,10 +44,6 @@ export class RechercheAliment {
   protected readonly requete = computed(() => {
     const texte = this.texte().trim();
     return texte.length >= LETTRES_MIN ? texte : '';
-  });
-  protected readonly recettesVisibles = computed(() => {
-    const requete = this.requete().toLowerCase();
-    return this.recettes().filter(({ nom }) => nom.toLowerCase().includes(requete));
   });
 
   constructor(
@@ -88,10 +81,6 @@ export class RechercheAliment {
 
   protected choisir(aliment: Aliment): void {
     this.choisies.emit([ligneDepuisAliment(aliment)]);
-  }
-
-  protected choisirRecette(recette: Recette): void {
-    this.choisies.emit(lignesDUnePortion(recette));
   }
 
   protected chercherDesProduits(): void {

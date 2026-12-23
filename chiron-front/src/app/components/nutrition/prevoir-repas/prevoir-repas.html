@@ -1,15 +1,6 @@
 <app-feuille [titre]="'semaine.prevoir' | t">
-  <app-champ [libelle]="'nutrition.moment' | t">
-    <select #choix appSaisie (change)="choisirLeMoment(choix.value)">
-      @for (option of moments; track option) {
-        <option [value]="option" [selected]="option === moment()">
-          {{ 'nutrition.moment.' + option | t }}
-        </option>
-      }
-    </select>
-  </app-champ>
   @if (recettes().length) {
-    <app-champ class="mt-4 block" [libelle]="'semaine.recette' | t">
+    <app-champ class="block" [libelle]="'semaine.recette' | t">
       <select #recette appSaisie (change)="choisirLaRecette(recette.value)">
         <option value="">{{ 'semaine.sansRecette' | t }}</option>
         @for (option of recettes(); track option.id) {
@@ -17,17 +8,6 @@
         }
       </select>
     </app-champ>
-    @if (recetteId() !== null) {
-      <app-compteur
-        class="mt-4"
-        [libelle]="'recettes.portions' | t"
-        [min]="0.5"
-        [max]="50"
-        [pas]="0.5"
-        [depart]="1"
-        [(valeur)]="portions"
-      />
-    }
   }
   <app-champ class="mt-4 block" [libelle]="'semaine.aliment' | t">
     <input

@@ -1,0 +1,74 @@
+@if (repas().length) {
+  <h2 class="sous-titre">{{ 'repas.manges' | t }}</h2>
+  <ul appListeVivante class="divide-y divide-trait">
+    @for (groupe of repas(); track groupe.cle) {
+      <li animate.enter="entre" animate.leave="part">
+        @if (groupe.lot) {
+          <details class="group">
+            <summary class="flex min-h-14 cursor-pointer list-none items-center gap-3 py-2">
+              <span class="min-w-0 flex-1 font-semibold wrap-anywhere">{{ groupe.nom }}</span>
+              <span class="chiffres shrink-0 text-lg font-bold text-kcal"
+                >{{ nombre(groupe.macros.kcal) }} kcal</span
+              >
+              <ng-icon
+                name="phosphorCaretDown"
+                size="1.25rem"
+                class="shrink-0 text-encre-douce transition-[rotate] group-open:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            <div class="pb-3 pl-4">
+              @for (ligne of groupe.lignes; track ligne.id) {
+                <button type="button" class="ligne-choix" (click)="modifier(ligne)">
+                  <span class="min-w-0 flex-1">
+                    <span class="block wrap-anywhere">{{ ligne.aliment.nom }}</span>
+                    <span class="block text-[0.9375rem] text-encre-douce">{{
+                      quantite(ligne)
+                    }}</span>
+                  </span>
+                  <span class="chiffres shrink-0 font-bold">{{ nombre(ligne.macros.kcal) }}</span>
+                </button>
+              }
+              <button
+                appBouton
+                type="button"
+                ton="discret"
+                taille="moyen"
+                class="-ml-3 text-erreur"
+                (click)="retirer(groupe)"
+              >
+                {{ 'repas.retirer' | t }}
+              </button>
+            </div>
+          </details>
+        } @else {
+          @for (ligne of groupe.lignes; track ligne.id) {
+            <button type="button" class="ligne-choix" (click)="modifier(ligne)">
+              <span class="min-w-0 flex-1">
+                <span class="block font-semibold wrap-anywhere">{{ ligne.aliment.nom }}</span>
+                <span class="block text-[0.9375rem] text-encre-douce">{{ quantite(ligne) }}</span>
+              </span>
+              <span class="chiffres shrink-0 text-lg font-bold text-kcal"
+                >{{ nombre(ligne.macros.kcal) }} kcal</span
+              >
+            </button>
+          }
+        }
+      </li>
+    }
+  </ul>
+} @else {
+  <app-etat [titre]="'repas.rienMange' | t" [message]="'repas.rienMangeAide' | t">
+    <a appBouton routerLink="/nutrition/repas">{{ 'repas.choisir' | t }}</a>
+    <button
+      appBouton
+      type="button"
+      ton="contour"
+      class="mt-2"
+      [occupe]="copie()"
+      (click)="copierLaVeille()"
+    >
+      {{ 'nutrition.copierVeille' | t }}
+    </button>
+  </app-etat>
+}

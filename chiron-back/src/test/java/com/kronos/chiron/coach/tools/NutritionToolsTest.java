@@ -92,6 +92,6 @@ class NutritionToolsTest {
 
     @Test
     void getPlanningRepas_nothingPlanned_saysSo() {
-        assertThat(nutritionTools.getPlanningRepas(MEMORY_ID)).contains("Aucun repas prévu", "Aucune recette");
+        assertThat(nutritionTools.getPlanningRepas(MEMORY_ID)).contains("Aucun repas prévu", "Aucun repas créé");
     }
 }

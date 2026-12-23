@@ -35,4 +35,11 @@ describe('navigation', () => {
     expect(ongletVoisin('/', -1)).toBeNull();
     expect(ongletVoisin('/session/7', 1)).toBeNull();
   });
+
+  it('glisse d une page d Olympus à l autre sans en sortir', () => {
+    expect(ongletVoisin('/nutrition', 1)).toBe('/nutrition/repas');
+    expect(ongletVoisin('/nutrition/repas?ajout=1', -1)).toBe('/nutrition');
+    expect(ongletVoisin('/nutrition', -1)).toBeNull();
+    expect(ongletVoisin('/nutrition/objectifs', 1)).toBeNull();
+  });
 });

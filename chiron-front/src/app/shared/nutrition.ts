@@ -43,6 +43,16 @@ export interface Consommation extends Quantite {
   moment: MomentRepas;
   aliment: Aliment;
   macros: Macros;
+  lot: string | null;
+  lotNom: string | null;
+}
+
+export interface RepasMange {
+  cle: string;
+  lot: string | null;
+  nom: string;
+  lignes: Consommation[];
+  macros: Macros;
 }
 
 export interface RepasPrevu {
@@ -84,6 +94,11 @@ export interface AjoutRepas {
   recetteId?: number;
   portions?: number;
   repasPrevuId?: number;
+}
+
+export interface RepasAjoute {
+  journee: Journee;
+  ajoutees: number[];
 }
 
 export interface LigneAnalysee {
@@ -175,7 +190,6 @@ export interface LigneSaisie {
   aScanner: boolean;
 }
 
-export const MOMENTS: MomentRepas[] = ['PETIT_DEJEUNER', 'DEJEUNER', 'COLLATION', 'DINER'];
 export const JOURS_SEMAINE: JourSemaine[] = [
   'MONDAY',
   'TUESDAY',
@@ -303,10 +317,19 @@ export function ligneDepuisAnalyse(analysee: LigneAnalysee): LigneSaisie {
   };
 }
 
-export function lignesDUnePortion(recette: Recette): LigneSaisie[] {
-  return recette.ingredients.map(({ aliment, quantiteG }) =>
-    ligneDepuisAliment(aliment, enGrammes(quantiteG / recette.portions)),
-  );
+export function regrouperParRepas(consommations: Consommation[]): RepasMange[] {
+  const groupes = new Map<string, Consommation[]>();
+  for (const ligne of consommations) {
+    const cle = ligne.lot ?? `aliment-${ligne.id}`;
+    groupes.set(cle, [...(groupes.get(cle) ?? []), ligne]);
+  }
+  return [...groupes].map(([cle, lignes]) => ({
+    cle,
+    lot: lignes[0].lot,
+    nom: lignes[0].lotNom ?? lignes.map(({ aliment }) => aliment.nom.split(',')[0]).join(', '),
+    lignes,
+    macros: sommeDesMacros(lignes.map(({ macros }) => macros)),
+  }));
 }
 
 export function momentPour(date: Date): MomentRepas {

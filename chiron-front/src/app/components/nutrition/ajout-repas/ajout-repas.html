@@ -1,145 +1,15 @@
 <app-feuille [titre]="'nutrition.ajouterTitre' | t">
-  <label class="flex items-center gap-3">
-    <span class="font-medium">{{ 'nutrition.moment' | t }}</span>
-    <select #choix appSaisie class="flex-1" (change)="choisirLeMoment(choix.value)">
-      @for (option of moments; track option) {
-        <option [value]="option" [selected]="option === moment()">
-          {{ 'nutrition.moment.' + option | t }}
-        </option>
-      }
-    </select>
-  </label>
-
-  <label class="mt-4 block">
-    <span class="sr-only">{{ 'nutrition.queManges' | t }}</span>
-    <textarea
-      #saisie
-      appSaisie
-      rows="2"
-      maxlength="1000"
-      class="min-h-20! resize-none"
-      [placeholder]="'nutrition.exemple' | t"
-      [value]="texte()"
-      (input)="texte.set(saisie.value)"
-    ></textarea>
-  </label>
-
-  @if (photo(); as image) {
-    <div class="relative mt-3 w-40">
-      <img
-        [src]="image"
-        [alt]="'nutrition.taPhoto' | t"
-        class="aspect-square w-full rounded-champ object-cover"
-      />
-      <button
-        appBouton
-        type="button"
-        ton="verre"
-        taille="icone"
-        class="absolute top-1.5 right-1.5"
-        [attr.aria-label]="'nutrition.retirerPhoto' | t"
-        (click)="photo.set(null)"
-      >
-        <ng-icon name="phosphorX" size="1.25rem" aria-hidden="true" />
-      </button>
-    </div>
-    <p class="mt-2 text-sm text-encre-douce">{{ 'nutrition.conseilPhoto' | t }}</p>
-  }
-
-  <div class="mt-3 grid grid-cols-3 gap-2">
-    <button
-      appBouton
-      type="button"
-      ton="contour"
-      taille="moyen"
-      class="max-[22.5rem]:h-auto max-[22.5rem]:flex-col max-[22.5rem]:gap-0.5 max-[22.5rem]:px-1 max-[22.5rem]:py-2"
-      (click)="dicter()"
-    >
-      <ng-icon
-        [name]="ecoute() ? 'phosphorStop' : 'phosphorMicrophone'"
-        size="1.25rem"
-        aria-hidden="true"
-      />
-      {{ (ecoute() ? 'nutrition.arreter' : 'nutrition.dicter') | t }}
-    </button>
-    <button
-      appBouton
-      type="button"
-      ton="contour"
-      taille="moyen"
-      class="max-[22.5rem]:h-auto max-[22.5rem]:flex-col max-[22.5rem]:gap-0.5 max-[22.5rem]:px-1 max-[22.5rem]:py-2"
-      (click)="fichier.click()"
-    >
-      <ng-icon name="phosphorCamera" size="1.25rem" aria-hidden="true" />
-      {{ 'nutrition.photo' | t }}
-    </button>
-    <button
-      appBouton
-      type="button"
-      ton="contour"
-      taille="moyen"
-      class="max-[22.5rem]:h-auto max-[22.5rem]:flex-col max-[22.5rem]:gap-0.5 max-[22.5rem]:px-1 max-[22.5rem]:py-2"
-      (click)="scanner()"
-    >
-      <ng-icon name="phosphorBarcode" size="1.25rem" aria-hidden="true" />
-      {{ 'nutrition.code' | t }}
-    </button>
-  </div>
-  <input
-    #fichier
-    type="file"
-    accept="image/*"
-    hidden
-    [attr.capture]="natif ? 'environment' : null"
-    (change)="prendrePhoto(fichier)"
+  <app-saisie-aliments
+    [libelle]="'nutrition.queManges' | t"
+    [titreLignes]="'nutrition.aEnregistrer' | t"
+    [moment]="moment"
+    [(lignes)]="lignes"
   />
-  @if (natif) {
-    <input #galerie type="file" accept="image/*" hidden (change)="prendrePhoto(galerie)" />
-    <button
-      appBouton
-      type="button"
-      ton="discret"
-      taille="moyen"
-      class="-ml-3"
-      (click)="galerie.click()"
-    >
-      {{ 'nutrition.galerie' | t }}
-    </button>
-  }
-
-  @if (analysable()) {
-    <button
-      appBouton
-      type="button"
-      class="mt-3 w-full"
-      [ton]="lignes().length || recherche() ? 'contour' : 'principal'"
-      [occupe]="analyse()"
-      (click)="analyser()"
-    >
-      {{ (analyse() ? 'nutrition.analyseEnCours' : 'nutrition.analyser') | t }}
-    </button>
-  }
-  @if (probleme()) {
-    <p role="alert" class="mt-3 text-erreur">{{ probleme() | t }}</p>
-  }
-
-  @if (montreLaRecherche()) {
-    <app-recherche-aliment
-      class="mt-5"
-      [texte]="recherche()"
-      [moment]="moment()"
-      [recettes]="recettes()"
-      (choisies)="ajouter($event)"
-    />
+  @if (echec()) {
+    <p role="alert" class="mt-4 text-erreur">{{ 'nutrition.enregistrementImpossible' | t }}</p>
   }
 
   @if (lignes().length) {
-    <h3 class="sous-titre mt-6">{{ 'nutrition.aEnregistrer' | t }}</h3>
-    <app-lignes-repas
-      [libelle]="'nutrition.aEnregistrer' | t"
-      [(lignes)]="lignes"
-      (scanner)="scanner($event)"
-    />
     <app-total-macros class="mt-3 border-t border-trait pt-4" [macros]="macros()" />
     <button
       appBouton
