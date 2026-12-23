@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="seance"
+        android:enabled="true"
+        android:icon="@drawable/ic_raccourci_seance"
+        android:shortcutShortLabel="@string/raccourci_seance">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="chiron://programme"
+            android:targetClass="com.kronos.chiron.MainActivity"
+            android:targetPackage="com.kronos.chiron" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="repas"
+        android:enabled="true"
+        android:icon="@drawable/ic_raccourci_repas"
+        android:shortcutShortLabel="@string/raccourci_repas">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="chiron://nutrition/ajout"
+            android:targetClass="com.kronos.chiron.MainActivity"
+            android:targetPackage="com.kronos.chiron" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="journal"
+        android:enabled="true"
+        android:icon="@drawable/ic_raccourci_journal"
+        android:shortcutShortLabel="@string/raccourci_journal">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="chiron://journal"
+            android:targetClass="com.kronos.chiron.MainActivity"
+            android:targetPackage="com.kronos.chiron" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<resources>
+    <string name="raccourci_seance">Workouts</string>
+    <string name="raccourci_repas">Add a meal</string>
+    <string name="raccourci_journal">Journal</string>
+</resources>

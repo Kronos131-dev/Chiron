@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<resources>
+    <string name="raccourci_seance">Séances</string>
+    <string name="raccourci_repas">Ajouter un repas</string>
+    <string name="raccourci_journal">Journal</string>
+</resources>
