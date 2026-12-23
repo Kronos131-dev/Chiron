@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 public final class GoogleHealthParser {
@@ -64,6 +65,18 @@ public final class GoogleHealthParser {
             }
         }
         return result;
+    }
+
+    public static Optional<Integer> totalCalories(JsonNode rollUpResponse) {
+        JsonNode points = rollUpResponse == null ? null : rollUpResponse.get("rollupDataPoints");
+        if (points == null || !points.isArray()) return Optional.empty();
+        double total = 0;
+        for (JsonNode pt : points) {
+            JsonNode value = pt.get("totalCalories");
+            JsonNode kcal = value == null ? null : value.get("kcalSum");
+            if (kcal != null) total += kcal.asDouble(0);
+        }
+        return total >= 1 ? Optional.of((int) Math.round(total)) : Optional.empty();
     }
 
     public record ZoneMinutes(Integer bruleuse, Integer cardio, Integer pic) {

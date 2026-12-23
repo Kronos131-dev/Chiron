@@ -1,6 +1,7 @@
 package com.kronos.chiron.sante.controller;
 
 import com.kronos.chiron.core.security.AuthenticatedUserService;
+import com.kronos.chiron.sante.dto.DepenseJourDto;
 import com.kronos.chiron.sante.dto.SanteActiviteDetailDto;
 import com.kronos.chiron.sante.dto.SanteActiviteDto;
 import com.kronos.chiron.sante.dto.SanteFcPointDto;
@@ -58,6 +59,20 @@ class SanteControllerTest {
     private UserDetailsService userDetailsService;
 
     private final Utilisateur user = Utilisateur.builder().id(1L).username("athlete").build();
+
+    @Test
+    void depenses_returnsCaloriesBurnedPerDay() throws Exception {
+        LocalDate jour = LocalDate.of(2026, 8, 17);
+        when(authenticatedUserService.getAuthenticatedUser()).thenReturn(user);
+        when(santeQueryService.getDepenses(user, jour, jour)).thenReturn(
+                List.of(new DepenseJourDto(jour, 1870, 540, LocalDateTime.of(2026, 8, 17, 14, 30))));
+
+        mockMvc.perform(get("/api/sante/depenses?debut=2026-08-17&fin=2026-08-17"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].jour").value("2026-08-17"))
+                .andExpect(jsonPath("$[0].totales").value(1870))
+                .andExpect(jsonPath("$[0].actives").value(540));
+    }
 
     @Test
     void resume_returnsResumeDto() throws Exception {

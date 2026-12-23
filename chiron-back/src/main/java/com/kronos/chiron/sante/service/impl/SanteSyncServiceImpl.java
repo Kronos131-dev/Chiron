@@ -21,6 +21,7 @@ import com.kronos.chiron.sante.persistence.SanteSommeilRepository;
 import com.kronos.chiron.sante.persistence.SanteSyncStateRepository;
 import com.kronos.chiron.sante.service.ActiviteFusionService;
 import com.kronos.chiron.sante.service.ChargeCardioService;
+import com.kronos.chiron.sante.service.MesureMontreService;
 import com.kronos.chiron.sante.service.ScoreSommeilService;
 import com.kronos.chiron.sante.service.SanteSyncService;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
@@ -38,6 +39,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -56,6 +58,7 @@ public class SanteSyncServiceImpl implements SanteSyncService {
 
     private static final int BACKFILL_JOURS = 90;
     private static final int TRANCHE_JOURS = 14;
+    private static final int MESURE_SEANCES_JOURS = 7;
     private static final int MAX_PAGES = 50;
     private static final int FENETRE_FC_SECONDES = 300;
     private static final double MILLIMETRES_PAR_METRE = 1000.0;
@@ -78,6 +81,7 @@ public class SanteSyncServiceImpl implements SanteSyncService {
     private final ScoreSommeilService scoreSommeilService;
     private final ChargeCardioService chargeCardioService;
     private final ActiviteFusionService activiteFusionService;
+    private final MesureMontreService mesureMontreService;
 
     private final Clock clock;
 
@@ -131,6 +135,16 @@ public class SanteSyncServiceImpl implements SanteSyncService {
                 EnumSet.allOf(GoogleHealthDataType.class));
     }
 
+    @Transactional
+    @Override
+    public void releverMontre(String chironUsername) {
+        Utilisateur user = utilisateurRepository.findByUsername(chironUsername).orElse(null);
+        if (user == null) return;
+        LocalDate today = LocalDate.now(clock);
+        doSync(user, chironUsername, today.minusDays(1), today,
+                EnumSet.complementOf(EnumSet.of(GoogleHealthDataType.EXERCISE)));
+    }
+
     private void doSync(Utilisateur user, String chironUsername, LocalDate from, LocalDate to,
             Set<GoogleHealthDataType> types) {
         String token;
@@ -154,6 +168,7 @@ public class SanteSyncServiceImpl implements SanteSyncService {
         if (types.contains(GoogleHealthDataType.TOTAL_CALORIES)) {
             syncDailyRollup(user, token, GoogleHealthDataType.TOTAL_CALORIES, from, to,
                     (jour, v) -> jour.setCaloriesTotales(v.intValue()));
+            arreterLesCaloriesDuJourAMaintenant(user, token, to);
         }
         if (types.contains(GoogleHealthDataType.ACTIVE_ENERGY_BURNED)) {
             syncDailyRollup(user, token, GoogleHealthDataType.ACTIVE_ENERGY_BURNED, from, to,
@@ -187,9 +202,25 @@ public class SanteSyncServiceImpl implements SanteSyncService {
         if (types.contains(GoogleHealthDataType.EXERCISE)) {
             syncExercises(user, token, from, to);
         }
+        if (types.contains(GoogleHealthDataType.HEART_RATE) && from.isAfter(to.minusDays(MESURE_SEANCES_JOURS))) {
+            mesureMontreService.mesurerSeances(user, token, from, to);
+        }
 
         chargeCardioService.recalculerPlage(user, from, to);
         scoreSommeilService.recalculerPlage(user, from, to);
+    }
+
+    // WHY: Google comble les heures sans mesure avec le métabolisme de base, et sa documentation ne
+    // dit pas si le total d'une journée entamée s'arrête à l'instant présent ou court jusqu'à minuit.
+    // La fenêtre fermée à maintenant lève le doute, sinon le bilan du matin serait faux.
+    private void arreterLesCaloriesDuJourAMaintenant(Utilisateur user, String token, LocalDate date) {
+        LocalDateTime maintenant = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
+        if (!date.equals(maintenant.toLocalDate())) return;
+        mesureMontreService.caloriesEntre(token, date.atStartOfDay(), maintenant).ifPresent(calories -> {
+            SanteJour jour = jourDe(user, date);
+            jour.setCaloriesTotales(calories);
+            santeJourRepository.save(jour);
+        });
     }
 
     private void syncDailyRollup(Utilisateur user, String token, GoogleHealthDataType type, LocalDate from,

@@ -4,6 +4,7 @@ import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
 
 import com.kronos.chiron.core.security.AuthenticatedUserService;
 import com.kronos.chiron.fitbit.client.GoogleHealthDataType;
+import com.kronos.chiron.sante.dto.DepenseJourDto;
 import com.kronos.chiron.sante.dto.SanteActiviteDetailDto;
 import com.kronos.chiron.sante.dto.SanteActiviteDto;
 import com.kronos.chiron.sante.dto.SanteCardioHebdoDto;
@@ -47,6 +48,14 @@ public class SanteController {
     public ResponseEntity<List<SanteJourDto>> jours(@RequestParam(defaultValue = "30") int jours) {
         Utilisateur user = authenticatedUserService.getAuthenticatedUser();
         return ResponseEntity.ok(santeQueryService.getJours(user, jours));
+    }
+
+    @GetMapping("/depenses")
+    public ResponseEntity<List<DepenseJourDto>> depenses(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate debut,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fin) {
+        Utilisateur user = authenticatedUserService.getAuthenticatedUser();
+        return ResponseEntity.ok(santeQueryService.getDepenses(user, debut, fin));
     }
 
     @GetMapping("/frequence-cardiaque")

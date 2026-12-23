@@ -1,5 +1,6 @@
 package com.kronos.chiron.sante.service;
 
+import com.kronos.chiron.sante.dto.DepenseJourDto;
 import com.kronos.chiron.sante.dto.SanteActiviteDetailDto;
 import com.kronos.chiron.sante.dto.SanteActiviteDto;
 import com.kronos.chiron.sante.dto.SanteCardioHebdoDto;
@@ -21,6 +22,8 @@ public interface SanteQueryService {
     SanteResumeDto getResume(Utilisateur utilisateur);
 
     List<SanteJourDto> getJours(Utilisateur utilisateur, int jours);
+
+    List<DepenseJourDto> getDepenses(Utilisateur utilisateur, LocalDate debut, LocalDate fin);
 
     List<SanteFcPointDto> getFrequenceCardiaqueJour(Utilisateur utilisateur, LocalDate date);
 

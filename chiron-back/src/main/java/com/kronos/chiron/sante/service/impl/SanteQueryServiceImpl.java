@@ -2,6 +2,7 @@ package com.kronos.chiron.sante.service.impl;
 
 import com.kronos.chiron.fitbit.dto.FitbitLinkStatus;
 import com.kronos.chiron.fitbit.service.FitbitService;
+import com.kronos.chiron.sante.dto.DepenseJourDto;
 import com.kronos.chiron.sante.dto.SanteActiviteDetailDto;
 import com.kronos.chiron.sante.dto.SanteActiviteDto;
 import com.kronos.chiron.sante.dto.SanteCardioHebdoDto;
@@ -37,6 +38,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+
+import static com.kronos.chiron.core.exceptions.ErrorFactory.badRequest;
 
 @Service
 @RequiredArgsConstructor
@@ -89,6 +92,18 @@ public class SanteQueryServiceImpl implements SanteQueryService {
         return santeJourRepository
                 .findByUtilisateurAndDateBetweenOrderByDateAsc(utilisateur, plage[0], plage[1]).stream()
                 .map(this::versDto)
+                .toList();
+    }
+
+    @Override
+    public List<DepenseJourDto> getDepenses(Utilisateur utilisateur, LocalDate debut, LocalDate fin) {
+        if (fin.isBefore(debut) || debut.plusDays(MAX_JOURS).isBefore(fin)) {
+            throw badRequest("Cette période n'est pas valable");
+        }
+        return santeJourRepository.findByUtilisateurAndDateBetweenOrderByDateAsc(utilisateur, debut, fin).stream()
+                .filter(j -> j.getCaloriesTotales() != null && j.getCaloriesTotales() > 0)
+                .map(j -> new DepenseJourDto(j.getDate(), j.getCaloriesTotales(), j.getCaloriesActives(),
+                        j.getSyncedAt()))
                 .toList();
     }
 

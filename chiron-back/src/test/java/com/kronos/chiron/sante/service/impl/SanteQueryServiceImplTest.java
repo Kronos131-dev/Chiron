@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -83,6 +84,22 @@ class SanteQueryServiceImplTest {
         when(santeSommeilRepository
                 .findFirstByUtilisateurAndDateAndSiesteFalseOrderByMinutesEndormiDesc(user, today))
                 .thenReturn(Optional.empty());
+    }
+
+    @Test
+    void getDepenses_dayWithoutCalories_isLeftOut() {
+        when(santeJourRepository.findByUtilisateurAndDateBetweenOrderByDateAsc(user, today.minusDays(1), today))
+                .thenReturn(List.of(SanteJour.builder().date(today.minusDays(1)).pas(4000).build(),
+                        SanteJour.builder().date(today).caloriesTotales(1870).caloriesActives(540).build()));
+
+        assertThat(santeQueryService.getDepenses(user, today.minusDays(1), today)).singleElement()
+                .satisfies(depense -> assertThat(depense.totales()).isEqualTo(1870));
+    }
+
+    @Test
+    void getDepenses_reversedPeriod_isRejected() {
+        assertThatThrownBy(() -> santeQueryService.getDepenses(user, today, today.minusDays(1)))
+                .hasMessageContaining("période");
     }
 
     @Test

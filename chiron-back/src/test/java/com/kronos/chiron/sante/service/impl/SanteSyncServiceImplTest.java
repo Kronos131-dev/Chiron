@@ -17,6 +17,7 @@ import com.kronos.chiron.sante.persistence.SanteSommeilRepository;
 import com.kronos.chiron.sante.persistence.SanteSyncStateRepository;
 import com.kronos.chiron.sante.service.ActiviteFusionService;
 import com.kronos.chiron.sante.service.ChargeCardioService;
+import com.kronos.chiron.sante.service.MesureMontreService;
 import com.kronos.chiron.sante.service.ScoreSommeilService;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
@@ -40,6 +41,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -71,6 +73,8 @@ class SanteSyncServiceImplTest {
     private ChargeCardioService chargeCardioService;
     @Mock
     private ActiviteFusionService activiteFusionService;
+    @Mock
+    private MesureMontreService mesureMontreService;
 
     @Spy
     private Clock clock = Clock.fixed(java.time.Instant.parse("2026-08-17T10:00:00Z"), ZoneId.of("Europe/Paris"));
@@ -152,6 +156,46 @@ class SanteSyncServiceImplTest {
         verify(santeJourRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
         assertThat(captor.getAllValues()).anySatisfy(
                 j -> assertThat(j.getDistanceM()).isEqualTo(6175.6));
+    }
+
+    @Test
+    void syncRecent_dailyCaloriesWithDecimals_areStored() {
+        // Given
+        LocalDate hier = LocalDate.now(clock).minusDays(1);
+        String charge = """
+                {"rollupDataPoints":[{"civilStartTime":{"date":{"year":%d,"month":%d,"day":%d}},\
+                "totalCalories":{"kcalSum":2741.6}}]}""".formatted(hier.getYear(), hier.getMonthValue(),
+                hier.getDayOfMonth());
+        when(fitbitService.getValidToken("athlete")).thenReturn("token");
+        when(fitbitClient.dailyRollUp(eq("token"), eq(GoogleHealthDataType.TOTAL_CALORIES), any(), any()))
+                .thenReturn(new tools.jackson.databind.json.JsonMapper().readTree(charge));
+
+        // When
+        santeSyncService.syncRecent("athlete", 2);
+
+        // Then
+        ArgumentCaptor<SanteJour> captor = ArgumentCaptor.forClass(SanteJour.class);
+        verify(santeJourRepository, org.mockito.Mockito.atLeastOnce()).save(captor.capture());
+        assertThat(captor.getAllValues()).anySatisfy(j -> assertThat(j.getCaloriesTotales()).isEqualTo(2741));
+    }
+
+    @Test
+    void releverMontre_dayInProgress_stopsCaloriesAtTheCurrentTime() {
+        // Given
+        LocalDate jour = LocalDate.now(clock);
+        SanteJour enCours = SanteJour.builder().utilisateur(user).date(jour).caloriesTotales(2600).build();
+        when(fitbitService.getValidToken("athlete")).thenReturn("token");
+        when(santeJourRepository.findByUtilisateurAndDate(user, jour)).thenReturn(Optional.of(enCours));
+        when(mesureMontreService.caloriesEntre("token", jour.atStartOfDay(), jour.atTime(12, 0)))
+                .thenReturn(Optional.of(1310));
+
+        // When
+        santeSyncService.releverMontre("athlete");
+
+        // Then
+        assertThat(enCours.getCaloriesTotales()).isEqualTo(1310);
+        verify(mesureMontreService).mesurerSeances(user, "token", jour.minusDays(1), jour);
+        verify(fitbitClient, never()).listDataPoints(any(), eq(GoogleHealthDataType.EXERCISE), any(), any());
     }
 
     @Test
