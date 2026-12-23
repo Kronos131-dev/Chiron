@@ -28,6 +28,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -106,7 +107,7 @@ class SettingsServiceTest {
     @Test
     void changeEmail_unusedAddress_isStored() {
         givenUserExists();
-        when(utilisateurRepository.findByEmail("neuf@chiron.app")).thenReturn(Optional.empty());
+        when(utilisateurRepository.findAllByEmailIgnoreCase("neuf@chiron.app")).thenReturn(List.of());
 
         settingsService.changeEmail(USERNAME, "neuf@chiron.app");
 
@@ -116,8 +117,8 @@ class SettingsServiceTest {
     @Test
     void changeEmail_addressAlreadyTaken_isRejected() {
         givenUserExists();
-        when(utilisateurRepository.findByEmail("pris@chiron.app"))
-                .thenReturn(Optional.of(new Utilisateur()));
+        when(utilisateurRepository.findAllByEmailIgnoreCase("pris@chiron.app"))
+                .thenReturn(List.of(new Utilisateur()));
 
         assertThatThrownBy(() -> settingsService.changeEmail(USERNAME, "pris@chiron.app"))
                 .isInstanceOfSatisfying(ErrorResponseException.class,
@@ -212,18 +213,18 @@ class SettingsServiceTest {
 
     @Test
     void forgotPassword_unknownEmail_doesNothingAndDoesNotRevealIt() {
-        when(utilisateurRepository.findByEmail("inconnu@chiron.app")).thenReturn(Optional.empty());
+        when(utilisateurRepository.findAllByEmailIgnoreCase("inconnu@chiron.app")).thenReturn(List.of());
 
         settingsService.forgotPassword("inconnu@chiron.app");
 
         verify(tokenRepository, never()).save(any());
-        verify(emailService, never()).sendPasswordResetEmail(anyString(), anyString());
+        verify(emailService, never()).sendPasswordResetEmail(anyString(), anyString(), anyString());
     }
 
     @Test
     void forgotPassword_knownEmail_invalidatesPreviousTokensAndIssuesAFreshOne() {
         user.setEmail("yvain@chiron.app");
-        when(utilisateurRepository.findByEmail("yvain@chiron.app")).thenReturn(Optional.of(user));
+        when(utilisateurRepository.findAllByEmailIgnoreCase("yvain@chiron.app")).thenReturn(List.of(user));
 
         settingsService.forgotPassword("yvain@chiron.app");
 
@@ -238,13 +239,13 @@ class SettingsServiceTest {
     @Test
     void forgotPassword_sendsALinkBuiltOnTheFrontendUrl() {
         user.setEmail("yvain@chiron.app");
-        when(utilisateurRepository.findByEmail("yvain@chiron.app")).thenReturn(Optional.of(user));
+        when(utilisateurRepository.findAllByEmailIgnoreCase("yvain@chiron.app")).thenReturn(List.of(user));
 
         settingsService.forgotPassword("yvain@chiron.app");
 
         ArgumentCaptor<String> link = ArgumentCaptor.forClass(String.class);
         verify(emailService).sendPasswordResetEmail(org.mockito.ArgumentMatchers.eq("yvain@chiron.app"),
-                link.capture());
+                org.mockito.ArgumentMatchers.eq(user.getUsername()), link.capture());
         assertThat(link.getValue()).startsWith("https://chiron.app/reset-password?token=");
     }
 
@@ -252,25 +253,46 @@ class SettingsServiceTest {
     void forgotPassword_frontendUrlPointingAtAScreen_isStrippedBackToTheOrigin() {
         ReflectionTestUtils.setField(settingsService, "frontendUrl", "https://chiron.app/chat/");
         user.setEmail("yvain@chiron.app");
-        when(utilisateurRepository.findByEmail("yvain@chiron.app")).thenReturn(Optional.of(user));
+        when(utilisateurRepository.findAllByEmailIgnoreCase("yvain@chiron.app")).thenReturn(List.of(user));
 
         settingsService.forgotPassword("yvain@chiron.app");
 
         ArgumentCaptor<String> link = ArgumentCaptor.forClass(String.class);
-        verify(emailService).sendPasswordResetEmail(anyString(), link.capture());
+        verify(emailService).sendPasswordResetEmail(anyString(), anyString(), link.capture());
         assertThat(link.getValue()).startsWith("https://chiron.app/reset-password?token=");
     }
 
     @Test
     void forgotPassword_emailSendingFails_theTokenIsStillPersisted() {
         user.setEmail("yvain@chiron.app");
-        when(utilisateurRepository.findByEmail("yvain@chiron.app")).thenReturn(Optional.of(user));
+        when(utilisateurRepository.findAllByEmailIgnoreCase("yvain@chiron.app")).thenReturn(List.of(user));
         doThrow(new RuntimeException("SMTP down"))
-                .when(emailService).sendPasswordResetEmail(anyString(), anyString());
+                .when(emailService).sendPasswordResetEmail(anyString(), anyString(), anyString());
 
         settingsService.forgotPassword("yvain@chiron.app");
 
         verify(tokenRepository).save(any(PasswordResetToken.class));
+    }
+
+    @Test
+    void forgotPassword_otherCaseOrLookalike_writesToTheStoredAddressOnly() {
+        user.setEmail("Mike@chiron.app");
+        when(utilisateurRepository.findAllByEmailIgnoreCase("m\u0131ke@chiron.app")).thenReturn(List.of(user));
+
+        settingsService.forgotPassword(" m\u0131ke@chiron.app ");
+
+        verify(emailService).sendPasswordResetEmail(org.mockito.ArgumentMatchers.eq("Mike@chiron.app"),
+                org.mockito.ArgumentMatchers.eq(user.getUsername()), anyString());
+    }
+
+    @Test
+    void changeEmail_onlyTheCaseOfOnesOwnAddress_isAccepted() {
+        givenUserExists();
+        when(utilisateurRepository.findAllByEmailIgnoreCase("Yvain@chiron.app")).thenReturn(List.of(user));
+
+        settingsService.changeEmail(USERNAME, "Yvain@chiron.app");
+
+        assertThat(user.getEmail()).isEqualTo("Yvain@chiron.app");
     }
 
     @Test

@@ -84,10 +84,11 @@ public class SettingsServiceImpl implements SettingsService {
     public void changeEmail(String username, String newEmail) {
         Utilisateur user = utilisateurRepository.findByUsername(username)
                 .orElseThrow(() -> notFound("Utilisateur introuvable"));
-        if (utilisateurRepository.findByEmail(newEmail).isPresent()) {
+        String email = newEmail.strip();
+        if (utilisateurRepository.findAllByEmailIgnoreCase(email).stream().anyMatch(autre -> autre != user)) {
             throw conflict("Cet email est déjà utilisé");
         }
-        user.setEmail(newEmail);
+        user.setEmail(email);
         utilisateurRepository.save(user);
     }
 
@@ -122,11 +123,11 @@ public class SettingsServiceImpl implements SettingsService {
     @Transactional
     @Override
     public void forgotPassword(String email) {
-        Utilisateur user = utilisateurRepository.findByEmail(email).orElse(null);
-        if (user == null) {
-            // WHY: ne pas révéler si l'email existe ou non.
-            return;
-        }
+        // WHY: l'appelant reçoit la même réponse que l'adresse existe ou non, pour ne pas la révéler.
+        utilisateurRepository.findAllByEmailIgnoreCase(email.strip()).forEach(this::envoyerUnLien);
+    }
+
+    private void envoyerUnLien(Utilisateur user) {
         tokenRepository.deleteByUtilisateurAndUsedFalse(user);
 
         String tokenValue = UUID.randomUUID().toString();
@@ -139,9 +140,12 @@ public class SettingsServiceImpl implements SettingsService {
 
         String resetLink = AdresseSite.origine(frontendUrl) + "/reset-password?token=" + tokenValue;
         try {
-            emailService.sendPasswordResetEmail(email, resetLink);
+            // WHY: la recherche ignore la casse, donc « ı » y vaut « i ». Répondre à l'adresse saisie
+            // enverrait le lien à quelqu'un d'autre : seule compte celle du compte.
+            emailService.sendPasswordResetEmail(user.getEmail(), user.getUsername(), resetLink);
         } catch (Exception ex) {
-            log.warn("Échec de l'envoi de l'email de réinitialisation pour {} : {}", email, ex.getMessage());
+            log.warn("Échec de l'envoi de l'email de réinitialisation pour {} : {}", user.getUsername(),
+                    ex.getMessage());
         }
     }
 

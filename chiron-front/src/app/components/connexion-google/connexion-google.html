@@ -50,10 +50,8 @@
       <h1 class="titre text-4xl">{{ 'google.rattachement.titre' | t }}</h1>
       <p class="mt-2 break-words text-encre-douce">
         {{
-          (inscription()?.compteExistant
-            ? 'google.rattachement.aideExistant'
-            : 'google.rattachement.aide'
-          ) | t: { email: inscription()?.email ?? '' }
+          aideDeRattachement()
+            | t: { email: inscription()?.email ?? '', user: inscription()?.pseudoExistant ?? '' }
         }}
       </p>
       <form class="mt-6 space-y-5" novalidate (ngSubmit)="rattacher()">

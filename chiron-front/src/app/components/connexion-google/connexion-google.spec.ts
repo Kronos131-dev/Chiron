@@ -17,6 +17,7 @@ function session(partiel: Partial<SessionGoogle['inscription'] & object> = {}): 
       email: 'zoe@test.fr',
       pseudoPropose: 'Zoé',
       compteExistant: false,
+      pseudoExistant: null,
       ...partiel,
     },
   };
@@ -135,6 +136,26 @@ describe('ConnexionGoogle', () => {
 
     expect(texte()).toContain("Nom d'utilisateur ou mot de passe incorrect");
     expect(authService.saveToken).not.toHaveBeenCalled();
+  });
+
+  it('rappelle et remplit le nom du compte que Google vient de prouver', async () => {
+    demander('connexion');
+    chironApi.ouvrirSessionGoogle.mockReturnValue(
+      of(session({ compteExistant: true, pseudoExistant: 'ZoeLift' })),
+    );
+    chironApi.rattacherAGoogle.mockReturnValue(of({ token: 'j' }));
+    ouvrir();
+    await fixture.whenStable();
+
+    expect(texte()).toContain('Ton compte Chiron ZoeLift utilise déjà zoe@test.fr');
+    saisir('motDePasse', 'juste');
+    cliquer('Lier et me connecter');
+
+    expect(chironApi.rattacherAGoogle).toHaveBeenCalledWith({
+      preuve: PREUVE,
+      username: 'ZoeLift',
+      password: 'juste',
+    });
   });
 
   it('lie le compte ouvert et revient aux réglages', () => {

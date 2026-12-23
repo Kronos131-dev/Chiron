@@ -44,6 +44,13 @@ export class ConnexionGoogle implements OnInit {
   protected readonly manqueMotDePasse = computed(() =>
     this.tentative() && !this.motDePasse() ? this.i18n.t('login.passwordRequired') : '',
   );
+  protected readonly aideDeRattachement = computed(() => {
+    const inscription = this.inscription();
+    if (inscription?.pseudoExistant) return 'google.rattachement.aideConnu';
+    return inscription?.compteExistant
+      ? 'google.rattachement.aideExistant'
+      : 'google.rattachement.aide';
+  });
   protected readonly sortie = signal('/login');
 
   constructor(
@@ -78,7 +85,8 @@ export class ConnexionGoogle implements OnInit {
     this.etape.set(etape);
     this.message.set('');
     this.tentative.set(false);
-    this.pseudo.set(etape === 'inscription' ? (this.inscription()?.pseudoPropose ?? '') : '');
+    const { pseudoPropose, pseudoExistant } = this.inscription() ?? {};
+    this.pseudo.set((etape === 'inscription' ? pseudoPropose : pseudoExistant) ?? '');
     this.motDePasse.set('');
   }
 

@@ -18,14 +18,15 @@ public class EmailServiceImpl implements EmailService {
     private String fromAddress;
 
     @Override
-    public void sendPasswordResetEmail(String toEmail, String resetLink) {
+    public void sendPasswordResetEmail(String toEmail, String username, String resetLink) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromAddress);
         message.setTo(toEmail);
         message.setSubject("Chiron — Réinitialisation de votre mot de passe");
         message.setText(
                 "Bonjour,\n\n" +
-                        "Vous avez demandé la réinitialisation de votre mot de passe Chiron.\n\n" +
+                        "Vous avez demandé la réinitialisation de votre mot de passe Chiron.\n" +
+                        "Votre nom d'utilisateur : " + username + "\n\n" +
                         "Cliquez sur le lien ci-dessous (valable 24h) :\n" +
                         resetLink + "\n\n" +
                         "Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n\n" +

@@ -20,6 +20,8 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
 
     Optional<Utilisateur> findByGoogleId(String googleId);
 
+    List<Utilisateur> findAllByEmailIgnoreCase(String email);
+
     boolean existsByUsernameIgnoreCase(String username);
 
     boolean existsByEmailIgnoreCase(String email);

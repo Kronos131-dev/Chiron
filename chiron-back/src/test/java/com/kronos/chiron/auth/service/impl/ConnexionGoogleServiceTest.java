@@ -34,6 +34,7 @@ import org.springframework.web.ErrorResponseException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -129,12 +130,14 @@ class ConnexionGoogleServiceTest {
 
     @Test
     void ouvrirSession_emailDejaUtilise_neConnecteJamaisDOffice() {
-        when(utilisateurs.existsByEmailIgnoreCase("zoe@test.fr")).thenReturn(true);
+        when(utilisateurs.findAllByEmailIgnoreCase("zoe@test.fr"))
+                .thenReturn(List.of(Utilisateur.builder().username("ZoeLift").build()));
 
         SessionGoogleDto session = service.ouvrirSession(preuve());
 
         assertThat(session.token()).isNull();
         assertThat(session.inscription().compteExistant()).isTrue();
+        assertThat(session.inscription().pseudoExistant()).isEqualTo("ZoeLift");
     }
 
     @Test

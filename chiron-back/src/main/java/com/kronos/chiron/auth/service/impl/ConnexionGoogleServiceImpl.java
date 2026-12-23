@@ -32,6 +32,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.ErrorResponseException;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -93,8 +94,9 @@ public class ConnexionGoogleServiceImpl implements ConnexionGoogleService {
             registre.fermer(preuve.code());
             return SessionGoogleDto.ouverte(jwtService.generateToken(connu.get()));
         }
+        List<Utilisateur> memeAdresse = utilisateurs.findAllByEmailIgnoreCase(identite.email());
         return SessionGoogleDto.aInscrire(new InscriptionGoogleDto(identite.email(), pseudoLibre(identite),
-                utilisateurs.existsByEmailIgnoreCase(identite.email())));
+                !memeAdresse.isEmpty(), pseudoExistant(identite, memeAdresse)));
     }
 
     @Transactional
@@ -178,6 +180,10 @@ public class ConnexionGoogleServiceImpl implements ConnexionGoogleService {
 
     private Utilisateur utilisateur(String username) {
         return utilisateurs.findByUsername(username).orElseThrow(() -> notFound("Utilisateur introuvable"));
+    }
+
+    private String pseudoExistant(IdentiteGoogle identite, List<Utilisateur> memeAdresse) {
+        return identite.emailVerifie() && memeAdresse.size() == 1 ? memeAdresse.getFirst().getUsername() : null;
     }
 
     private String pseudoLibre(IdentiteGoogle identite) {
