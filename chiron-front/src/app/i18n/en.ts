@@ -1229,7 +1229,7 @@ export const en: Record<string, string> = {
   'sante.mesure.minutesActives': 'Active minutes',
   'sante.mesure.dureeActivites': 'Activity time',
   'sante.explication.forme':
-    "A score out of 100 combining your heart rate variability, the previous day's effort, your sleep and your resting heart rate. The higher it is, the better you have recovered.",
+    "A score out of 100 combining your heart rate variability, the previous day's effort, your sleep and your resting heart rate. The higher it is, the better you have recovered. A missing measure counts as neutral.",
   'sante.explication.scoreSommeil':
     'A score out of 100: 50 points for duration, 25 for deep and REM sleep, 25 for how restful the night was.',
   'sante.explication.charge':

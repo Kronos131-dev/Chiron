@@ -49,18 +49,20 @@ public class PreparationServiceImpl implements PreparationService {
     @Override
     public Integer calculer(Utilisateur utilisateur, LocalDate date) {
         SanteJour jour = santeJourRepository.findByUtilisateurAndDate(utilisateur, date).orElse(null);
-        if (jour == null || jour.getVfcMs() == null) return null;
+        if (jour == null) return null;
 
         List<SanteJour> historique = santeJourRepository.findByUtilisateurAndDateBetweenOrderByDateAsc(
                 utilisateur, date.minusDays(HISTORIQUE_JOURS), date);
 
-        Double medianeVfc = mediane(valeurs(historique, SanteJour::getVfcMs));
-        if (medianeVfc == null || medianeVfc <= 0) return null;
+        Double vfc = facteurVfc(jour, historique);
+        Double sommeil = facteurSommeil(utilisateur, date);
+        Double fcRepos = facteurFcRepos(jour, historique);
+        if (vfc == null && sommeil == null && fcRepos == null) return null;
 
-        double total = POIDS_VFC * facteurVfc(jour.getVfcMs(), medianeVfc)
+        double total = POIDS_VFC * ouNeutre(vfc)
                 + POIDS_CHARGE * facteurCharge(utilisateur, date)
-                + POIDS_SOMMEIL * facteurSommeil(utilisateur, date)
-                + POIDS_FC_REPOS * facteurFcRepos(jour, historique);
+                + POIDS_SOMMEIL * ouNeutre(sommeil)
+                + POIDS_FC_REPOS * ouNeutre(fcRepos);
 
         return (int) Math.round(PLANCHER + AMPLITUDE * borner(total, 0, 1));
     }
@@ -86,28 +88,37 @@ public class PreparationServiceImpl implements PreparationService {
         return borner(1 - (rapport - CHARGE_TOLEREE) / CHARGE_PLAGE, 0, 1);
     }
 
-    private double facteurSommeil(Utilisateur utilisateur, LocalDate date) {
+    private Double facteurSommeil(Utilisateur utilisateur, LocalDate date) {
         Integer score = santeSommeilRepository
                 .findFirstByUtilisateurAndDateAndSiesteFalseOrderByMinutesEndormiDesc(utilisateur, date)
                 .map(SanteSommeil::getScore)
                 .orElse(null);
-        return score == null ? neutre() : borner(score / 100.0, 0, 1);
+        return score == null ? null : borner(score / 100.0, 0, 1);
     }
 
-    private double facteurFcRepos(SanteJour jour, List<SanteJour> historique) {
-        if (jour.getFcRepos() == null) return neutre();
+    private Double facteurFcRepos(SanteJour jour, List<SanteJour> historique) {
+        if (jour.getFcRepos() == null) return null;
         List<Double> repos = valeurs(historique, j -> j.getFcRepos() == null ? null : (double) j.getFcRepos());
         Double mediane = mediane(repos);
-        if (mediane == null || mediane <= 0) return neutre();
+        if (mediane == null || mediane <= 0) return null;
         return borner((FC_PLAFOND - jour.getFcRepos() / mediane) / FC_PLAGE, 0, 1);
     }
 
-    private double facteurVfc(double vfc, double mediane) {
-        return borner((vfc / mediane - VFC_PLANCHER) / VFC_PLAGE, 0, 1);
+    private Double facteurVfc(SanteJour jour, List<SanteJour> historique) {
+        if (jour.getVfcMs() == null) return null;
+        Double mediane = mediane(valeurs(historique, SanteJour::getVfcMs));
+        if (mediane == null || mediane <= 0) return null;
+        return borner((jour.getVfcMs() / mediane - VFC_PLANCHER) / VFC_PLAGE, 0, 1);
     }
 
     // WHY: une composante absente ne doit ni sanctionner ni récompenser. Elle vaut donc la
-    // moitié de son poids, faute de quoi un signal manquant ferait plonger le score.
+    // moitié de son poids, faute de quoi un signal manquant ferait plonger le score. La montre
+    // ne rend pas la variabilité cardiaque chaque nuit : l'exiger vidait la forme du jour. Il faut
+    // seulement une mesure de la nuit, sans quoi le score ne dirait rien de l'athlète.
+    private double ouNeutre(Double facteur) {
+        return facteur == null ? neutre() : facteur;
+    }
+
     private double neutre() {
         return 0.5;
     }

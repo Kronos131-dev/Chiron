@@ -99,7 +99,7 @@ class PreparationServiceImplTest {
     }
 
     @Test
-    void calculer_noHeartRateVariability_returnsNothing() {
+    void calculer_noNightMeasure_returnsNothing() {
         // Given
         LocalDate date = LocalDate.of(2026, 8, 12);
         when(santeJourRepository.findByUtilisateurAndDate(user, date))
@@ -110,5 +110,35 @@ class PreparationServiceImplTest {
 
         // Then
         assertThat(score).isNull();
+    }
+
+    @Test
+    void calculer_noHeartRateVariability_usesSleepAndRestingHeartRate() {
+        // Given : la montre n'a pas rendu la variabilité cardiaque de la nuit.
+        LocalDate date = LocalDate.of(2026, 8, 19);
+        when(santeJourRepository.findByUtilisateurAndDate(user, date)).thenReturn(Optional
+                .of(SanteJour.builder().utilisateur(user).date(date).fcRepos(52).build()));
+
+        // When
+        Integer score = preparationService.calculer(user, date);
+
+        // Then
+        assertThat(score).isBetween(55, 80);
+    }
+
+    @Test
+    void calculer_firstNight_scoresFromSleepAlone() {
+        // Given
+        LocalDate date = LocalDate.of(2026, 8, 13);
+        SanteJour premier = SanteJour.builder().utilisateur(user).date(date).vfcMs(80.0).fcRepos(52).build();
+        when(santeJourRepository.findByUtilisateurAndDate(user, date)).thenReturn(Optional.of(premier));
+        when(santeJourRepository.findByUtilisateurAndDateBetweenOrderByDateAsc(eq(user), any(), any()))
+                .thenReturn(List.of(premier));
+
+        // When
+        Integer score = preparationService.calculer(user, date);
+
+        // Then
+        assertThat(score).isEqualTo(70);
     }
 }

@@ -1239,7 +1239,7 @@ export const fr: Record<string, string> = {
   'sante.mesure.minutesActives': 'Minutes actives',
   'sante.mesure.dureeActivites': "Temps d'activité",
   'sante.explication.forme':
-    "Un score sur 100 qui réunit ta variabilité cardiaque, l'effort de la veille, ton sommeil et ton cœur au repos. Plus il est haut, mieux tu as récupéré.",
+    "Un score sur 100 qui réunit ta variabilité cardiaque, l'effort de la veille, ton sommeil et ton cœur au repos. Plus il est haut, mieux tu as récupéré. Une mesure manquante compte comme neutre.",
   'sante.explication.scoreSommeil':
     'Un score sur 100 : 50 points pour la durée, 25 pour le sommeil profond et paradoxal, 25 pour la qualité du repos.',
   'sante.explication.charge':
