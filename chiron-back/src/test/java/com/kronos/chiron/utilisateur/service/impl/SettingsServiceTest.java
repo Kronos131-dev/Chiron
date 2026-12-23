@@ -158,11 +158,21 @@ class SettingsServiceTest {
     @Test
     void changeUsername_availableName_isStoredAndANewTokenIsIssued() {
         givenUserExists();
-        when(utilisateurRepository.findByUsernameIgnoreCase("chiron")).thenReturn(Optional.empty());
+        when(utilisateurRepository.findByUsernameIgnoreCase("achille")).thenReturn(Optional.empty());
         when(jwtService.generateToken(user)).thenReturn("jwt");
 
-        assertThat(settingsService.changeUsername(USERNAME, "chiron")).isEqualTo("jwt");
-        assertThat(user.getUsername()).isEqualTo("chiron");
+        assertThat(settingsService.changeUsername(USERNAME, "achille")).isEqualTo("jwt");
+        assertThat(user.getUsername()).isEqualTo("achille");
+    }
+
+    @Test
+    void changeUsername_nomDAdministrateur_estRefuseAUnAthlete() {
+        givenUserExists();
+        user.setUsername("zoe");
+
+        assertThatThrownBy(() -> settingsService.changeUsername(USERNAME, "KRONOS"))
+                .isInstanceOf(ErrorResponseException.class);
+        verify(utilisateurRepository, never()).save(any());
     }
 
     @Test
@@ -170,9 +180,9 @@ class SettingsServiceTest {
         givenUserExists();
         Utilisateur other = new Utilisateur();
         other.setId(2L);
-        when(utilisateurRepository.findByUsernameIgnoreCase("chiron")).thenReturn(Optional.of(other));
+        when(utilisateurRepository.findByUsernameIgnoreCase("achille")).thenReturn(Optional.of(other));
 
-        assertThatThrownBy(() -> settingsService.changeUsername(USERNAME, "chiron"))
+        assertThatThrownBy(() -> settingsService.changeUsername(USERNAME, "achille"))
                 .isInstanceOfSatisfying(ErrorResponseException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
         verify(utilisateurRepository, never()).save(any());

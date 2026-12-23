@@ -1,6 +1,9 @@
 package com.kronos.chiron.auth.service.impl;
 
+import static com.kronos.chiron.core.exceptions.ErrorFactory.conflict;
+
 import com.kronos.chiron.auth.service.AuthenticationService;
+import com.kronos.chiron.core.security.AdminRule;
 
 import com.kronos.chiron.auth.dto.AuthenticationRequest;
 import com.kronos.chiron.auth.dto.AuthenticationResponse;
@@ -27,10 +30,11 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     @Override
     public AuthenticationResponse register(RegisterRequest request) {
-        Role userRole = Role.USER;
-
-        if ("kronos".equalsIgnoreCase(request.username()) || "chiron".equalsIgnoreCase(request.username())) {
-            userRole = Role.ADMIN;
+        // WHY: ces noms donnent les droits d'administration et la migration V3 crée déjà leurs comptes.
+        // La contrainte d'unicité, sensible à la casse, laissait passer « KRONOS » à côté de « Kronos ».
+        if (AdminRule.isOwnerUsername(request.username())
+                || repository.existsByUsernameIgnoreCase(request.username())) {
+            throw conflict("Ce pseudo est déjà pris");
         }
 
         var user = Utilisateur.builder()
@@ -38,7 +42,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 .email(request.email())
                 .password(passwordEncoder.encode(request.password()))
                 .isPublic(false)
-                .role(userRole)
+                .role(Role.USER)
                 .build();
 
         repository.save(user);

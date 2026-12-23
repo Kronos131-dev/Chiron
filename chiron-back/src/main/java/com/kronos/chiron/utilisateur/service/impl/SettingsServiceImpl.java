@@ -5,6 +5,7 @@ import static com.kronos.chiron.core.exceptions.ErrorFactory.badRequest;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.conflict;
 
 import com.kronos.chiron.core.configuration.AdresseSite;
+import com.kronos.chiron.core.security.AdminRule;
 import com.kronos.chiron.utilisateur.service.SettingsService;
 
 import java.time.Clock;
@@ -104,6 +105,9 @@ public class SettingsServiceImpl implements SettingsService {
     public String changeUsername(String username, String newUsername) {
         Utilisateur user = utilisateurRepository.findByUsername(username)
                 .orElseThrow(() -> notFound("Utilisateur introuvable"));
+        if (AdminRule.isOwnerUsername(newUsername) && !AdminRule.isAdminOrOwner(user)) {
+            throw conflict("Ce pseudo est déjà pris");
+        }
         utilisateurRepository.findByUsernameIgnoreCase(newUsername)
                 .filter(existing -> !existing.getId().equals(user.getId()))
                 .ifPresent(__ -> {

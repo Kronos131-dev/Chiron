@@ -18,6 +18,8 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
 
     Optional<Utilisateur> findByUsernameIgnoreCase(String username);
 
+    boolean existsByUsernameIgnoreCase(String username);
+
     List<Utilisateur> findByNomIgnoreCaseOrPrenomIgnoreCase(String nom, String prenom);
 
     List<Utilisateur> findByPrenomIgnoreCaseAndNomIgnoreCase(String prenom, String nom);
