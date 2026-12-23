@@ -590,18 +590,8 @@ export class ChironApi {
     return this.http.put<void>(`${this.apiUrl}/settings/password`, req);
   }
 
-  getSettingsInfo(): Observable<{
-    username: string;
-    email: string | null;
-    prenom: string | null;
-    nom: string | null;
-  }> {
-    return this.http.get<{
-      username: string;
-      email: string | null;
-      prenom: string | null;
-      nom: string | null;
-    }>(`${this.apiUrl}/settings/me`);
+  getSettingsInfo(): Observable<InfosCompte> {
+    return this.http.get<InfosCompte>(`${this.apiUrl}/settings/me`);
   }
 
   changeIdentity(req: { prenom: string | null; nom: string | null }): Observable<void> {
@@ -617,6 +607,37 @@ export class ChironApi {
   }
 
   /** Fournisseur d'IA du coach (Mistral ou Gemini). */
+
+  partirVersGoogle(req: { defi: string; natif: boolean }): Observable<{ adresse: string }> {
+    return this.http.post<{ adresse: string }>(`${this.apiUrl}/auth/google/depart`, req);
+  }
+
+  ouvrirSessionGoogle(preuve: PreuveGoogle): Observable<SessionGoogle> {
+    return this.http.post<SessionGoogle>(`${this.apiUrl}/auth/google/session`, preuve);
+  }
+
+  inscrireAvecGoogle(req: {
+    preuve: PreuveGoogle;
+    username: string;
+  }): Observable<{ token: string }> {
+    return this.http.post<{ token: string }>(`${this.apiUrl}/auth/google/inscription`, req);
+  }
+
+  rattacherAGoogle(req: {
+    preuve: PreuveGoogle;
+    username: string;
+    password: string;
+  }): Observable<{ token: string }> {
+    return this.http.post<{ token: string }>(`${this.apiUrl}/auth/google/rattachement`, req);
+  }
+
+  lierGoogle(preuve: PreuveGoogle): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/settings/google`, preuve);
+  }
+
+  delierGoogle(): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/settings/google`);
+  }
 
   forgotPassword(email: string): Observable<void> {
     return this.http.post<void>(`${this.apiUrl}/auth/forgot-password`, { email });
@@ -950,6 +971,31 @@ export interface AutorisationAssistant {
   methode: string;
   etat: string | null;
   accordee: boolean;
+}
+
+export interface InfosCompte {
+  username: string;
+  email: string | null;
+  prenom: string | null;
+  nom: string | null;
+  emailGoogle: string | null;
+  motDePasse: boolean;
+}
+
+export interface PreuveGoogle {
+  code: string;
+  verificateur: string;
+}
+
+export interface InscriptionGoogle {
+  email: string;
+  pseudoPropose: string;
+  compteExistant: boolean;
+}
+
+export interface SessionGoogle {
+  token: string | null;
+  inscription: InscriptionGoogle | null;
 }
 
 export interface FitbitLinkStatus {

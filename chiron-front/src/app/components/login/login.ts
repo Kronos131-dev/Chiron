@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, OnInit, computed, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -16,6 +16,7 @@ import { AuthService } from '../../service/auth.service';
 import { ChironApi } from '../../service/chiron-api';
 import { I18nService } from '../../service/i18n.service';
 import { TranslatePipe } from '../../service/translate.pipe';
+import { BoutonGoogle } from '../shared/bouton-google/bouton-google';
 import { SceneConnexion } from '../shared/scene-connexion/scene-connexion';
 import { Bouton } from '../ui/bouton/bouton';
 import { Champ } from '../ui/champ/champ';
@@ -34,11 +35,21 @@ function memesMotsDePasse(groupe: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-login',
-  imports: [Bouton, Champ, FormsModule, ReactiveFormsModule, Saisie, SceneConnexion, TranslatePipe],
+  imports: [
+    Bouton,
+    BoutonGoogle,
+    Champ,
+    FormsModule,
+    ReactiveFormsModule,
+    Saisie,
+    SceneConnexion,
+    TranslatePipe,
+  ],
   templateUrl: './login.html',
 })
-export class Login {
+export class Login implements OnInit {
   readonly retour = input<string>();
+  readonly oubliDemande = input<string>(undefined, { alias: 'oubli' });
 
   protected readonly mode = signal<ModeDeConnexion>('connexion');
   protected readonly enCours = signal(false);
@@ -106,6 +117,10 @@ export class Login {
     private i18n: I18nService,
   ) {}
 
+  ngOnInit(): void {
+    if (this.oubliDemande()) this.mode.set('oubli');
+  }
+
   private champsDuMode(): AbstractControl[] {
     if (this.mode() === 'oubli') return [this.oubli];
     const formulaire = this.mode() === 'inscription' ? this.inscription : this.connexion;
@@ -166,7 +181,7 @@ export class Login {
 
   // WHY: l'adresse de retour vient de l'URL, donc de n'importe quel lien. Seul un chemin interne est
   // suivi : « //site.test » passerait pour un chemin alors qu'il quitte l'application.
-  private destination(): string {
+  protected destination(): string {
     const retour = this.retour() ?? '/';
     return /^\/(?![/\\])/.test(retour) ? retour : '/';
   }

@@ -31,6 +31,13 @@ olympus:
 
 # Valeurs factices : FitbitClient/FitbitService ne font aucun appel réseau au
 # chargement du contexte, ils ne font que stocker ces propriétés.
+google:
+  client-id: test-client-id
+  client-secret: test-client-secret
+  redirect-uri: http://localhost:9090/api/auth/google/callback
+  authorize-url: https://accounts.google.com/o/oauth2/v2/auth
+  token-url: https://oauth2.googleapis.com/token
+
 fitbit:
   client-id: test-client-id
   client-secret: test-client-secret

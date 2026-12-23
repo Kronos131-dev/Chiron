@@ -68,7 +68,13 @@ export const ONGLETS_NAV: OngletNav[] = [
   },
 ];
 
-const SANS_NAVIGATION = ['/login', '/reset-password', '/onboarding', '/autoriser'];
+const SANS_NAVIGATION = [
+  '/login',
+  '/connexion-google',
+  '/reset-password',
+  '/onboarding',
+  '/autoriser',
+];
 const EDITEUR_DE_PROGRAMME = /^\/programme\/(new|[^/]+\/edit)$/;
 const SEANCE = '/session';
 const SEANCE_CONSULTEE = /[?&](from=journal|external=true)(&|$)/;

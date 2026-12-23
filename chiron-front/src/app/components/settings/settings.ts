@@ -9,6 +9,7 @@ import { I18nService, Lang } from '../../service/i18n.service';
 import { NotificationService } from '../../service/notification.service';
 import { estNatif, ouvrirDansUnOnglet } from '../../service/plateforme';
 import { ChironCourse } from '../../service/chiron-course.plugin';
+import { BoutonGoogle } from '../shared/bouton-google/bouton-google';
 import { ReglagesRepos } from '../shared/reglages-repos/reglages-repos';
 import { HeaderComponent } from '../shared/header/header';
 import { TranslatePipe } from '../../service/translate.pipe';
@@ -16,12 +17,14 @@ import { TranslatePipe } from '../../service/translate.pipe';
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [RouterLink, CommonModule, FormsModule, HeaderComponent, TranslatePipe],
+  imports: [BoutonGoogle, RouterLink, CommonModule, FormsModule, HeaderComponent, TranslatePipe],
   templateUrl: './settings.html',
 })
 export class Settings implements OnInit, OnDestroy {
   username: string;
   currentEmail = signal<string | null>(null);
+  emailGoogle = signal<string | null>(null);
+  aUnMotDePasse = signal(true);
   currentPrenom = signal<string | null>(null);
   currentNom = signal<string | null>(null);
 
@@ -86,6 +89,8 @@ export class Settings implements OnInit, OnDestroy {
     this.chironApi.getSettingsInfo().subscribe({
       next: (info) => {
         this.currentEmail.set(info.email);
+        this.emailGoogle.set(info.emailGoogle);
+        this.aUnMotDePasse.set(info.motDePasse);
         this.newEmail = info.email ?? '';
         this.currentPrenom.set(info.prenom);
         this.currentNom.set(info.nom);
@@ -151,6 +156,7 @@ export class Settings implements OnInit, OnDestroy {
         next: () => {
           this.isLoading.set(false);
           this.successMessage.set(this.i18n.t('settings.password.updated'));
+          this.aUnMotDePasse.set(true);
           this.currentPasswordForPwd = '';
           this.newPassword = '';
           this.confirmPassword = '';
@@ -278,6 +284,20 @@ export class Settings implements OnInit, OnDestroy {
     this.chironApi.unlinkFitbit().subscribe({
       next: () => this.loadFitbitStatus(),
       error: () => this.notifications.erreur(this.i18n.t('settings.fitbit.disconnectError')),
+    });
+  }
+
+  async delierGoogle(): Promise<void> {
+    const accord = await this.dialogue.confirmer({
+      titre: this.i18n.t('google.delier.titre'),
+      message: this.i18n.t('google.delier.message'),
+      action: this.i18n.t('google.delier.action'),
+      danger: true,
+    });
+    if (!accord) return;
+    this.chironApi.delierGoogle().subscribe({
+      next: () => this.emailGoogle.set(null),
+      error: () => this.notifications.erreur(this.i18n.t('google.delier.erreur')),
     });
   }
 

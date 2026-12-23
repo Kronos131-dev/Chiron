@@ -161,6 +161,14 @@ public class Utilisateur implements UserDetails {
     @JsonIgnore
     private LocalDateTime fitbitAutorisationExpireAt;
 
+    @Column(name = "google_id", unique = true)
+    @JsonIgnore
+    private String googleId;
+
+    @Column(name = "google_email")
+    @JsonIgnore
+    private String googleEmail;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "user_coaches", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "coach_id"))
     @JsonIgnore

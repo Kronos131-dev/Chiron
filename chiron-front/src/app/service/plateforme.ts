@@ -50,7 +50,14 @@ const ENTREES: Record<string, string> = {
   'chiron://journal': '/journal',
 };
 
+const RETOUR_GOOGLE = 'chiron://connexion-google?';
+
 export function suivreLIcone(url: string | undefined, ouvrir: (chemin: string) => void): void {
+  if (url?.startsWith(RETOUR_GOOGLE)) {
+    Browser.close().catch(() => {});
+    ouvrir(url.replace('chiron:/', ''));
+    return;
+  }
   const chemin = url ? ENTREES[url] : undefined;
   if (chemin) ouvrir(chemin);
 }

@@ -1,0 +1,119 @@
+<app-scene-connexion [ardeur]="enCours() || etape() === 'attente' ? 1 : 0.5">
+  @switch (etape()) {
+    @case ('attente') {
+      <p role="status" class="py-10 text-center text-lg text-encre-douce">
+        {{ 'google.attente' | t }}
+      </p>
+    }
+
+    @case ('inscription') {
+      <h1 class="titre text-4xl">{{ 'google.inscription.titre' | t }}</h1>
+      <p class="mt-2 break-words text-encre-douce">
+        {{ 'google.inscription.aide' | t: { email: inscription()?.email ?? '' } }}
+      </p>
+      <form class="mt-6 space-y-5" novalidate (ngSubmit)="creer()">
+        <app-champ
+          [libelle]="'login.username' | t"
+          [aide]="'login.usernameHint' | t"
+          [erreur]="manquePseudo()"
+        >
+          <input
+            appSaisie
+            type="text"
+            name="pseudo"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            [ngModel]="pseudo()"
+            (ngModelChange)="pseudo.set($event)"
+          />
+        </app-champ>
+        @if (message()) {
+          <p role="alert" class="font-medium text-erreur">{{ message() }}</p>
+        }
+        <button appBouton type="submit" class="w-full" [occupe]="enCours()">
+          {{ 'login.register' | t }}
+        </button>
+      </form>
+      <button
+        appBouton
+        type="button"
+        ton="discret"
+        class="mt-3 w-full"
+        (click)="choisir('rattachement')"
+      >
+        {{ 'google.dejaUnCompte' | t }}
+      </button>
+    }
+
+    @case ('rattachement') {
+      <h1 class="titre text-4xl">{{ 'google.rattachement.titre' | t }}</h1>
+      <p class="mt-2 break-words text-encre-douce">
+        {{
+          (inscription()?.compteExistant
+            ? 'google.rattachement.aideExistant'
+            : 'google.rattachement.aide'
+          ) | t: { email: inscription()?.email ?? '' }
+        }}
+      </p>
+      <form class="mt-6 space-y-5" novalidate (ngSubmit)="rattacher()">
+        <app-champ [libelle]="'login.username' | t" [erreur]="manquePseudo()">
+          <input
+            appSaisie
+            type="text"
+            name="pseudo"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            [ngModel]="pseudo()"
+            (ngModelChange)="pseudo.set($event)"
+          />
+        </app-champ>
+        <app-champ [libelle]="'login.password' | t" [erreur]="manqueMotDePasse()" [secret]="true">
+          <input
+            appSaisie
+            name="motDePasse"
+            autocomplete="current-password"
+            [ngModel]="motDePasse()"
+            (ngModelChange)="motDePasse.set($event)"
+          />
+        </app-champ>
+        @if (message()) {
+          <p role="alert" class="font-medium text-erreur">{{ message() }}</p>
+        }
+        <button appBouton type="submit" class="w-full" [occupe]="enCours()">
+          {{ 'google.rattachement.action' | t }}
+        </button>
+      </form>
+      @if (inscription()?.compteExistant) {
+        <a
+          appBouton
+          ton="discret"
+          class="mt-3 w-full"
+          routerLink="/login"
+          [queryParams]="{ oubli: 1 }"
+        >
+          {{ 'login.forgotLink' | t }}
+        </a>
+      } @else {
+        <button
+          appBouton
+          type="button"
+          ton="discret"
+          class="mt-3 w-full"
+          (click)="choisir('inscription')"
+        >
+          {{ 'google.pasDeCompte' | t }}
+        </button>
+      }
+    }
+
+    @case ('echec') {
+      <h1 class="titre text-4xl">{{ 'google.erreur.titre' | t }}</h1>
+      <p role="alert" class="mt-3 text-lg">{{ message() }}</p>
+      <a appBouton class="mt-6 w-full" [routerLink]="sortie()">
+        {{ (sortie() === '/login' ? 'login.backToLogin' : 'google.retourReglages') | t }}
+      </a>
+    }
+  }
+</app-scene-connexion>

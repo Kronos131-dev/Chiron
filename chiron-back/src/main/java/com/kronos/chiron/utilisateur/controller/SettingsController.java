@@ -28,7 +28,9 @@ public class SettingsController {
         String email = (userDetails instanceof Utilisateur u) ? u.getEmail() : null;
         String prenom = (userDetails instanceof Utilisateur u) ? u.getPrenom() : null;
         String nom = (userDetails instanceof Utilisateur u) ? u.getNom() : null;
-        return ResponseEntity.ok(new UserInfoResponse(userDetails.getUsername(), email, prenom, nom));
+        String emailGoogle = (userDetails instanceof Utilisateur u) ? u.getGoogleEmail() : null;
+        return ResponseEntity.ok(new UserInfoResponse(userDetails.getUsername(), email, prenom, nom, emailGoogle,
+                userDetails.getPassword() != null));
     }
 
     @PutMapping("/identity")

@@ -33,6 +33,12 @@ export const routes: Routes = [
     loadComponent: () => import('./components/login/login').then((m) => m.Login),
   },
   {
+    path: 'connexion-google',
+    title: titre('login.title.login'),
+    loadComponent: () =>
+      import('./components/connexion-google/connexion-google').then((m) => m.ConnexionGoogle),
+  },
+  {
     path: 'reset-password',
     title: titre('reset.title'),
     loadComponent: () =>

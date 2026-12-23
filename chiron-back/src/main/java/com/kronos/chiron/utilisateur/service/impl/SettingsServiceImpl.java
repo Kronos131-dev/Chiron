@@ -71,7 +71,8 @@ public class SettingsServiceImpl implements SettingsService {
     public void changePassword(String username, String currentPassword, String newPassword) {
         Utilisateur user = utilisateurRepository.findByUsername(username)
                 .orElseThrow(() -> notFound("Utilisateur introuvable"));
-        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+        boolean premierMotDePasse = user.getPassword() == null;
+        if (!premierMotDePasse && !passwordEncoder.matches(currentPassword, user.getPassword())) {
             throw badRequest("Mot de passe actuel incorrect");
         }
         user.setPassword(passwordEncoder.encode(newPassword));

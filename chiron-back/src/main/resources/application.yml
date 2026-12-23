@@ -133,6 +133,15 @@ olympus:
     username: ${OLYMPUS_DB_USERNAME:olympus_user}
     password: ${OLYMPUS_DB_PASSWORD:olympus_password}
 
+# Connexion avec Google. Même client OAuth que la liaison Fitbit : il suffit d'y enregistrer
+# redirect-uri à l'identique dans la console Google Cloud.
+google:
+  client-id: ${GOOGLE_CLIENT_ID:${FITBIT_CLIENT_ID:}}
+  client-secret: ${GOOGLE_CLIENT_SECRET:${FITBIT_CLIENT_SECRET:}}
+  redirect-uri: ${GOOGLE_REDIRECT_URI:https://chiron-sanctuaire.fr/api/auth/google/callback}
+  authorize-url: ${GOOGLE_AUTHORIZE_URL:https://accounts.google.com/o/oauth2/v2/auth}
+  token-url: ${GOOGLE_TOKEN_URL:https://oauth2.googleapis.com/token}
+
 # Intégration Fitbit (OAuth2 Authorization Code + PKCE).
 # client-id / client-secret : à créer sur https://dev.fitbit.com/apps (type "Server").
 # redirect-uri : doit correspondre EXACTEMENT à la Callback URL enregistrée chez Fitbit.

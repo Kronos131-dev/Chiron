@@ -176,6 +176,17 @@ class SettingsServiceTest {
     }
 
     @Test
+    void changePassword_compteCreeAvecGoogle_nExigePasDAncienMotDePasse() {
+        givenUserExists();
+        user.setPassword(null);
+        when(passwordEncoder.encode("nouveau")).thenReturn("encoded-nouveau");
+
+        settingsService.changePassword(USERNAME, "", "nouveau");
+
+        assertThat(user.getPassword()).isEqualTo("encoded-nouveau");
+    }
+
+    @Test
     void changeUsername_takenByAnotherUser_isRejected() {
         givenUserExists();
         Utilisateur other = new Utilisateur();
