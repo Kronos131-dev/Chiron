@@ -50,6 +50,10 @@ public final class ErrorFactory {
         return buildError(HttpStatus.UNPROCESSABLE_ENTITY, detail, null);
     }
 
+    public static ErrorResponseException serviceUnavailable(String detail) {
+        return serviceUnavailable(detail, null);
+    }
+
     public static ErrorResponseException serviceUnavailable(String detail, Throwable cause) {
         return buildError(HttpStatus.SERVICE_UNAVAILABLE, detail, cause);
     }
