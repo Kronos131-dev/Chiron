@@ -1,4 +1,4 @@
-package com.kronos.chiron.noctua.tools;
+package com.kronos.chiron.sante.tools;
 
 import com.kronos.chiron.coach.tools.ToolUserResolver;
 import com.kronos.chiron.sante.dto.SanteCardioHebdoDto;

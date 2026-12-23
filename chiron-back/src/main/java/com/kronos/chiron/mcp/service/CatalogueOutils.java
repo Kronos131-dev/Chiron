@@ -10,7 +10,7 @@ import com.kronos.chiron.coach.tools.RecoveryTools;
 import com.kronos.chiron.coach.tools.RepasTools;
 import com.kronos.chiron.coach.tools.ToolUserResolver;
 import com.kronos.chiron.coach.tools.WorkoutTools;
-import com.kronos.chiron.noctua.tools.SanteTools;
+import com.kronos.chiron.sante.tools.SanteTools;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;

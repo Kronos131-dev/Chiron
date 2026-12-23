@@ -69,7 +69,6 @@ describe('ChironApi', () => {
       ['la semaine', () => service.getSemaine(), 'stats/semaine'],
       ['les séances proposées', () => service.getPropositions(), 'programmes/propositions'],
       ['le résumé de santé', () => service.getSanteResume(), 'sante/resume'],
-      ['les mots de Noctua', () => service.getNoctuaBriefings(), 'noctua/briefings'],
     ])('lit %s', (_, appeler, chemin) => {
       appeler().subscribe();
 

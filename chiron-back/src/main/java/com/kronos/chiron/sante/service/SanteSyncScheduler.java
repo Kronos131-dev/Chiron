@@ -17,8 +17,10 @@ public class SanteSyncScheduler {
 
     private static final int JOURS_RATTRAPAGE = 3;
     private static final int JOURS_DU_RELEVE = 2;
+    private static final int JOURS_FUSION = 7;
 
     private final SanteSyncService santeSyncService;
+    private final ActiviteFusionService activiteFusionService;
     private final UtilisateurRepository utilisateurRepository;
 
     @Scheduled(cron = "0 30 5 * * *")
@@ -43,6 +45,7 @@ public class SanteSyncScheduler {
         for (Utilisateur user : lies) {
             try {
                 synchronisation.accept(user.getUsername());
+                activiteFusionService.fusionnerFenetre(user, JOURS_FUSION);
             } catch (RuntimeException e) {
                 log.warn("SANTE_SYNC_COMPTE_ECHEC passage={} user={} : {}", passage, user.getUsername(),
                         e.getMessage());

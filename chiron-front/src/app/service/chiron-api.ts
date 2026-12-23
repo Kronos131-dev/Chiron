@@ -822,10 +822,6 @@ export class ChironApi {
     return this.http.get<SanteResume>(`${this.apiUrl}/sante/resume`, deMemoireDabord());
   }
 
-  getNoctuaBriefings(): Observable<NoctuaBriefing[]> {
-    return this.http.get<NoctuaBriefing[]>(`${this.apiUrl}/noctua/briefings`, deMemoireDabord());
-  }
-
   getFitbitStatus(): Observable<FitbitLinkStatus> {
     return this.http.get<FitbitLinkStatus>(`${this.apiUrl}/fitbit/status`);
   }
@@ -1189,15 +1185,6 @@ export interface SanteResume {
   scoreSommeil: number | null;
   chargeCardioHebdo: number | null;
   scorePreparation: number | null;
-}
-
-export interface NoctuaBriefing {
-  id: number;
-  type: 'REVEIL' | 'ACTIVITE' | 'COUCHER';
-  dateReference: string;
-  createdAt: string;
-  lu: boolean;
-  premierParagraphe: string;
 }
 
 export interface WeeklyVolumePoint {

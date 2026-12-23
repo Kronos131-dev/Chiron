@@ -189,16 +189,6 @@
         (reessayer)="recharger()"
       />
       <app-carte-recuperation class="lg:col-span-5" [sante]="sante()" (reessayer)="recharger()" />
-
-      @if (briefing(); as note) {
-        <section class="carte p-5 lg:col-span-5 lg:p-6" aria-labelledby="titre-noctua">
-          <h2 id="titre-noctua" class="sous-titre">{{ 'today.noctua' | t }}</h2>
-          <p class="mt-3 max-w-[60ch] text-lg leading-snug">{{ note.premierParagraphe }}</p>
-          <p class="mt-3 text-sm text-encre-douce first-letter:uppercase">
-            {{ quandBriefing(note) }}
-          </p>
-        </section>
-      }
     </div>
   }
 </main>

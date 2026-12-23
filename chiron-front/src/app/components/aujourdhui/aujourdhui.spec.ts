@@ -66,7 +66,6 @@ describe('Aujourdhui', () => {
       getStatsNutrition: vi.fn().mockReturnValue(EMPTY),
       getSanteResume: vi.fn().mockReturnValue(EMPTY),
       getRecuperation: vi.fn().mockReturnValue(of([])),
-      getNoctuaBriefings: vi.fn().mockReturnValue(of([])),
     };
     TestBed.configureTestingModule({
       imports: [Aujourdhui],
@@ -167,23 +166,6 @@ describe('Aujourdhui', () => {
     fixture.detectChanges();
 
     expect(titre(element)).toBe('Push');
-  });
-
-  it('attend la séance du jour avant d afficher le mot de Noctua', () => {
-    const note = {
-      id: 1,
-      type: 'REVEIL',
-      dateReference: AUJOURD_HUI,
-      lu: false,
-      createdAt: '2026-12-22T07:00:00',
-      titre: 'Réveil',
-      premierParagraphe: 'Nuit de 7 h 12.',
-    };
-    chironApi['getNoctuaBriefings'].mockReturnValue(of([note]));
-    expect(ouvrir().textContent).toContain('Nuit de 7 h 12.');
-
-    chironApi['getPropositions'].mockReturnValue(NEVER);
-    expect(ouvrir().textContent).not.toContain('Nuit de 7 h 12.');
   });
 
   it('envoie un nouvel athlète remplir son profil', () => {

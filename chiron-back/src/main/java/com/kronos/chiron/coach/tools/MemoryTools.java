@@ -25,7 +25,7 @@ public class MemoryTools {
     private final MemoryNoteService memoryNoteService;
 
     private final ToolUserResolver toolUserResolver;
-    @Tool("Enregistre une note durable sur l'utilisateur. Types : BLESSURE (douleur, limitation médicale), PREFERENCE (goûts, régime alimentaire), OBJECTIF (objectif précis/chiffré), ENGAGEMENT (promesse), SANTE (constat de santé structurel remonté par Noctua), TECHNIQUE (exécution d'un mouvement), NOTE_LIBRE (autre).")
+    @Tool("Enregistre une note durable sur l'utilisateur. Types : BLESSURE (douleur, limitation médicale), PREFERENCE (goûts, régime alimentaire), OBJECTIF (objectif précis/chiffré), ENGAGEMENT (promesse), SANTE (constat de santé structurel), TECHNIQUE (exécution d'un mouvement), NOTE_LIBRE (autre).")
     public String enregistrerNote(@ToolMemoryId String memoryId, String type, String contenu) {
         Utilisateur user = toolUserResolver.load(memoryId);
         if (contenu == null || contenu.isBlank()) {

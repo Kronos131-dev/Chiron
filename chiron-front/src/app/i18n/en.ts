@@ -1076,7 +1076,6 @@ export const en: Record<string, string> = {
   'today.exercices.plusieurs': '{{n}} exercises',
   'today.series.un': '{{n}} set',
   'today.series.plusieurs': '{{n}} sets',
-  'today.noctua': 'A word from Noctua',
   'today.seances.un': '{{n}} session',
   'today.seances.plusieurs': '{{n}} sessions',
   'today.auProgramme': "What's in it",

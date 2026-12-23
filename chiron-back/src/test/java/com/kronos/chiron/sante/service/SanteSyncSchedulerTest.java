@@ -20,18 +20,22 @@ class SanteSyncSchedulerTest {
     @Mock
     private SanteSyncService santeSyncService;
     @Mock
+    private ActiviteFusionService activiteFusionService;
+    @Mock
     private UtilisateurRepository utilisateurRepository;
     @InjectMocks
     private SanteSyncScheduler scheduler;
 
     @Test
     void releverMontres_oneAccountFails_othersAreStillSynced() {
+        Utilisateur persee = Utilisateur.builder().username("persee").build();
         when(utilisateurRepository.findByFitbitRefreshTokenEncryptedIsNotNull()).thenReturn(List.of(
-                Utilisateur.builder().username("danae").build(), Utilisateur.builder().username("persee").build()));
+                Utilisateur.builder().username("danae").build(), persee));
         doThrow(new IllegalStateException("quota")).when(santeSyncService).releverMontre("danae");
 
         scheduler.releverMontres();
 
         verify(santeSyncService).releverMontre("persee");
+        verify(activiteFusionService).fusionnerFenetre(persee, 7);
     }
 }

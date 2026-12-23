@@ -1,6 +1,5 @@
 package com.kronos.chiron.sante.service.impl;
 
-import com.kronos.chiron.noctua.persistence.NoctuaBriefingRepository;
 import com.kronos.chiron.sante.model.SanteActivite;
 import com.kronos.chiron.sante.model.SourceActivite;
 import com.kronos.chiron.sante.model.StatutEnrichissement;
@@ -25,7 +24,6 @@ public class SanteEffacementServiceImpl implements SanteEffacementService {
     private final SanteJourRepository santeJourRepository;
     private final SanteSommeilRepository santeSommeilRepository;
     private final SanteSyncStateRepository santeSyncStateRepository;
-    private final NoctuaBriefingRepository noctuaBriefingRepository;
     private final CaloriesSeanceService caloriesSeanceService;
 
     // WHY: les séances saisies dans Chiron appartiennent à l'athlète et restent ; seules partent
@@ -40,7 +38,6 @@ public class SanteEffacementServiceImpl implements SanteEffacementService {
         santeJourRepository.effacerTout(utilisateur);
         santeSommeilRepository.effacerTout(utilisateur);
         santeSyncStateRepository.effacerTout(utilisateur);
-        noctuaBriefingRepository.effacerTout(utilisateur);
     }
 
     private void retirerLesMesures(SanteActivite activite) {

@@ -7,7 +7,6 @@ import { ActiveSessionService } from '../../service/active-session.service';
 import {
   ChironApi,
   MuscleRecuperation,
-  NoctuaBriefing,
   NutritionStats,
   PropositionSeance,
   SanteResume,
@@ -70,7 +69,6 @@ export class Aujourdhui implements OnInit, OnDestroy {
     return sante.etat === 'pret' ? sante.valeur.caloriesTotales : null;
   });
   protected readonly recuperation = signal<Chargement<MuscleRecuperation[]>>(EN_ATTENTE);
-  protected readonly briefings = signal<Chargement<NoctuaBriefing[]>>(EN_ATTENTE);
   private readonly maintenant = signal(new Date());
 
   protected readonly date = computed(() =>
@@ -186,12 +184,6 @@ export class Aujourdhui implements OnInit, OnDestroy {
     }));
   });
 
-  protected readonly briefing = computed(() => {
-    const briefings = this.briefings();
-    if (this.situation() === 'attente' || briefings.etat !== 'pret') return null;
-    return briefings.valeur[0] ?? null;
-  });
-
   private chargeA = 0;
   private readonly auRetour = () => {
     if (!document.hidden && Date.now() - this.chargeA > FRAICHEUR_MS) this.recharger();
@@ -234,7 +226,6 @@ export class Aujourdhui implements OnInit, OnDestroy {
     suivre(this.chironApi.getStatsNutrition(JOURS_DE_NUTRITION), this.nutrition);
     suivre(this.chironApi.getSanteResume(), this.sante);
     suivre(this.chironApi.getRecuperation(), this.recuperation);
-    suivre(this.chironApi.getNoctuaBriefings(), this.briefings);
   }
 
   protected ouvrirCompte(): void {
@@ -257,10 +248,6 @@ export class Aujourdhui implements OnInit, OnDestroy {
         if (choix?.type === 'coach') this.lancement.commencerAvecLeCoach();
         if (choix?.type === 'nouveau') this.router.navigate(['/programme', 'new']);
       });
-  }
-
-  protected quandBriefing(briefing: NoctuaBriefing): string {
-    return ilYA(briefing.createdAt, this.maintenant(), this.i18n.lang());
   }
 
   // WHY: lire les séances d'avance suffit à les garder en mémoire. On peut ensuite en commencer une

@@ -1,4 +1,4 @@
-package com.kronos.chiron.noctua.tools;
+package com.kronos.chiron.sante.tools;
 
 import com.kronos.chiron.coach.tools.ToolUserResolver;
 import com.kronos.chiron.sante.dto.SanteCardioHebdoDto;
@@ -229,7 +229,7 @@ public class SanteTools {
         return res.toString().trim();
     }
 
-    // WHY: le prompt de Noctua exige une comparaison avant toute interprétation ; sans
+    // WHY: le coach doit donner une comparaison avant toute interprétation ; sans
     // cette clause le modèle n'a que les chiffres de la séance elle-même et inventerait
     // une base de comparaison.
     private String comparerActiviteAMediane(SanteActivite a) {
