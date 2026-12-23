@@ -7,6 +7,7 @@ import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 import com.kronos.chiron.coquille.ChironCoquillePlugin;
 import com.kronos.chiron.course.ChironCoursePlugin;
+import com.kronos.chiron.maj.ChironMajPlugin;
 import com.kronos.chiron.repos.ChironReposPlugin;
 import com.kronos.chiron.voix.ChironVoixPlugin;
 
@@ -26,6 +27,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ChironVoixPlugin.class);
         registerPlugin(ChironReposPlugin.class);
         registerPlugin(ChironCoquillePlugin.class);
+        registerPlugin(ChironMajPlugin.class);
         super.onCreate(savedInstanceState);
     }
 

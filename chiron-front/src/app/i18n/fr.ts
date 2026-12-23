@@ -1641,8 +1641,17 @@ export const fr: Record<string, string> = {
 
   'maj.prete': 'Une nouvelle version est prête.',
   'maj.appliquer': 'Recharger',
-  'maj.apk': "Une nouvelle version de l'app est disponible.",
-  'maj.installer': 'Télécharger',
+  'maj.titre': 'Nouvelle version disponible',
+  'maj.message':
+    'Installe-la maintenant : tu gardes ton compte et tes séances. Ton téléphone te demandera de confirmer.',
+  'maj.taille': 'Version {{version}}, {{taille}} Mo',
+  'maj.installer': 'Installer',
+  'maj.plusTard': 'Plus tard',
+  'maj.telechargement': 'Téléchargement',
+  'maj.autorisation':
+    "Android doit d'abord autoriser Chiron à installer des applications. Touche Installer, puis active l'autorisation.",
+  'maj.echec': "La mise à jour n'a pas pu être installée. Vérifie ta connexion et réessaie.",
+  'maj.navigateur': 'Télécharger avec le navigateur',
 
   'charge.kg.HALTERES': 'kg par haltère',
   'charge.kg.KETTLEBELL': 'kg par kettlebell',

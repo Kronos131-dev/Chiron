@@ -1,0 +1,48 @@
+<app-feuille [titre]="'maj.titre' | t">
+  <p>{{ 'maj.message' | t }}</p>
+  <p class="mt-2 text-sm text-encre-douce">
+    {{ 'maj.taille' | t: { version: version.version, taille: taille() } }}
+  </p>
+
+  @if (probleme(); as cle) {
+    <p class="mt-4 text-erreur" role="alert">{{ cle | t }}</p>
+  }
+
+  @if (part(); as avancee) {
+    <div class="mt-5 flex justify-between gap-4 font-semibold">
+      <span>{{ 'maj.telechargement' | t }}</span>
+      <span class="chiffres">{{ avancee }} %</span>
+    </div>
+  }
+  @if (part() !== null) {
+    <div
+      class="mt-2 h-2.5 overflow-hidden rounded-full bg-surface-haute"
+      role="progressbar"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-valuenow]="part()"
+      [attr.aria-label]="'maj.telechargement' | t"
+    >
+      <span
+        class="block h-full rounded-full bg-effort transition-[width] duration-300 ease-sortie"
+        [style.width.%]="part()"
+      ></span>
+    </div>
+  }
+
+  <div class="mt-6 flex flex-col gap-3">
+    <button appBouton type="button" [occupe]="part() !== null" (click)="installer()">
+      {{ 'maj.installer' | t }}
+    </button>
+    @if (probleme() === 'maj.echec') {
+      <button appBouton type="button" ton="contour" (click)="ouvrirLeNavigateur()">
+        {{ 'maj.navigateur' | t }}
+      </button>
+    }
+    @if (part() === null) {
+      <button appBouton type="button" ton="discret" (click)="plusTard()">
+        {{ 'maj.plusTard' | t }}
+      </button>
+    }
+  </div>
+</app-feuille>
