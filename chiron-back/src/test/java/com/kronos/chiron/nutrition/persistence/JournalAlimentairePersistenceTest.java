@@ -1,0 +1,214 @@
+package com.kronos.chiron.nutrition.persistence;
+
+import com.kronos.chiron.nutrition.dto.AjoutDto;
+import com.kronos.chiron.nutrition.dto.AjoutRepasRequest;
+import com.kronos.chiron.nutrition.dto.JourneeDto;
+import com.kronos.chiron.nutrition.dto.LigneRequest;
+import com.kronos.chiron.nutrition.dto.PeseeDto;
+import com.kronos.chiron.nutrition.dto.RecetteDto;
+import com.kronos.chiron.nutrition.dto.RecetteRequest;
+import com.kronos.chiron.nutrition.dto.RepasPrevuDto;
+import com.kronos.chiron.nutrition.dto.RepasPrevuRequest;
+import com.kronos.chiron.nutrition.client.OpenFoodFactsClient;
+import com.kronos.chiron.nutrition.model.Aliment;
+import com.kronos.chiron.nutrition.model.MomentRepas;
+import com.kronos.chiron.nutrition.model.SourceAliment;
+import com.kronos.chiron.nutrition.model.UniteMenagere;
+import com.kronos.chiron.nutrition.persistence.OlympusNutritionDao.AlimentOlympus;
+import com.kronos.chiron.nutrition.persistence.OlympusNutritionDao.Compte;
+import com.kronos.chiron.nutrition.persistence.OlympusNutritionDao.Ingredient;
+import com.kronos.chiron.nutrition.persistence.OlympusNutritionDao.Mesure;
+import com.kronos.chiron.nutrition.persistence.OlympusNutritionDao.Prevu;
+import com.kronos.chiron.nutrition.persistence.OlympusNutritionDao.Prise;
+import com.kronos.chiron.nutrition.persistence.OlympusNutritionDao.Quantite;
+import com.kronos.chiron.nutrition.service.RechercheAliments;
+import com.kronos.chiron.nutrition.service.impl.AlimentServiceImpl;
+import com.kronos.chiron.nutrition.service.impl.ImportOlympusServiceImpl;
+import com.kronos.chiron.nutrition.service.impl.JournalAlimentaireServiceImpl;
+import com.kronos.chiron.nutrition.service.impl.ObjectifNutritionServiceImpl;
+import com.kronos.chiron.nutrition.service.impl.PeseeServiceImpl;
+import com.kronos.chiron.nutrition.service.impl.RecetteServiceImpl;
+import com.kronos.chiron.nutrition.service.impl.SemaineTypeServiceImpl;
+import com.kronos.chiron.utilisateur.model.Utilisateur;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
+import static org.mockito.Mockito.when;
+
+@DataJpaTest
+@ActiveProfiles("test")
+@Import({JournalAlimentaireServiceImpl.class, AlimentServiceImpl.class, RecetteServiceImpl.class,
+        SemaineTypeServiceImpl.class, ObjectifNutritionServiceImpl.class, PeseeServiceImpl.class,
+        ImportOlympusServiceImpl.class, RechercheAliments.class})
+class JournalAlimentairePersistenceTest {
+
+    private static final LocalDate MERCREDI = LocalDate.of(2026, 6, 3);
+
+    @Autowired
+    private TestEntityManager em;
+    @Autowired
+    private JournalAlimentaireServiceImpl journal;
+    @Autowired
+    private RecetteServiceImpl recettes;
+    @Autowired
+    private SemaineTypeServiceImpl semaine;
+    @Autowired
+    private PeseeServiceImpl pesees;
+    @Autowired
+    private ImportOlympusServiceImpl importOlympus;
+    @MockitoBean
+    private Clock clock;
+    @MockitoBean
+    private OpenFoodFactsClient openFoodFacts;
+    @MockitoBean
+    private OlympusNutritionDao olympus;
+    @MockitoBean
+    private PasswordEncoder passwordEncoder;
+
+    private Aliment riz;
+    private Aliment oeuf;
+
+    @BeforeEach
+    void setUp() {
+        when(clock.instant()).thenReturn(Instant.parse("2026-06-03T10:00:00Z"));
+        when(clock.getZone()).thenReturn(ZoneId.of("Europe/Paris"));
+        em.persist(Utilisateur.builder().username("athlete").olympusUsername("ancien").build());
+        em.persist(Utilisateur.builder().username("autre").build());
+        riz = em.persist(aliment("Riz blanc, cru", 350, 7, 78, 1));
+        oeuf = em.persist(aliment("Oeuf cru", 140, 12, 1, 10));
+        em.flush();
+    }
+
+    @Test
+    void ajouter_sameKeyTwice_countsTheMealOnce() {
+        AjoutRepasRequest demande = lignes("abc", ligne(riz, 100));
+
+        AjoutDto premier = journal.ajouter("athlete", demande);
+        AjoutDto second = journal.ajouter("athlete", demande);
+
+        assertThat(second.ajoutees()).isEqualTo(premier.ajoutees());
+        assertThat(second.journee().total().kcal()).isEqualTo(350);
+    }
+
+    @Test
+    void ajouter_recipePortions_expandsIngredientsInOneLot() {
+        RecetteDto recette = recettes.creer("athlete",
+                new RecetteRequest("Riz sauté", 2.0, List.of(ligne(riz, 200), ligne(oeuf, 100))));
+
+        JourneeDto jour = journal.ajouter("athlete", new AjoutRepasRequest("r1", MERCREDI, MomentRepas.DINER, null,
+                recette.id(), 1.0, null)).journee();
+
+        assertThat(jour.consommations()).hasSize(2).extracting(c -> c.lotNom()).containsOnly("Riz sauté");
+        assertThat(jour.consommations()).extracting(c -> c.lot()).doesNotContainNull().hasSize(2);
+        assertThat(jour.total().kcal()).isCloseTo(350 + 70, within(0.5));
+    }
+
+    @Test
+    void journee_plannedMeal_isProposedUntilItIsEaten() {
+        RepasPrevuDto prevu = semaine.ajouter("athlete", new RepasPrevuRequest(DayOfWeek.WEDNESDAY,
+                MomentRepas.DEJEUNER, null, riz.getId(), 80.0, UniteMenagere.G, 80.0));
+
+        assertThat(journal.journee("athlete", MERCREDI).total().kcal()).isZero();
+        assertThat(journal.journee("athlete", MERCREDI).prevus()).hasSize(1);
+
+        JourneeDto apres = journal.ajouter("athlete", new AjoutRepasRequest("p1", MERCREDI, MomentRepas.DEJEUNER, null,
+                null, null, prevu.id())).journee();
+
+        assertThat(apres.prevus()).isEmpty();
+        assertThat(apres.total().kcal()).isEqualTo(280);
+    }
+
+    @Test
+    void supprimer_someoneElsesFood_leavesItInPlace() {
+        AjoutDto ajout = journal.ajouter("athlete", lignes("x", ligne(riz, 100)));
+
+        journal.supprimer("autre", MERCREDI, ajout.ajoutees());
+
+        assertThat(journal.journee("athlete", MERCREDI).consommations()).hasSize(1);
+    }
+
+    @Test
+    void ajouter_someoneElsesPersonalFood_isRefused() {
+        Aliment prive = aliment("Mon gâteau", 400, 5, 50, 20);
+        prive.setSource(SourceAliment.PERSONNEL);
+        prive.setProprietaire(em.getEntityManager()
+                .createQuery("from Utilisateur where username = 'autre'", Utilisateur.class).getSingleResult());
+        em.persistAndFlush(prive);
+
+        assertThatThrownBy(() -> journal.ajouter("athlete", lignes("y", ligne(prive, 100))))
+                .hasMessageContaining("aliment");
+    }
+
+    @Test
+    void peser_olderWeighIn_doesNotReplaceTheCurrentWeight() {
+        pesees.peser("athlete", new PeseeDto(MERCREDI, 80.0));
+        pesees.peser("athlete", new PeseeDto(MERCREDI.minusDays(10), 85.0));
+
+        assertThat(em.getEntityManager().createQuery("from Utilisateur where username = 'athlete'", Utilisateur.class)
+                .getSingleResult().getPoidsCorps()).isEqualTo(80.0);
+    }
+
+    @Test
+    void importer_twice_bringsEverythingOnceWithTheSameTotals() {
+        AlimentOlympus rizOlympus = new AlimentOlympus(1, "Riz blanc, cru", "CIQUAL", null, 352, 7, 78, 1);
+        AlimentOlympus platCuisine = new AlimentOlympus(2, "Lasagnes", "CIQUAL", null, 150, 8, 14, 7);
+        when(olympus.compte("ancien")).thenReturn(Optional.of(new Compte(9, "hash", "MALE", LocalDate.of(1995, 5, 5),
+                180, "GAIN_MUSCLE", "MODERATE", true, null, null, null, null)));
+        when(olympus.mesures(9)).thenReturn(List.of(new Mesure(MERCREDI.minusDays(5), 79, 2700)));
+        when(olympus.ingredients(9))
+                .thenReturn(List.of(new Ingredient(4, "Bol", new Quantite(100, "g", 100.0), rizOlympus)));
+        when(olympus.prevus(9)).thenReturn(List.of(new Prevu(6, "SPECIFIC_WEEKDAYS", "MONDAY,FRIDAY", null,
+                LocalTime.of(12, 30), null, 4L, null)));
+        when(olympus.prises(9)).thenReturn(List.of(
+                new Prise(11, null, MERCREDI.minusDays(1), MERCREDI.minusDays(1).atTime(13, 0), null,
+                        new Quantite(200, "g", 200.0), platCuisine),
+                new Prise(12, 5L, MERCREDI.minusDays(1), MERCREDI.minusDays(1).atTime(20, 0), "Bol",
+                        new Quantite(100, "g", 100.0), rizOlympus)));
+
+        importOlympus.importer("athlete");
+        em.flush();
+        assertThat(importOlympus.importer("athlete").disponible()).isFalse();
+        em.flush();
+
+        JourneeDto jour = journal.journee("athlete", MERCREDI.minusDays(1));
+        assertThat(jour.consommations()).hasSize(2);
+        assertThat(jour.total().kcal()).isEqualTo(300 + 350);
+        assertThat(jour.consommations()).filteredOn(c -> "Bol".equals(c.lotNom()))
+                .singleElement().satisfies(c -> assertThat(c.aliment().id()).isEqualTo(riz.getId()));
+        assertThat(recettes.lister("athlete")).hasSize(1);
+        assertThat(semaine.lister("athlete")).hasSize(2);
+        assertThat(pesees.entre("athlete", MERCREDI.minusDays(9), MERCREDI)).hasSize(1);
+    }
+
+    private static AjoutRepasRequest lignes(String cle, LigneRequest... lignes) {
+        return new AjoutRepasRequest(cle, MERCREDI, MomentRepas.DEJEUNER, List.of(lignes), null, null, null);
+    }
+
+    private static LigneRequest ligne(Aliment aliment, double grammes) {
+        return new LigneRequest(aliment.getId(), grammes, null, null);
+    }
+
+    private static Aliment aliment(String nom, double kcal, double proteines, double glucides, double lipides) {
+        return Aliment.builder().nom(nom).source(SourceAliment.CIQUAL).codeExterne(nom).kcal(kcal)
+                .proteines(proteines).glucides(glucides).lipides(lipides).build();
+    }
+}

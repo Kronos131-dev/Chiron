@@ -66,7 +66,9 @@ public class NutritionServiceImpl implements NutritionService {
         log.info("OLYMPUS_UNLINKED user={}", chironUsername);
     }
 
-    @Transactional(readOnly = true)
+    // WHY: sans cette exemption, l'exception rattrapée par l'appelant laisse sa transaction marquée
+    // « à annuler » : la page Statistiques répondait 500 à tout compte non relié à Olympus.
+    @Transactional(readOnly = true, noRollbackFor = {NotLinkedException.class, ExpiredException.class})
     @Override
     public String getValidToken(String chironUsername) {
         Utilisateur user = utilisateurRepository.findByUsername(chironUsername)

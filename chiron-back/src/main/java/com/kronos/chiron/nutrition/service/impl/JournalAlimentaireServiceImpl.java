@@ -1,0 +1,253 @@
+package com.kronos.chiron.nutrition.service.impl;
+
+import static com.kronos.chiron.core.exceptions.ErrorFactory.badRequest;
+import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.kronos.chiron.utilisateur.model.Utilisateur;
+import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
+import com.kronos.chiron.nutrition.model.Aliment;
+import com.kronos.chiron.nutrition.model.Consommation;
+import com.kronos.chiron.nutrition.model.MomentRepas;
+import com.kronos.chiron.nutrition.model.Nutriment;
+import com.kronos.chiron.nutrition.model.Recette;
+import com.kronos.chiron.nutrition.model.RepasPrevu;
+import com.kronos.chiron.nutrition.dto.AjoutDto;
+import com.kronos.chiron.nutrition.dto.AjoutRepasRequest;
+import com.kronos.chiron.nutrition.dto.BilanDuJourDto;
+import com.kronos.chiron.nutrition.dto.ConsommationDto;
+import com.kronos.chiron.nutrition.dto.CopieRequest;
+import com.kronos.chiron.nutrition.dto.JourneeDto;
+import com.kronos.chiron.nutrition.dto.LigneRequest;
+import com.kronos.chiron.nutrition.dto.MacrosDto;
+import com.kronos.chiron.nutrition.dto.ModificationConsommationRequest;
+import com.kronos.chiron.nutrition.dto.NutrimentDto;
+import com.kronos.chiron.nutrition.dto.RepasPrevuDto;
+import com.kronos.chiron.nutrition.persistence.ConsommationRepository;
+import com.kronos.chiron.nutrition.persistence.RecetteRepository;
+import com.kronos.chiron.nutrition.persistence.RepasPrevuRepository;
+import com.kronos.chiron.nutrition.service.AlimentService;
+import com.kronos.chiron.nutrition.service.JournalAlimentaireService;
+import com.kronos.chiron.nutrition.service.ObjectifNutritionService;
+import com.kronos.chiron.nutrition.service.SemaineTypeService;
+import com.kronos.chiron.utilisateur.model.Sexe;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+@Service
+@RequiredArgsConstructor
+public class JournalAlimentaireServiceImpl implements JournalAlimentaireService {
+
+    private static final int PERIODE_MAX_JOURS = 400;
+
+    private final ConsommationRepository consommations;
+    private final RecetteRepository recettes;
+    private final RepasPrevuRepository repasPrevus;
+    private final UtilisateurRepository utilisateurRepository;
+    private final AlimentService aliments;
+    private final SemaineTypeService semaineType;
+    private final ObjectifNutritionService objectifs;
+    private final Clock clock;
+
+    @Transactional(readOnly = true)
+    @Override
+    public JourneeDto journee(String username, LocalDate jour) {
+        return journee(utilisateur(username), jour);
+    }
+
+    // WHY: le réseau d'un téléphone en salle coupe après l'envoi et avant la réponse. Le client
+    // renvoie alors la même demande avec la même clé : la retrouver évite de compter le repas deux fois.
+    @Transactional
+    @Override
+    public AjoutDto ajouter(String username, AjoutRepasRequest demande) {
+        Utilisateur u = utilisateur(username);
+        List<Consommation> deja = dejaAjoutees(u, demande.cle());
+        if (!deja.isEmpty()) return resultat(u, demande.jour(), deja);
+        return enregistrer(u, demande.jour(), demande.cle(), aAjouter(u, demande));
+    }
+
+    @Transactional
+    @Override
+    public AjoutDto copier(String username, CopieRequest demande) {
+        Utilisateur u = utilisateur(username);
+        List<Consommation> deja = dejaAjoutees(u, demande.cle());
+        if (!deja.isEmpty()) return resultat(u, demande.vers(), deja);
+        Map<String, String> lots = new HashMap<>();
+        List<Consommation> copies = consommations.duJour(u.getId(), demande.de()).stream()
+                .filter(c -> demande.moment() == null || c.getMoment() == demande.moment())
+                .map(c -> Consommation.builder().moment(c.getMoment()).aliment(c.getAliment())
+                        .quantiteG(c.getQuantiteG()).unite(c.getUnite()).quantite(c.getQuantite())
+                        .lot(c.getLot() == null ? null : lots.computeIfAbsent(c.getLot(), l -> nouveauLot()))
+                        .lotNom(c.getLotNom()).build())
+                .toList();
+        if (copies.isEmpty()) throw notFound("Rien à reprendre ce jour-là");
+        return enregistrer(u, demande.vers(), demande.cle(), copies);
+    }
+
+    @Transactional
+    @Override
+    public JourneeDto modifier(String username, Long id, ModificationConsommationRequest demande) {
+        Utilisateur u = utilisateur(username);
+        Consommation c = consommations.findByUtilisateurIdAndIdIn(u.getId(), List.of(id)).stream().findFirst()
+                .orElseThrow(() -> notFound("aliment consommé", id));
+        LigneRequest ligne = demande.ligne();
+        c.setMoment(demande.moment());
+        c.setAliment(aliments.charger(u.getId(), List.of(ligne.alimentId())).get(ligne.alimentId()));
+        c.setQuantiteG(ligne.quantiteG());
+        c.setUnite(ligne.uniteOuGrammes());
+        c.setQuantite(ligne.quantiteSaisie());
+        consommations.flush();
+        return journee(u, c.getJour());
+    }
+
+    @Transactional
+    @Override
+    public JourneeDto supprimer(String username, LocalDate jour, List<Long> ids) {
+        Utilisateur u = utilisateur(username);
+        consommations.deleteAll(consommations.findByUtilisateurIdAndIdIn(u.getId(), ids));
+        consommations.flush();
+        return journee(u, jour);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<BilanDuJourDto> bilans(String username, LocalDate debut, LocalDate fin) {
+        if (fin.isBefore(debut) || debut.plusDays(PERIODE_MAX_JOURS).isBefore(fin)) {
+            throw badRequest("Cette période n'est pas valable");
+        }
+        Utilisateur u = utilisateur(username);
+        Function<LocalDate, MacrosDto> cibles = objectifs.cibles(u);
+        Map<LocalDate, MacrosDto> totaux = consommations.totauxParJour(u.getId(), debut, fin).stream()
+                .collect(Collectors.toMap(t -> t.getJour(), t -> new MacrosDto(t.getKcal(), t.getProteines(),
+                        t.getGlucides(), t.getLipides()).arrondis()));
+        return debut.datesUntil(fin.plusDays(1))
+                .map(jour -> new BilanDuJourDto(jour, totaux.get(jour), cibles.apply(jour)))
+                .toList();
+    }
+
+    // WHY: un produit de marque ne renseigne presque jamais ses vitamines. Le total seul ferait croire
+    // à une carence, donc chaque nutriment porte la part des calories du jour qui le documente.
+    @Transactional(readOnly = true)
+    @Override
+    public List<NutrimentDto> micronutriments(String username, LocalDate jour) {
+        Utilisateur u = utilisateur(username);
+        List<Consommation> prises = consommations.duJour(u.getId(), jour);
+        double kcal = prises.stream().mapToDouble(c -> MacrosDto.de(c.getAliment(), c.getQuantiteG()).kcal()).sum();
+        return Arrays.stream(Nutriment.values()).map(nutriment -> {
+            double apport = 0;
+            double documentees = 0;
+            for (Consommation c : prises) {
+                Double pour100 = nutriment.lire(c.getAliment().getMicronutriments());
+                if (pour100 == null) continue;
+                apport += pour100 * c.getQuantiteG() / 100;
+                documentees += MacrosDto.de(c.getAliment(), c.getQuantiteG()).kcal();
+            }
+            double reference = u.getSexe() == Sexe.FEMME
+                    ? nutriment.getReferenceFemme()
+                    : nutriment.getReferenceHomme();
+            return new NutrimentDto(nutriment, nutriment.getFamille(), nutriment.getUnite(),
+                    Math.round(apport * 100) / 100.0, reference, kcal > 0 ? documentees / kcal : 0);
+        }).toList();
+    }
+
+    private List<Consommation> aAjouter(Utilisateur u, AjoutRepasRequest demande) {
+        if (demande.repasPrevuId() != null) {
+            RepasPrevu prevu = repasPrevus.findByIdAndUtilisateurId(demande.repasPrevuId(), u.getId())
+                    .orElseThrow(() -> notFound("repas prévu", demande.repasPrevuId()));
+            List<Consommation> lignes = prevu.getRecette() != null
+                    ? recette(prevu.getRecette(), demande.moment(), prevu.getQuantite())
+                    : List.of(Consommation.builder().moment(demande.moment()).aliment(prevu.getAliment())
+                            .quantiteG(prevu.getQuantiteG()).unite(prevu.getUnite()).quantite(prevu.getQuantite())
+                            .build());
+            lignes.forEach(c -> c.setRepasPrevuId(prevu.getId()));
+            return lignes;
+        }
+        if (demande.recetteId() != null) {
+            Recette recette = recettes.findByIdAndUtilisateurId(demande.recetteId(), u.getId())
+                    .orElseThrow(() -> notFound("recette", demande.recetteId()));
+            return recette(recette, demande.moment(), demande.portions() == null ? 1 : demande.portions());
+        }
+        List<LigneRequest> lignes = demande.lignes() == null ? List.of() : demande.lignes();
+        if (lignes.isEmpty()) throw badRequest("Il n'y a rien à ajouter");
+        Map<Long, Aliment> parId = aliments.charger(u.getId(),
+                lignes.stream().map(LigneRequest::alimentId).distinct().toList());
+        return lignes.stream()
+                .map(l -> Consommation.builder().moment(demande.moment()).aliment(parId.get(l.alimentId()))
+                        .quantiteG(l.quantiteG()).unite(l.uniteOuGrammes()).quantite(l.quantiteSaisie()).build())
+                .toList();
+    }
+
+    private List<Consommation> recette(Recette recette, MomentRepas moment, double portions) {
+        double part = portions / recette.getPortions();
+        String lot = nouveauLot();
+        return recette.getIngredients().stream()
+                .map(i -> Consommation.builder().moment(moment).aliment(i.getAliment())
+                        .quantiteG(i.getQuantiteG() * part).unite(i.getUnite()).quantite(i.getQuantite() * part)
+                        .lot(lot).lotNom(recette.getNom()).build())
+                .toList();
+    }
+
+    private AjoutDto enregistrer(Utilisateur u, LocalDate jour, String cle, List<Consommation> lignes) {
+        LocalDateTime maintenant = LocalDateTime.now(clock);
+        IntStream.range(0, lignes.size()).forEach(i -> {
+            Consommation c = lignes.get(i);
+            c.setUtilisateur(u);
+            c.setJour(jour);
+            c.setCle(cle + ":" + i);
+            c.setCreeLe(maintenant);
+        });
+        return resultat(u, jour, consommations.saveAllAndFlush(lignes));
+    }
+
+    private List<Consommation> dejaAjoutees(Utilisateur u, String cle) {
+        List<Consommation> deja = new ArrayList<>();
+        for (int i = 0;; i++) {
+            List<Consommation> suivante = consommations.findByUtilisateurIdAndCleIn(u.getId(), List.of(cle + ":" + i));
+            if (suivante.isEmpty()) return deja;
+            deja.addAll(suivante);
+        }
+    }
+
+    private AjoutDto resultat(Utilisateur u, LocalDate jour, List<Consommation> lignes) {
+        return new AjoutDto(journee(u, jour), lignes.stream().map(Consommation::getId).toList());
+    }
+
+    private JourneeDto journee(Utilisateur u, LocalDate jour) {
+        List<Consommation> prises = consommations.duJour(u.getId(), jour);
+        MacrosDto total = prises.stream().map(c -> MacrosDto.de(c.getAliment(), c.getQuantiteG()))
+                .reduce(MacrosDto.AUCUN, MacrosDto::plus).arrondis();
+        return new JourneeDto(jour, objectifs.cibles(u).apply(jour), total,
+                prises.stream().map(ConsommationDto::de).toList(), prevus(u, jour, prises));
+    }
+
+    private List<RepasPrevuDto> prevus(Utilisateur u, LocalDate jour, List<Consommation> prises) {
+        if (jour.isBefore(LocalDate.now(clock))) return List.of();
+        Set<Long> manges = prises.stream().map(Consommation::getRepasPrevuId).filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        return semaineType.duJour(u.getId(), jour.getDayOfWeek()).stream()
+                .filter(p -> !manges.contains(p.id())).toList();
+    }
+
+    private String nouveauLot() {
+        return UUID.randomUUID().toString();
+    }
+
+    private Utilisateur utilisateur(String username) {
+        return utilisateurRepository.findByUsername(username)
+                .orElseThrow(() -> notFound("Utilisateur introuvable : " + username));
+    }
+}

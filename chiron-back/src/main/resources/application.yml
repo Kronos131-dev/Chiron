@@ -82,6 +82,18 @@ vapid:
   subject: ${VAPID_SUBJECT:mailto:contact@chiron-sanctuaire.fr}
 
 chiron:
+  # WHY: modèles choisis le 2026-12-23. Texte : mesuré sur nos phrases de repas. Photo : la famille
+  # Gemini Flash estime le mieux les poids dans les comparatifs publiés (bioRxiv 2026.07.26.740845,
+  # arXiv 2607.16514), avec une erreur qui reste d'environ un tiers : la quantité se relit toujours.
+  # Gemini n'est appelé que si OpenRouter échoue, crédit épuisé compris.
+  ia:
+    structure:
+      modele: ${CHIRON_AI_STRUCTURE_MODEL:openai/gpt-6-luna}
+      modele-photo: ${CHIRON_AI_VISION_MODEL:google/gemini-3.1-flash-lite}
+    gemini:
+      cle: ${GEMINI_API_KEY:}
+      modele: ${CHIRON_AI_GEMINI_MODEL:gemini-3.1-flash-lite}
+
   uploads-dir: ${UPLOADS_DIR:./uploads/images}
 
   # WHY: interrupteur de Noctua, coupé. Sa veille tourne toutes les cinq minutes pour chaque
