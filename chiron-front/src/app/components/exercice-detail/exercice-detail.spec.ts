@@ -38,15 +38,15 @@ describe('ExerciceDetailComponent', () => {
     getProfile: () => EMPTY,
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.setItem('chiron_lang', 'fr');
     api.getExerciceById.mockReset().mockReturnValue(of(FICHE));
     api.getPassagePrecedent.mockReset().mockReturnValue(of(null));
     api.getCatalogue.mockReset().mockReturnValue(of([]));
-    TestBed.configureTestingModule({
+    await TestBed.configureTestingModule({
       imports: [ExerciceDetailComponent],
       providers: [provideRouter([]), { provide: ChironApi, useValue: api }],
-    });
+    }).compileComponents();
   });
 
   function ouvrir(): HTMLElement {
@@ -73,6 +73,24 @@ describe('ExerciceDetailComponent', () => {
     const texte = ouvrir().textContent;
     expect(texte).toContain('Dernière fois');
     expect(texte).toContain('82,5');
+  });
+
+  it('retombe sur les photos quand la statue ne peut pas se montrer', async () => {
+    const element = ouvrir();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(element.querySelector('app-scene-achille')).toBeNull();
+      expect(element.querySelector('img[src="/b.jpg"]')).not.toBeNull();
+    });
+    expect(element.textContent).not.toContain('Voir en 3D');
+  });
+
+  it("garde les photos quand aucun geste ne montre fidèlement l'exercice", () => {
+    api.getExerciceById.mockReturnValue(of({ ...FICHE, nomEn: 'Board Press' }));
+    const element = ouvrir();
+
+    expect(element.querySelector('img[src="/b.jpg"]')).not.toBeNull();
+    expect(element.textContent).not.toContain('Ralenti');
   });
 
   it("propose de réessayer quand la fiche n'arrive pas", () => {

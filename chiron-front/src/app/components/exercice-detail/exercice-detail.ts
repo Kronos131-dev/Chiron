@@ -1,4 +1,13 @@
-import { Component, OnInit, computed, effect, input, numberAttribute, signal } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  computed,
+  effect,
+  input,
+  linkedSignal,
+  numberAttribute,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorPause, phosphorPlay } from '@ng-icons/phosphor-icons/regular';
@@ -7,10 +16,12 @@ import { ChironApi, ExerciceDefinitionDto, PassagePrecedent } from '../../servic
 import { I18nService } from '../../service/i18n.service';
 import { LocalizePipe, TranslatePipe } from '../../service/translate.pipe';
 import { imageDuMuscle, variantes } from '../../shared/catalogue';
+import { demonstrationDe } from '../../shared/gestes';
 import { clesDeLaFaconDeNoter } from '../../shared/soulevement';
 import { Chaleurs, estUnMuscle } from '../../shared/statue';
 import { Chargement, EN_ATTENTE, suivre } from '../../util/chargement';
 import { ilYA } from '../../util/dates';
+import { SceneAchille } from '../ui/achille/scene/scene';
 import { Bouton } from '../ui/bouton/bouton';
 import { Etat } from '../ui/etat/etat';
 import { Statue } from '../ui/statue/statue';
@@ -31,6 +42,7 @@ const PHRASE = /(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ])/u;
     LocalizePipe,
     NgIcon,
     RouterLink,
+    SceneAchille,
     Statue,
     TranslatePipe,
     VignetteExercice,
@@ -57,6 +69,19 @@ export class ExerciceDetailComponent implements OnInit {
       ? this.api.getExerciceImageUrl(this.id(), 0, COTE_DE_LA_VIGNETTE)
       : null,
   );
+  protected readonly demonstration = computed(() => {
+    const fiche = this.fiche();
+    return fiche ? demonstrationDe(fiche) : null;
+  });
+  protected readonly vue = linkedSignal<'statue' | 'photos'>(() =>
+    this.demonstration() && !this.statueIndisponible() ? 'statue' : 'photos',
+  );
+  protected readonly statuePrete = linkedSignal({
+    source: this.vue,
+    computation: () => false,
+  });
+  protected readonly statueIndisponible = signal(false);
+  protected readonly ralenti = signal(false);
   protected readonly image = computed(() => imageDuMuscle(this.fiche()?.musclePrincipal ?? null));
   protected readonly chaleurs = computed<Chaleurs>(() => {
     const fiche = this.fiche();
@@ -119,6 +144,10 @@ export class ExerciceDetailComponent implements OnInit {
 
   protected basculerMouvement(): void {
     this.enMouvement.update((enMouvement) => !enMouvement);
+  }
+
+  protected changerDeVue(): void {
+    this.vue.update((vue) => (vue === 'statue' ? 'photos' : 'statue'));
   }
 
   private nombre(valeur: number): string {
