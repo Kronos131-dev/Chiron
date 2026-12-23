@@ -149,4 +149,14 @@ describe('ChironApi', () => {
       expect(recu).toBe('# Programme');
     });
   });
+
+  it('envoie la phrase dictée et la séance affichée, sans rien enregistrer', () => {
+    const demande = { phrase: '8 à 80', courant: null, exercices: [] };
+    service.comprendreLaCommande(demande).subscribe();
+
+    const requete = httpMock.expectOne((r) => r.url.endsWith('/seances/commande'));
+    expect(requete.request.method).toBe('POST');
+    expect(requete.request.body).toEqual(demande);
+    requete.flush({ question: false, actions: [] });
+  });
 });

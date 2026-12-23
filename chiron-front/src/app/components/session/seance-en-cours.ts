@@ -1,6 +1,6 @@
 import { Injectable, computed, linkedSignal, signal } from '@angular/core';
-import { Observable, map, of } from 'rxjs';
-import { ActiveSessionService } from '../../service/active-session.service';
+import { Observable, catchError, map, of, tap } from 'rxjs';
+import { ActiveSessionService, SEANCE_LIBRE } from '../../service/active-session.service';
 import { AuthService } from '../../service/auth.service';
 import { CatalogueService } from '../../service/catalogue.service';
 import {
@@ -64,7 +64,6 @@ export interface SeanceTerminee {
   enAttente: boolean;
 }
 
-const SEANCE_LIBRE = 'libre';
 const ARRONDI_DE_CALCUL = 1e-6;
 
 function depasse(valeur: number, reference: number): boolean {
@@ -120,9 +119,7 @@ export class SeanceEnCours implements ListeModifiable {
   readonly fiche = computed(
     () => this.catalogue.parId().get(this.courant()?.definitionId ?? 0) ?? null,
   );
-  readonly suitUnModele = computed(
-    () => !this.interactive() && this.memoire.routineId() !== SEANCE_LIBRE,
-  );
+  readonly suitUnModele = computed(() => !this.interactive() && !this.estLibre());
   readonly exercicesChanges = computed(
     () => this.exercicesAuDepart() !== this.empreinte(this.exercices()),
   );
@@ -153,7 +150,8 @@ export class SeanceEnCours implements ListeModifiable {
       return of(undefined);
     }
     if (seance === SEANCE_LIBRE) {
-      this.memoire.start(SEANCE_LIBRE, this.i18n.t('session.newSession'), []);
+      const titre = interactive ? 'session.interactiveTitle' : 'session.newSession';
+      this.memoire.start(SEANCE_LIBRE, this.i18n.t(titre), [], interactive);
       return of(undefined);
     }
     return this.lire(seance).pipe(
@@ -164,25 +162,6 @@ export class SeanceEnCours implements ListeModifiable {
         this.chargerTousLesPassages();
       }),
     );
-  }
-
-  relire(): void {
-    const id = this.memoire.routineId();
-    if (!id || id === SEANCE_LIBRE) return;
-    this.lire(id).subscribe({
-      next: (dto) => {
-        const dites = (dto.exercices ?? []).map(exerciceFormFromDto) as ExerciceForm[];
-        this.exercices.set(
-          dites.map((exercice) => ({
-            ...exercice,
-            series: exercice.series.map((serie) => ({ ...serie, faite: true })),
-          })),
-        );
-        this.choisi.set(dites.at(-1)?.id ?? null);
-        this.garder();
-      },
-      error: () => undefined,
-    });
   }
 
   garder(): void {
@@ -200,11 +179,16 @@ export class SeanceEnCours implements ListeModifiable {
   }
 
   private lirePassage(id: number | null | undefined): void {
-    if (!id || id in this.passages()) return;
-    this.api.getPassagePrecedent(id).subscribe({
-      next: (passage) => this.passages.update((tous) => ({ ...tous, [id]: passage })),
-      error: () => undefined,
-    });
+    if (id) this.passageDe(id).subscribe();
+  }
+
+  passageDe(id: number): Observable<PassagePrecedent | null> {
+    const connu = this.passages()[id];
+    if (connu !== undefined) return of(connu);
+    return this.api.getPassagePrecedent(id).pipe(
+      tap((passage) => this.passages.update((tous) => ({ ...tous, [id]: passage }))),
+      catchError(() => of(null)),
+    );
   }
 
   aller(id: ExerciceForm['id']): void {
@@ -226,8 +210,14 @@ export class SeanceEnCours implements ListeModifiable {
     if (record) vibrerDeReussite();
     else vibrerLegerement();
 
-    const { etape, repos } = etapeDansLeBloc(this.exercices(), this.courant()!);
-    if (repos && !this.toutEstFait()) {
+    this.passerALaSuite(exercice, serie);
+    return record;
+  }
+
+  private passerALaSuite(exercice: ExerciceForm, serie: SerieForm, avecRepos = true): void {
+    const aJour = this.exercices().find(({ id }) => id === exercice.id)!;
+    const { etape, repos } = etapeDansLeBloc(this.exercices(), aJour);
+    if (avecRepos && repos && !this.toutEstFait()) {
       this.repos.demarrer(
         dureeDuRepos(this.repos.prefs(), this.exercices(), exercice, serie),
         etape?.exercice.nom ?? this.suivant()?.nom,
@@ -240,7 +230,45 @@ export class SeanceEnCours implements ListeModifiable {
       this.choisi.set(exercice.id);
       this.serieActive.set(null);
     }
-    return record;
+  }
+
+  appliquerLaCommande(exercices: ExerciceForm[]): () => boolean {
+    const avant = this.exercices();
+    const choisi = this.courant()?.id ?? null;
+    const anciennes = new Set(avant.flatMap(({ series }) => series));
+    const dejaFaites = new Set([...anciennes].filter(({ faite }) => faite).map(({ id }) => id));
+
+    const appliques = exercices.map((exercice) => this.avecSesRecords(exercice, anciennes));
+    this.exercices.set(appliques);
+    this.choisi.set(appliques.some(({ id }) => id === choisi) ? choisi : null);
+    const dites = appliques.flatMap((exercice) =>
+      exercice.series
+        .filter(({ id, faite }) => faite && !dejaFaites.has(id))
+        .map((serie) => ({ exercice, serie })),
+    );
+    const derniere = dites.at(-1);
+    if (derniere) this.passerALaSuite(derniere.exercice, derniere.serie, dites.length === 1);
+    vibrerLegerement();
+    this.garder();
+
+    return () => {
+      if (this.exercices() !== appliques) return false;
+      this.exercices.set(avant);
+      this.choisi.set(choisi);
+      if (dites.length === 1) this.repos.arreter();
+      this.garder();
+      return true;
+    };
+  }
+
+  private avecSesRecords(exercice: ExerciceForm, anciennes: ReadonlySet<SerieForm>): ExerciceForm {
+    if (exercice.series.every((serie) => !serie.faite || anciennes.has(serie))) return exercice;
+    const series = exercice.series.map((serie, rang) => {
+      if (!serie.faite || anciennes.has(serie)) return serie;
+      const jusquIci = { ...exercice, series: exercice.series.slice(0, rang) };
+      return { ...serie, record: this.estUnRecord(jusquIci, serie) };
+    });
+    return { ...exercice, series };
   }
 
   rouvrir(serie: SerieForm['id']): void {
@@ -336,7 +364,7 @@ export class SeanceEnCours implements ListeModifiable {
     const tous = this.exercices();
     const faits = toutesLesSeries ? tous : seulementCeQuiEstFait(tous);
     const seance = {
-      id: this.interactive() ? Number(this.memoire.routineId()) : null,
+      id: this.interactive() && !this.estLibre() ? Number(this.memoire.routineId()) : null,
       modeleId: modele ? Number(modele) : null,
       titre: this.titre(),
       note: this.note() || null,
@@ -367,6 +395,10 @@ export class SeanceEnCours implements ListeModifiable {
         return bilan;
       }),
     );
+  }
+
+  private estLibre(): boolean {
+    return this.memoire.routineId() === SEANCE_LIBRE;
   }
 
   private toutEstFait(): boolean {

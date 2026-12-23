@@ -109,6 +109,45 @@ export interface SerieEnregistree {
   courseTraceId: number | null;
 }
 
+export type TypeActionSeance =
+  | 'AJOUTER_EXERCICE'
+  | 'AJOUTER_SERIES'
+  | 'CORRIGER_SERIE'
+  | 'LIER'
+  | 'DELIER'
+  | 'RETIRER_EXERCICE'
+  | 'RETIRER_SERIE';
+
+export interface ActionSeance {
+  type: TypeActionSeance;
+  cible: number | null;
+  avec: number | null;
+  lien: 'SUPERSET' | 'BISET' | null;
+  definitionId: number | null;
+  nom: string;
+  serie: number | null;
+  nombre: number | null;
+  poids: number | null;
+  reps: number | null;
+  faite: boolean;
+}
+
+export interface SeanceDictee {
+  phrase: string;
+  courant: number | null;
+  exercices: {
+    nom: string;
+    blockId: number | null;
+    blockType: string | null;
+    series: { poids: number | null; reps: number | null; faite: boolean }[];
+  }[];
+}
+
+export interface CommandeComprise {
+  question: boolean;
+  actions: ActionSeance[];
+}
+
 export interface ExerciceCatalogue {
   id: number;
   nomFr: string | null;
@@ -184,17 +223,12 @@ export class ChironApi {
     return `${this.apiUrl}/images/${encodeURIComponent(iconName)}`;
   }
 
-  sendMessage(
-    message: string,
-    conversationId: number | null,
-    language: string,
-    seanceId?: number | null,
-  ) {
+  sendMessage(message: string, conversationId: number | null, language: string, seance?: string) {
     return this.http.post<ChatResponse>(`${this.apiUrl}/chat`, {
       message,
       conversationId,
       language,
-      ...(seanceId !== undefined && { seanceId }),
+      ...(seance !== undefined && { seance }),
     });
   }
 
@@ -666,6 +700,10 @@ export class ChironApi {
 
   analyserRepas(texte: string, photo: string | null): Observable<LigneAnalysee[]> {
     return this.http.post<LigneAnalysee[]>(`${this.nutrition}/analyse`, { texte, photo });
+  }
+
+  comprendreLaCommande(demande: SeanceDictee): Observable<CommandeComprise> {
+    return this.http.post<CommandeComprise>(`${this.apiUrl}/seances/commande`, demande);
   }
 
   chercherAliments(q: string): Observable<Aliment[]> {

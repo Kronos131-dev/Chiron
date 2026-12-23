@@ -91,7 +91,6 @@ class WorkoutToolsTest {
         when(toolUserResolver.loadId(MEMORY_ID)).thenReturn(1L);
         when(utilisateurRepository.findByUsername("athlete")).thenReturn(Optional.of(user));
         when(seanceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        when(voiceSessionContext.getPinnedSeanceId()).thenReturn(null);
     }
 
     // --- getCurrentDate ---
@@ -100,6 +99,19 @@ class WorkoutToolsTest {
     void getCurrentDate_returnsNonNullString() {
         String date = workoutTools.getCurrentDate();
         assertThat(date).isNotBlank().startsWith("Nous sommes le");
+    }
+
+    @Test
+    void writingTools_sessionHeldOnThePhone_writeNothing() {
+        when(voiceSessionContext.isSeanceSurLeTelephone()).thenReturn(true);
+
+        assertThat(List.of(workoutTools.startSession(MEMORY_ID, "Push"),
+                workoutTools.startExercise(MEMORY_ID, "Dips"),
+                workoutTools.addSet(MEMORY_ID, 80, 8, null, null),
+                workoutTools.modifySet(MEMORY_ID, null, 80.0, null, null),
+                workoutTools.endSession(MEMORY_ID))).allMatch(reponse -> reponse.startsWith("Rien n'a été écrit"));
+        verify(seanceRepository, never()).save(any());
+        verify(seanceRepository, never()).delete(any());
     }
 
     // --- startSession ---

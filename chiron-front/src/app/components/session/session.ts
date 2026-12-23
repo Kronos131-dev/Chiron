@@ -14,6 +14,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   phosphorArrowLeft,
   phosphorListChecks,
+  phosphorMicrophone,
   phosphorPlay,
   phosphorX,
 } from '@ng-icons/phosphor-icons/regular';
@@ -38,7 +39,8 @@ import { PartageCarte } from '../shared/partage-carte/partage-carte';
 import { ReglagesRepos } from '../shared/reglages-repos/reglages-repos';
 import { Bouton } from '../ui/bouton/bouton';
 import { Etat } from '../ui/etat/etat';
-import { CommandeVocale } from './commande-vocale/commande-vocale';
+import { CommandeSeance } from './commande-vocale/commande-seance';
+import { AutreExercice, CommandeVocale } from './commande-vocale/commande-vocale';
 import { ExerciceActif } from './exercice-actif/exercice-actif';
 import { FinSeance } from './fin-seance/fin-seance';
 import { ChoixDuPlan, FeuillePlan } from './plan-seance/feuille-plan';
@@ -53,7 +55,6 @@ const CHALEUR_DU_REPOS = 0.82;
   selector: 'app-session',
   imports: [
     Bouton,
-    CommandeVocale,
     Etat,
     ExerciceActif,
     ExercisePickerComponent,
@@ -66,7 +67,14 @@ const CHALEUR_DU_REPOS = 0.82;
   ],
   providers: [
     SeanceEnCours,
-    provideIcons({ phosphorArrowLeft, phosphorListChecks, phosphorPlay, phosphorX }),
+    CommandeSeance,
+    provideIcons({
+      phosphorArrowLeft,
+      phosphorListChecks,
+      phosphorMicrophone,
+      phosphorPlay,
+      phosphorX,
+    }),
   ],
   templateUrl: './session.html',
 })
@@ -85,6 +93,7 @@ export class Session implements OnInit, OnDestroy, GardeUnBrouillon {
   protected readonly selecteurOuvert = signal(false);
   protected readonly ajoutes = signal<ExerciceForm[]>([]);
   protected readonly aRemplacer = signal<ExerciceForm | null>(null);
+  protected readonly dicteARemplacer = signal<AutreExercice | null>(null);
   protected readonly carteAPartager = signal<CarteSeance | null>(null);
 
   private laisserSEteindre?: () => void;
@@ -113,12 +122,12 @@ export class Session implements OnInit, OnDestroy, GardeUnBrouillon {
     const [rouge, vert, bleu] = couleurDuMetal(this.repos.part() * CHALEUR_DU_REPOS);
     return `rgb(${rouge} ${vert} ${bleu})`;
   });
-  protected readonly numero = computed(() => Number(this.id()));
   protected readonly estFini = estFini;
 
   constructor(
     protected readonly seance: SeanceEnCours,
     protected readonly repos: ReposService,
+    private commande: CommandeSeance,
     private memoire: ActiveSessionService,
     private router: Router,
     private navigation: NavigationService,
@@ -139,6 +148,7 @@ export class Session implements OnInit, OnDestroy, GardeUnBrouillon {
   ngOnDestroy(): void {
     clearInterval(this.minuterie);
     this.laisserSEteindre?.();
+    this.commande.suspendre();
     this.garder();
   }
 
@@ -211,7 +221,29 @@ export class Session implements OnInit, OnDestroy, GardeUnBrouillon {
     this.selecteurOuvert.set(true);
   }
 
+  protected dicter(): void {
+    void this.commande.ecouter();
+    this.ouvrirLaDictee();
+  }
+
+  private ouvrirLaDictee(): void {
+    this.dialogue
+      .ouvrirFeuille<AutreExercice>(CommandeVocale, this.commande)
+      .closed.subscribe((autre) => {
+        this.commande.suspendre();
+        if (!autre) return;
+        this.dicteARemplacer.set(autre);
+        this.selecteurOuvert.set(true);
+      });
+  }
+
   protected ajouter(definition: ExerciceDefinitionDto | null): void {
+    const dicte = this.dicteARemplacer();
+    if (dicte) {
+      this.commande.changer(dicte.action, definition);
+      this.fermerLeSelecteur();
+      return;
+    }
     const remplace = this.aRemplacer();
     const exercice = this.seance.ajouter(definition, remplace?.id);
     if (remplace || !definition) this.fermerLeSelecteur();
@@ -226,6 +258,9 @@ export class Session implements OnInit, OnDestroy, GardeUnBrouillon {
   protected fermerLeSelecteur(): void {
     this.selecteurOuvert.set(false);
     this.aRemplacer.set(null);
+    if (!this.dicteARemplacer()) return;
+    this.dicteARemplacer.set(null);
+    this.ouvrirLaDictee();
   }
 
   protected lancer(mode: 'wod' | 'course'): void {

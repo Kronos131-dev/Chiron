@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActiveSessionService } from '../../service/active-session.service';
 import { AuthService } from '../../service/auth.service';
 import { ChironApi, ExerciceDefinitionDto, PassagePrecedent } from '../../service/chiron-api';
+import { NotificationService } from '../../service/notification.service';
 import { ReposService } from '../../service/repos.service';
 import { SeanceEnCours } from './seance-en-cours';
 import { Session } from './session';
@@ -40,6 +41,8 @@ describe('Session', () => {
     getReposPrefs: () => EMPTY,
     getActivites: () => of([]),
     getExerciceImageUrl: () => '',
+    comprendreLaCommande: vi.fn(),
+    sendMessage: vi.fn(),
   };
 
   beforeEach(() => {
@@ -48,6 +51,8 @@ describe('Session', () => {
     api.getProgrammeById.mockReset().mockReturnValue(of(structuredClone(MODELE)));
     api.sauvegarderProgramme.mockReset().mockReturnValue(of(''));
     api.getPassagePrecedent.mockReset().mockReturnValue(of(null));
+    api.comprendreLaCommande.mockReset();
+    api.sendMessage.mockReset();
     api.getCatalogue.mockReset().mockReturnValue(of([]));
     TestBed.configureTestingModule({
       imports: [Session],
@@ -259,7 +264,175 @@ describe('Session', () => {
     ouvrir();
 
     expect(seance.interactive()).toBe(true);
-    expect(bouton('Appuyer pour parler')).toBeDefined();
+    expect(element.querySelector('[aria-label="Dicter un changement"]')).not.toBeNull();
+  });
+
+  it('enregistre une séance libre avec le coach comme une nouvelle séance', () => {
+    ouvrir({ id: 'libre', interactive: 'true' });
+    expect(api.getProgrammeById).not.toHaveBeenCalled();
+    expect(seance.titre()).toBe('Séance interactive');
+
+    seance.ajouter(POMPES);
+    seance.enregistrer({ toutesLesSeries: true, exercicesDuModele: false }).subscribe();
+
+    expect(envoi(0)).toMatchObject({ id: null, modeleId: null });
+  });
+
+  describe('dictée', () => {
+    let moteur: { onresult(evenement: unknown): void };
+    const action = (type: string, reste = {}) => ({
+      ...{ type, cible: null, avec: null, lien: null, definitionId: null, nom: '' },
+      ...{ serie: null, nombre: null, poids: null, reps: null, faite: false },
+      ...reste,
+    });
+    const comprise = (...actions: unknown[]) => of({ question: false, actions });
+    const feuille = () => document.querySelector<HTMLElement>('app-commande-vocale');
+    const dansLaFeuille = (texte: string) =>
+      [...feuille()!.querySelectorAll('button')].find((b) => b.textContent?.includes(texte))!;
+
+    beforeEach(() => {
+      vi.stubGlobal(
+        'webkitSpeechRecognition',
+        class {
+          onresult = () => undefined;
+          constructor() {
+            moteur = this;
+          }
+          start(): void {}
+          stop(): void {}
+        },
+      );
+    });
+
+    afterEach(() => {
+      document.querySelectorAll('.cdk-overlay-container').forEach((calque) => calque.remove());
+      vi.unstubAllGlobals();
+    });
+
+    async function troisSeriesALaMain(): Promise<string> {
+      ouvrir();
+      toucher('Valider la série 1');
+      seance.regler(seance.serieActive()!, { poids: 105, reps: 6 });
+      fixture.detectChanges();
+      toucher('Valider la série 2');
+      seance.aller(32);
+      fixture.detectChanges();
+      toucher('Valider la série 1');
+      return JSON.stringify(seance.exercices());
+    }
+
+    async function dicter(phrase: string): Promise<void> {
+      element.querySelector<HTMLButtonElement>('[aria-label="Dicter un changement"]')!.click();
+      await fixture.whenStable();
+      moteur.onresult({ results: [Object.assign([{ transcript: phrase }], { isFinal: true })] });
+      await fixture.whenStable();
+    }
+
+    it.each([
+      ['une phrase non comprise', () => comprise()],
+      ['une question', () => of({ question: true, actions: [] })],
+      ['une erreur du serveur', () => throwError(() => ({ status: 503 }))],
+      ['une coupure du réseau', () => throwError(() => ({ status: 0 }))],
+      [
+        'une proposition pas encore validée',
+        () => comprise(action('RETIRER_EXERCICE', { cible: 1 })),
+      ],
+    ])('ne touche à aucune série après %s', async (_, reponse) => {
+      api.comprendreLaCommande.mockImplementation(reponse);
+      api.sendMessage.mockReturnValue(of({ conversationId: 1, reply: 'Tu as fait **8 à 100**.' }));
+      const avant = await troisSeriesALaMain();
+
+      await dicter('ajoute un pushdown');
+
+      expect(api.comprendreLaCommande).toHaveBeenCalledOnce();
+      expect(JSON.stringify(seance.exercices())).toBe(avant);
+      const stockees = JSON.parse(localStorage.getItem('chiron.activeSession')!).exercices;
+      expect(JSON.stringify(stockees)).toBe(avant);
+      expect(feuille()!.textContent).not.toContain('*');
+    });
+
+    it('montre, applique, puis annule sans rien perdre', async () => {
+      api.comprendreLaCommande.mockImplementation(() =>
+        comprise(
+          action('AJOUTER_EXERCICE', { nom: 'Pushdown' }),
+          action('AJOUTER_EXERCICE', { nom: 'Curl poulie', avec: 3, lien: 'SUPERSET' }),
+        ),
+      );
+      const avant = await troisSeriesALaMain();
+      await dicter('ajoute un pushdown en superset avec un curl poulie');
+      expect(feuille()!.textContent).toContain('Superset avec Pushdown');
+
+      dansLaFeuille('Appliquer').click();
+      await fixture.whenStable();
+
+      expect(JSON.stringify(seance.exercices().slice(0, 2))).toBe(avant);
+      expect(seance.exercices().map(({ nom }) => nom)).toEqual([
+        'Développé couché',
+        'Dips',
+        'Pushdown',
+        'Curl poulie',
+      ]);
+      const [notification] = TestBed.inject(NotificationService).visibles();
+      notification.action!.executer();
+      expect(JSON.stringify(seance.exercices())).toBe(avant);
+    });
+
+    it("n'annule plus une fois la séance modifiée", async () => {
+      api.comprendreLaCommande.mockImplementation(() =>
+        comprise(action('AJOUTER_SERIES', { cible: 2, reps: 9, faite: true })),
+      );
+      await troisSeriesALaMain();
+      await dicter('9 dips');
+      dansLaFeuille('Appliquer').click();
+      seance.ajouter(POMPES);
+
+      TestBed.inject(NotificationService).visibles()[0].action!.executer();
+
+      expect(seance.exercices()).toHaveLength(3);
+      expect(seance.exercices()[1].series).toHaveLength(2);
+    });
+
+    it('lance le repos et signale le record d’une série dictée', async () => {
+      api.getPassagePrecedent.mockReturnValue(
+        of({
+          quand: '2026-12-01T10:00:00',
+          exercice: { series: [serie(100, 8)] },
+          chargeMax: 100,
+          meilleur1Rm: 126.67,
+        }),
+      );
+      api.comprendreLaCommande.mockImplementation(() =>
+        comprise(action('AJOUTER_SERIES', { cible: 1, reps: 8, poids: 110, faite: true })),
+      );
+      ouvrir();
+      await dicter('8 à 110');
+      dansLaFeuille('Appliquer').click();
+
+      expect(seance.courant()!.series[0]).toMatchObject({ poids: 110, faite: true, record: true });
+      expect(TestBed.inject(ReposService).enCours()).toBe(true);
+    });
+
+    it("laisse choisir un autre exercice que celui qu'il a compris", async () => {
+      api.comprendreLaCommande.mockImplementation(() =>
+        comprise(action('AJOUTER_EXERCICE', { nom: 'Pompe' })),
+      );
+      ouvrir();
+      await dicter('ajoute des pompes');
+      feuille()!.querySelector<HTMLButtonElement>('[aria-label^="Choisir un autre"]')!.click();
+      await fixture.whenStable();
+      const ecran = fixture.componentInstance as unknown as {
+        ajouter(definition: ExerciceDefinitionDto): void;
+      };
+      ecran.ajouter(POMPES);
+      await fixture.whenStable();
+      dansLaFeuille('Appliquer').click();
+
+      expect(seance.exercices().map(({ nom }) => nom)).toEqual([
+        'Développé couché',
+        'Dips',
+        'Pompes',
+      ]);
+    });
   });
 
   it('remplit un exercice ajouté avec la dernière fois et le met à la fin', () => {

@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 public interface ExerciceDefinitionRepository extends JpaRepository<ExerciceDefinition, Long> {
@@ -18,6 +19,10 @@ public interface ExerciceDefinitionRepository extends JpaRepository<ExerciceDefi
 
     @Query(value = "SELECT image1 FROM exercice_definition WHERE id = :id", nativeQuery = true)
     byte[] findImage1ById(@Param("id") Long id);
+
+    @Query("SELECT new com.kronos.chiron.exercice.persistence.NomExercice(d.id, COALESCE(d.nomFr, d.nomEn), "
+            + "d.nomEn) FROM ExerciceDefinition d ORDER BY d.id")
+    List<NomExercice> findNoms();
 
     @Modifying
     @Query("UPDATE ExerciceDefinition e SET e.usageCount = e.usageCount + 1 WHERE e.id IN :ids")

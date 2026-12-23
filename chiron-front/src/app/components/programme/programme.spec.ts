@@ -70,10 +70,11 @@ describe('Programme', () => {
     expect(carte?.textContent).toContain('À faire ensuite');
   });
 
-  it('démarre une séance en un geste depuis sa carte', () => {
+  it('démarre une séance en un geste depuis sa carte', async () => {
     ouvrir();
     const naviguer = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     page.querySelector<HTMLButtonElement>('[aria-label="Commencer Push"]')!.click();
+    await fixture.whenStable();
 
     expect(naviguer).toHaveBeenCalledWith(['/session', '1']);
   });

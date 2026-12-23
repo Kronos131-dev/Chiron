@@ -10,5 +10,5 @@ import org.springframework.web.context.annotation.RequestScope;
 @Getter
 @Setter
 public class VoiceSessionContext {
-    private Long pinnedSeanceId;
+    private boolean seanceSurLeTelephone;
 }

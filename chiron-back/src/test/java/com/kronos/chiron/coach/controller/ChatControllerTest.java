@@ -120,6 +120,21 @@ class ChatControllerTest {
     }
 
     @Test
+    @WithMockUser(username = "alice")
+    void chat_sessionHeldOnThePhone_isGivenToTheCoach() throws Exception {
+        when(utilisateurRepository.findByUsername("alice")).thenReturn(Optional.of(buildUser()));
+        when(chironAgentRouter.chat(anyString(), anyString())).thenReturn("Il te reste deux séries.");
+
+        mockMvc.perform(post("/api/chat").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(
+                        Map.of("message", "Il me reste quoi ?", "seance", "Dips : 10 x 0 à faire"))))
+                .andExpect(status().isOk());
+
+        verify(chironAgentRouter).chat(eq("42"), contains("Dips : 10 x 0 à faire"));
+    }
+
+    @Test
     @WithMockUser(username = "bob")
     void chat_usesAuthenticatedPrincipal_notABodySuppliedUsername() throws Exception {
         // Le corps ne porte plus de champ "username" : seul le principal JWT compte, pour

@@ -54,6 +54,9 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class WorkoutTools {
 
+    private static final String SEANCE_SUR_LE_TELEPHONE = "Rien n'a été écrit : la séance en cours se modifie sur le "
+            + "téléphone. Dis à l'utilisateur de dicter le changement avec le micro de la séance.";
+
     private final SeanceRepository seanceRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final ExerciceRepository exerciceRepository;
@@ -172,9 +175,7 @@ public class WorkoutTools {
 
     @Tool("Démarre une nouvelle séance d'entraînement dans l'historique de l'utilisateur.")
     public String startSession(@ToolMemoryId String memoryId, String titre) {
-        if (voiceSessionContext.getPinnedSeanceId() != null) {
-            return "La séance est déjà en cours, inutile de la redémarrer.";
-        }
+        if (voiceSessionContext.isSeanceSurLeTelephone()) return SEANCE_SUR_LE_TELEPHONE;
 
         Utilisateur user = toolUserResolver.load(memoryId);
 
@@ -218,6 +219,7 @@ public class WorkoutTools {
 
     @Tool("Démarre un nouvel exercice dans la séance en cours.")
     public String startExercise(@ToolMemoryId String memoryId, String nomExercice) {
+        if (voiceSessionContext.isSeanceSurLeTelephone()) return SEANCE_SUR_LE_TELEPHONE;
         Seance activeSeance = getActiveSeance(memoryId);
 
         if (activeSeance == null) {
@@ -267,6 +269,7 @@ public class WorkoutTools {
     public String addSet(@ToolMemoryId String memoryId, double poids, int reps,
             @P(value = "Commentaire", required = false) String commentaire,
             @P(value = "Exercice ; vide pour celui en cours", required = false) String nomExercice) {
+        if (voiceSessionContext.isSeanceSurLeTelephone()) return SEANCE_SUR_LE_TELEPHONE;
         Seance activeSeance = getActiveSeance(memoryId);
 
         if (activeSeance == null) {
@@ -299,6 +302,7 @@ public class WorkoutTools {
             @P(value = "Nouveau poids en kg", required = false) Double nouveauPoids,
             @P(value = "Nouvelles répétitions", required = false) Integer nouvellesReps,
             @P(value = "Exercice ; vide pour celui en cours", required = false) String nomExercice) {
+        if (voiceSessionContext.isSeanceSurLeTelephone()) return SEANCE_SUR_LE_TELEPHONE;
         Seance activeSeance = getActiveSeance(memoryId);
 
         if (activeSeance == null) {
@@ -333,6 +337,7 @@ public class WorkoutTools {
 
     @Tool("Termine la séance d'entraînement en cours.")
     public String endSession(@ToolMemoryId String memoryId) {
+        if (voiceSessionContext.isSeanceSurLeTelephone()) return SEANCE_SUR_LE_TELEPHONE;
         Seance activeSeance = getActiveSeance(memoryId);
 
         if (activeSeance == null) {
@@ -1012,10 +1017,6 @@ public class WorkoutTools {
     }
 
     private Seance getActiveSeance(String memoryId) {
-        Long pinnedId = voiceSessionContext.getPinnedSeanceId();
-        if (pinnedId != null) {
-            return seanceRepository.findById(pinnedId).orElse(null);
-        }
         return seanceRepository
                 .findFirstByUtilisateurIdAndEndTimeIsNullOrderByStartTimeDesc(toolUserResolver.loadId(memoryId))
                 .orElse(null);

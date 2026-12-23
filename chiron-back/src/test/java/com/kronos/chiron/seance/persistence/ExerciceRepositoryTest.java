@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.data.domain.Limit;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.time.LocalDateTime;
@@ -65,6 +66,25 @@ class ExerciceRepositoryTest {
         em.persist(e);
         em.flush();
         return e;
+    }
+
+    @Test
+    void findHabitudes_countsOnlyRealSessions_mostFrequentFirst() {
+        ExerciceDefinition dips = em.persist(ExerciceDefinition.builder().nomEn("Dips").build());
+        ExerciceDefinition squat = em.persist(ExerciceDefinition.builder().nomEn("Squat").build());
+        ExerciceDefinition curl = em.persist(ExerciceDefinition.builder().nomEn("Curl").build());
+        List.of(dips, squat, squat).forEach(fiche -> relier(fiche, historicSession));
+        relier(curl, templateSession);
+
+        assertThat(exerciceRepository.findHabitudes("athlete", LocalDateTime.now().minusMonths(4), Limit.of(5)))
+                .containsExactly(squat.getId(), dips.getId());
+        assertThat(exerciceRepository.findHabitudes("athlete", LocalDateTime.now().minusDays(2), Limit.of(5)))
+                .isEmpty();
+    }
+
+    private void relier(ExerciceDefinition definition, Seance seance) {
+        makeExercice(definition.getNomEn(), seance, seance.getStartTime()).setDefinition(definition);
+        em.flush();
     }
 
     @Test

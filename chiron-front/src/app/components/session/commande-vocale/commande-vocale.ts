@@ -1,125 +1,112 @@
-import { Component, OnDestroy, input, output, signal } from '@angular/core';
+import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { Component, Inject, computed } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { phosphorMicrophone, phosphorStop } from '@ng-icons/phosphor-icons/regular';
-import { ChironApi } from '../../../service/chiron-api';
+import {
+  phosphorArrowsLeftRight,
+  phosphorMicrophone,
+  phosphorMinus,
+  phosphorPencilSimple,
+  phosphorPlus,
+} from '@ng-icons/phosphor-icons/regular';
+import { CatalogueService } from '../../../service/catalogue.service';
 import { I18nService } from '../../../service/i18n.service';
-import { ReconnaissanceVocale, creerReconnaissance } from '../../../service/reconnaissance-vocale';
 import { TranslatePipe } from '../../../service/translate.pipe';
-import { corrigerVocabulaire } from '../../../util/vocabulaire-vocal';
-import { Voix, creerVoix } from '../../../util/voix';
+import { Changement, LigneDeSeries } from '../../../shared/commande-seance';
+import { SerieForm } from '../../../shared/exercise-forms';
+import { cleUnitePoids } from '../../../shared/soulevement';
 import { Bouton } from '../../ui/bouton/bouton';
+import { Champ } from '../../ui/champ/champ';
+import { Saisie } from '../../ui/champ/saisie';
+import { Feuille } from '../../ui/feuille/feuille';
+import type { CommandeSeance, EtapeDeCommande } from './commande-seance';
 
-type EtatVocal = 'repos' | 'ecoute' | 'envoi' | 'reponse' | 'erreur';
+export type AutreExercice = { action: number; nom: string };
 
-const DELAI_ECOUTE_MS = 12_000;
+const TITRES: Record<EtapeDeCommande, string> = {
+  ecoute: 'dicter.titreEcoute',
+  texte: 'dicter.titre',
+  envoi: 'dicter.titre',
+  proposition: 'dicter.titreProposition',
+  reponse: 'dicter.titreReponse',
+};
 
 @Component({
   selector: 'app-commande-vocale',
-  imports: [Bouton, NgIcon, TranslatePipe],
-  providers: [provideIcons({ phosphorMicrophone, phosphorStop })],
+  imports: [Bouton, Champ, Feuille, NgIcon, Saisie, TranslatePipe],
+  providers: [
+    provideIcons({
+      phosphorArrowsLeftRight,
+      phosphorMicrophone,
+      phosphorMinus,
+      phosphorPencilSimple,
+      phosphorPlus,
+    }),
+  ],
   templateUrl: './commande-vocale.html',
-  host: { class: 'block' },
 })
-export class CommandeVocale implements OnDestroy {
-  readonly seanceId = input.required<number>();
-  readonly comprise = output<void>();
-
-  protected readonly etat = signal<EtatVocal>('repos');
-  protected readonly texte = signal('');
-
-  private readonly reconnaissance: ReconnaissanceVocale = creerReconnaissance();
-  private conversation: number | null = null;
-  private voix: Voix | null = null;
-  private garde: ReturnType<typeof setTimeout> | null = null;
+export class CommandeVocale {
+  protected readonly titre = computed(() => TITRES[this.commande.etape()]);
 
   constructor(
-    private api: ChironApi,
+    @Inject(DIALOG_DATA) protected readonly commande: CommandeSeance,
+    private reference: DialogRef<AutreExercice>,
+    private catalogue: CatalogueService,
     private i18n: I18nService,
   ) {}
 
-  ngOnDestroy(): void {
-    this.desarmer();
-    this.reconnaissance.arreter();
+  protected appliquer(): void {
+    this.commande.appliquer();
+    this.reference.close();
   }
 
-  protected async basculer(): Promise<void> {
-    if (this.etat() === 'ecoute') {
-      this.desarmer();
-      this.reconnaissance.arreter();
-      this.etat.set('repos');
-      return;
-    }
-    if (!(await this.reconnaissance.disponible())) {
-      this.echouer(this.i18n.t('session.noMic'));
-      return;
-    }
-    this.etat.set('ecoute');
-    this.texte.set('');
-    this.armer();
-    this.reconnaissance.demarrer(this.locale(), {
-      partiel: (texte) => this.texte.set(texte),
-      final: (texte) => {
-        this.desarmer();
-        this.envoyer(corrigerVocabulaire(texte));
-      },
-      erreur: (raison) => this.echouer(this.i18n.t('session.micError', { error: raison })),
+  protected fermer(): void {
+    this.reference.close();
+  }
+
+  protected choisirUnAutre({ action, exercice }: Changement): void {
+    this.reference.close({ action: action!, nom: exercice.nom });
+  }
+
+  protected lien({ exercice, partenaires }: Changement): string {
+    const cle = exercice.blockType === 'BISET' ? 'execution.biset' : 'execution.superset';
+    return this.i18n.t(cle, { nom: partenaires.join(', ') });
+  }
+
+  protected retrait({ exercice }: Changement): string {
+    const nombre = exercice.series.filter(({ faite }) => faite).length;
+    if (!nombre) return this.i18n.t('dicter.retire');
+    return this.i18n.t(nombre === 1 ? 'dicter.retireFaite' : 'dicter.retireFaites', { nombre });
+  }
+
+  protected quelleSerie({ rang, nombre }: LigneDeSeries): string {
+    return nombre === 1
+      ? this.i18n.t('execution.serie', { rang })
+      : this.i18n.t('dicter.seriesDeA', { de: rang, a: rang + nombre - 1 });
+  }
+
+  protected charge(changement: Changement, serie: SerieForm, nombre = 1): string {
+    const reps = `${nombre > 1 ? `${nombre} × ` : ''}${serie.reps ?? 0} ${this.i18n.t('execution.reps')}`;
+    if (!serie.poids) return reps;
+    const fiche = this.catalogue.parId().get(changement.exercice.definitionId ?? 0) ?? null;
+    const poids = new Intl.NumberFormat(this.i18n.lang(), { maximumFractionDigits: 2 });
+    return this.i18n.t('dicter.charge', {
+      reps,
+      poids: poids.format(serie.poids),
+      unite: this.i18n.t(cleUnitePoids(changement.exercice, fiche)),
     });
   }
 
-  // WHY: certains moteurs vocaux ne rendent jamais rien, ni texte ni erreur. Sans ce délai, le
-  // bouton resterait sur « Écoute » indéfiniment.
-  private armer(): void {
-    this.desarmer();
-    this.garde = setTimeout(() => {
-      this.reconnaissance.arreter();
-      this.echouer(this.i18n.t('session.voiceSilent'));
-    }, DELAI_ECOUTE_MS);
-  }
-
-  private desarmer(): void {
-    if (this.garde !== null) clearTimeout(this.garde);
-    this.garde = null;
-  }
-
-  private envoyer(message: string): void {
-    if (!message.trim()) {
-      this.echouer(this.i18n.t('session.voiceSilent'));
-      return;
+  protected etat({ serie, nombre, nature }: LigneDeSeries): string {
+    const seule = nombre === 1;
+    if (nature === 'retrait') {
+      if (serie.faite) return seule ? 'dicter.faiteRetiree' : 'dicter.faitesRetirees';
+      return seule ? 'dicter.retiree' : 'dicter.retirees';
     }
-    this.texte.set(message);
-    this.etat.set('envoi');
-    this.api.sendMessage(message, this.conversation, this.i18n.lang(), this.seanceId()).subscribe({
-      next: (reponse) => {
-        this.conversation = reponse?.conversationId ?? this.conversation;
-        this.etat.set('reponse');
-        if (reponse?.reply) this.dire(reponse.reply);
-        this.comprise.emit();
-      },
-      error: (erreur: unknown) => this.echouer(this.messageDErreur(erreur)),
-    });
+    if (!serie.faite) return 'dicter.aFaire';
+    return seule ? 'dicter.faite' : 'dicter.faites';
   }
 
-  private dire(reponse: string): void {
-    this.texte.set(reponse);
-    this.voix ??= creerVoix(this.locale());
-    this.voix?.parler(reponse);
-  }
-
-  private echouer(message: string): void {
-    this.desarmer();
-    this.etat.set('erreur');
-    this.texte.set(message);
-  }
-
-  private messageDErreur(erreur: unknown): string {
-    const statut = (erreur as { status?: number })?.status ?? -1;
-    if (statut === 0) return this.i18n.t('session.coachOffline');
-    if (statut === 503) return this.i18n.t('session.coachUnavailable');
-    if (statut === 401 || statut === 403) return this.i18n.t('session.coachExpired');
-    return this.i18n.t('session.coachError', { statut });
-  }
-
-  private locale(): string {
-    return this.i18n.lang() === 'en' ? 'en-US' : 'fr-FR';
+  protected chargeChangee({ avant, serie }: LigneDeSeries): boolean {
+    return !!avant && ((avant.poids ?? 0) !== (serie.poids ?? 0) || avant.reps !== serie.reps);
   }
 }

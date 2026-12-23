@@ -1,0 +1,156 @@
+package com.kronos.chiron.seance.service.impl;
+
+import com.kronos.chiron.core.ia.ModeleStructure;
+import com.kronos.chiron.exercice.persistence.ExerciceDefinitionRepository;
+import com.kronos.chiron.exercice.persistence.NomExercice;
+import com.kronos.chiron.seance.dto.ActionSeanceDto;
+import com.kronos.chiron.seance.dto.CommandeSeanceDto;
+import com.kronos.chiron.seance.dto.CommandeSeanceRequest;
+import com.kronos.chiron.seance.dto.ExerciceEnCoursDto;
+import com.kronos.chiron.seance.dto.SerieEnCoursDto;
+import com.kronos.chiron.seance.model.TypeActionSeance;
+import com.kronos.chiron.seance.persistence.ExerciceRepository;
+import com.kronos.chiron.seance.service.impl.CommandeSeanceServiceImpl.Action;
+import com.kronos.chiron.seance.service.impl.CommandeSeanceServiceImpl.Reponse;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.stream.Stream;
+
+import static com.kronos.chiron.seance.model.TypeActionSeance.AJOUTER_EXERCICE;
+import static com.kronos.chiron.seance.model.TypeActionSeance.AJOUTER_SERIES;
+import static com.kronos.chiron.seance.model.TypeActionSeance.CORRIGER_SERIE;
+import static com.kronos.chiron.seance.model.TypeActionSeance.LIER;
+import static com.kronos.chiron.seance.model.TypeActionSeance.RETIRER_SERIE;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class CommandeSeanceServiceTest {
+
+    private final ModeleStructure modele = mock(ModeleStructure.class);
+    private final ExerciceDefinitionRepository definitions = mock(ExerciceDefinitionRepository.class);
+    private final ExerciceRepository exercices = mock(ExerciceRepository.class);
+    private final CommandeSeanceServiceImpl service = new CommandeSeanceServiceImpl(modele, definitions, exercices,
+            Clock.fixed(Instant.parse("2026-12-23T12:00:00Z"), ZoneOffset.UTC));
+
+    @BeforeEach
+    void setUp() {
+        when(definitions.findNoms()).thenReturn(
+                List.of(new NomExercice(825L, "Extension triceps poulie haute", "Triceps Pushdown"),
+                        new NomExercice(746L, "Curl poulie", "Cable Curl")));
+        when(exercices.findHabitudes(any(), any(), any())).thenReturn(List.of(746L, 9999L));
+    }
+
+    @Test
+    void comprendre_twoExercisesInSuperset_areBothFoundAndLinked() {
+        repond(ajout(1, "AUCUN", -1), ajout(2, "SUPERSET", 2));
+
+        List<ActionSeanceDto> actions = comprendre().actions();
+
+        assertThat(actions).extracting(ActionSeanceDto::definitionId).containsExactly(825L, 746L);
+        assertThat(actions.get(0).lien()).isNull();
+        assertThat(actions.get(1)).satisfies(a -> {
+            assertThat(a.lien()).isEqualTo("SUPERSET");
+            assertThat(a.avec()).isEqualTo(2);
+            assertThat(a.nom()).isEqualTo("Curl poulie");
+        });
+    }
+
+    @Test
+    void comprendre_whatWasNotSaid_staysEmpty() {
+        repond(action(CORRIGER_SERIE, 1, "AUCUN", -1, -1, 9, -1));
+
+        assertThat(comprendre().actions()).singleElement().satisfies(a -> {
+            assertThat(a.serie()).isNull();
+            assertThat(a.poids()).isNull();
+            assertThat(a.reps()).isEqualTo(9);
+        });
+    }
+
+    @ParameterizedTest
+    @MethodSource("impossibles")
+    void comprendre_impossibleAnswerTwice_failsInsteadOfGuessing(Action impossible) {
+        repond(impossible);
+
+        assertThatThrownBy(this::comprendre).hasMessageContaining("comprise");
+        verify(modele, times(2)).demander(any(), any(), any(), any(), eq(Reponse.class));
+    }
+
+    static Stream<Action> impossibles() {
+        return Stream.of(
+                action(AJOUTER_SERIES, 5, "AUCUN", -1, -1, 8, 80),
+                action(AJOUTER_SERIES, 1, "AUCUN", -1, -1, 8, 4000),
+                action(CORRIGER_SERIE, 1, "AUCUN", -1, 7, 8, 80),
+                action(RETIRER_SERIE, 1, "AUCUN", -1, 3, -1, -1),
+                action(LIER, 1, "SUPERSET", 1, -1, -1, -1),
+                ajout(3, "AUCUN", -1),
+                ajout(1, "SUPERSET", 2));
+    }
+
+    @Test
+    void comprendre_secondAnswerCoherent_isKept() {
+        when(modele.demander(any(), any(), any(), any(), eq(Reponse.class))).thenReturn(
+                new Reponse(false, List.of(action(AJOUTER_SERIES, 4, "AUCUN", -1, -1, 8, 80))),
+                new Reponse(false, List.of(action(AJOUTER_SERIES, 1, "AUCUN", -1, -1, 8, 80))));
+
+        assertThat(comprendre().actions()).singleElement().satisfies(a -> assertThat(a.cible()).isEqualTo(1));
+    }
+
+    @Test
+    void comprendre_question_carriesNoAction() {
+        when(modele.demander(any(), any(), any(), any(), eq(Reponse.class)))
+                .thenReturn(new Reponse(true, List.of()));
+
+        CommandeSeanceDto reponse = comprendre();
+
+        assertThat(reponse.question()).isTrue();
+        assertThat(reponse.actions()).isEmpty();
+    }
+
+    @Test
+    void comprendre_givesTheModelTheSessionAndTheHabits() {
+        repond(ajout(1, "AUCUN", -1));
+
+        comprendre();
+
+        ArgumentCaptor<String> texte = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> consigne = ArgumentCaptor.forClass(String.class);
+        verify(modele).demander(consigne.capture(), texte.capture(), any(), any(), eq(Reponse.class));
+        assertThat(texte.getValue()).contains("1 Développé couché : 8 x 100.0 kg faite, 8 x 100.0 kg à faire",
+                "HABITUDES : 2\n", "PHRASE : ajoute");
+        assertThat(consigne.getValue()).contains("1 Extension triceps poulie haute | Triceps Pushdown\n2 Curl");
+    }
+
+    private CommandeSeanceDto comprendre() {
+        return service.comprendre("alice", new CommandeSeanceRequest("ajoute", 1, List.of(new ExerciceEnCoursDto(
+                "Développé couché", null, null,
+                List.of(new SerieEnCoursDto(100.0, 8, true), new SerieEnCoursDto(100.0, 8, false))))));
+    }
+
+    private void repond(Action... actions) {
+        when(modele.demander(any(), any(), any(), any(), eq(Reponse.class)))
+                .thenReturn(new Reponse(false, List.of(actions)));
+    }
+
+    private static Action ajout(int numero, String lien, int avec) {
+        return new Action(AJOUTER_EXERCICE, "dit", numero, -1, lien, avec, -1, -1, -1, -1, false);
+    }
+
+    private static Action action(TypeActionSeance type, int cible, String lien, int avec, int serie, int reps,
+            double poids) {
+        return new Action(type, "", 0, cible, lien, avec, serie, -1, reps, poids, true);
+    }
+}

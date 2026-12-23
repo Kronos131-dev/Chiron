@@ -5,6 +5,8 @@ import { nowAsLocalDateTime } from '../util/local-date-time';
 /** localStorage key under which the in-progress session is persisted. */
 const STORAGE_KEY = 'chiron.activeSession';
 
+export const SEANCE_LIBRE = 'libre';
+
 /** Shape of the session payload persisted to localStorage. */
 interface StoredSession {
   routineId: string;

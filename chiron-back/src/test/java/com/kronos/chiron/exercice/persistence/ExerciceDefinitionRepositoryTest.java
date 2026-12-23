@@ -61,6 +61,12 @@ class ExerciceDefinitionRepositoryTest {
     }
 
     @Test
+    void findNoms_fallsBackToTheEnglishName() {
+        assertThat(repository.findNoms()).map(NomExercice::pourLeModele).containsExactly(
+                "Développé couché barre | Barbell Bench Press", "Squat barre | Barbell Squat", "Pull-Up");
+    }
+
+    @Test
     void findByExternalId_found() {
         Optional<ExerciceDefinition> result = repository.findByExternalId("Barbell_Squat");
         assertThat(result).isPresent();

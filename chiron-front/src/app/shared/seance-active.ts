@@ -139,7 +139,13 @@ export function deplacer<T>(liste: T[], depuis: number, vers: number): T[] {
   return suivante;
 }
 
-export function nouvelExercice(definition: ExerciceDefinitionDto, nom: string): ExerciceForm {
+export function nouvelExercice(
+  definition: Pick<
+    ExerciceDefinitionDto,
+    'id' | 'cardioType' | 'wodType' | 'typeEquipement' | 'unilateral' | 'charges'
+  >,
+  nom: string,
+): ExerciceForm {
   const exercice = makeEmptyExercice(
     nom,
     definition.id,
@@ -195,12 +201,37 @@ export function lierAuSuivant(
   const rang = exercices.findIndex((exercice) => exercice.id === id);
   const suivant = exercices[rang + 1];
   if (!suivant) return exercices;
-  const blockId = exercices[rang].blockId ?? suivant.blockId ?? Date.now();
+  const blockId = exercices[rang].blockId ?? suivant.blockId ?? nouveauBloc(exercices);
   const fusionnes = [exercices[rang].blockId, suivant.blockId].filter((bloc) => bloc != null);
   return exercices.map((exercice, i) => {
     const concerne = i === rang || i === rang + 1 || fusionnes.includes(exercice.blockId ?? NaN);
     return concerne ? { ...exercice, blockId, blockType } : exercice;
   });
+}
+
+function nouveauBloc(exercices: ExerciceForm[]): number {
+  return Math.max(Date.now(), ...exercices.map(({ blockId }) => (blockId ?? 0) + 1));
+}
+
+export function enchainer(
+  exercices: ExerciceForm[],
+  unId: ExerciceForm['id'],
+  autreId: ExerciceForm['id'],
+  blockType: BlockType,
+): ExerciceForm[] {
+  const [premier, second] = exercices.filter(({ id }) => id === unId || id === autreId);
+  if (!second) return exercices;
+  const amont = bloc(exercices, premier);
+  const aval = bloc(exercices, second).filter((exercice) => !amont.includes(exercice));
+  const membres = [...amont, ...aval];
+  const blockId = premier.blockId ?? second.blockId ?? nouveauBloc(exercices);
+  const debut = exercices.indexOf(amont[0]);
+  const reste = (liste: ExerciceForm[]) => liste.filter((exercice) => !membres.includes(exercice));
+  return [
+    ...reste(exercices.slice(0, debut)),
+    ...membres.map((exercice) => ({ ...exercice, blockId, blockType })),
+    ...reste(exercices.slice(debut)),
+  ];
 }
 
 export function delier(exercices: ExerciceForm[], blocId: number): ExerciceForm[] {

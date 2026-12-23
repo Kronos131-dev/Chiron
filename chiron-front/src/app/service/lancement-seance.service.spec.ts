@@ -1,32 +1,23 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActiveSessionService } from './active-session.service';
-import { AuthService } from './auth.service';
-import { ChironApi } from './chiron-api';
 import { DialogueService } from './dialogue.service';
 import { LancementSeanceService } from './lancement-seance.service';
-import { NotificationService } from './notification.service';
 
 describe('LancementSeanceService', () => {
   let lancement: LancementSeanceService;
   let seance: ActiveSessionService;
   const router = { navigate: vi.fn() };
   const dialogue = { confirmer: vi.fn() };
-  const chironApi = { sauvegarderProgramme: vi.fn() };
-  const notifications = { erreur: vi.fn() };
 
   beforeEach(() => {
     localStorage.clear();
-    [router.navigate, dialogue.confirmer, notifications.erreur].forEach((f) => f.mockReset());
+    [router.navigate, dialogue.confirmer].forEach((f) => f.mockReset());
     TestBed.configureTestingModule({
       providers: [
         { provide: Router, useValue: router },
         { provide: DialogueService, useValue: dialogue },
-        { provide: ChironApi, useValue: chironApi },
-        { provide: NotificationService, useValue: notifications },
-        { provide: AuthService, useValue: { getUsername: () => 'alice' } },
       ],
     });
     seance = TestBed.inject(ActiveSessionService);
@@ -68,22 +59,21 @@ describe('LancementSeanceService', () => {
     expect(seance.hasActiveSession()).toBe(false);
   });
 
-  it('ouvre la séance avec le coach sur l identifiant créé par le serveur', () => {
-    chironApi.sauvegarderProgramme.mockReturnValue(of('Séance enregistrée, ID: 91'));
+  it('ouvre la séance avec le coach sans passer par le serveur', async () => {
+    await lancement.commencerAvecLeCoach();
 
-    lancement.commencerAvecLeCoach();
-
-    expect(router.navigate).toHaveBeenCalledWith(['/session', '91'], {
+    expect(router.navigate).toHaveBeenCalledWith(['/session', 'libre'], {
       queryParams: { interactive: 'true' },
     });
   });
 
-  it('prévient quand la séance avec le coach ne peut pas être créée', () => {
-    chironApi.sauvegarderProgramme.mockReturnValue(throwError(() => new Error('503')));
+  it('ne remplace pas une séance en cours par une séance avec le coach sans demander', async () => {
+    seance.start('12', 'Push', []);
+    dialogue.confirmer.mockResolvedValue(false);
 
-    lancement.commencerAvecLeCoach();
+    await lancement.commencerAvecLeCoach();
 
-    expect(notifications.erreur).toHaveBeenCalledOnce();
+    expect(seance.routineId()).toBe('12');
     expect(router.navigate).not.toHaveBeenCalled();
   });
 });
