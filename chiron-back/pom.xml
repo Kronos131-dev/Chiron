@@ -255,7 +255,7 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <argLine>-javaagent:${org.mockito:mockito-core:jar}</argLine>
+                    <argLine>-Duser.timezone=Europe/Paris -javaagent:${org.mockito:mockito-core:jar}</argLine>
                     <!-- Skippable via -DskipUTs=true (used by the IT CI job) -->
                     <skip>${skipUTs}</skip>
                     <!-- Unit tests only: excludes Spring-context tests -->
@@ -284,7 +284,9 @@
                     <environmentVariables>
                         <DOCKER_HOST>unix:///var/run/docker.sock</DOCKER_HOST>
                     </environmentVariables>
-                    <argLine>-Dapi.version=1.44 -javaagent:${org.mockito:mockito-core:jar}</argLine>
+                    <!-- La base H2 mémorise le fuseau au démarrage, avant que l'application ne passe à Paris : sur un
+                         poste ou un runner en UTC, les dates lues reculeraient d'un jour. -->
+                    <argLine>-Duser.timezone=Europe/Paris -Dapi.version=1.44 -javaagent:${org.mockito:mockito-core:jar}</argLine>
                 </configuration>
                 <executions>
                     <execution>
