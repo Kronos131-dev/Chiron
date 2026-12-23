@@ -3,8 +3,6 @@ import { DialogRef } from '@angular/cdk/dialog';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
-  phosphorArrowSquareOut,
-  phosphorBird,
   phosphorCaretRight,
   phosphorCompass,
   phosphorExport,
@@ -12,11 +10,8 @@ import {
   phosphorSignOut,
   phosphorUsersThree,
 } from '@ng-icons/phosphor-icons/regular';
-import { environment } from '../../../../environments/environment';
-import { AuthService } from '../../../service/auth.service';
 import { CompteService } from '../../../service/compte.service';
 import { DialogueService } from '../../../service/dialogue.service';
-import { ouvrirALExterieur } from '../../../service/plateforme';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { Avatar } from '../../ui/avatar/avatar';
 import { Feuille } from '../../ui/feuille/feuille';
@@ -39,8 +34,6 @@ const LIENS: LienDuCompte[] = [
   imports: [Avatar, Feuille, NgIcon, RouterLink, TranslatePipe],
   providers: [
     provideIcons({
-      phosphorArrowSquareOut,
-      phosphorBird,
       phosphorCaretRight,
       phosphorCompass,
       phosphorExport,
@@ -56,7 +49,6 @@ export class MenuCompte {
 
   constructor(
     protected readonly compte: CompteService,
-    private authService: AuthService,
     private dialogue: DialogueService,
     private reference: DialogRef<void>,
   ) {}
@@ -68,14 +60,6 @@ export class MenuCompte {
   protected ouvrirGuide(): void {
     this.fermer();
     this.dialogue.ouvrirFeuille(Guide);
-  }
-
-  protected ouvrirNoctua(): void {
-    this.fermer();
-    const jeton = this.authService.getToken();
-    ouvrirALExterieur(
-      jeton ? `${environment.glauxUrl}#ctk=${encodeURIComponent(jeton)}` : environment.glauxUrl,
-    );
   }
 
   protected seDeconnecter(): void {

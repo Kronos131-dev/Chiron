@@ -27,7 +27,6 @@ export const fr: Record<string, string> = {
   'header.discover': 'Découvrir Chiron',
   'header.agora': 'Agora',
   'header.exports': 'Mes exports',
-  'header.glaux': 'Noctua, sommeil et cœur',
   'header.settings': 'Réglages',
   'header.logout': 'Se déconnecter',
 
