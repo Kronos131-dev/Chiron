@@ -61,6 +61,7 @@ describe('Profile', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.removeItem('chiron_rang_vu:Danae');
     window.matchMedia = () => ({ matches: true }) as MediaQueryList;
   });
 
@@ -81,6 +82,20 @@ describe('Profile', () => {
     bouton(page, 'Mon rang').click();
     fixture.detectChanges();
     expect(page.querySelector('app-portail')!.getAttribute('data-niveau')).toBe('5');
+  });
+
+  it('forge le cadre à la première ouverture après une montée, puis plus', async () => {
+    localStorage.setItem('chiron_rang_vu:Danae', '4');
+    const page = await ouvrir(profil());
+    expect(page.querySelector('.forge')).not.toBeNull();
+    expect(page.querySelector('[role=status]')!.textContent).toContain('Spartiate');
+
+    bouton(page, 'Continuer').click();
+    fixture.detectChanges();
+    expect(page.querySelector('.forge')).toBeNull();
+
+    TestBed.resetTestingModule();
+    expect((await ouvrir(profil())).querySelector('.forge')).toBeNull();
   });
 
   it("remet l'interrupteur en place quand la visibilité n'a pas pu changer", async () => {

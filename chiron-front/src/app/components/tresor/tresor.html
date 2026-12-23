@@ -90,71 +90,51 @@
       </div>
 
       <!-- ── PALIER GLOBAL ──────────────────────────────────────────────── -->
-      <div
-        class="bg-slate-900/60 rounded-3xl p-8 border border-secondary/20 text-center relative overflow-hidden"
+      <section
+        class="relative isolate overflow-hidden rounded-panneau border border-(--tier-border) px-5 pt-5 pb-7 text-center"
+        aria-labelledby="titre-palier"
+        [class]="tierClass(summary().overallTierLevel)"
       >
-        <div
-          class="absolute inset-0 bg-gradient-to-t opacity-30"
-          [style.background]="'radial-gradient(circle at 50% 80%, var(--tier-bg, transparent) 0%, transparent 70%)'"
-          [class]="tierClass(summary().overallTierLevel)"
-        ></div>
-
-        <div class="flex items-center justify-center gap-2 mb-3 relative z-10">
-          <p class="text-xs font-bold text-on-surface-variant">
-            {{ 'tresor.globalTier' | t }}
-          </p>
+        <img
+          alt=""
+          class="absolute inset-0 -z-10 size-full object-cover"
+          [src]="decor(summary().overallTierLevel)"
+        />
+        <span
+          class="absolute inset-0 -z-10 bg-linear-to-t from-fond via-fond/70 to-fond/30"
+          aria-hidden="true"
+        ></span>
+        <div class="flex items-center justify-center gap-2">
+          <h2 id="titre-palier" class="font-semibold">{{ 'tresor.globalTier' | t }}</h2>
           <button
             type="button"
-            (click)="openTiersModal()"
-            [attr.aria-label]="'tresor.tierScale' | t"
-            [title]="'tresor.viewTierScale' | t"
             class="tiers-info-btn"
+            [attr.aria-label]="'tresor.viewTierScale' | t"
+            (click)="openTiersModal()"
           >
-            <span class="material-symbols-outlined text-sm">info</span>
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">info</span>
           </button>
         </div>
-
-        <!-- Badge image (moyenne sur les 3 meilleurs exos) -->
-        <div class="flex justify-center mb-5 relative z-10">
-          <img
-            [src]="tierBadge(summary().overallTierLevel)"
-            [alt]="summary().overallTier"
-            [class]="'tresor-badge-img-lg ' + tierClass(summary().overallTierLevel)"
-            [title]="('tresor.averageTier' | t) + ' — ' + summary().overallTier"
-          />
-        </div>
-
-        <div class="flex justify-center mb-2">
-          <div class="tier-badge-lg" [class]="tierClass(summary().overallTierLevel)">
-            @if (summary().overallTierLevel === 8) {
-              <span class="tier-olympien-glow">{{ summary().overallTier }}</span>
-            } @else {
-              {{ summary().overallTier }}
-            }
-          </div>
-        </div>
-
-        <p class="text-xs text-on-surface-variant">
-          {{ summary().overallTierCategorie }}
-          <span aria-hidden="true">, </span>
-          {{ 'tresor.level' | t }} {{ summary().overallTierLevel }}/8
+        <img
+          alt=""
+          class="tresor-badge-img-lg mx-auto"
+          [src]="tierBadge(summary().overallTierLevel)"
+        />
+        <p class="titre text-3xl text-(--tier-accent)">{{ summary().overallTier }}</p>
+        <p class="mt-1 text-encre-douce">
+          {{ 'profile.niveauSur' | t: { niveau: summary().overallTierLevel, total: tiers.length } }}
         </p>
-
-        <!-- Tier progression dots -->
-        <div class="flex justify-center gap-2 mt-5">
+        <div class="mx-auto mt-4 flex max-w-xs gap-1" aria-hidden="true">
           @for (t of tiers; track t.level) {
-            <div
-              class="w-2 h-2 rounded-full transition-all"
-              [class]="t.level <= summary().overallTierLevel ? tierClass(t.level) : ''"
-              [style.background]="
-                t.level <= summary().overallTierLevel ? 'var(--tier-color)' : 'var(--color-trait)'
+            <span
+              class="h-1.5 flex-1 rounded-full"
+              [class]="
+                t.level <= summary().overallTierLevel ? 'bg-(image:--tier-metal)' : 'bg-white/15'
               "
-              [style.width]="t.level === summary().overallTierLevel ? '24px' : '8px'"
-              [title]="t.name"
-            ></div>
+            ></span>
           }
         </div>
-      </div>
+      </section>
 
       <!-- ── EXERCICES ──────────────────────────────────────────────────── -->
       <h2 class="text-xs font-semibold text-on-surface-variant flex items-center gap-2 px-1">

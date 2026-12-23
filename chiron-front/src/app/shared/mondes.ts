@@ -1,7 +1,7 @@
 import { PerformanceExercise } from '../service/chiron-api';
 import { TIERS } from './tiers';
 
-export type Atmosphere = 'poussiere' | 'braises' | 'or';
+export type Atmosphere = 'poussiere' | 'embruns' | 'braises' | 'opales' | 'orage' | 'or';
 
 // WHY: nginx sert les images « immutable » pour un an. Des images redessinées changent donc de
 // dossier, sinon un navigateur qui a déjà vu ce monde garderait les anciennes.
@@ -42,6 +42,42 @@ const MONDES: readonly Monde[] = [
     atmosphere: 'poussiere',
   },
   {
+    niveau: 2,
+    dossier: '/images/mondes/2',
+    module: 2.4,
+    fronton: 10.3,
+    socle: 2,
+    centre: 7.3,
+    retrait: 0.62,
+    remontee: 0,
+    force: 0.6,
+    atmosphere: 'embruns',
+  },
+  {
+    niveau: 3,
+    dossier: '/images/mondes/3',
+    module: 2,
+    fronton: 10.6,
+    socle: 2,
+    centre: 7.35,
+    retrait: 0.62,
+    remontee: 0,
+    force: 0.7,
+    atmosphere: 'poussiere',
+  },
+  {
+    niveau: 4,
+    dossier: '/images/mondes/4',
+    module: 1.2,
+    fronton: 10.3,
+    socle: 1.9,
+    centre: 6.95,
+    retrait: 0.7,
+    remontee: 0,
+    force: 0.9,
+    atmosphere: 'braises',
+  },
+  {
     niveau: 5,
     dossier: '/images/mondes/5',
     module: 1.2,
@@ -52,6 +88,30 @@ const MONDES: readonly Monde[] = [
     remontee: 0.95,
     force: 0.9,
     atmosphere: 'braises',
+  },
+  {
+    niveau: 6,
+    dossier: '/images/mondes/6',
+    module: 2.4,
+    fronton: 11,
+    socle: 2,
+    centre: 7.55,
+    retrait: 0.7,
+    remontee: 0.4,
+    force: 0.5,
+    atmosphere: 'opales',
+  },
+  {
+    niveau: 7,
+    dossier: '/images/mondes/7',
+    module: 1.6,
+    fronton: 12.6,
+    socle: 2,
+    centre: 7.95,
+    retrait: 0.7,
+    remontee: 0.95,
+    force: 0.45,
+    atmosphere: 'orage',
   },
   {
     niveau: 8,
@@ -71,15 +131,8 @@ export function niveauValide(niveau: number | null | undefined): number {
   return Math.max(1, Math.min(NIVEAU_MAX, Math.round(Number(niveau)) || 1));
 }
 
-export function mondeEstPret(niveau: number): boolean {
-  return MONDES.some((monde) => monde.niveau === niveau);
-}
-
 export function mondeDuNiveau(niveau: number | null | undefined): Monde {
-  const voulu = niveauValide(niveau);
-  return MONDES.reduce((choisi, monde) =>
-    Math.abs(monde.niveau - voulu) < Math.abs(choisi.niveau - voulu) ? monde : choisi,
-  );
+  return MONDES[niveauValide(niveau) - 1];
 }
 
 export function rangSuivant(

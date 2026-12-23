@@ -32,6 +32,7 @@ export class Portail {
   readonly niveau = input.required<number>();
   readonly image = input<string | null>(null);
   readonly nom = input('');
+  readonly forge = input(false);
 
   protected readonly passes = PASSES;
   protected readonly monde = computed(() => mondeDuNiveau(this.niveau()));

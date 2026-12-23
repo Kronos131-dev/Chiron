@@ -32,8 +32,9 @@ import { CompteService } from '../../service/compte.service';
 import { DialogueService } from '../../service/dialogue.service';
 import { I18nService } from '../../service/i18n.service';
 import { NotificationService } from '../../service/notification.service';
+import { RangVuService } from '../../service/rang-vu.service';
 import { TranslatePipe } from '../../service/translate.pipe';
-import { NIVEAU_MAX, mondeEstPret, niveauValide, rangSuivant } from '../../shared/mondes';
+import { NIVEAU_MAX, niveauValide, rangSuivant } from '../../shared/mondes';
 import { tierBadgeUrl } from '../../shared/tier-badges';
 import { TIERS } from '../../shared/tiers';
 import { HeaderComponent } from '../shared/header/header';
@@ -82,7 +83,9 @@ export class Profile implements OnInit {
   private readonly performances = signal<PerformanceExercise[]>([]);
   private readonly champPhoto = viewChild<ElementRef<HTMLInputElement>>('champPhoto');
 
-  protected readonly rangs = TIERS.map((rang) => ({ ...rang, pret: mondeEstPret(rang.level) }));
+  protected readonly montee = signal(false);
+
+  protected readonly rangs = TIERS;
   protected readonly total = NIVEAU_MAX;
   protected readonly niveau = computed(() => niveauValide(this.profil()?.performanceTierLevel));
   protected readonly niveauMontre = computed(() => this.apercu() ?? this.niveau());
@@ -111,6 +114,7 @@ export class Profile implements OnInit {
     private i18n: I18nService,
     private dialogue: DialogueService,
     private notifications: NotificationService,
+    private rangVu: RangVuService,
     private destruction: DestroyRef,
   ) {}
 
@@ -121,6 +125,7 @@ export class Profile implements OnInit {
       this.estLeMien.set(this.nomDemande === moi);
       this.profil.set(null);
       this.apercu.set(null);
+      this.montee.set(false);
       this.performances.set([]);
       this.charger();
     });
@@ -132,7 +137,11 @@ export class Profile implements OnInit {
     this.echec.set(false);
     this.chironApi.getProfile(nom, this.moi()).subscribe({
       next: (profil: Profil) => {
-        if (nom === this.nomDemande) this.profil.set(profil);
+        if (nom !== this.nomDemande) return;
+        this.profil.set(profil);
+        if (this.estLeMien() && this.rangVu.vientDeMonter(nom, this.niveau())) {
+          this.montee.set(true);
+        }
       },
       error: () => this.signalerLEchec(),
     });
@@ -140,6 +149,7 @@ export class Profile implements OnInit {
   }
 
   protected montrer(niveau: number): void {
+    this.montee.set(false);
     this.apercu.set(niveau === this.niveau() ? null : niveau);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }

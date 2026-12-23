@@ -1,138 +1,97 @@
-<!-- Header Section: Navigation back button, title, and optional admin badge -->
-<app-header [title]="'agora.title' | t" [showBack]="true"></app-header>
+<app-header [title]="'agora.title' | t" showBack />
 
-<!-- Main Content Area -->
-<main class="min-h-screen sous-entete pb-32 bg-slate-950 heroic-texture px-4 md:px-8">
-  <div class="max-w-3xl mx-auto space-y-8">
-    <!-- User Search Section -->
-    <div class="relative max-w-xl mx-auto mb-12">
-      <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-        <span class="material-symbols-outlined text-on-surface-variant">search</span>
-      </div>
-      <input
-        type="text"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event); searchProfiles()"
-        [placeholder]="'agora.searchPlaceholder' | t"
-        class="w-full bg-slate-900/80 text-white pl-10 pr-4 py-3 rounded-xl border border-secondary/20 focus:border-secondary outline-none transition-colors font-body shadow-lg"
-      />
+<main
+  class="sous-entete mx-auto max-w-6xl px-3 pb-[calc(var(--hauteur-barre-onglets)+2rem)] sm:px-5 lg:px-12"
+>
+  @if (athletes(); as tous) {
+    @if (tous.length) {
+      <label class="relative mb-4 block lg:max-w-md">
+        <span class="sr-only">{{ 'agora.searchPlaceholder' | t }}</span>
+        <ng-icon
+          name="phosphorMagnifyingGlass"
+          size="1.375rem"
+          class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-encre-douce"
+          aria-hidden="true"
+        />
+        <input
+          #champ
+          appSaisie
+          type="search"
+          class="pl-12"
+          [placeholder]="'agora.searchPlaceholder' | t"
+          [value]="recherche()"
+          (input)="recherche.set(champ.value)"
+        />
+      </label>
 
-      <!-- Dynamic Search Results Dropdown -->
-      @if (searchResults().length > 0) {
-        <div
-          class="absolute w-full mt-2 bg-slate-900 border border-secondary/30 rounded-xl shadow-2xl z-50 max-h-[50dvh] overflow-y-auto overscroll-contain"
-        >
-          @for (result of searchResults(); track result.username) {
-            <div
-              (click)="goToProfile(result.username)"
-              class="flex items-center gap-4 p-4 hover:bg-secondary/10 cursor-pointer border-b border-white/5 last:border-0 transition-colors"
-            >
+      <p class="px-2 py-8 text-encre-douce empty:hidden" role="status">
+        @if (!visibles().length) {
+          {{ 'agora.aucunResultat' | t }}
+        }
+      </p>
+    } @else {
+      <app-etat class="px-2 pt-6" [titre]="'agora.empty' | t" [message]="'agora.emptyAide' | t" />
+    }
+
+    <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+      @for (athlete of visibles(); track athlete.nom) {
+        <li [class]="'tier-' + athlete.niveau">
+          <a
+            class="group relative isolate flex h-full items-center gap-2 overflow-hidden rounded-panneau border border-(--tier-border) bg-surface py-2 pr-4 pl-1"
+            [routerLink]="['/profile', athlete.nom]"
+          >
+            <img
+              alt=""
+              loading="lazy"
+              class="absolute inset-0 -z-10 size-full object-cover opacity-55 transition-[scale] duration-500 ease-sortie group-hover:scale-106"
+              [src]="athlete.decor"
+            />
+            <span
+              class="absolute inset-0 -z-10 bg-linear-to-r from-fond/40 via-fond/80 to-fond/85"
+              aria-hidden="true"
+            ></span>
+            <span class="relative grid size-28 shrink-0 place-items-center">
+              <app-avatar class="size-[54%] text-xl" [image]="athlete.photo" [nom]="athlete.nom" />
               <img
-                [src]="chironApi.getImageUrl(result.icon || 'default_icon.png')"
-                (error)="$event.target.src = '/images/default_icon.png'"
-                class="w-10 h-10 rounded-full border border-secondary/30 object-cover"
-                alt="avatar"
+                alt=""
+                loading="lazy"
+                class="absolute inset-0 size-full drop-shadow-[0_4px_8px_rgb(0_0_0/0.6)]"
+                [src]="'/images/mondes/vignettes/' + athlete.niveau + '.webp'"
               />
-              <div class="min-w-0 flex-1">
-                <p class="text-white font-bold font-headline flex items-center gap-2 min-w-0">
-                  <span class="[overflow-wrap:anywhere] min-w-0">{{ result.username }}</span>
-                  @if (result.isAdmin) {
-                    <span
-                      class="material-symbols-outlined text-amber-500 text-xs flex-shrink-0"
-                      [title]="'agora.admin' | t"
-                      >shield</span
-                    >
-                  }
-                </p>
-                <p class="text-secondary text-xs font-bold">
-                  {{ result.rank }}
-                </p>
-              </div>
-            </div>
-          }
-        </div>
+            </span>
+            <span class="min-w-0">
+              <span class="block text-lg leading-tight font-semibold [overflow-wrap:anywhere]">
+                {{ athlete.nom }}
+                @if (athlete.estAdmin) {
+                  <ng-icon
+                    name="phosphorShieldStar"
+                    size="1.125rem"
+                    class="align-text-bottom text-(--tier-accent)"
+                    role="img"
+                    [attr.aria-label]="'agora.admin' | t"
+                  />
+                }
+              </span>
+              <span class="mt-1 block text-(--tier-accent)">{{ athlete.rang }}</span>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+  } @else if (echec()) {
+    <app-etat alerte class="px-2" [titre]="'agora.echec' | t">
+      <button appBouton type="button" ton="contour" (click)="charger()">
+        {{ 'common.retry' | t }}
+      </button>
+    </app-etat>
+  } @else {
+    <div
+      class="grid animate-attente gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5"
+      aria-hidden="true"
+    >
+      @for (fantome of [1, 2, 3, 4, 5, 6]; track fantome) {
+        <div class="h-32 rounded-panneau bg-surface"></div>
       }
     </div>
-
-    <!-- Loading Spinner Indicator -->
-    @if (isLoading()) {
-      <div class="flex justify-center py-20">
-        <span
-          class="w-12 h-12 border-4 border-secondary/20 border-t-secondary rounded-full animate-spin"
-        ></span>
-      </div>
-    }
-
-    <!-- Default View: Grid of all participants displayed when not searching -->
-    @if (!searchQuery() || searchResults().length === 0) {
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        @for (athlete of participants(); track athlete.username) {
-          <article
-            (click)="goToProfile(athlete.username)"
-            [ngClass]="getTierClass(athlete.performanceTierLevel)"
-            class="rounded-2xl p-4 min-[400px]:p-6 cursor-pointer shadow-xl overflow-hidden relative group"
-          >
-            <!-- Bordure céramique (méandre grec) teintée par le palier -->
-            <span class="agora-meander"></span>
-
-            <div class="relative z-10 flex items-center gap-3 min-[400px]:gap-5">
-              <!-- Avatar with tier-colored border, no status bubble -->
-              <img
-                [src]="chironApi.getImageUrl(athlete.icon || 'default_icon.png')"
-                (error)="$event.target.src = '/images/default_icon.png'"
-                class="agora-avatar w-12 h-12 min-[400px]:w-16 min-[400px]:h-16 rounded-full object-cover flex-shrink-0"
-                alt="avatar"
-              />
-
-              <div class="flex-1 min-w-0">
-                <h2
-                  class="agora-username font-headline font-semibold text-lg min-[400px]:text-xl text-white flex items-center gap-2 min-w-0"
-                >
-                  <span class="[overflow-wrap:anywhere] min-w-0">{{ athlete.username }}</span>
-                  @if (athlete.isAdmin) {
-                    <span
-                      class="material-symbols-outlined text-amber-500 text-sm flex-shrink-0"
-                      [title]="'agora.admin' | t"
-                      >shield</span
-                    >
-                  }
-                </h2>
-                <p class="agora-rank truncate text-xs font-semibold mt-1">
-                  {{ athlete.performanceTier || 'Éphèbe' }}
-                </p>
-              </div>
-
-              <!-- Médaille de palier -->
-              <div class="agora-medal flex-shrink-0">
-                <img
-                  [src]="getTierBadge(athlete.performanceTierLevel)"
-                  class="agora-medal-img"
-                  alt="palier"
-                  aria-hidden="true"
-                />
-              </div>
-
-              <span
-                class="agora-arrow hidden min-[400px]:inline material-symbols-outlined text-xl flex-shrink-0"
-              >
-                arrow_forward
-              </span>
-            </div>
-          </article>
-        }
-      </div>
-    }
-
-    <!-- Empty State: Displayed when no participants are found after loading -->
-    @if (!isLoading() && participants().length === 0) {
-      <div class="text-center py-20 bg-slate-900/30 rounded-2xl border border-white/5">
-        <span class="material-symbols-outlined text-4xl text-on-surface-variant mb-3"
-          >group_off</span
-        >
-        <p class="text-on-surface-variant text-sm font-bold">
-          {{ 'agora.empty' | t }}
-        </p>
-      </div>
-    }
-  </div>
+  }
 </main>

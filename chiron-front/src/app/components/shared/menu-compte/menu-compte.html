@@ -4,7 +4,12 @@
     class="flex items-center gap-4 rounded-2xl bg-surface-haute p-3 pr-4"
     (click)="fermer()"
   >
-    <app-avatar class="size-14 bg-fond! text-xl" [image]="compte.avatar()" [nom]="compte.nom()" />
+    <app-avatar
+      class="size-14 bg-fond! text-xl"
+      [image]="compte.avatar()"
+      [nom]="compte.nom()"
+      [rang]="compte.niveauDeRang()"
+    />
     <span class="min-w-0 flex-1">
       <span class="block truncate text-lg font-semibold">{{ compte.nom() }}</span>
       <span class="block text-encre-douce">

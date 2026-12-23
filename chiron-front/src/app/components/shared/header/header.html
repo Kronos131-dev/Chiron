@@ -50,7 +50,12 @@
         [attr.aria-label]="'compte.ouvrir' | t"
         (click)="ouvrirCompte()"
       >
-        <app-avatar class="size-9" [image]="compte.avatar()" [nom]="compte.nom()" />
+        <app-avatar
+          class="size-9"
+          [image]="compte.avatar()"
+          [nom]="compte.nom()"
+          [rang]="compte.niveauDeRang()"
+        />
       </button>
     }
   </div>

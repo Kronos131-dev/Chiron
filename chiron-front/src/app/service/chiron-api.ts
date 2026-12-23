@@ -386,26 +386,13 @@ export class ChironApi {
   }
 
   /**
-   * Searches for user profiles matching a given query.
-   *
-   * @param query           The partial username to search for.
-   * @param requestUsername The username of the user initiating the search.
-   * @return An Observable emitting a list of matching profiles.
-   */
-  searchProfiles(query: string, requestUsername: string): Observable<any[]> {
-    return this.http.get<any[]>(
-      `${this.apiUrl}/profile/search?query=${encodeURIComponent(query)}&requestUsername=${encodeURIComponent(requestUsername)}`,
-    );
-  }
-
-  /**
    * Retrieves the list of users displayed in the public Agora.
    *
    * @param requestUsername The username of the user making the request.
    * @return An Observable emitting the list of Agora participants.
    */
-  getAgoraParticipants(requestUsername: string): Observable<any[]> {
-    return this.http.get<any[]>(
+  getAgoraParticipants(requestUsername: string): Observable<Profil[]> {
+    return this.http.get<Profil[]>(
       `${this.apiUrl}/agora/participants?requestUsername=${encodeURIComponent(requestUsername)}`,
     );
   }

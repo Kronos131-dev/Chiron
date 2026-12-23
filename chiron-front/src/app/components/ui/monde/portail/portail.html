@@ -1,4 +1,4 @@
-<div class="scene" [class.pret]="pret()">
+<div class="scene" [class.pret]="pret()" [class.forge]="forge()">
   @if (monde().atmosphere === 'or') {
     <div class="gloire" aria-hidden="true"></div>
   }
@@ -22,7 +22,7 @@
           alt=""
           class="socle"
           decoding="async"
-          [src]="dossier() + '/socle' + taille(passe) + '.webp'"
+          [src]="dossier() + '/piedestal' + taille(passe) + '.webp'"
         />
       </div>
     }

@@ -26,8 +26,22 @@
             </button>
           </div>
         }
+        @if (montee()) {
+          <div
+            class="verre monte mx-3 mb-4 flex items-center justify-between gap-3 rounded-full py-1.5 pr-1.5 pl-5"
+            role="status"
+          >
+            <p class="text-[0.9375rem] font-semibold">
+              {{ 'profile.montee' | t: { rang: rangMontre() } }}
+            </p>
+            <button appBouton type="button" taille="moyen" (click)="montee.set(false)">
+              {{ 'profile.monteeVue' | t }}
+            </button>
+          </div>
+        }
         @for (niveau of [niveauMontre()]; track niveau) {
           <app-portail
+            [forge]="montee()"
             [niveau]="niveau"
             [image]="photo()"
             [nom]="profil.username"
@@ -135,9 +149,8 @@
                 <li>
                   <button
                     type="button"
-                    class="flex w-full flex-col items-center rounded-bouton pt-1 pb-2 transition-[background-color,opacity] disabled:opacity-40"
+                    class="flex w-full flex-col items-center rounded-bouton pt-1 pb-2 transition-colors"
                     [class.bg-white/8]="rang.level === niveauMontre()"
-                    [disabled]="!rang.pret && rang.level !== niveau()"
                     [attr.aria-pressed]="rang.level === niveauMontre()"
                     (click)="montrer(rang.level)"
                   >
@@ -151,8 +164,6 @@
                     <span class="text-[0.75rem] text-encre-douce">
                       @if (rang.level === niveau()) {
                         {{ 'profile.rangActuel' | t }}
-                      } @else if (!rang.pret) {
-                        {{ 'profile.bientot' | t }}
                       } @else {
                         &nbsp;
                       }

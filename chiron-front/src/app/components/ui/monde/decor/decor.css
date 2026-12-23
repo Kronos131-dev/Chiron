@@ -7,7 +7,8 @@
 
 img,
 canvas,
-.feu {
+.feu,
+.foudre {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -54,8 +55,33 @@ img {
   }
 }
 
+/* WHY: deux éclats par passage, bien sous les trois par seconde qui peuvent déclencher une crise
+   d'épilepsie. */
+.foudre {
+  background-image: radial-gradient(70% 45% at 58% 12%, rgb(176 206 255 / 0.5), transparent);
+  mix-blend-mode: plus-lighter;
+  opacity: 0;
+  animation: tonner 11s linear 2s infinite;
+}
+
+@keyframes tonner {
+  0%,
+  3%,
+  12%,
+  100% {
+    opacity: 0;
+  }
+  1% {
+    opacity: 0.8;
+  }
+  6% {
+    opacity: 0.45;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .feu {
+  .feu,
+  .foudre {
     animation: none;
   }
 }

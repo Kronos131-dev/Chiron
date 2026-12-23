@@ -10,5 +10,7 @@
 </picture>
 @if (monde().atmosphere === 'braises') {
   <div class="feu"></div>
+} @else if (monde().atmosphere === 'orage') {
+  <div class="foudre"></div>
 }
 <canvas #particules></canvas>

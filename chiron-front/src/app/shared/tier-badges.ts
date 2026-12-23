@@ -3,14 +3,14 @@
  * Source : backend `PerformanceTier` (Éphèbe → Olympien).
  */
 const BADGE_BY_LEVEL: Record<number, string> = {
-  1: '/images/badges/ephebe.webp',
+  1: '/images/badges/ephebe-grec.webp',
   2: '/images/badges/argonaute.webp',
-  3: '/images/badges/hoplite.webp',
-  4: '/images/badges/myrmidon.webp',
+  3: '/images/badges/hoplite-grec.webp',
+  4: '/images/badges/myrmidon-grec.webp',
   5: '/images/badges/spartiate.webp',
-  6: '/images/badges/heros.webp',
+  6: '/images/badges/heros-grec.webp',
   7: '/images/badges/dieu.webp',
-  8: '/images/badges/olympien.webp',
+  8: '/images/badges/olympien-grec.webp',
 };
 
 export function tierBadgeUrl(level: number | null | undefined): string {

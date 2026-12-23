@@ -1,7 +1,15 @@
 @if (image() && !echec()) {
-  <img [src]="image()" alt="" class="size-full object-cover" (error)="echec.set(true)" />
+  <img
+    [src]="image()"
+    alt=""
+    class="size-full rounded-full object-cover"
+    (error)="echec.set(true)"
+  />
 } @else {
-  <span class="titre text-[1.05em] text-encre" aria-hidden="true">
+  <span
+    class="titre grid size-full place-items-center rounded-full bg-inherit text-[1.05em] text-encre"
+    aria-hidden="true"
+  >
     {{ initiale() }}
   </span>
 }

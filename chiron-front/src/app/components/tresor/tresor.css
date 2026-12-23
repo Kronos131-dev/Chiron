@@ -113,18 +113,6 @@
 }
 
 /* ── Large tier badge (overall) ─────────────────────────────────────────── */
-.tier-badge-lg {
-  color: var(--tier-accent);
-  background: var(--tier-bg);
-  border: 2px solid var(--tier-border);
-  box-shadow: 0 0 24px var(--tier-border);
-  border-radius: 9999px;
-  padding: 6px 28px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  font-family: 'Space Grotesk', sans-serif;
-}
-
 /* ── Progress bar ───────────────────────────────────────────────────────── */
 .progress-track {
   height: 4px;
@@ -152,20 +140,6 @@
     background-position: 200% center;
   }
 }
-.tier-olympien-glow {
-  background: linear-gradient(
-    90deg,
-    var(--color-or) 0%,
-    var(--color-or) 45%,
-    var(--color-or) 55%,
-    var(--color-or) 100%
-  );
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: shimmer 3s linear infinite;
-}
-
 /* ══════════════════════════════════════════════════════════════════
    BADGES PNG (palier — moyenne globale + par exercice)
    PNG transparents : drop-shadow + marges négatives pour compenser
@@ -173,8 +147,8 @@
    ══════════════════════════════════════════════════════════════════ */
 
 .tresor-badge-img-lg {
-  width: 240px;
-  height: 240px;
+  width: 200px;
+  height: 200px;
   max-width: 100%;
   object-fit: contain;
   filter: drop-shadow(0 12px 22px rgb(0 0 0 / 0.3));

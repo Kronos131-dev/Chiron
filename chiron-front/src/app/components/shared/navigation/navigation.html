@@ -94,7 +94,12 @@
     class="flex min-h-14 items-center gap-3 rounded-2xl px-2 text-left hover:bg-surface"
     (click)="ouvrirCompte()"
   >
-    <app-avatar class="size-10" [image]="compte.avatar()" [nom]="compte.nom()" />
+    <app-avatar
+      class="size-10"
+      [image]="compte.avatar()"
+      [nom]="compte.nom()"
+      [rang]="compte.niveauDeRang()"
+    />
     <span class="min-w-0 truncate font-medium">{{ compte.nom() }}</span>
     <span class="sr-only">, {{ 'compte.ouvrir' | t }}</span>
   </button>

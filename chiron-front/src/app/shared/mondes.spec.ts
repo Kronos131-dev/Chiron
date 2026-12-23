@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PerformanceExercise } from '../service/chiron-api';
 import { mondeDuNiveau, niveauValide, rangSuivant } from './mondes';
+import { TIERS } from './tiers';
 
 const exercice = (nom: string, tierLevel: number): PerformanceExercise => ({
   exerciseType: nom,
@@ -21,8 +22,8 @@ describe('mondes', () => {
   });
 
   it('donne à chaque niveau un monde', () => {
-    expect([1, 5, 8].map((niveau) => mondeDuNiveau(niveau).niveau)).toEqual([1, 5, 8]);
-    expect(mondeDuNiveau(7).niveau).toBe(8);
+    const niveaux = TIERS.map(({ level }) => level);
+    expect(niveaux.map((niveau) => mondeDuNiveau(niveau).niveau)).toEqual(niveaux);
   });
 
   it('compte les paliers manquants sur les trois meilleurs exercices', () => {

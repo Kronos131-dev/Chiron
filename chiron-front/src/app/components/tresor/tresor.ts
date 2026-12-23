@@ -7,6 +7,7 @@ import { ChironApi } from '../../service/chiron-api';
 import { AuthService } from '../../service/auth.service';
 import { HeaderComponent } from '../shared/header/header';
 import { TranslatePipe } from '../../service/translate.pipe';
+import { mondeDuNiveau } from '../../shared/mondes';
 import { tierBadgeUrl } from '../../shared/tier-badges';
 import { TIERS, Tier } from '../../shared/tiers';
 
@@ -350,6 +351,10 @@ export class Tresor implements OnInit {
 
   tierClass(level: number): string {
     return `tier-${Math.max(1, Math.min(8, level))}`;
+  }
+
+  protected decor(niveau: number): string {
+    return `${mondeDuNiveau(niveau).dossier}/decor-tel.webp`;
   }
 
   /** Image du badge associée à un niveau de palier (1-8). */
