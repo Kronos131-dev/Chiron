@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Component
@@ -34,10 +35,25 @@ public class RechercheAliments {
     private static final Set<String> RARES = Set.of("bio", "etuve", "appertise", "deshydrate", "deshydratee",
             "poudre", "surgele", "surgelee");
 
+    private static final Set<String> CUISSONS = Set.of("cuit", "cuite", "cuits", "cuites", "grille", "grillee",
+            "grilles", "grillees", "bouilli", "bouillie", "bouillis", "bouillies", "roti", "rotie", "rotis", "roties",
+            "poele", "poelee", "poeles", "poelees", "saute", "sautee", "sautes", "sautees", "vapeur", "four", "eau",
+            "plat", "dur", "durs");
+
     private final AlimentRepository repository;
     private final Clock clock;
 
     private volatile Index partages;
+
+    // WHY: la table ne pèse que du cru ou du sec. « riz blanc cuit » n'y ressemble à rien, alors que
+    // « Riz blanc, cru » répond à la question dès qu'on oublie la cuisson.
+    public List<Aliment> chercherMemeCuit(String q, Long utilisateurId, Set<Long> familiers, int limite) {
+        List<Aliment> trouves = chercher(q, utilisateurId, familiers, limite);
+        List<String> mots = motsUtiles(normaliser(q));
+        if (!trouves.isEmpty() || mots.stream().noneMatch(CUISSONS::contains)) return trouves;
+        String sansCuisson = mots.stream().filter(m -> !CUISSONS.contains(m)).collect(Collectors.joining(" "));
+        return chercher(sansCuisson, utilisateurId, familiers, limite);
+    }
 
     public List<Aliment> chercher(String q, Long utilisateurId, Set<Long> familiers, int limite) {
         String requete = normaliser(q);

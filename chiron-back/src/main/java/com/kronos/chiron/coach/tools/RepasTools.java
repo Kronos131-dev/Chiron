@@ -57,7 +57,10 @@ public class RepasTools {
         if (nom == null || nom.isBlank()) return "Nom d'aliment manquant.";
         List<AlimentDto> trouves = aliments.chercher(username(memoryId), nom);
         if (trouves.isEmpty()) return "Aucun aliment trouvé.";
-        return trouves.stream()
+        String rappel = CUIT.matcher(nom).find()
+                ? "Valeurs du produit cru ou sec, pour 100 g : convertis la masse cuite avant d'enregistrer.\n"
+                : "";
+        return rappel + trouves.stream()
                 .map(a -> "#" + a.id() + " " + a.nom() + " : " + a.kcal() + " kcal, P " + a.proteines() + " g, G "
                         + a.glucides() + " g, L " + a.lipides() + " g")
                 .collect(joining("\n"));

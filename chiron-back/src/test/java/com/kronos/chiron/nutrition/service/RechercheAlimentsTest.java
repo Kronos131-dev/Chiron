@@ -54,6 +54,21 @@ class RechercheAlimentsTest {
         assertThat(noms("xylophone", Set.of())).isEmpty();
     }
 
+    @Test
+    void chercherMemeCuit_cookedFood_findsItsRawForm() {
+        assertThat(cuits("riz blanc cuit")).containsExactly("Riz blanc, cru");
+        assertThat(cuits("poulet grillé")).containsExactly("Poulet, filet sans peau cru");
+    }
+
+    @Test
+    void chercherMemeCuit_onlyACookingWord_returnsNothing() {
+        assertThat(cuits("grillé")).isEmpty();
+    }
+
+    private List<String> cuits(String q) {
+        return recherche.chercherMemeCuit(q, 7L, Set.of(), 10).stream().map(Aliment::getNom).toList();
+    }
+
     private List<String> noms(String q, Set<Long> familiers) {
         return recherche.chercher(q, 7L, familiers, 10).stream().map(Aliment::getNom).toList();
     }

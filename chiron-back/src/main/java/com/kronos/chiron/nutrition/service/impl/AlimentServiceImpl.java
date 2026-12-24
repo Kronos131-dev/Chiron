@@ -52,7 +52,8 @@ public class AlimentServiceImpl implements AlimentService {
     public List<AlimentDto> chercher(String username, String q) {
         Utilisateur u = utilisateur(username);
         var familiers = dernieres(u).stream().map(c -> c.getAliment().getId()).collect(Collectors.toSet());
-        return recherche.chercher(q, u.getId(), familiers, NOMBRE_DE_RESULTATS).stream().map(AlimentDto::de).toList();
+        return recherche.chercherMemeCuit(q, u.getId(), familiers, NOMBRE_DE_RESULTATS).stream().map(AlimentDto::de)
+                .toList();
     }
 
     @Override
