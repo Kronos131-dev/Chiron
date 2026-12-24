@@ -17,7 +17,7 @@ function attendre<T>(demande: IDBRequest<T>): Promise<T> {
   });
 }
 
-function ouvrirLaBase(): Promise<IDBDatabase> {
+async function ouvrirLaBase(): Promise<IDBDatabase> {
   const demande = indexedDB.open(BASE, 1);
   demande.onupgradeneeded = () => {
     demande.result.createObjectStore(TABLE).createIndex('quand', 'quand');
