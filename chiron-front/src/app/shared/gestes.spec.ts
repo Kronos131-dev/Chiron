@@ -12,7 +12,7 @@ describe('demonstrationDe', () => {
       charge: 'barre',
     });
     expect(demontrer('Dumbbell Bench Press', 'HALTERES')).toEqual({
-      geste: 'developpeCouche',
+      geste: 'developpeCoucheHalteres',
       charge: 'halteres',
     });
     expect(demontrer('One-Arm Dumbbell Row', 'HALTERES')?.geste).toBe('rowingUnBras');
@@ -26,6 +26,10 @@ describe('demonstrationDe', () => {
     expect(geste('Barbell Split Squat', 'BARRE')).toBe('fenteBarre');
     expect(geste('Clean', 'BARRE')).toBe('epaule');
     expect(geste('Hang Clean', 'BARRE')).toBe('epauleDesHanches');
+    expect(geste('Power Clean', 'BARRE')).toBe('epaulePuissance');
+    expect(geste('Stiff-Legged Barbell Deadlift', 'BARRE')).toBe('souleveJambesTendues');
+    expect(geste('Wide-Grip Barbell Bench Press', 'BARRE')).toBe('developpeCoucheLarge');
+    expect(geste('Dips - Triceps Version', 'POIDS_DU_CORPS')).toBe('dipsTriceps');
     expect(geste('Russian Twist', 'POIDS_DU_CORPS')).toBe('rotationRusse');
     expect(geste('Dumbbell Bench Press with Neutral Grip', 'HALTERES')).toBe('developpeNeutre');
   });
@@ -42,6 +46,18 @@ describe('demonstrationDe', () => {
     expect(demontrer('Meadows Row', 'BARRE')).toBeNull();
     expect(demontrer('Archer Push-Up', 'POIDS_DU_CORPS')).toBeNull();
     expect(demontrer('Kettlebell Turkish Get-Up (Squat style)', 'KETTLEBELL')).toBeNull();
+  });
+
+  it('garde la barre sur ses rails à la Smith machine', () => {
+    expect(demontrer('Smith Machine Bench Press', 'MACHINE')).toEqual({
+      geste: 'developpeCoucheGuide',
+      charge: 'guidee',
+    });
+    expect(demontrer('Smith Machine Squat', 'MACHINE')).toEqual({
+      geste: 'squat',
+      charge: 'guidee',
+    });
+    expect(demontrer('Smith Machine Hang Power Clean', 'BARRE')).toBeNull();
   });
 
   it("ne montre pas un geste avec un matériel qu'il ne connaît pas", () => {
