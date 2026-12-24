@@ -7,6 +7,8 @@ const STORAGE_KEY = 'chiron.activeSession';
 
 export const SEANCE_LIBRE = 'libre';
 
+const ENCORE_CHAUDE_MS = 30 * 60_000;
+
 /** Shape of the session payload persisted to localStorage. */
 interface StoredSession {
   routineId: string;
@@ -15,6 +17,7 @@ interface StoredSession {
   startedAt: string | null;
   interactive: boolean;
   note?: string;
+  toucheeLe?: number;
 }
 
 /**
@@ -48,6 +51,8 @@ export class ActiveSessionService {
 
   readonly note = signal('');
 
+  private toucheeLe = 0;
+
   constructor() {
     this.restoreFromStorage();
   }
@@ -55,6 +60,10 @@ export class ActiveSessionService {
   /** True when a workout session is currently in progress. */
   hasActiveSession(): boolean {
     return this.routineId() !== null;
+  }
+
+  laisseeEnPlan(): boolean {
+    return this.hasActiveSession() && Date.now() - this.toucheeLe < ENCORE_CHAUDE_MS;
   }
 
   /** True when the in-progress session belongs to the given routine. */
@@ -91,6 +100,7 @@ export class ActiveSessionService {
     const id = this.routineId();
     if (id === null) return;
 
+    this.toucheeLe = Date.now();
     const data: StoredSession = {
       routineId: id,
       titre: this.titre(),
@@ -98,6 +108,7 @@ export class ActiveSessionService {
       startedAt: this.startedAt(),
       interactive: this.interactive(),
       note: this.note(),
+      toucheeLe: this.toucheeLe,
     };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -140,6 +151,7 @@ export class ActiveSessionService {
         this.startedAt.set(data.startedAt ?? null);
         this.interactive.set(data.interactive === true);
         this.note.set(data.note ?? '');
+        this.toucheeLe = data.toucheeLe ?? 0;
       }
     } catch {
       /* corrupt payload — ignore */
