@@ -35,6 +35,13 @@
       }
     },
     {
+      "name": "achille",
+      "installMode": "prefetch",
+      "resources": {
+        "files": ["/images/achille/*"]
+      }
+    },
+    {
       "name": "assets",
       "installMode": "lazy",
       "updateMode": "prefetch",
