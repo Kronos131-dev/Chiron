@@ -21,6 +21,7 @@ import com.kronos.chiron.nutrition.dto.ConsommationDto;
 import com.kronos.chiron.nutrition.dto.CopieRequest;
 import com.kronos.chiron.nutrition.dto.JourneeDto;
 import com.kronos.chiron.nutrition.dto.LigneRequest;
+import com.kronos.chiron.nutrition.dto.LigneRetireeDto;
 import com.kronos.chiron.nutrition.dto.MacrosDto;
 import com.kronos.chiron.nutrition.dto.ModificationConsommationRequest;
 import com.kronos.chiron.nutrition.dto.NutrimentDto;
@@ -121,6 +122,20 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
         consommations.deleteAll(consommations.findByUtilisateurIdAndIdIn(u.getId(), ids));
         consommations.flush();
         return journee(u, jour);
+    }
+
+    @Transactional
+    @Override
+    public JourneeDto remettre(String username, LocalDate jour, List<LigneRetireeDto> retirees) {
+        Utilisateur u = utilisateur(username);
+        Map<Long, Aliment> parId = aliments.charger(u.getId(),
+                retirees.stream().map(LigneRetireeDto::alimentId).distinct().toList());
+        List<Consommation> lignes = retirees.stream()
+                .map(l -> Consommation.builder().moment(l.moment()).aliment(parId.get(l.alimentId()))
+                        .quantiteG(l.quantiteG()).unite(l.unite()).quantite(l.quantite()).lot(l.lot())
+                        .lotNom(l.lotNom()).repasPrevuId(l.repasPrevuId()).build())
+                .toList();
+        return enregistrer(u, jour, UUID.randomUUID().toString(), lignes).journee();
     }
 
     @Transactional(readOnly = true)

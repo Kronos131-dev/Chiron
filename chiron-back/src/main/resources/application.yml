@@ -84,6 +84,10 @@ chiron:
   # arXiv 2607.16514), avec une erreur qui reste d'environ un tiers : la quantité se relit toujours.
   # Gemini n'est appelé que si OpenRouter échoue, crédit épuisé compris.
   ia:
+    conversation:
+      # Laisse le coach réfléchir avant de répondre : plus juste sur les demandes longues, mais plus
+      # lent et facturé en jetons de sortie.
+      raisonnement: ${CHIRON_AI_REASONING:false}
     structure:
       modele: ${CHIRON_AI_STRUCTURE_MODEL:openai/gpt-6-luna}
       modele-photo: ${CHIRON_AI_VISION_MODEL:google/gemini-3.1-flash-lite}

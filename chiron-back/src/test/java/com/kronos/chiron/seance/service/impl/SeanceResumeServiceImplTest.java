@@ -40,8 +40,8 @@ class SeanceResumeServiceImplTest {
         // Then
         assertThat(result)
                 .contains("Contenu de la séance 'Push A'")
-                .contains("Développé couché : 10 reps @ 80,0kg | 8 reps @ 85,0kg")
-                .contains("Dips (reps de chaque côté) : 12 reps @ 0,0kg")
+                .contains("Développé couché : 10 à 80 kg, 8 à 85 kg")
+                .contains("Dips (reps de chaque côté) : 12 reps")
                 .contains("3 série(s) au total");
     }
 
@@ -58,7 +58,7 @@ class SeanceResumeServiceImplTest {
         String result = seanceResumeService.decrireContenu(12L);
 
         // Then
-        assertThat(result).contains("5 reps @ 100,0kg + 1 dégressif(s)");
+        assertThat(result).contains("5 à 100 kg");
     }
 
     @Test

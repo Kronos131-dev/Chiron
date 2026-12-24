@@ -2,7 +2,6 @@ package com.kronos.chiron.coach.controller;
 
 import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
 
-import com.kronos.chiron.coach.agent.ConversationMemoryManager;
 import com.kronos.chiron.coach.model.AgentType;
 import com.kronos.chiron.coach.dto.ConversationMessageDto;
 import com.kronos.chiron.coach.dto.ConversationSummaryDto;
@@ -23,7 +22,6 @@ import java.util.List;
 public class ConversationController {
 
     private final ConversationService conversationService;
-    private final ConversationMemoryManager memoryManager;
     private final UtilisateurRepository utilisateurRepository;
 
     @GetMapping
@@ -38,9 +36,7 @@ public class ConversationController {
     public List<ConversationMessageDto> messages(@AuthenticationPrincipal UserDetails userDetails,
             @PathVariable Long id) {
         Utilisateur user = currentUser(userDetails);
-        return conversationService.getMessages(user, id, AgentType.CHIRON).stream()
-                .map(m -> new ConversationMessageDto(m.getRole().name(), m.getContent()))
-                .toList();
+        return conversationService.getMessages(user, id, AgentType.CHIRON);
     }
 
     @DeleteMapping("/{id}")
@@ -48,7 +44,6 @@ public class ConversationController {
             @PathVariable Long id) {
         Utilisateur user = currentUser(userDetails);
         conversationService.delete(user, id, AgentType.CHIRON);
-        memoryManager.evict(String.valueOf(id));
         return ResponseEntity.noContent().build();
     }
 

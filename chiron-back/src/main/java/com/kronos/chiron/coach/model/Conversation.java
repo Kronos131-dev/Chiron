@@ -4,12 +4,16 @@ import com.kronos.chiron.utilisateur.model.Utilisateur;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+// WHY: le résumé s'écrit à part, pendant qu'un autre message peut arriver. Sans mise à jour colonne par
+// colonne, enregistrer ce message remettrait l'ancien résumé.
 @Entity
+@DynamicUpdate
 @Table(name = "conversation")
 @Getter
 @Setter
@@ -39,6 +43,12 @@ public class Conversation {
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
+
+    @Column(columnDefinition = "TEXT")
+    private String resume;
+
+    @Column(name = "resume_jusqua", nullable = false)
+    private long resumeJusqua;
 
     @OneToMany(mappedBy = "conversation", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("createdAt ASC")

@@ -1,7 +1,10 @@
 package com.kronos.chiron.mcp.controller;
 
 import com.kronos.chiron.mcp.service.AccesMcpService;
-import com.kronos.chiron.mcp.service.CatalogueOutils;
+import com.kronos.chiron.coach.model.Origine;
+import com.kronos.chiron.coach.tools.CatalogueOutils;
+import com.kronos.chiron.coach.tools.Tour;
+import com.kronos.chiron.mcp.service.DescriptionOutil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -27,18 +30,20 @@ public class McpController {
     private static final int PARAMETRES_INVALIDES = -32602;
     private static final int VERSION_INCONNUE = -32022;
     private static final String CONSIGNES = """
-            Chiron est le carnet d'entraînement et de nutrition de l'utilisateur. Réponds dans sa langue.
-            Lis toujours les données avec les outils plutôt que de les supposer. Commence par getCurrentDate \
-            quand une date relative est en jeu.
-            Repas (photo, voix ou texte) : identifie chaque aliment et estime sa masse en grammes telle que servie, \
-            y compris l'huile et les sauces, puis appelle enregistrerRepas. La base ne contient que \
-            des aliments bruts, crus ou secs : convertis la masse cuite en masse crue ; \
-            pour un plat préparé ou transformé, fournis toi-même kcal et macros de la portion.
+            Chiron est le carnet d'entraînement, de nutrition et de récupération de l'utilisateur. Réponds dans sa \
+            langue. Commence chaque conversation par lireContexte : il donne la date, le profil, les blessures, la \
+            forme et la journée. Lis les données avec les outils au lieu de les supposer.
+            Écrire : ce que l'utilisateur dit avoir fait, mangé ou pesé s'enregistre tout de suite. Chaque écriture \
+            rend un numéro d'action ; annulerAction la défait. Pour un outil destructif, décris le changement et \
+            attends son accord.
+            Repas (photo, voix ou texte) : identifie chaque aliment et estime sa masse telle que servie, huile et \
+            sauces comprises, puis appelle enregistrerRepas une seule fois. La table ne contient que des aliments \
+            bruts, crus ou secs : convertis la masse cuite en masse crue. Pour un plat préparé, fournis toi-même \
+            kcal et macros de la portion.
             Vidéo d'un mouvement : ne décris que ce qui est visible (amplitude, trajectoire, tempo, symétrie, \
-            gainage) et dis ce que l'angle ne montre pas. Compare avec getExerciceTechnique, \
-            getFullExerciseHistory et getAnalysesMouvement, conserve le bilan avec enregistrerAnalyseMouvement, \
-            puis propose un ajustement. Ne modifie un programme qu'avec l'accord de l'utilisateur, après avoir lu \
-            getProgrammesModifiables. Une douleur signalée relève d'un professionnel de santé.
+            gainage) et dis ce que l'angle ne montre pas. Compare avec chercherExercices, lireExercice et lireNotes, \
+            conserve le bilan avec enregistrerBilanMouvement, puis propose un ajustement.
+            Une douleur signalée relève d'un professionnel de santé.
             """;
 
     private final AccesMcpService acces;
@@ -70,7 +75,8 @@ public class McpController {
         return switch (methode) {
             case "initialize" -> resultat(id, accueil(parametres.path("protocolVersion").asString("")));
             case "ping" -> resultat(id, Map.of());
-            case "tools/list" -> resultat(id, Map.of("tools", outils.decrire()));
+            case "tools/list" -> resultat(id, Map.of("tools",
+                    outils.pour(Origine.ASSISTANT).stream().map(DescriptionOutil::de).toList()));
             case "tools/call" -> appeler(id, parametres, utilisateurId);
             default -> erreur(id, METHODE_INCONNUE, "Method not found", null);
         };
@@ -85,12 +91,14 @@ public class McpController {
 
     private Map<String, Object> appeler(JsonNode id, JsonNode parametres, Long utilisateurId) {
         String nom = parametres.path("name").asString("");
-        if (!outils.connait(nom)) return erreur(id, PARAMETRES_INVALIDES, "Unknown tool", null);
+        if (outils.pour(Origine.ASSISTANT).stream().noneMatch(outil -> outil.nom().equals(nom))) {
+            return erreur(id, PARAMETRES_INVALIDES, "Unknown tool", null);
+        }
         JsonNode arguments = parametres.get("arguments");
-        CatalogueOutils.Reponse reponse = outils.appeler(nom,
-                arguments == null || arguments.isNull() ? "{}" : arguments.toString(), utilisateurId);
-        return resultat(id, Map.of("content", List.of(Map.of("type", "text", "text", reponse.texte())),
-                "isError", reponse.erreur()));
+        CatalogueOutils.Issue issue = outils.executer(nom,
+                arguments == null || arguments.isNull() ? "{}" : arguments.toString(), Tour.deLAssistant(utilisateurId));
+        return resultat(id, Map.of("content", List.of(Map.of("type", "text", "text", issue.texte())), "isError",
+                issue.erreur()));
     }
 
     private ResponseEntity<Object> refuser(boolean jetonPresente) {

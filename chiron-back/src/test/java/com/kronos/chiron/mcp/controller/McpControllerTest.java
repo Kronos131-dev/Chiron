@@ -1,8 +1,14 @@
 package com.kronos.chiron.mcp.controller;
 
 import com.kronos.chiron.mcp.service.AccesMcpService;
-import com.kronos.chiron.mcp.service.CatalogueOutils;
+import com.kronos.chiron.coach.model.Origine;
+import com.kronos.chiron.coach.tools.Acces.Nature;
+import com.kronos.chiron.coach.tools.CatalogueOutils;
+import com.kronos.chiron.coach.tools.CatalogueOutils.Issue;
+import com.kronos.chiron.coach.tools.CatalogueOutils.Outil;
+import com.kronos.chiron.coach.tools.Tour;
 import com.kronos.chiron.security.JwtService;
+import dev.langchain4j.agent.tool.ToolSpecification;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,10 +23,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -46,6 +54,9 @@ class McpControllerTest {
     void setUp() {
         when(acces.emetteur()).thenReturn("https://chiron.test");
         when(acces.utilisateurDe("bon")).thenReturn(Optional.of(7L));
+        when(outils.pour(Origine.ASSISTANT)).thenReturn(List.of(new Outil(
+                ToolSpecification.builder().name("lireNotes").description("Lit les notes").build(), "Lire les notes",
+                Nature.LECTURE, Set.of(Origine.ASSISTANT), null)));
     }
 
     @Test
@@ -82,12 +93,12 @@ class McpControllerTest {
 
     @Test
     void recevoir_toolCall_runsOnTheAccountOfTheToken() throws Exception {
-        when(outils.connait("getMesNotes")).thenReturn(true);
-        when(outils.appeler("getMesNotes", "{\"type\":\"BLESSURE\"}", 7L))
-                .thenReturn(new CatalogueOutils.Reponse("Épaule droite", false));
+        when(outils.executer(eq("lireNotes"), eq("{\"type\":\"BLESSURE\"}"), argThat(
+                (Tour tour) -> tour.utilisateurId() == 7L && tour.origine() == Origine.ASSISTANT)))
+                .thenReturn(new Issue("Épaule droite", null, false));
 
         mockMvc.perform(connecte("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":"
-                + "{\"name\":\"getMesNotes\",\"arguments\":{\"type\":\"BLESSURE\"}}}"))
+                + "{\"name\":\"lireNotes\",\"arguments\":{\"type\":\"BLESSURE\"}}}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result.isError").value(false))
                 .andExpect(jsonPath("$.result.content[0].text").value("Épaule droite"));
@@ -95,10 +106,9 @@ class McpControllerTest {
 
     @Test
     void recevoir_toolsList_returnsTheCatalogue() throws Exception {
-        when(outils.decrire()).thenReturn(List.of(Map.of("name", "getMesNotes")));
-
         mockMvc.perform(connecte("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\"}"))
-                .andExpect(jsonPath("$.result.tools[0].name").value("getMesNotes"));
+                .andExpect(jsonPath("$.result.tools[0].name").value("lireNotes"))
+                .andExpect(jsonPath("$.result.tools[0].annotations.readOnlyHint").value(true));
     }
 
     private MockHttpServletRequestBuilder connecte(String corps) {

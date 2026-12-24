@@ -1,5 +1,11 @@
 package com.kronos.chiron.coach.service.impl;
 
+import org.mockito.quality.Strictness;
+import org.mockito.junit.jupiter.MockitoSettings;
+import java.util.Map;
+import com.kronos.chiron.coach.service.ActionCoachService;
+import com.kronos.chiron.coach.dto.ConversationMessageDto;
+import com.kronos.chiron.coach.dto.ActionDto;
 import org.springframework.web.ErrorResponseException;
 
 import org.springframework.http.HttpStatus;
@@ -37,12 +43,15 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class ConversationServiceTest {
 
     @Mock
     private ConversationRepository conversationRepository;
     @Mock
     private ConversationMessageRepository conversationMessageRepository;
+    @Mock
+    private ActionCoachService actions;
 
     @Spy
     private Clock clock = Clock.system(ZoneId.of("Europe/Paris"));
@@ -58,6 +67,7 @@ class ConversationServiceTest {
         user = new Utilisateur();
         user.setId(1L);
         conversation = Conversation.builder().id(10L).utilisateur(user).agent(AgentType.CHIRON).build();
+        when(conversationRepository.findById(10L)).thenReturn(Optional.of(conversation));
     }
 
     private List<ConversationMessage> captureSavedMessages() {
@@ -104,12 +114,18 @@ class ConversationServiceTest {
     }
 
     @Test
-    void getMessages_byConversation_returnsThemChronologically() {
-        ConversationMessage message = ConversationMessage.builder().content("salut").build();
-        when(conversationMessageRepository.findByConversationOrderByCreatedAtAsc(conversation))
-                .thenReturn(List.of(message));
+    void getMessages_replyThatWroteSomething_carriesItsActions() {
+        ActionDto action = new ActionDto(5L, "enregistrerSeries", "Squat", List.of("1 × 8 à 80 kg"), true, false);
+        when(conversationRepository.findByIdAndUtilisateurAndAgent(10L, user, AgentType.CHIRON))
+                .thenReturn(Optional.of(conversation));
+        when(conversationMessageRepository.findByConversationOrderByCreatedAtAsc(conversation)).thenReturn(List.of(
+                ConversationMessage.builder().role(MessageRole.USER).content("8 à 80").build(),
+                ConversationMessage.builder().role(MessageRole.AI).content("Noté.").cle("cle-1").build()));
+        when(actions.parTour(1L, List.of("cle-1"))).thenReturn(Map.of("cle-1", List.of(action)));
 
-        assertThat(conversationService.getMessages(conversation)).containsExactly(message);
+        assertThat(conversationService.getMessages(user, 10L, AgentType.CHIRON)).containsExactly(
+                new ConversationMessageDto("USER", "8 à 80", List.of()),
+                new ConversationMessageDto("AI", "Noté.", List.of(action)));
     }
 
     @Test
@@ -134,7 +150,7 @@ class ConversationServiceTest {
 
     @Test
     void recordExchange_persistsUserMessageThenAiReply() {
-        conversationService.recordExchange(conversation, "combien de séries ?", "quatre", null);
+        conversationService.recordExchange(10L, "combien de séries ?", "quatre", null);
 
         List<ConversationMessage> saved = captureSavedMessages();
         assertThat(saved.get(0).getRole()).isEqualTo(MessageRole.USER);
@@ -145,7 +161,7 @@ class ConversationServiceTest {
 
     @Test
     void recordExchange_attachesBothMessagesToTheConversation() {
-        conversationService.recordExchange(conversation, "question", "réponse", null);
+        conversationService.recordExchange(10L, "question", "réponse", null);
 
         assertThat(captureSavedMessages())
                 .allSatisfy(m -> assertThat(m.getConversation()).isSameAs(conversation));
@@ -153,7 +169,7 @@ class ConversationServiceTest {
 
     @Test
     void recordExchange_firstExchange_derivesTitleFromUserMessage() {
-        conversationService.recordExchange(conversation, "Programme du jour", "ok", null);
+        conversationService.recordExchange(10L, "Programme du jour", "ok", null);
 
         assertThat(conversation.getTitre()).isEqualTo("Programme du jour");
     }
@@ -162,7 +178,7 @@ class ConversationServiceTest {
     void recordExchange_existingTitle_isNotOverwritten() {
         conversation.setTitre("Titre existant");
 
-        conversationService.recordExchange(conversation, "autre chose", "ok", null);
+        conversationService.recordExchange(10L, "autre chose", "ok", null);
 
         assertThat(conversation.getTitre()).isEqualTo("Titre existant");
     }
@@ -171,14 +187,14 @@ class ConversationServiceTest {
     void recordExchange_blankTitle_isReplaced() {
         conversation.setTitre("   ");
 
-        conversationService.recordExchange(conversation, "Nouveau sujet", "ok", null);
+        conversationService.recordExchange(10L, "Nouveau sujet", "ok", null);
 
         assertThat(conversation.getTitre()).isEqualTo("Nouveau sujet");
     }
 
     @Test
     void recordExchange_multilineMessage_titleIsCollapsedToOneLine() {
-        conversationService.recordExchange(conversation, "  Séance   push\n\ndemain  ", "ok", null);
+        conversationService.recordExchange(10L, "  Séance   push\n\ndemain  ", "ok", null);
 
         assertThat(conversation.getTitre()).isEqualTo("Séance push demain");
     }
@@ -187,7 +203,7 @@ class ConversationServiceTest {
     void recordExchange_longMessage_titleIsTruncatedWithEllipsis() {
         String longMessage = "a".repeat(200);
 
-        conversationService.recordExchange(conversation, longMessage, "ok", null);
+        conversationService.recordExchange(10L, longMessage, "ok", null);
 
         assertThat(conversation.getTitre()).hasSize(80);
         assertThat(conversation.getTitre()).endsWith("…");
@@ -197,18 +213,17 @@ class ConversationServiceTest {
     void recordExchange_messageExactlyAtTheLimit_isNotTruncated() {
         String exact = "a".repeat(80);
 
-        conversationService.recordExchange(conversation, exact, "ok", null);
+        conversationService.recordExchange(10L, exact, "ok", null);
 
         assertThat(conversation.getTitre()).isEqualTo(exact);
         assertThat(conversation.getTitre()).doesNotEndWith("…");
     }
 
     @Test
-    void recordExchange_touchesUpdatedAtAndSavesTheConversation() {
-        conversationService.recordExchange(conversation, "question", "réponse", null);
+    void recordExchange_touchesUpdatedAt() {
+        conversationService.recordExchange(10L, "question", "réponse", null);
 
         assertThat(conversation.getUpdatedAt()).isNotNull();
-        verify(conversationRepository).save(conversation);
     }
 
     @Test
@@ -234,7 +249,7 @@ class ConversationServiceTest {
 
     @Test
     void recordExchange_withAKey_marksOnlyTheReply() {
-        conversationService.recordExchange(conversation, "8 à 80", "Noté.", "cle-1");
+        conversationService.recordExchange(10L, "8 à 80", "Noté.", "cle-1");
 
         assertThat(captureSavedMessages()).extracting(ConversationMessage::getCle).containsExactly(null, "cle-1");
     }
@@ -246,7 +261,7 @@ class ConversationServiceTest {
                         .build()));
 
         assertThat(conversationService.reponseDejaDonnee(user, "cle-1"))
-                .contains(new ChatResponse(10L, "Noté."));
+                .contains(new ChatResponse(10L, "Noté.", List.of()));
     }
 
     @Test

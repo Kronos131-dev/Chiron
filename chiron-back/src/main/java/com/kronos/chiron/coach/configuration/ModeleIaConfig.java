@@ -1,20 +1,23 @@
 package com.kronos.chiron.coach.configuration;
 
-import dev.langchain4j.model.chat.ChatModel;
-import dev.langchain4j.model.openai.OpenAiChatModel;
+import dev.langchain4j.model.chat.StreamingChatModel;
+import dev.langchain4j.model.openai.OpenAiChatRequestParameters;
+import dev.langchain4j.model.openai.OpenAiStreamingChatModel;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.Map;
 
 @Configuration
 public class ModeleIaConfig {
 
-    public static final String CONVERSATION = "modeleConversation";
+    public static final Duration DELAI_CONVERSATION = Duration.ofSeconds(90);
 
-    private static final Duration DELAI_CONVERSATION = Duration.ofSeconds(90);
+    private static final double TEMPERATURE = 0.3;
+    private static final int JETONS_MAX = 3000;
 
     @Value("${langchain4j.open-ai.chat-model.api-key:}")
     private String cleApi;
@@ -25,37 +28,48 @@ public class ModeleIaConfig {
     @Value("${langchain4j.open-ai.chat-model.model-name}")
     private String modele;
 
+    @Value("${chiron.ia.conversation.raisonnement:false}")
+    private boolean raisonnement;
+
     @Value("${chiron.ia.journaliser:false}")
     private boolean journaliser;
 
-    @Bean(CONVERSATION)
-    public ChatModel modeleConversation() {
-        return construire(DELAI_CONVERSATION);
-    }
-
-    // WHY: une seule tentative ici. AgentRouter relance déjà, en réinitialisant la mémoire de
-    // conversation entre deux essais ; une relance interne au client rejouerait le même appel
-    // avec un historique que le premier échec a peut-être laissé à moitié écrit.
-    private ChatModel construire(Duration delai) {
-        return OpenAiChatModel.builder()
+    @Bean
+    public StreamingChatModel modeleConversation() {
+        return OpenAiStreamingChatModel.builder()
                 .apiKey(cleApi)
                 .baseUrl(baseUrl)
                 .modelName(modele)
-                .timeout(delai)
-                .maxRetries(1)
+                .timeout(DELAI_CONVERSATION)
                 .customHeaders(Map.of("X-Title", "Chiron"))
-                .customParameters(confidentialite())
                 .logRequests(journaliser)
                 .logResponses(journaliser)
                 .build();
     }
 
+    public String nomDuModele() {
+        return modele;
+    }
+
+    // WHY: LangChain4j remplace d'un bloc les champs propres au fournisseur, il ne les fusionne pas. Ils
+    // sont donc tous redonnés à chaque demande.
+    public OpenAiChatRequestParameters.Builder parametres(Long conversationId) {
+        return OpenAiChatRequestParameters.builder().temperature(TEMPERATURE).maxOutputTokens(JETONS_MAX)
+                .customParameters(champsOpenRouter(conversationId));
+    }
+
     // WHY: le coach lit des données de santé venues de Google, dont les règles interdisent tout
     // entraînement de modèle. « deny » et « zdr » limitent OpenRouter aux hébergeurs qui ne gardent
-    // rien ; ces champs lui sont propres, un autre fournisseur refuserait la requête.
-    private Map<String, Object> confidentialite() {
-        return baseUrl.contains("openrouter.ai")
-                ? Map.of("provider", Map.of("data_collection", "deny", "zdr", true))
-                : Map.of();
+    // rien. « session_id » ramène une conversation chez le même hébergeur, où la consigne et les outils
+    // sont déjà en cache ; fixer « provider.order » casserait ce mécanisme. Un autre fournisseur
+    // refuserait ces champs.
+    private Map<String, Object> champsOpenRouter(Long conversationId) {
+        if (!baseUrl.contains("openrouter.ai")) return Map.of();
+        Map<String, Object> champs = new HashMap<>(Map.of(
+                "provider", Map.of("data_collection", "deny", "zdr", true),
+                "reasoning", Map.of("enabled", raisonnement),
+                "usage", Map.of("include", true)));
+        if (conversationId != null) champs.put("session_id", "chiron-chat-" + conversationId);
+        return champs;
     }
 }

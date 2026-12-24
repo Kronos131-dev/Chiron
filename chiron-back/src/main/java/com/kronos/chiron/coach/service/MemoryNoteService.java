@@ -5,6 +5,7 @@ import com.kronos.chiron.coach.model.MemoryNoteType;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface MemoryNoteService {
 
@@ -14,7 +15,7 @@ public interface MemoryNoteService {
 
     List<ChironMemoryNote> getByType(Utilisateur user, MemoryNoteType type);
 
-    boolean delete(Utilisateur user, Long id);
+    Optional<ChironMemoryNote> trouver(Utilisateur user, Long id);
 
-    String formatForPrompt(Utilisateur user, int limit);
+    boolean delete(Utilisateur user, Long id);
 }

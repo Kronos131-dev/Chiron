@@ -12,5 +12,7 @@ public interface ConversationMessageRepository extends JpaRepository<Conversatio
 
     List<ConversationMessage> findByConversationOrderByCreatedAtAsc(Conversation conversation);
 
+    List<ConversationMessage> findByConversationIdAndIdGreaterThanOrderByIdAsc(Long conversationId, Long apres);
+
     Optional<ConversationMessage> findFirstByConversationUtilisateurAndCle(Utilisateur utilisateur, String cle);
 }

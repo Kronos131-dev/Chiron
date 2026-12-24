@@ -81,7 +81,7 @@ class SeanceRepositoryTest {
         makeSeance("Active", true, 1, LocalDateTime.now().minusMinutes(30), null);
 
         Optional<Seance> result = seanceRepository
-                .findFirstByUtilisateurIdAndEndTimeIsNullOrderByStartTimeDesc(user.getId());
+                .findEnCours(user.getId());
 
         assertThat(result).isPresent();
         assertThat(result.get().getTitre()).isEqualTo("Active");
@@ -92,7 +92,7 @@ class SeanceRepositoryTest {
         makeSeance("Closed", true, 1, LocalDateTime.now().minusHours(1), LocalDateTime.now());
 
         Optional<Seance> result = seanceRepository
-                .findFirstByUtilisateurIdAndEndTimeIsNullOrderByStartTimeDesc(user.getId());
+                .findEnCours(user.getId());
 
         assertThat(result).isEmpty();
     }

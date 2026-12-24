@@ -1,5 +1,10 @@
 package com.kronos.chiron.coach.controller;
 
+import java.nio.charset.StandardCharsets;
+import org.springframework.test.web.servlet.MvcResult;
+import com.kronos.chiron.core.exceptions.ErrorFactory;
+import com.kronos.chiron.coach.dto.ActionDto;
+import com.kronos.chiron.coach.agent.Ecoute;
 import tools.jackson.databind.json.JsonMapper;
 import com.kronos.chiron.coach.dto.ChatRequest;
 import com.kronos.chiron.coach.dto.ChatResponse;
@@ -24,9 +29,11 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import java.util.List;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -62,8 +69,9 @@ class ChatControllerTest {
     @Test
     @WithMockUser(username = "alice")
     void chat_validMessage_returnsTheReplyAndItsConversation() throws Exception {
-        when(discussion.repondre("alice", new ChatRequest("Je commence", null, "fr", null, "cle-1")))
-                .thenReturn(new ChatResponse(42L, "Séance enregistrée."));
+        when(discussion.repondre("alice", new ChatRequest("Je commence", null, "fr", null, "cle-1"),
+                Ecoute.MUETTE))
+                .thenReturn(new ChatResponse(42L, "Séance enregistrée.", List.of()));
 
         mockMvc.perform(post("/api/chat").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -78,7 +86,8 @@ class ChatControllerTest {
     @Test
     @WithMockUser(username = "alice")
     void chat_messageFromAnOlderApp_isStillAccepted() throws Exception {
-        when(discussion.repondre(eq("alice"), any())).thenReturn(new ChatResponse(42L, "OK"));
+        when(discussion.repondre(eq("alice"), any(), any()))
+                .thenReturn(new ChatResponse(42L, "OK", List.of()));
 
         mockMvc.perform(post("/api/chat").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -98,12 +107,64 @@ class ChatControllerTest {
     @Test
     @WithMockUser(username = "alice")
     void endSession_validUser_returnsTheReply() throws Exception {
-        when(discussion.terminerLaSeance(eq("alice"), any())).thenReturn(new ChatResponse(42L, "Bien joué, soldat."));
+        when(discussion.terminerLaSeance(eq("alice"), any())).thenReturn(new ChatResponse(42L, "Bien joué, soldat.",
+                List.of()));
 
         mockMvc.perform(post("/api/end-session").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reply").value("Bien joué, soldat."));
+    }
+
+    @Test
+    @WithMockUser(username = "alice")
+    void flux_reply_arrivesPieceByPieceThenWhole() throws Exception {
+        ActionDto action = new ActionDto(5L, "enregistrerSeries", "Squat", List.of("8 à 80 kg"), true, false);
+        when(discussion.repondre(eq("alice"), any(), any())).thenAnswer(appel -> {
+            Ecoute ecoute = appel.getArgument(2);
+            ecoute.conversation(42L);
+            ecoute.outil("enregistrerSeries");
+            ecoute.action(action);
+            ecoute.texte("Noté");
+            ecoute.texte(".");
+            return new ChatResponse(42L, "Noté.", List.of(action));
+        });
+
+        String recu = suivreLeFlux();
+
+        assertThat(recu.lines().filter(ligne -> ligne.startsWith("event:")))
+                .containsExactly("event:conversation", "event:outil", "event:action", "event:texte", "event:texte",
+                        "event:fin");
+        assertThat(recu).contains("\"morceau\":\"Noté\"", "\"annulable\":true", "\"reply\":\"Noté.\"");
+    }
+
+    @Test
+    @WithMockUser(username = "alice")
+    void flux_failure_isToldInTheStreamWithoutInternalDetails() throws Exception {
+        when(discussion.repondre(eq("alice"), any(), any()))
+                .thenThrow(ErrorFactory.tooManyRequests("Limite du jour atteinte"))
+                .thenThrow(new IllegalStateException("select * from utilisateur"));
+
+        assertThat(suivreLeFlux()).contains("event:erreur", "\"statut\":429", "Limite du jour atteinte");
+        assertThat(suivreLeFlux()).contains("event:erreur", "\"statut\":500").doesNotContain("select");
+    }
+
+    @Test
+    @WithMockUser(username = "alice")
+    void arreter_runningReply_isForwarded() throws Exception {
+        mockMvc.perform(delete("/api/chat/flux/cle-1").with(csrf())).andExpect(status().isNoContent());
+
+        verify(discussion).arreter("alice", "cle-1");
+    }
+
+    private String suivreLeFlux() throws Exception {
+        MvcResult demande = mockMvc.perform(post("/api/chat/flux").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"8 à 80\",\"cle\":\"cle-1\"}"))
+                .andExpect(request().asyncStarted())
+                .andExpect(header().string("X-Accel-Buffering", "no"))
+                .andReturn();
+        demande.getAsyncResult(5000);
+        return demande.getResponse().getContentAsString(StandardCharsets.UTF_8);
     }
 }

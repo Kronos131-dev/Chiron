@@ -1,6 +1,7 @@
 package com.kronos.chiron.seance.persistence;
 
 import com.kronos.chiron.seance.model.Seance;
+import com.kronos.chiron.seance.model.Serie;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -18,7 +19,14 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
 
     List<Seance> findByUtilisateurIdAndWeekNumberOrderByStartTimeDesc(Long utilisateurId, int weekNumber);
 
-    Optional<Seance> findFirstByUtilisateurIdAndEndTimeIsNullOrderByStartTimeDesc(Long utilisateurId);
+    // WHY: un programme est rangé dans la même table et n'a pas de fin non plus. Sans le filtre sur
+    // « historique », la séance en cours d'un athlète au repos serait son dernier programme.
+    Optional<Seance> findFirstByUtilisateurIdAndHistoriqueTrueAndEndTimeIsNullOrderByStartTimeDesc(
+            Long utilisateurId);
+
+    default Optional<Seance> findEnCours(Long utilisateurId) {
+        return findFirstByUtilisateurIdAndHistoriqueTrueAndEndTimeIsNullOrderByStartTimeDesc(utilisateurId);
+    }
 
     Optional<Seance> findByUtilisateurIdAndCleEnvoi(Long utilisateurId, String cleEnvoi);
 
@@ -71,6 +79,31 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
             WHERE s.historique = true AND s.startTime >= :depuis AND s.utilisateur.username = :username
             """)
     List<Seance> findFaitesDepuis(@Param("username") String username, @Param("depuis") LocalDateTime depuis);
+
+    @EntityGraph(attributePaths = {"exercices", "exercices.definition"})
+    @Query("""
+            SELECT DISTINCT s FROM Seance s
+            WHERE s.historique = true AND s.exercices IS NOT EMPTY AND s.utilisateur.username = :username
+              AND s.startTime >= :debut AND s.startTime < :fin
+            ORDER BY s.startTime DESC
+            """)
+    List<Seance> findFaitesEntre(@Param("username") String username, @Param("debut") LocalDateTime debut,
+            @Param("fin") LocalDateTime fin);
+
+    @Query("""
+            SELECT e.definition.id AS definitionId, MIN(s.startTime) AS premiereFois FROM Exercice e JOIN e.seance s
+            WHERE s.historique = true AND s.startTime IS NOT NULL AND s.utilisateur.username = :username
+              AND e.definition.id IN :definitionIds
+            GROUP BY e.definition.id
+            """)
+    List<PremiereFois> findPremieresFois(@Param("username") String username,
+            @Param("definitionIds") Collection<Long> definitionIds);
+
+    @Query("""
+            SELECT serie FROM Serie serie
+            WHERE serie.id = :serieId AND serie.exercice.seance.utilisateur.id = :utilisateurId
+            """)
+    Optional<Serie> findSerie(@Param("utilisateurId") Long utilisateurId, @Param("serieId") Long serieId);
 
     @Query("""
             SELECT s.id AS id, s.titre AS titre FROM Seance s
