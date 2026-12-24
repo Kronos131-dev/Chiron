@@ -1,5 +1,6 @@
 package com.kronos.chiron.core.ia;
 
+import com.kronos.chiron.core.exceptions.ChironTechnicalException;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.serviceUnavailable;
 
 import com.kronos.chiron.core.ia.model.AppelIa;
@@ -83,7 +84,7 @@ public class ModeleStructure {
                 T lue = json.readValue(repondre(fournisseur, modele, demande, appel), type);
                 appel.setIssue(IssueIa.REUSSITE);
                 return lue;
-            } catch (RestClientException | JacksonException | IllegalStateException e) {
+            } catch (RestClientException | JacksonException | ChironTechnicalException e) {
                 log.warn("IA_STRUCTUREE_ECHEC fournisseur={} modele={} : {}", fournisseur.nom(), modele,
                         e.getClass().getSimpleName());
                 derniere = e;
@@ -100,10 +101,10 @@ public class ModeleStructure {
         JsonNode reponse = fournisseur.client(demande.delai()).post().uri("/chat/completions")
                 .contentType(MediaType.APPLICATION_JSON).body(corps(fournisseur, modele, demande))
                 .retrieve().body(JsonNode.class);
-        if (reponse == null) throw new IllegalStateException("réponse vide");
+        if (reponse == null) throw new ChironTechnicalException("réponse vide");
         UsageRendu.lire(reponse.path("usage")).reporterSur(appel);
         String texte = reponse.at("/choices/0/message/content").asString("");
-        if (texte.isBlank()) throw new IllegalStateException("réponse vide");
+        if (texte.isBlank()) throw new ChironTechnicalException("réponse vide");
         return texte;
     }
 

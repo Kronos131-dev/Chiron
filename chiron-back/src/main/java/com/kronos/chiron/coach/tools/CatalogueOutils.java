@@ -1,5 +1,6 @@
 package com.kronos.chiron.coach.tools;
 
+import com.kronos.chiron.core.exceptions.ChironTechnicalException;
 import com.kronos.chiron.coach.dto.ActionDto;
 import com.kronos.chiron.coach.model.Origine;
 import com.kronos.chiron.coach.service.ActionCoachService;
@@ -68,12 +69,12 @@ public class CatalogueOutils {
         for (Method methode : AopUtils.getTargetClass(source).getDeclaredMethods()) {
             if (!methode.isAnnotationPresent(Tool.class)) continue;
             Acces acces = methode.getAnnotation(Acces.class);
-            if (acces == null) throw new IllegalStateException("Outil sans @Acces : " + methode.getName());
+            if (acces == null) throw new ChironTechnicalException("Outil sans @Acces : " + methode.getName());
             ToolSpecification specification = ToolSpecifications.toolSpecificationFrom(methode);
             Outil outil = new Outil(specification, acces.titre(), acces.value(),
                     acces.rejouable() || !acces.value().ecrit(), Set.of(acces.pour()), executeur(source, methode));
             if (outils.putIfAbsent(specification.name(), outil) != null) {
-                throw new IllegalStateException("Deux outils portent le nom " + specification.name());
+                throw new ChironTechnicalException("Deux outils portent le nom " + specification.name());
             }
         }
     }
@@ -183,7 +184,7 @@ public class CatalogueOutils {
                     .digest((nom + "|" + sansMiseEnForme(arguments)).getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(hachage);
         } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 est toujours fourni par la JVM", e);
+            throw new ChironTechnicalException("SHA-256 est toujours fourni par la JVM", e);
         }
     }
 

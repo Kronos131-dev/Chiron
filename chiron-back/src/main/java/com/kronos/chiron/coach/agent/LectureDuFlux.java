@@ -1,5 +1,6 @@
 package com.kronos.chiron.coach.agent;
 
+import com.kronos.chiron.core.exceptions.ChironTechnicalException;
 import com.kronos.chiron.core.ia.model.AppelIa;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.exception.TimeoutException;
@@ -68,7 +69,7 @@ class LectureDuFlux implements StreamingChatResponseHandler {
     public void onCompleteResponse(ChatResponse reponse) {
         if (parle || reponse.aiMessage().hasToolExecutionRequests()) issue.complete(reponse);
         else
-            issue.completeExceptionally(new IllegalStateException("réponse vide"));
+            issue.completeExceptionally(new ChironTechnicalException("réponse vide"));
     }
 
     @Override

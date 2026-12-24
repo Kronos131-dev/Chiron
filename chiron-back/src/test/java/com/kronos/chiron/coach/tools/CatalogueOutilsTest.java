@@ -1,5 +1,6 @@
 package com.kronos.chiron.coach.tools;
 
+import com.kronos.chiron.core.exceptions.ChironTechnicalException;
 import com.kronos.chiron.coach.dto.ActionDto;
 import com.kronos.chiron.coach.model.Origine;
 import com.kronos.chiron.coach.service.ActionCoachService;
@@ -134,7 +135,7 @@ class CatalogueOutilsTest {
     @Test
     void newCatalogue_twoToolsWithTheSameName_refusesToStart() {
         assertThatThrownBy(() -> new CatalogueOutils(List.of(outils, new OutilsDeTest()), actions, transactions))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(ChironTechnicalException.class);
     }
 
     static class OutilsDeTest implements Outillage {
