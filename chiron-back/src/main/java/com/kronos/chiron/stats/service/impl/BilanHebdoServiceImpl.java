@@ -17,7 +17,8 @@ import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.model.Serie;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
-import com.kronos.chiron.seance.service.DureeSeance;
+import com.kronos.chiron.seance.dto.DureeSeanceDto;
+import com.kronos.chiron.seance.service.DureeCompteeService;
 import com.kronos.chiron.seance.service.EcritureSeance;
 import com.kronos.chiron.seance.service.ProgressionExercice;
 import com.kronos.chiron.seance.service.ProgressionExercice.Sommet;
@@ -36,7 +37,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.DayOfWeek;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Comparator;
@@ -67,6 +67,7 @@ public class BilanHebdoServiceImpl implements BilanHebdoService {
     private final RecoveryService ressentis;
     private final SanteJourRepository mesures;
     private final SanteSommeilRepository nuits;
+    private final DureeCompteeService durees;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -77,6 +78,7 @@ public class BilanHebdoServiceImpl implements BilanHebdoService {
         List<Seance> faites = seances.findFaitesEntre(username, debut.atStartOfDay(),
                 dernierJour.plusDays(1).atStartOfDay()).reversed();
         Map<LocalDate, List<Seance>> entrainements = parSemaine(faites, s -> s.getStartTime().toLocalDate());
+        Map<Long, DureeSeanceDto> comptees = durees.parSeance(username, faites);
         Map<LocalDate, List<Record>> records = records(username, faites, debut);
         Map<LocalDate, List<BilanDuJourDto>> repas = parSemaine(joursNotes(username, debut, dernierJour),
                 BilanDuJourDto::jour);
@@ -93,7 +95,7 @@ public class BilanHebdoServiceImpl implements BilanHebdoService {
         return Stream.iterate(debut, lundi -> !lundi.isAfter(dernierJour), lundi -> lundi.plusWeeks(1))
                 .map(lundi -> new BilanHebdoDto(lundi, finDeSemaine(lundi, dernierJour),
                         entrainement(entrainements.getOrDefault(lundi, List.of()),
-                                records.getOrDefault(lundi, List.of())),
+                                records.getOrDefault(lundi, List.of()), comptees),
                         nutrition(repas.getOrDefault(lundi, List.of())),
                         forme(etats.getOrDefault(lundi, List.of()), jours.getOrDefault(lundi, List.of()),
                                 sommeils.getOrDefault(lundi, List.of())),
@@ -120,17 +122,19 @@ public class BilanHebdoServiceImpl implements BilanHebdoService {
         return journal.bilans(username, debut, dernier).stream().filter(b -> b.total() != null).toList();
     }
 
-    private static Entrainement entrainement(List<Seance> faites, List<Record> records) {
+    private static Entrainement entrainement(List<Seance> faites, List<Record> records,
+            Map<Long, DureeSeanceDto> durees) {
         List<Exercice> exercices = faites.stream().flatMap(s -> s.getExercices().stream()).toList();
         List<Serie> series = exercices.stream().flatMap(e -> e.getSeries().stream()).toList();
-        return new Entrainement(faites.size(), series.size(), faites.stream().mapToLong(s -> minutes(s)).sum(),
+        return new Entrainement(faites.size(), series.size(), minutes(faites, durees),
                 exercices.stream().mapToDouble(Soulevement::tonnage).sum(),
                 series.stream().map(Serie::getDistanceM).filter(Objects::nonNull).mapToDouble(m -> m / 1000).sum(),
                 EffortMusculaire.seriesParMuscle(exercices), records);
     }
 
-    private static long minutes(Seance seance) {
-        return DureeSeance.de(seance).map(Duration::toMinutes).orElse(0L);
+    private static long minutes(List<Seance> faites, Map<Long, DureeSeanceDto> durees) {
+        return faites.stream().map(seance -> durees.get(seance.getId())).filter(Objects::nonNull)
+                .mapToLong(DureeSeanceDto::minutes).sum();
     }
 
     // WHY: la toute première fois sur un exercice n'est pas un record, sinon chaque nouveauté en serait un.

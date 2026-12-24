@@ -91,6 +91,16 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
             @Param("fin") LocalDateTime fin);
 
     @Query("""
+            SELECT s.startTime AS debut, s.endTime AS fin,
+                   (SELECT COUNT(e) FROM Exercice e LEFT JOIN e.definition d
+                    WHERE e.seance = s AND d.cardioType IS NULL) AS exercicesDeMusculation
+            FROM Seance s
+            WHERE s.historique = true AND s.endTime IS NOT NULL AND s.exercices IS NOT EMPTY
+              AND s.utilisateur.username = :username
+            """)
+    List<DureeFaite> findDurees(@Param("username") String username);
+
+    @Query("""
             SELECT e.definition.id AS definitionId, MIN(s.startTime) AS premiereFois FROM Exercice e JOIN e.seance s
             WHERE s.historique = true AND s.startTime IS NOT NULL AND s.utilisateur.username = :username
               AND e.definition.id IN :definitionIds

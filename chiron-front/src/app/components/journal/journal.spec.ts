@@ -6,12 +6,15 @@ import { AuthService } from '../../service/auth.service';
 import { ChironApi } from '../../service/chiron-api';
 import { Journal } from './journal';
 
-const seance = (id: number, titre: string, startTime: string) => ({
+const REELLE = { minutes: 60, estimee: false };
+
+const seance = (id: number, titre: string, startTime: string, duree = REELLE) => ({
   id,
   titre,
   startTime,
   endTime: startTime.replace('T18', 'T19'),
   exercices: [{ id, nom: 'Squat', series: [{ poids: 100, reps: 5 }] }],
+  duree,
 });
 
 describe('Journal', () => {
@@ -60,6 +63,22 @@ describe('Journal', () => {
 
     expect(page.querySelector('h2')?.textContent).toContain('décembre 2026');
     expect(titres()).toEqual(['Jambes', 'Push']);
+  });
+
+  it('compte une séance oubliée ouverte pour la durée habituelle, et le dit', () => {
+    api.getHistorique.mockReturnValue(
+      of([
+        seance(2, 'Jambes', '2026-12-21T18:00:00', { minutes: 72, estimee: true }),
+        seance(3, 'Push', '2026-12-02T18:00:00'),
+      ]),
+    );
+    ouvrir();
+
+    expect(page.textContent).toContain('≈\u00a02\u00a0h\u00a012');
+    const lignes = [...page.querySelectorAll('li a')].map((ligne) => ligne.textContent);
+    expect(lignes[0]).toContain('≈\u00a01\u00a0h\u00a012');
+    expect(lignes[1]).toContain('1\u00a0h\u00a000');
+    expect(lignes[1]).not.toContain('≈');
   });
 
   it("n'y mêle pas le même mois de l'année d'avant", () => {

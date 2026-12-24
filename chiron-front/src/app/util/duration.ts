@@ -2,6 +2,11 @@
  * Helpers de durée de séance, partagés par la page Statistiques et le Journal.
  */
 
+export interface DureeSeance {
+  minutes: number;
+  estimee: boolean;
+}
+
 /**
  * Durée d'une séance en minutes entières.
  *
@@ -26,6 +31,10 @@ export function durationMinutes(startIso: string | null, endIso?: string | null)
 export function formatDuration(min: number | null): string {
   if (min == null || min <= 0) return '—';
   return `${Math.round(min)} min`;
+}
+
+export function dureeComptee({ minutes, estimee }: DureeSeance): string {
+  return `${estimee ? '≈\u00a0' : ''}${dureeLisible(minutes)}`;
 }
 
 export function dureeLisible(minutes: number): string {

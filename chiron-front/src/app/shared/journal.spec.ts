@@ -54,18 +54,6 @@ describe('journal', () => {
     expect(moisDecale('2026-12', 1)).toBe('2027-01');
   });
 
-  it('ne donne pas de durée à une séance oubliée ouverte', () => {
-    const exercices = [{ nom: 'Développé', series: [{ poids: 100, reps: 10 }] }];
-    const lue = lireSeance({
-      id: 1,
-      startTime: '2026-12-21T18:00:00',
-      endTime: '2026-12-22T08:00:00',
-      exercices,
-    });
-
-    expect(lue.minutes).toBeNull();
-  });
-
   it('ignore les activités de montre sans séance', () => {
     const activites = [
       { id: 1, seanceId: null },

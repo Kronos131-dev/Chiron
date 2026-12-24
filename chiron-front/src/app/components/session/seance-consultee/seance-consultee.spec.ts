@@ -93,6 +93,15 @@ describe('SeanceConsultee', () => {
     fixture.detectChanges();
   }
 
+  it('annonce comme estimée la durée d’une séance oubliée ouverte', () => {
+    api.getProgrammeById.mockReturnValue(
+      of({ ...structuredClone(SEANCE), duree: { minutes: 68, estimee: true } }),
+    );
+    ouvrir();
+
+    expect(page.textContent).toContain('≈\u00a01\u00a0h\u00a008');
+  });
+
   it("garde tout ce que l'écran de modification ne montre pas", () => {
     ouvrir();
     toucher('Modifier');

@@ -30,6 +30,8 @@ import com.kronos.chiron.nutrition.dto.PeseeDto;
 import com.kronos.chiron.nutrition.service.JournalAlimentaireService;
 import com.kronos.chiron.nutrition.service.PeseeService;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
+import com.kronos.chiron.seance.dto.DureeSeanceDto;
+import com.kronos.chiron.seance.service.DureeCompteeService;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import com.kronos.chiron.performance.service.PerformanceService;
 import com.kronos.chiron.visbody.persistence.BodyCompositionRecordRepository;
@@ -45,6 +47,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.WeekFields;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -71,6 +74,8 @@ class StatsServiceTest {
     private BodyCompositionRecordRepository bodyCompositionRepo;
     @Mock
     private UtilisateurRepository utilisateurRepository;
+    @Mock
+    private DureeCompteeService dureeCompteeService;
 
     @Spy
     private Clock clock = Clock.system(ZoneId.of("Europe/Paris"));
@@ -294,11 +299,14 @@ class StatsServiceTest {
     @Test
     void getSemaine_twoSessionsTheSameDay_areGroupedOnThatDay() {
         LocalDate monday = mondayOfCurrentWeek();
-        givenSessions(
-                seance(monday.atTime(18, 0), monday.atTime(19, 0),
-                        exercice("Rowing", false, null, serie(60, 10))),
-                seance(monday.atTime(7, 30), monday.atTime(8, 15),
-                        exercice("Squat", false, null, serie(100, 5), serie(100, 5))));
+        Seance matin = seance(monday.atTime(7, 30), monday.atTime(8, 15),
+                exercice("Squat", false, null, serie(100, 5), serie(100, 5)));
+        Seance soir = seance(monday.atTime(18, 0), monday.atTime(19, 0),
+                exercice("Rowing", false, null, serie(60, 10)));
+        soir.setId(2L);
+        givenSessions(soir, matin);
+        when(dureeCompteeService.parSeance(USERNAME, List.of(soir, matin)))
+                .thenReturn(Map.of(1L, new DureeSeanceDto(45, false), 2L, new DureeSeanceDto(60, true)));
 
         SemaineDto semaine = statsService.getSemaine(USERNAME);
 

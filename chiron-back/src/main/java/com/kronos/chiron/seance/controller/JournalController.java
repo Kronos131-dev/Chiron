@@ -1,5 +1,6 @@
 package com.kronos.chiron.seance.controller;
 
+import com.kronos.chiron.seance.dto.DureeSeanceDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.dto.ExerciceDto;
 import com.kronos.chiron.seance.dto.PassagePrecedentDto;
@@ -8,6 +9,7 @@ import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
+import com.kronos.chiron.seance.service.DureeCompteeService;
 import com.kronos.chiron.seance.service.PassagePrecedentService;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
@@ -23,8 +25,8 @@ import lombok.RequiredArgsConstructor;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/journal")
@@ -37,12 +39,15 @@ public class JournalController {
     private final SeanceMapper seanceMapper;
     private final Clock clock;
     private final PassagePrecedentService passagePrecedentService;
+    private final DureeCompteeService dureeCompteeService;
 
     @GetMapping("/historique")
     public ResponseEntity<List<SeanceDto>> getHistorique(@RequestParam String username) {
         List<Seance> historique = seanceRepository
                 .findByUtilisateurUsernameAndHistoriqueTrueOrderByStartTimeDesc(username);
-        List<SeanceDto> dtos = historique.stream().map(seanceMapper::toDto).collect(Collectors.toList());
+        Map<Long, DureeSeanceDto> durees = dureeCompteeService.parSeance(username, historique);
+        List<SeanceDto> dtos = historique.stream()
+                .map(seance -> seanceMapper.toDto(seance).avecDuree(durees.get(seance.getId()))).toList();
         return ResponseEntity.ok(dtos);
     }
 

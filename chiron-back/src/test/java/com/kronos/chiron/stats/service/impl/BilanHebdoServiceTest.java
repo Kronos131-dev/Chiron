@@ -18,6 +18,8 @@ import com.kronos.chiron.seance.model.Serie;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
 import com.kronos.chiron.seance.persistence.MeilleureSerie;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
+import com.kronos.chiron.seance.persistence.DureeFaite;
+import com.kronos.chiron.seance.service.impl.DureeCompteeServiceImpl;
 import com.kronos.chiron.stats.dto.BilanHebdoDto;
 import com.kronos.chiron.stats.dto.BilanHebdoDto.Record;
 import com.kronos.chiron.stats.dto.ComparaisonHebdoDto;
@@ -73,6 +75,7 @@ class BilanHebdoServiceTest {
     @BeforeEach
     void setUp() {
         bilans = new BilanHebdoServiceImpl(seances, passages, journal, pesees, ressentis, mesures, nuits,
+                new DureeCompteeServiceImpl(seances),
                 Clock.fixed(JEUDI_SUIVANT.atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
     }
 
@@ -165,6 +168,23 @@ class BilanHebdoServiceTest {
 
         assertThat(bilans.comparer(athlete, JEUDI_SUIVANT).semaine().lundi()).isEqualTo(LUNDI);
         assertThat(bilans.comparer(athlete, LUNDI.minusDays(3)).semaine().lundi()).isEqualTo(LUNDI.minusWeeks(1));
+    }
+
+    @Test
+    void semaines_sessionLeftOpen_countsForTheUsualDuration() {
+        Seance oubliee = seance(LUNDI, squat(8, 80));
+        oubliee.setId(1L);
+        oubliee.setEndTime(LUNDI.plusDays(1).atTime(8, 0));
+        Seance normale = seance(LUNDI.plusDays(2), squat(8, 80));
+        normale.setId(2L);
+        DureeFaite habituelle = mock(DureeFaite.class);
+        when(habituelle.getDebut()).thenReturn(LUNDI.atTime(18, 0));
+        when(habituelle.getFin()).thenReturn(LUNDI.atTime(19, 20));
+        when(habituelle.getExercicesDeMusculation()).thenReturn(1L);
+        when(seances.findDurees("athlete")).thenReturn(List.of(habituelle));
+        faites(normale, oubliee);
+
+        assertThat(deuxSemaines().getFirst().entrainement().minutes()).isEqualTo(60 + 80);
     }
 
     private List<BilanHebdoDto> deuxSemaines() {

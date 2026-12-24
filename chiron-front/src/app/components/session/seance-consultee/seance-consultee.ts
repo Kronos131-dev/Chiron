@@ -17,7 +17,6 @@ import { NotificationService } from '../../../service/notification.service';
 import { PartageSeance } from '../../../service/partage-seance';
 import { intercepterRetourNatif } from '../../../service/plateforme';
 import { TranslatePipe } from '../../../service/translate.pipe';
-import { minutesDeSeance } from '../../../shared/duree-seance';
 import {
   ExerciceForm,
   exerciceFormFromDto,
@@ -27,7 +26,7 @@ import { musclesSollicites, suitLePrecedent } from '../../../shared/seance-activ
 import { clesDeLaFaconDeNoter, tonnage } from '../../../shared/soulevement';
 import { chaleursDeLaSeance, posePour } from '../../../shared/statue';
 import { Chargement, EN_ATTENTE, suivre } from '../../../util/chargement';
-import { dureeLisible } from '../../../util/duration';
+import { DureeSeance, dureeComptee } from '../../../util/duration';
 import { EditeurExercices } from '../../shared/editeur-exercices/editeur-exercices';
 import { HeaderComponent } from '../../shared/header/header';
 import { Bouton } from '../../ui/bouton/bouton';
@@ -46,6 +45,7 @@ interface SeanceLue {
   startTime: string | null;
   endTime: string | null;
   exercices: any[] | null;
+  duree?: DureeSeance | null;
 }
 
 interface Brouillon {
@@ -103,14 +103,13 @@ export class SeanceConsultee implements OnInit, OnDestroy, GardeUnBrouillon {
     return new Intl.DateTimeFormat(this.i18n.lang(), { dateStyle: 'full' }).format(new Date(debut));
   });
   protected readonly chiffres = computed(() => {
-    const lue = this.lue();
+    const duree = this.lue()?.duree;
     const series = this.exercices().reduce((total, exercice) => total + exercice.series.length, 0);
-    const minutes = minutesDeSeance({ ...lue, exercices: this.exercices() });
     const kilos = Math.round(tonnage(this.exercices()));
     return [
       ...(kilos ? [{ cle: 'execution.kilos', valeur: this.nombre(kilos) }] : []),
       ...(series ? [{ cle: 'execution.series', valeur: String(series) }] : []),
-      ...(minutes ? [{ cle: 'journal.duration', valeur: dureeLisible(minutes) }] : []),
+      ...(duree?.minutes ? [{ cle: 'journal.duration', valeur: dureeComptee(duree) }] : []),
     ];
   });
 

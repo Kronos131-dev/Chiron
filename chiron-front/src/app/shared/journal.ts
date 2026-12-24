@@ -1,6 +1,6 @@
 import { SanteActiviteDto } from '../service/chiron-api';
 import { jourIso } from '../util/dates';
-import { minutesDeSeance } from './duree-seance';
+import { DureeSeance } from '../util/duration';
 import { ExerciceForm, exerciceFormFromDto } from './exercise-forms';
 import { tonnage } from './soulevement';
 
@@ -11,7 +11,7 @@ export interface SeanceJournal {
   jour: string;
   tonnage: number;
   series: number;
-  minutes: number | null;
+  duree: DureeSeance | null;
   exercices: ExerciceForm[];
 }
 
@@ -34,7 +34,7 @@ export function lireSeance(dto: any): SeanceJournal {
     jour: jourIso(quand),
     tonnage: tonnage(exercices),
     series: exercices.reduce((total, { series }) => total + series.length, 0),
-    minutes: minutesDeSeance({ ...dto, exercices }),
+    duree: dto.duree ?? null,
     exercices,
   };
 }

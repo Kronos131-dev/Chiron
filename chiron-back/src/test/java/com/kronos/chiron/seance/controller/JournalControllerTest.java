@@ -1,11 +1,13 @@
 package com.kronos.chiron.seance.controller;
 
+import com.kronos.chiron.seance.dto.DureeSeanceDto;
 import com.kronos.chiron.seance.dto.PassagePrecedentDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
+import com.kronos.chiron.seance.service.DureeCompteeService;
 import com.kronos.chiron.seance.service.PassagePrecedentService;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import com.kronos.chiron.security.JwtService;
@@ -23,6 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.mockito.Mockito.when;
@@ -48,6 +51,8 @@ class JournalControllerTest {
     private Clock clock;
     @MockitoBean
     private PassagePrecedentService passagePrecedentService;
+    @MockitoBean
+    private DureeCompteeService dureeCompteeService;
     @MockitoBean
     private JwtService jwtService;
     @MockitoBean
@@ -86,11 +91,15 @@ class JournalControllerTest {
         when(seanceRepository.findByUtilisateurUsernameAndHistoriqueTrueOrderByStartTimeDesc("alice"))
                 .thenReturn(List.of(seance));
         when(seanceMapper.toDto(seance)).thenReturn(dto);
+        when(dureeCompteeService.parSeance("alice", List.of(seance)))
+                .thenReturn(Map.of(1L, new DureeSeanceDto(68, true)));
 
         mockMvc.perform(get("/api/journal/historique").param("username", "alice"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].titre").value("Push Day"))
-                .andExpect(jsonPath("$[0].id").value(1));
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].duree.minutes").value(68))
+                .andExpect(jsonPath("$[0].duree.estimee").value(true));
     }
 
     @Test

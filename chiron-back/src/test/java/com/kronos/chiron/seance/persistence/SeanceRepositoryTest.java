@@ -1,5 +1,8 @@
 package com.kronos.chiron.seance.persistence;
 
+import com.kronos.chiron.exercice.model.ExerciceDefinition;
+import com.kronos.chiron.exercice.model.MuscleGroup;
+import com.kronos.chiron.seance.model.CardioType;
 import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.model.Serie;
@@ -19,6 +22,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 @DataJpaTest
 @ActiveProfiles("test")
@@ -95,6 +99,31 @@ class SeanceRepositoryTest {
                 .findEnCours(user.getId());
 
         assertThat(result).isEmpty();
+    }
+
+    @Test
+    void findDurees_finishedSessions_tellStrengthFromCardio() {
+        LocalDateTime debut = LocalDateTime.of(2026, 12, 21, 18, 0);
+        ajouterExercice(makeSeance("Course", true, 1, debut, debut.plusHours(1)), CardioType.COURSE);
+        Seance mixte = makeSeance("Mixte", true, 1, debut, debut.plusHours(2));
+        ajouterExercice(mixte, CardioType.COURSE);
+        ajouterExercice(mixte, null);
+        mixte.addExercice(Exercice.builder().nom("Sans fiche").build());
+        ajouterExercice(makeSeance("En cours", true, 1, debut, null), null);
+        ajouterExercice(makeSeance("Modèle", false, 1, debut, debut.plusHours(3)), null);
+        makeSeance("Vide", true, 1, debut, debut.plusHours(4));
+        em.flush();
+        em.clear();
+
+        assertThat(seanceRepository.findDurees("testuser"))
+                .extracting(DureeFaite::getDebut, DureeFaite::getFin, DureeFaite::getExercicesDeMusculation)
+                .containsExactlyInAnyOrder(tuple(debut, debut.plusHours(1), 0L), tuple(debut, debut.plusHours(2), 2L));
+    }
+
+    private void ajouterExercice(Seance seance, CardioType cardio) {
+        ExerciceDefinition fiche = em.persist(ExerciceDefinition.builder().nomFr("Fiche").nomEn("Fiche")
+                .musclePrincipal(MuscleGroup.CARDIO).cardioType(cardio).build());
+        seance.addExercice(Exercice.builder().nom("Fiche").definition(fiche).build());
     }
 
     @Test

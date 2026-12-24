@@ -28,7 +28,7 @@ import {
 import { musclesSollicites } from '../../shared/seance-active';
 import { Chargement, EN_ATTENTE, suivre } from '../../util/chargement';
 import { jourIso } from '../../util/dates';
-import { dureeLisible } from '../../util/duration';
+import { dureeComptee } from '../../util/duration';
 import { couleurDuMetal } from '../../util/incandescence';
 import { HeaderComponent } from '../shared/header/header';
 import { Bouton } from '../ui/bouton/bouton';
@@ -82,14 +82,15 @@ export class Journal implements OnInit {
   protected readonly totaux = computed(() => {
     const seances = this.duMois();
     const kilos = seances.reduce((total, { tonnage }) => total + tonnage, 0);
-    const minutes = seances.reduce((total, seance) => total + (seance.minutes ?? 0), 0);
+    const minutes = seances.reduce((total, seance) => total + (seance.duree?.minutes ?? 0), 0);
+    const estimee = seances.some(({ duree }) => duree?.estimee);
     return [
       {
         cle: seances.length > 1 ? 'journal.seances' : 'journal.seance',
         valeur: String(seances.length),
       },
       ...(kilos ? [{ cle: 'execution.kilos', valeur: this.nombre(kilos) }] : []),
-      ...(minutes ? [{ cle: 'journal.duration', valeur: dureeLisible(minutes) }] : []),
+      ...(minutes ? [{ cle: 'journal.duration', valeur: dureeComptee({ minutes, estimee }) }] : []),
     ];
   });
   protected readonly lignes = computed(() =>
@@ -184,11 +185,11 @@ export class Journal implements OnInit {
     return new Intl.DateTimeFormat(this.i18n.lang(), { weekday: 'short' }).format(date);
   }
 
-  private details({ tonnage, series, minutes }: SeanceJournal): string {
+  private details({ tonnage, series, duree }: SeanceJournal): string {
     return [
       tonnage ? `${this.nombre(tonnage)}\u00a0kg` : '',
       this.i18n.pluriel('today.series', series),
-      minutes ? dureeLisible(minutes) : '',
+      duree?.minutes ? dureeComptee(duree) : '',
     ]
       .filter(Boolean)
       .join(', ');

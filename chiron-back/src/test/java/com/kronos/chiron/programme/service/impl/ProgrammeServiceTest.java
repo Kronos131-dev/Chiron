@@ -130,7 +130,7 @@ class ProgrammeServiceTest {
 
     private SeanceDto seanceEnvoyee(String cle) {
         return new SeanceDto(null, "Push", null, LocalDateTime.now(clock), LocalDateTime.now(clock), 1, false, null,
-                List.of(), null, cle);
+                List.of(), null, cle, null);
     }
 
     @Test

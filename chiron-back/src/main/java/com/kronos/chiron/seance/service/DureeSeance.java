@@ -21,6 +21,11 @@ public final class DureeSeance {
         return entre(seance.getStartTime(), seance.getEndTime(), () -> estDuCardio(seance));
     }
 
+    public static boolean estOubliee(Seance seance) {
+        return seance.getStartTime() != null && seance.getEndTime() != null
+                && seance.getEndTime().isAfter(seance.getStartTime()) && de(seance).isEmpty();
+    }
+
     // WHY: une séance qui dépasse ces bornes a été oubliée ouverte. Son heure de fin est celle où l'athlète
     // a rouvert l'application, elle ne dit rien de l'effort : la durée est inconnue, pas plafonnée.
     // Savoir si la séance est du cardio lit ses exercices en base, donc seule une séance longue le demande.
