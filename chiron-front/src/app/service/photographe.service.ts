@@ -23,7 +23,7 @@ export class PhotographeService {
   private album: Promise<Cache | null> | null = null;
   private studio: Studio | null = null;
   private auTravail = false;
-  private enPanne = false;
+  private enPanne = typeof WebGL2RenderingContext === 'undefined';
   private fermeture: ReturnType<typeof setTimeout> | undefined;
 
   photo(exercice: ExerciceAPhotographier, cote: number): Promise<string | null> {
