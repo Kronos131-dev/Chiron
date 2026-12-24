@@ -1,8 +1,13 @@
 package com.kronos.chiron.seance.service.impl;
 
+import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.serviceUnavailable;
 
+import com.kronos.chiron.core.ia.DemandeStructuree;
 import com.kronos.chiron.core.ia.ModeleStructure;
+import com.kronos.chiron.core.ia.SchemaJson;
+import com.kronos.chiron.core.ia.model.UsageIa;
+import com.kronos.chiron.core.ia.service.MesureIa;
 import com.kronos.chiron.exercice.persistence.ExerciceDefinitionRepository;
 import com.kronos.chiron.exercice.persistence.NomExercice;
 import com.kronos.chiron.seance.dto.ActionSeanceDto;
@@ -13,10 +18,11 @@ import com.kronos.chiron.seance.dto.SerieEnCoursDto;
 import com.kronos.chiron.seance.model.TypeActionSeance;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
 import com.kronos.chiron.seance.service.CommandeSeanceService;
+import com.kronos.chiron.utilisateur.model.Utilisateur;
+import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -99,6 +105,8 @@ public class CommandeSeanceServiceImpl implements CommandeSeanceService {
     private static final Map<String, Object> SCHEMA = schema();
 
     private final ModeleStructure modele;
+    private final MesureIa mesure;
+    private final UtilisateurRepository utilisateurs;
     private final ExerciceDefinitionRepository definitions;
     private final ExerciceRepository exercices;
     private final Clock clock;
@@ -110,15 +118,24 @@ public class CommandeSeanceServiceImpl implements CommandeSeanceService {
         List<NomExercice> connus = bibliotheque();
         String consigne = CONSIGNE + numerotes(connus.stream().map(NomExercice::pourLeModele).toList());
         String texte = situation(username, demande, connus);
-        Reponse lue = modele.demander(consigne, texte, null, SCHEMA, Reponse.class);
+        DemandeStructuree question = DemandeStructuree.builder().usage(UsageIa.SEANCE)
+                .utilisateurId(utilisateur(username)).consigne(consigne).texte(texte)
+                .schema(SCHEMA).build();
+        mesure.verifierQuota(question.utilisateurId());
+        Reponse lue = modele.demander(question, Reponse.class);
         if (!estCoherente(lue, demande, connus.size())) {
-            lue = modele.demander(consigne, texte + RAPPEL, null, SCHEMA, Reponse.class);
+            lue = modele.demander(question.toBuilder().texte(texte + RAPPEL).build(), Reponse.class);
             if (!estCoherente(lue, demande, connus.size())) {
                 throw serviceUnavailable("Cette demande n'a pas pu être comprise");
             }
         }
-        boolean question = lue.question() && lue.actions().isEmpty();
-        return new CommandeSeanceDto(question, lue.actions().stream().map(a -> action(a, connus)).toList());
+        boolean enQuestion = lue.question() && lue.actions().isEmpty();
+        return new CommandeSeanceDto(enQuestion, lue.actions().stream().map(a -> action(a, connus)).toList());
+    }
+
+    private Long utilisateur(String username) {
+        return utilisateurs.findByUsername(username).map(Utilisateur::getId)
+                .orElseThrow(() -> notFound("Utilisateur introuvable : " + username));
     }
 
     private boolean estCoherente(Reponse lue, CommandeSeanceRequest demande, int connus) {
@@ -212,30 +229,14 @@ public class CommandeSeanceServiceImpl implements CommandeSeanceService {
                 .collect(Collectors.joining("\n"));
     }
 
-    // WHY: le modèle remplit les champs dans l'ordre du schéma, d'où des LinkedHashMap : l'action se
-    // décide avant ses valeurs.
     private static Map<String, Object> schema() {
-        Map<String, Object> entier = Map.of("type", "integer");
-        Map<String, Object> champs = new LinkedHashMap<>();
-        champs.put("type", Map.of("type", "string", "enum",
-                Arrays.stream(TypeActionSeance.values()).map(Enum::name).toList()));
-        champs.put("nom", Map.of("type", "string"));
-        champs.put("numero", entier);
-        champs.put("cible", entier);
-        champs.put("lien", Map.of("type", "string", "enum", LIENS));
-        champs.put("avec", entier);
-        champs.put("serie", entier);
-        champs.put("nombre", entier);
-        champs.put("reps", entier);
-        champs.put("poids", Map.of("type", "number"));
-        champs.put("faite", Map.of("type", "boolean"));
-        Map<String, Object> action = Map.of("type", "object", "additionalProperties", false, "properties", champs,
-                "required", List.copyOf(champs.keySet()));
-        Map<String, Object> reponse = new LinkedHashMap<>();
-        reponse.put("question", Map.of("type", "boolean"));
-        reponse.put("actions", Map.of("type", "array", "items", action));
-        return Map.of("type", "object", "additionalProperties", false, "required", List.of("question", "actions"),
-                "properties", reponse);
+        Map<String, Object> action = SchemaJson.objet().champ("type", SchemaJson.choix(TypeActionSeance.values()))
+                .champ("nom", SchemaJson.TEXTE).champ("numero", SchemaJson.ENTIER).champ("cible", SchemaJson.ENTIER)
+                .champ("lien", SchemaJson.choix(LIENS)).champ("avec", SchemaJson.ENTIER)
+                .champ("serie", SchemaJson.ENTIER).champ("nombre", SchemaJson.ENTIER).champ("reps", SchemaJson.ENTIER)
+                .champ("poids", SchemaJson.NOMBRE).champ("faite", SchemaJson.BOOLEEN).construire();
+        return SchemaJson.objet().champ("question", SchemaJson.BOOLEEN).champ("actions", SchemaJson.liste(action))
+                .construire();
     }
 
     record Reponse(boolean question, List<Action> actions) {

@@ -87,9 +87,17 @@ chiron:
     structure:
       modele: ${CHIRON_AI_STRUCTURE_MODEL:openai/gpt-6-luna}
       modele-photo: ${CHIRON_AI_VISION_MODEL:google/gemini-3.1-flash-lite}
+      # Aucune conservation chez l'hébergeur. À allumer après avoir vérifié sur
+      # openrouter.ai/api/v1/endpoints/zdr que les deux modèles ci-dessus y figurent.
+      zdr: ${CHIRON_AI_STRUCTURE_ZDR:false}
     gemini:
       cle: ${GEMINI_API_KEY:}
       modele: ${CHIRON_AI_GEMINI_MODEL:gemini-3.1-flash-lite}
+    # Par compte et par jour. Le premier des deux plafonds atteint ferme l'IA de l'application
+    # jusqu'au lendemain ; l'assistant connecté par MCP n'est pas concerné.
+    quota:
+      appels-par-jour: ${CHIRON_AI_QUOTA_APPELS:300}
+      cout-par-jour-usd: ${CHIRON_AI_QUOTA_USD:0.30}
 
   uploads-dir: ${UPLOADS_DIR:./uploads/images}
 

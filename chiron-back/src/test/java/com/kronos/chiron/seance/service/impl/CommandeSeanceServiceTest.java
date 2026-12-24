@@ -1,6 +1,10 @@
 package com.kronos.chiron.seance.service.impl;
 
+import com.kronos.chiron.core.ia.DemandeStructuree;
 import com.kronos.chiron.core.ia.ModeleStructure;
+import com.kronos.chiron.core.ia.service.MesureIa;
+import com.kronos.chiron.utilisateur.model.Utilisateur;
+import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import com.kronos.chiron.exercice.persistence.ExerciceDefinitionRepository;
 import com.kronos.chiron.exercice.persistence.NomExercice;
 import com.kronos.chiron.seance.dto.ActionSeanceDto;
@@ -22,6 +26,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import static com.kronos.chiron.seance.model.TypeActionSeance.AJOUTER_EXERCICE;
@@ -41,9 +46,12 @@ import static org.mockito.Mockito.when;
 class CommandeSeanceServiceTest {
 
     private final ModeleStructure modele = mock(ModeleStructure.class);
+    private final MesureIa mesure = mock(MesureIa.class);
+    private final UtilisateurRepository utilisateurs = mock(UtilisateurRepository.class);
     private final ExerciceDefinitionRepository definitions = mock(ExerciceDefinitionRepository.class);
     private final ExerciceRepository exercices = mock(ExerciceRepository.class);
-    private final CommandeSeanceServiceImpl service = new CommandeSeanceServiceImpl(modele, definitions, exercices,
+    private final CommandeSeanceServiceImpl service = new CommandeSeanceServiceImpl(modele, mesure, utilisateurs,
+            definitions, exercices,
             Clock.fixed(Instant.parse("2026-12-23T12:00:00Z"), ZoneOffset.UTC));
 
     @BeforeEach
@@ -51,6 +59,8 @@ class CommandeSeanceServiceTest {
         when(definitions.findNoms()).thenReturn(
                 List.of(new NomExercice(825L, "Extension triceps poulie haute", "Triceps Pushdown"),
                         new NomExercice(746L, "Curl poulie", "Cable Curl")));
+        when(utilisateurs.findByUsername("alice"))
+                .thenReturn(Optional.of(Utilisateur.builder().id(7L).username("alice").build()));
         when(exercices.findHabitudes(any(), any(), any())).thenReturn(List.of(746L, 9999L));
     }
 
@@ -86,7 +96,7 @@ class CommandeSeanceServiceTest {
         repond(impossible);
 
         assertThatThrownBy(this::comprendre).hasMessageContaining("comprise");
-        verify(modele, times(2)).demander(any(), any(), any(), any(), eq(Reponse.class));
+        verify(modele, times(2)).demander(any(), eq(Reponse.class));
     }
 
     static Stream<Action> impossibles() {
@@ -102,7 +112,7 @@ class CommandeSeanceServiceTest {
 
     @Test
     void comprendre_secondAnswerCoherent_isKept() {
-        when(modele.demander(any(), any(), any(), any(), eq(Reponse.class))).thenReturn(
+        when(modele.demander(any(), eq(Reponse.class))).thenReturn(
                 new Reponse(false, List.of(action(AJOUTER_SERIES, 4, "AUCUN", -1, -1, 8, 80))),
                 new Reponse(false, List.of(action(AJOUTER_SERIES, 1, "AUCUN", -1, -1, 8, 80))));
 
@@ -111,7 +121,7 @@ class CommandeSeanceServiceTest {
 
     @Test
     void comprendre_question_carriesNoAction() {
-        when(modele.demander(any(), any(), any(), any(), eq(Reponse.class)))
+        when(modele.demander(any(), eq(Reponse.class)))
                 .thenReturn(new Reponse(true, List.of()));
 
         CommandeSeanceDto reponse = comprendre();
@@ -126,12 +136,12 @@ class CommandeSeanceServiceTest {
 
         comprendre();
 
-        ArgumentCaptor<String> texte = ArgumentCaptor.forClass(String.class);
-        ArgumentCaptor<String> consigne = ArgumentCaptor.forClass(String.class);
-        verify(modele).demander(consigne.capture(), texte.capture(), any(), any(), eq(Reponse.class));
-        assertThat(texte.getValue()).contains("1 Développé couché : 8 x 100.0 kg faite, 8 x 100.0 kg à faire",
+        ArgumentCaptor<DemandeStructuree> demande = ArgumentCaptor.forClass(DemandeStructuree.class);
+        verify(modele).demander(demande.capture(), eq(Reponse.class));
+        assertThat(demande.getValue().texte()).contains("1 Développé couché : 8 x 100.0 kg faite, 8 x 100.0 kg à faire",
                 "HABITUDES : 2\n", "PHRASE : ajoute");
-        assertThat(consigne.getValue()).contains("1 Extension triceps poulie haute | Triceps Pushdown\n2 Curl");
+        assertThat(demande.getValue().consigne())
+                .contains("1 Extension triceps poulie haute | Triceps Pushdown\n2 Curl");
     }
 
     private CommandeSeanceDto comprendre() {
@@ -141,7 +151,7 @@ class CommandeSeanceServiceTest {
     }
 
     private void repond(Action... actions) {
-        when(modele.demander(any(), any(), any(), any(), eq(Reponse.class)))
+        when(modele.demander(any(), eq(Reponse.class)))
                 .thenReturn(new Reponse(false, List.of(actions)));
     }
 

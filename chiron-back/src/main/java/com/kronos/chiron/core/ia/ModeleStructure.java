@@ -2,6 +2,9 @@ package com.kronos.chiron.core.ia;
 
 import static com.kronos.chiron.core.exceptions.ErrorFactory.serviceUnavailable;
 
+import com.kronos.chiron.core.ia.model.AppelIa;
+import com.kronos.chiron.core.ia.model.IssueIa;
+import com.kronos.chiron.core.ia.service.MesureIa;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -19,6 +22,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 @Slf4j
@@ -27,78 +31,123 @@ public class ModeleStructure {
     private static final int JETONS_MAX = 2000;
 
     private final JsonMapper json;
+    private final MesureIa mesure;
     private final List<Fournisseur> fournisseurs;
 
-    public ModeleStructure(JsonMapper json,
+    public ModeleStructure(JsonMapper json, MesureIa mesure,
             @Value("${langchain4j.open-ai.chat-model.api-key:}") String cleOpenRouter,
             @Value("${langchain4j.open-ai.chat-model.base-url}") String urlOpenRouter,
             @Value("${chiron.ia.structure.modele:openai/gpt-6-luna}") String modele,
             @Value("${chiron.ia.structure.modele-photo:google/gemini-3.1-flash-lite}") String modelePhoto,
+            @Value("${chiron.ia.structure.zdr:false}") boolean sansConservation,
             @Value("${chiron.ia.gemini.cle:}") String cleGemini,
             @Value("${chiron.ia.gemini.url:https://generativelanguage.googleapis.com/v1beta/openai}") String urlGemini,
             @Value("${chiron.ia.gemini.modele:gemini-3.1-flash-lite}") String modeleGemini) {
         this.json = json;
+        this.mesure = mesure;
         List<Fournisseur> configures = new ArrayList<>();
-        // WHY: « deny » écarte les hébergeurs qui conservent les demandes ; une photo de repas n'a
-        // pas à servir d'entraînement. Le champ est propre à OpenRouter, Gemini le refuserait.
         if (!cleOpenRouter.isBlank()) {
-            configures.add(new Fournisseur("openrouter", modele, modelePhoto, client(urlOpenRouter, cleOpenRouter),
-                    Map.of("provider", Map.of("data_collection", "deny"), "reasoning", Map.of("enabled", false))));
+            configures.add(new Fournisseur("openrouter", modele, modelePhoto, urlOpenRouter, cleOpenRouter,
+                    optionsOpenRouter(sansConservation), true));
         }
         if (!cleGemini.isBlank()) {
             configures
-                    .add(new Fournisseur("gemini", modeleGemini, modeleGemini, client(urlGemini, cleGemini), Map.of()));
+                    .add(new Fournisseur("gemini", modeleGemini, modeleGemini, urlGemini, cleGemini, Map.of(), false));
         }
         this.fournisseurs = List.copyOf(configures);
     }
 
-    public <T> T demander(String consigne, String texte, String imageDataUrl, Map<String, Object> schema,
-            Class<T> type) {
-        List<Map<String, Object>> contenu = new ArrayList<>();
-        contenu.add(Map.of("type", "text", "text", texte));
-        if (imageDataUrl != null) {
-            contenu.add(Map.of("type", "image_url", "image_url", Map.of("url", imageDataUrl)));
-        }
+    // WHY: « deny » écarte les hébergeurs qui entraînent leurs modèles sur les demandes. « zdr » va plus
+    // loin, aucune conservation, mais OpenRouter répond 404 si aucun hébergeur du modèle ne le propose :
+    // il s'allume une fois ce point vérifié. Ces champs lui sont propres, Gemini les refuserait.
+    private static Map<String, Object> optionsOpenRouter(boolean sansConservation) {
+        Map<String, Object> hebergeur = sansConservation
+                ? Map.of("data_collection", "deny", "zdr", true)
+                : Map.of("data_collection", "deny");
+        return Map.of("provider", hebergeur, "reasoning", Map.of("enabled", false), "usage", Map.of("include", true),
+                "temperature", 0);
+    }
+
+    public boolean configure() {
+        return !fournisseurs.isEmpty();
+    }
+
+    public <T> T demander(DemandeStructuree demande, Class<T> type) {
         RuntimeException derniere = null;
         for (Fournisseur fournisseur : fournisseurs) {
-            String modele = imageDataUrl == null ? fournisseur.modeleTexte() : fournisseur.modelePhoto();
+            String modele = demande.photos().isEmpty() ? fournisseur.modeleTexte() : fournisseur.modelePhoto();
+            AppelIa appel = AppelIa.builder().usage(demande.usage()).utilisateurId(demande.utilisateurId())
+                    .modele(modele).issue(IssueIa.ECHEC).build();
+            long debut = System.nanoTime();
             try {
-                return json.readValue(repondre(fournisseur, modele, consigne, contenu, schema), type);
+                T lue = json.readValue(repondre(fournisseur, modele, demande, appel), type);
+                appel.setIssue(IssueIa.REUSSITE);
+                return lue;
             } catch (RestClientException | JacksonException | IllegalStateException e) {
                 log.warn("IA_STRUCTUREE_ECHEC fournisseur={} modele={} : {}", fournisseur.nom(), modele,
                         e.getClass().getSimpleName());
                 derniere = e;
+            } finally {
+                appel.setDureeMs((int) Duration.ofNanos(System.nanoTime() - debut).toMillis());
+                mesure.noter(appel);
             }
         }
         throw serviceUnavailable("L'analyse n'est pas disponible pour l'instant", derniere);
     }
 
     // WHY: OpenRouter répond 200 avec un champ « error » quand l'hébergeur échoue en cours de route.
-    private String repondre(Fournisseur fournisseur, String modele, String consigne, List<Map<String, Object>> contenu,
-            Map<String, Object> schema) {
-        Map<String, Object> corps = new LinkedHashMap<>(fournisseur.options());
-        corps.put("model", modele);
-        corps.put("max_tokens", JETONS_MAX);
-        corps.put("messages", List.of(Map.of("role", "system", "content", consigne),
-                Map.of("role", "user", "content", contenu)));
-        corps.put("response_format", Map.of("type", "json_schema",
-                "json_schema", Map.of("name", "reponse", "strict", true, "schema", schema)));
-        JsonNode reponse = fournisseur.client().post().uri("/chat/completions")
-                .contentType(MediaType.APPLICATION_JSON).body(corps).retrieve().body(JsonNode.class);
-        String texte = reponse == null ? "" : reponse.at("/choices/0/message/content").asString("");
+    private String repondre(Fournisseur fournisseur, String modele, DemandeStructuree demande, AppelIa appel) {
+        JsonNode reponse = fournisseur.client(demande.delai()).post().uri("/chat/completions")
+                .contentType(MediaType.APPLICATION_JSON).body(corps(fournisseur, modele, demande))
+                .retrieve().body(JsonNode.class);
+        if (reponse == null) throw new IllegalStateException("réponse vide");
+        UsageRendu.lire(reponse.path("usage")).reporterSur(appel);
+        String texte = reponse.at("/choices/0/message/content").asString("");
         if (texte.isBlank()) throw new IllegalStateException("réponse vide");
         return texte;
     }
 
-    private static RestClient client(String url, String cle) {
-        SimpleClientHttpRequestFactory delais = new SimpleClientHttpRequestFactory();
-        delais.setConnectTimeout(Duration.ofSeconds(5));
-        delais.setReadTimeout(Duration.ofSeconds(25));
-        return RestClient.builder().requestFactory(delais).baseUrl(url)
-                .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + cle).build();
+    private static Map<String, Object> corps(Fournisseur fournisseur, String modele, DemandeStructuree demande) {
+        Map<String, Object> corps = new LinkedHashMap<>(fournisseur.options());
+        corps.put("model", modele);
+        corps.put("max_tokens", JETONS_MAX);
+        if (fournisseur.gardeLeCache()) corps.put("session_id", "chiron-" + demande.usage().name().toLowerCase());
+        corps.put("messages", List.of(Map.of("role", "system", "content", demande.consigne()),
+                Map.of("role", "user", "content", contenu(demande))));
+        corps.put("response_format", Map.of("type", "json_schema",
+                "json_schema", Map.of("name", "reponse", "strict", true, "schema", demande.schema())));
+        return corps;
     }
 
-    private record Fournisseur(String nom, String modeleTexte, String modelePhoto, RestClient client,
-            Map<String, Object> options) {
+    private static List<Map<String, Object>> contenu(DemandeStructuree demande) {
+        List<Map<String, Object>> contenu = new ArrayList<>();
+        contenu.add(Map.of("type", "text", "text", demande.texte()));
+        for (String photo : demande.photos()) {
+            contenu.add(Map.of("type", "image_url", "image_url", Map.of("url", photo)));
+        }
+        return contenu;
+    }
+
+    // WHY: la consigne d'un usage est longue et identique pour tous. Un même « session_id » ramène ces
+    // demandes chez le même hébergeur, où elle est déjà en cache ; il ne désigne personne.
+    private record Fournisseur(String nom, String modeleTexte, String modelePhoto, String url, String cle,
+            Map<String, Object> options, boolean gardeLeCache, Map<Duration, RestClient> clients) {
+
+        Fournisseur(String nom, String modeleTexte, String modelePhoto, String url, String cle,
+                Map<String, Object> options, boolean gardeLeCache) {
+            this(nom, modeleTexte, modelePhoto, url, cle, options, gardeLeCache, new ConcurrentHashMap<>());
+        }
+
+        RestClient client(Duration delai) {
+            return clients.computeIfAbsent(delai, this::construire);
+        }
+
+        private RestClient construire(Duration delai) {
+            SimpleClientHttpRequestFactory delais = new SimpleClientHttpRequestFactory();
+            delais.setConnectTimeout(delai.compareTo(Duration.ofSeconds(5)) < 0 ? delai : Duration.ofSeconds(5));
+            delais.setReadTimeout(delai);
+            return RestClient.builder().requestFactory(delais).baseUrl(url)
+                    .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + cle).build();
+        }
     }
 }

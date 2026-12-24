@@ -4,7 +4,11 @@ import static com.kronos.chiron.core.exceptions.ErrorFactory.badRequest;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.serviceUnavailable;
 
+import com.kronos.chiron.core.ia.DemandeStructuree;
 import com.kronos.chiron.core.ia.ModeleStructure;
+import com.kronos.chiron.core.ia.SchemaJson;
+import com.kronos.chiron.core.ia.model.UsageIa;
+import com.kronos.chiron.core.ia.service.MesureIa;
 import com.kronos.chiron.nutrition.dto.AlimentDto;
 import com.kronos.chiron.nutrition.dto.AnalyseRepasRequest;
 import com.kronos.chiron.nutrition.dto.LigneAnalyseeDto;
@@ -19,7 +23,6 @@ import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -80,6 +83,7 @@ public class AnalyseRepasServiceImpl implements AnalyseRepasService {
     private static final Map<String, Object> SCHEMA = schema();
 
     private final ModeleStructure modele;
+    private final MesureIa mesure;
     private final AlimentRepository aliments;
     private final RechercheAliments recherche;
     private final UtilisateurRepository utilisateurRepository;
@@ -95,16 +99,19 @@ public class AnalyseRepasServiceImpl implements AnalyseRepasService {
         boolean pesee = demande.photo() == null || !sansTexte && CHIFFRE.matcher(demande.texte()).find();
         Table bruts = table();
         String texte = sansTexte ? "Voici mon assiette." : demande.texte().trim();
-        return lire(texte, demande.photo(), bruts).aliments().stream()
+        mesure.verifierQuota(utilisateur.getId());
+        return lire(utilisateur.getId(), texte, demande.photo(), bruts).aliments().stream()
                 .map(l -> ligne(l, bruts, utilisateur.getId(), pesee))
                 .toList();
     }
 
-    private Reponse lire(String texte, String photo, Table bruts) {
-        String consigne = CONSIGNE + bruts.texte();
-        Reponse lue = modele.demander(consigne, texte, photo, SCHEMA, Reponse.class);
+    private Reponse lire(Long utilisateurId, String texte, String photo, Table bruts) {
+        DemandeStructuree question = DemandeStructuree.builder().usage(UsageIa.ORACLE).utilisateurId(utilisateurId)
+                .consigne(CONSIGNE + bruts.texte()).texte(texte).photos(photo == null ? List.of() : List.of(photo))
+                .schema(SCHEMA).build();
+        Reponse lue = modele.demander(question, Reponse.class);
         if (estComplete(lue, bruts)) return lue;
-        Reponse relue = modele.demander(consigne, texte + RAPPEL, photo, SCHEMA, Reponse.class);
+        Reponse relue = modele.demander(question.toBuilder().texte(texte + RAPPEL).build(), Reponse.class);
         if (estComplete(relue, bruts)) return relue;
         throw serviceUnavailable("Ce repas n'a pas pu être estimé");
     }
@@ -148,28 +155,15 @@ public class AnalyseRepasServiceImpl implements AnalyseRepasService {
         return courante;
     }
 
-    // WHY: le modèle remplit les champs dans l'ordre du schéma. Map.of mélange cet ordre à chaque
-    // démarrage : les calories pouvaient être demandées avant que l'aliment soit nommé.
     private static Map<String, Object> schema() {
-        Map<String, Object> nombre = Map.of("type", "number");
-        Map<String, Object> booleen = Map.of("type", "boolean");
-        Map<String, Object> champs = new LinkedHashMap<>();
-        champs.put("nom", Map.of("type", "string"));
-        champs.put("type",
-                Map.of("type", "string", "enum", List.of(TYPE_BRUT, TYPE_EMBALLE, TYPE_RESTAURANT)));
-        champs.put("numero", Map.of("type", "integer"));
-        champs.put("estime", booleen);
-        champs.put("grammes", nombre);
-        champs.put("sansCalories", booleen);
-        champs.put("kcal", nombre);
-        champs.put("proteines", nombre);
-        champs.put("glucides", nombre);
-        champs.put("lipides", nombre);
-        champs.put("fibres", nombre);
-        Map<String, Object> ligne = Map.of("type", "object", "additionalProperties", false, "properties", champs,
-                "required", List.copyOf(champs.keySet()));
-        return Map.of("type", "object", "additionalProperties", false, "required", List.of("aliments"),
-                "properties", Map.of("aliments", Map.of("type", "array", "items", ligne)));
+        Map<String, Object> ligne = SchemaJson.objet().champ("nom", SchemaJson.TEXTE)
+                .champ("type", SchemaJson.choix(List.of(TYPE_BRUT, TYPE_EMBALLE, TYPE_RESTAURANT)))
+                .champ("numero", SchemaJson.ENTIER).champ("estime", SchemaJson.BOOLEEN)
+                .champ("grammes", SchemaJson.NOMBRE).champ("sansCalories", SchemaJson.BOOLEEN)
+                .champ("kcal", SchemaJson.NOMBRE).champ("proteines", SchemaJson.NOMBRE)
+                .champ("glucides", SchemaJson.NOMBRE).champ("lipides", SchemaJson.NOMBRE)
+                .champ("fibres", SchemaJson.NOMBRE).construire();
+        return SchemaJson.objet().champ("aliments", SchemaJson.liste(ligne)).construire();
     }
 
     record Reponse(List<Ligne> aliments) {

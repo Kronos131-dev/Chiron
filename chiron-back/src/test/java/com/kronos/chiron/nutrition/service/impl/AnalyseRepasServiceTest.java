@@ -1,6 +1,7 @@
 package com.kronos.chiron.nutrition.service.impl;
 
 import com.kronos.chiron.core.ia.ModeleStructure;
+import com.kronos.chiron.core.ia.service.MesureIa;
 import com.kronos.chiron.nutrition.dto.AnalyseRepasRequest;
 import com.kronos.chiron.nutrition.dto.LigneAnalyseeDto;
 import com.kronos.chiron.nutrition.model.Aliment;
@@ -31,7 +32,8 @@ class AnalyseRepasServiceTest {
     private final AlimentRepository aliments = mock(AlimentRepository.class);
     private final RechercheAliments recherche = mock(RechercheAliments.class);
     private final UtilisateurRepository utilisateurs = mock(UtilisateurRepository.class);
-    private final AnalyseRepasServiceImpl service = new AnalyseRepasServiceImpl(modele, aliments, recherche,
+    private final AnalyseRepasServiceImpl service = new AnalyseRepasServiceImpl(modele, mock(MesureIa.class), aliments,
+            recherche,
             utilisateurs);
 
     @BeforeEach
@@ -106,7 +108,7 @@ class AnalyseRepasServiceTest {
     void analyser_firstAnswerLeftAtZero_asksAgain() {
         Ligne vide = new Ligne("Menu XL", "emballe", 0, true, 0, false, 0, 0, 0, 0, 0);
         Ligne estimee = new Ligne("Menu XL", "restaurant", 0, true, 400, false, 250, 12, 22, 13, 0);
-        when(modele.demander(any(), any(), any(), any(), eq(Reponse.class)))
+        when(modele.demander(any(), eq(Reponse.class)))
                 .thenReturn(new Reponse(List.of(vide)), new Reponse(List.of(estimee)));
 
         assertThat(analyser()).singleElement().satisfies(l -> assertThat(l.quantiteG()).isEqualTo(400));
@@ -142,7 +144,7 @@ class AnalyseRepasServiceTest {
     }
 
     private void repond(Ligne... lignes) {
-        when(modele.demander(any(), any(), any(), any(), eq(Reponse.class))).thenReturn(new Reponse(List.of(lignes)));
+        when(modele.demander(any(), eq(Reponse.class))).thenReturn(new Reponse(List.of(lignes)));
     }
 
     private List<LigneAnalyseeDto> analyser() {

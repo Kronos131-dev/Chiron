@@ -13,13 +13,8 @@ import java.util.Map;
 public class ModeleIaConfig {
 
     public static final String CONVERSATION = "modeleConversation";
-    public static final String VOIX = "modeleVoix";
 
-    // WHY: le coach a le temps de réfléchir, l'interprète de commandes vocales n'en a aucun —
-    // l'athlète court, l'ordre est dit, et une réponse qui arrive après trois secondes arrive
-    // après que le service a renoncé.
     private static final Duration DELAI_CONVERSATION = Duration.ofSeconds(90);
-    private static final Duration DELAI_VOIX = Duration.ofSeconds(3);
 
     @Value("${langchain4j.open-ai.chat-model.api-key:}")
     private String cleApi;
@@ -33,18 +28,9 @@ public class ModeleIaConfig {
     @Value("${chiron.ia.journaliser:false}")
     private boolean journaliser;
 
-    public boolean configure() {
-        return cleApi != null && !cleApi.isBlank();
-    }
-
     @Bean(CONVERSATION)
     public ChatModel modeleConversation() {
         return construire(DELAI_CONVERSATION);
-    }
-
-    @Bean(VOIX)
-    public ChatModel modeleVoix() {
-        return construire(DELAI_VOIX);
     }
 
     // WHY: une seule tentative ici. AgentRouter relance déjà, en réinitialisant la mémoire de
