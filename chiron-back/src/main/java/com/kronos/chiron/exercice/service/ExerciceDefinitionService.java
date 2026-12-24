@@ -12,6 +12,8 @@ public interface ExerciceDefinitionService {
 
     List<ExerciceCatalogueDto> catalogue();
 
+    List<ExerciceDefinitionDto> fiches();
+
     ExerciceDefinitionDto getById(Long id);
 
     Resource streamImage(Long id, int index, Integer largeur);

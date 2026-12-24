@@ -46,6 +46,13 @@ public class ExerciceDefinitionController {
                 .body(service.catalogue());
     }
 
+    @GetMapping("/fiches")
+    public ResponseEntity<List<ExerciceDefinitionDto>> fiches() {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(DUREE_CATALOGUE).cachePrivate())
+                .body(service.fiches());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<ExerciceDefinitionDto> getById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getById(id));

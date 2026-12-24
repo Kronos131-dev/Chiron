@@ -76,6 +76,20 @@ class ExerciceDefinitionControllerTest {
                 .andExpect(jsonPath("$[0].mouvement").value("SQUAT"));
     }
 
+    // ── GET /api/exercices/fiches ─────────────────────────────────────────────
+
+    @Test
+    void fiches_retourneToutesLesFichesCompletesEtAutoriseLeCache() throws Exception {
+        when(service.fiches()).thenReturn(List.of(buildDto(1L, "Développé couché", "Bench Press"),
+                buildDto(2L, "Squat à la barre", "Barbell Squat")));
+
+        mockMvc.perform(get("/api/exercices/fiches"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "max-age=600, private"))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[1].nomFr").value("Squat à la barre"));
+    }
+
     // ── GET /api/exercices ────────────────────────────────────────────────────
 
     @Test

@@ -71,6 +71,12 @@ public class ExerciceDefinitionServiceImpl implements ExerciceDefinitionService 
 
     @Transactional(readOnly = true)
     @Override
+    public List<ExerciceDefinitionDto> fiches() {
+        return repository.findAll().stream().map(this::toDto).toList();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public ExerciceDefinitionDto getById(Long id) {
         return repository.findById(id)
                 .map(this::toDto)
