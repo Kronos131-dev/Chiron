@@ -27,7 +27,7 @@ mvn -Dtest=JournalControllerTest test          # works: -Dtest overrides the exc
 mvn -Dtest=ProgrammeServiceTest#creerProgramme_unknownExercise_throws test
 mvn -Dtest='ProgrammeServiceTest,JournalServiceTest' test
 mvn -Dtest='*ServiceTest' test
-mvn -Dtest='WorkoutToolsTest#addSet*' test
+mvn -Dtest='MoteurCoachTest#repondre*' test
 ```
 
 `FlywaySchemaValidationTest` still needs Docker whichever way it is selected.
@@ -72,3 +72,12 @@ Console output is truncated. The full stack trace is in:
 
 For a Spring integration test that failed to start its context, the first error in that file is the
 real one; everything after it is the cascade.
+
+## The model evaluation
+
+`mvn -Pevaluation test` sends the French sets of `src/test/resources/evaluation/` to the real models:
+requests to the coach, phrases dictated during a session, meals described in words. It costs money,
+needs `OPENROUTER_API_KEY` and Docker, and never runs with `mvn test` or in the pipeline. Run it before
+changing a model, `Consigne` or a structured instruction. Reports land in `target/evaluation/`.
+
+`JeuxEvaluationTest` runs with the unit tests and checks the sets themselves, without a model.

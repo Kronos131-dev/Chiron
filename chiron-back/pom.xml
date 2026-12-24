@@ -21,6 +21,8 @@
         <testcontainers.version>1.21.3</testcontainers.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <lombok.version>1.18.44</lombok.version>
+        <groupes/>
+        <groupesExclus>evaluation</groupesExclus>
         <skipUTs>false</skipUTs>
     </properties>
 
@@ -258,6 +260,9 @@
                     <argLine>-Duser.timezone=Europe/Paris -javaagent:${org.mockito:mockito-core:jar}</argLine>
                     <!-- Skippable via -DskipUTs=true (used by the IT CI job) -->
                     <skip>${skipUTs}</skip>
+                    <!-- L'évaluation interroge les vrais modèles : payante, elle ne part que sur demande -->
+                    <groups>${groupes}</groups>
+                    <excludedGroups>${groupesExclus}</excludedGroups>
                     <!-- Unit tests only: excludes Spring-context tests -->
                     <excludes>
                         <exclude>**/controller/**</exclude>
@@ -311,4 +316,14 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>evaluation</id>
+            <properties>
+                <groupes>evaluation</groupes>
+                <groupesExclus/>
+            </properties>
+        </profile>
+    </profiles>
 </project>
