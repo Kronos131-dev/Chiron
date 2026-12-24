@@ -111,7 +111,7 @@ describe('ExerciceDetailComponent', () => {
   });
 
   it("garde les photos quand aucun geste ne montre fidèlement l'exercice", () => {
-    api.getExerciceById.mockReturnValue(of({ ...FICHE, nomEn: 'Board Press' }));
+    api.getExerciceById.mockReturnValue(of({ ...FICHE, nomEn: 'Unheard-of Lift' }));
     const element = ouvrir();
 
     expect(element.querySelector('img[src="/b.jpg"]')).not.toBeNull();

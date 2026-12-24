@@ -19,6 +19,7 @@
             [chaleurs]="chaleurs()"
             [consignes]="etapes()"
             (consigneEnCours)="consigneEnCours.set($event)"
+            (agrandir)="examiner(fiche()!)"
             (prete)="statuePrete.set(true)"
             (indisponible)="statueIndisponible.set(true)"
           >

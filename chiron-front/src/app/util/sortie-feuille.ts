@@ -62,3 +62,19 @@ export function animerLaSortie<R, C>(reference: DialogRef<R, C>): void {
     partir(hote, panneau, voile);
   };
 }
+
+const FONDU = { duration: 180, easing: 'ease-out', fill: 'forwards' };
+
+export function estomperLaSortie<R, C>(reference: DialogRef<R, C>): void {
+  const fermer = reference.close.bind(reference);
+  reference.close = (resultat, options) => {
+    const panneau = reference.overlayRef.overlayElement;
+    if (!panneau.animate || matchMedia(ANIMATIONS_REDUITES).matches) {
+      return fermer(resultat, options);
+    }
+    panneau.style.pointerEvents = 'none';
+    panneau
+      .animate([{ opacity: 1 }, { opacity: 0 }], FONDU as KeyframeAnimationOptions)
+      .finished.finally(() => fermer(resultat, options));
+  };
+}

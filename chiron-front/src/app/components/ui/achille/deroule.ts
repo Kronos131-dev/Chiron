@@ -8,6 +8,8 @@ export interface Etape {
   rang: number;
   effort: Effort;
   duree: number;
+  debut: number;
+  fin: number;
 }
 
 export interface Moment {
@@ -122,8 +124,14 @@ export class Deroule {
           (somme, { depart, arrivee, pause }) => somme + arrivee - depart - pause,
           0,
         ),
+        debut: this.debutDe(numero) - this.origine,
+        fin: numero < etape ? this.debutDe(numero + 1) - this.origine : this.duree,
       };
     });
+  }
+
+  get origine(): number {
+    return this.debutDe(0);
   }
 
   momentA(instant: number): Moment {

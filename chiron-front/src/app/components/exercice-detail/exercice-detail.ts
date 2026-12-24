@@ -18,9 +18,11 @@ import { LocalizePipe, TranslatePipe } from '../../service/translate.pipe';
 import { imageDuMuscle, variantes } from '../../shared/catalogue';
 import { demonstrationDe } from '../../shared/gestes';
 import { clesDeLaFaconDeNoter } from '../../shared/soulevement';
-import { Chaleurs, estUnMuscle } from '../../shared/statue';
+import { Chaleurs, chaleursDeLExercice } from '../../shared/statue';
 import { Chargement, EN_ATTENTE, suivre } from '../../util/chargement';
 import { ilYA } from '../../util/dates';
+import { ExamenService } from '../../service/examen.service';
+import { etapesDeLExecution, lignes } from '../../shared/consignes';
 import { LecteurAchille } from '../ui/achille/lecteur/lecteur';
 import { Bouton } from '../ui/bouton/bouton';
 import { Etat } from '../ui/etat/etat';
@@ -29,11 +31,7 @@ import { HeaderComponent } from '../shared/header/header';
 import { VignetteExercice } from '../shared/vignette-exercice/vignette-exercice';
 
 const COTE_DE_LA_VIGNETTE = 240;
-const CHALEUR_SECONDAIRE = 0.45;
 const ANIMATIONS_REDUITES = '(prefers-reduced-motion: reduce)';
-const PHRASE = /(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ])/u;
-
-const lignes = (texte: string) => texte.split('\n').flatMap((ligne) => ligne.trim() || []);
 
 @Component({
   selector: 'app-exercice-detail',
@@ -84,14 +82,7 @@ export class ExerciceDetailComponent implements OnInit {
   protected readonly image = computed(() => imageDuMuscle(this.fiche()?.musclePrincipal ?? null));
   protected readonly chaleurs = computed<Chaleurs>(() => {
     const fiche = this.fiche();
-    if (!fiche) return {};
-    const secondaires = fiche.musclesSecondaires.filter(estUnMuscle);
-    return {
-      ...Object.fromEntries(secondaires.map((muscle) => [muscle, CHALEUR_SECONDAIRE])),
-      ...(fiche.musclePrincipal && estUnMuscle(fiche.musclePrincipal)
-        ? { [fiche.musclePrincipal]: 1 }
-        : {}),
-    };
+    return fiche ? chaleursDeLExercice(fiche) : {};
   });
   protected readonly miseEnPlace = computed(() =>
     lignes(this.i18n.pick(this.fiche()?.miseEnPlaceFr, this.fiche()?.miseEnPlaceEn)),
@@ -99,11 +90,9 @@ export class ExerciceDetailComponent implements OnInit {
   protected readonly erreurs = computed(() =>
     lignes(this.i18n.pick(this.fiche()?.erreursFr, this.fiche()?.erreursEn)),
   );
-  protected readonly etapes = computed(() => {
-    const texte = this.i18n.pick(this.fiche()?.descriptionFr, this.fiche()?.descriptionEn).trim();
-    const separees = lignes(texte);
-    return separees.length > 1 ? separees : texte.split(PHRASE).filter(Boolean);
-  });
+  protected readonly etapes = computed(() =>
+    etapesDeLExecution(this.i18n.pick(this.fiche()?.descriptionFr, this.fiche()?.descriptionEn)),
+  );
   protected readonly resume = computed(() =>
     this.i18n.lang() === 'fr' ? (this.fiche()?.resumeFr ?? '') : '',
   );
@@ -128,6 +117,7 @@ export class ExerciceDetailComponent implements OnInit {
     protected readonly catalogue: CatalogueService,
     private api: ChironApi,
     private i18n: I18nService,
+    private examen: ExamenService,
   ) {
     effect(() => this.lire(this.id()));
   }
@@ -148,6 +138,10 @@ export class ExerciceDetailComponent implements OnInit {
 
   protected basculerMouvement(): void {
     this.enMouvement.update((enMouvement) => !enMouvement);
+  }
+
+  protected examiner(fiche: ExerciceDefinitionDto): void {
+    void this.examen.ouvrir([fiche], { depuisLaFiche: true });
   }
 
   private nombre(valeur: number): string {

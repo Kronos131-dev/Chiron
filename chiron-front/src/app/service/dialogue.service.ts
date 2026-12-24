@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { ComponentType, Overlay } from '@angular/cdk/overlay';
 import { Dialog, DialogConfig, DialogRef } from '@angular/cdk/dialog';
 import { firstValueFrom } from 'rxjs';
-import { animerLaSortie } from '../util/sortie-feuille';
+import { animerLaSortie, estomperLaSortie } from '../util/sortie-feuille';
 import { intercepterRetourNatif } from './plateforme';
 import { Confirmation, DemandeConfirmation } from '../components/ui/confirmation/confirmation';
 
@@ -36,6 +36,24 @@ export class DialogueService {
       data: donnees,
     });
     animerLaSortie(reference);
+    this.fermerAuRetour(reference);
+    return reference;
+  }
+
+  ouvrirEnGrand<R = unknown, D = unknown, C = unknown>(
+    composant: ComponentType<C>,
+    donnees?: D,
+  ): DialogRef<R, C> {
+    const reference = this.dialog.open<R, D, C>(composant, {
+      panelClass: 'panneau-plein',
+      hasBackdrop: false,
+      width: '100vw',
+      height: '100dvh',
+      maxWidth: '100vw',
+      positionStrategy: this.overlay.position().global().top('0').left('0'),
+      data: donnees,
+    });
+    estomperLaSortie(reference);
     this.fermerAuRetour(reference);
     return reference;
   }

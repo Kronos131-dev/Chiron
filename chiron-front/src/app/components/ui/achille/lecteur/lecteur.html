@@ -12,7 +12,6 @@
       [enMouvement]="enMouvement()"
       [ralenti]="ralenti()"
       [trajectoire]="trajectoire()"
-      [vue]="vue()"
       [libelle]="'achille.libelle' | t"
       (chargee)="demonstration.set($event)"
       (etape)="suivre($event)"
@@ -31,6 +30,16 @@
       </p>
     }
     <div class="absolute top-3 right-3 flex flex-col gap-2">
+      <button
+        appBouton
+        type="button"
+        ton="verre"
+        taille="icone"
+        [attr.aria-label]="'achille.agrandir' | t"
+        (click)="agrandir.emit()"
+      >
+        <ng-icon name="phosphorCornersOut" size="1.25rem" />
+      </button>
       @if (demonstration.trajectoire) {
         <button
           appBouton

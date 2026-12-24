@@ -1,11 +1,15 @@
 <canvas
   #toile
   role="img"
-  class="block size-full cursor-grab touch-pan-y transition-opacity duration-300 select-none active:cursor-grabbing"
+  tabindex="0"
+  class="block size-full cursor-grab transition-opacity duration-500 outline-none select-none active:cursor-grabbing"
+  [class]="prise()"
   [class.opacity-0]="!visible()"
   [attr.aria-label]="libelle()"
-  (pointerdown)="saisir($event)"
-  (pointermove)="tourner($event)"
-  (pointerup)="lacher()"
-  (pointercancel)="lacher()"
+  (pointerdown)="poser($event)"
+  (pointermove)="glisser($event)"
+  (pointerup)="lever($event)"
+  (pointercancel)="abandonner($event)"
+  (wheel)="rouler($event)"
+  (keydown)="taper($event)"
 ></canvas>

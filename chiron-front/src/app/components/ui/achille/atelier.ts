@@ -43,18 +43,24 @@ import { Contraction } from './contraction';
 import { Corps, chargerLeCorps } from './corps';
 import { Deroule, Etape, Moment, harmoniserLeGeste } from './deroule';
 import { Charge, Geste, Porte } from './geste';
+import { debout } from './mouvements/postures';
 import { CorpsPose, Cote, Squelette } from './pose';
+import { Marges, Orbite } from './orbite';
+import { Sanctuaire } from './sanctuaire';
 import { Trace } from './trace';
-
-export type Vue = 'conseillee' | 'face' | 'profil' | 'dos';
 
 const RELIEF = '/images/achille/relief-v1.webp';
 const DEFINITION_MAX = 2;
+const DEFINITION_MIN = 1;
+const CADENCE_VISEE = 1 / 60;
+const CADENCE_TROP_LENTE = 1 / 32;
+const INERTIE_DE_LA_CADENCE = 0.04;
+const SANS_MARGE: Marges = { haut: 0, bas: 0 };
 const CHAMP = 27;
-const EPAISSEUR_DU_CORPS = 0.085;
 const DISTANCE_MINIMALE = 2.9;
 const DISTANCE_DE_PRES = 1.5;
 const RAYON_DU_DISQUE = 0.21;
+const RAYON_DU_DISQUE_AU_SOL = 0.26;
 const DEMI_BARRE = 0.95;
 const BARRE_A_L_IMAGE = 0.84;
 const DEMI_PLATEAU = 0.17;
@@ -69,16 +75,12 @@ const DEBORD_DE_LA_CHARGE: Partial<Record<Charge, number>> = {
 const PORTES_A_LA_MAIN: Porte[] = ['mains', 'jointes', 'dos', 'clavicules'];
 const MONTEE_EN_CHALEUR = 0.25;
 const LONGUEUR_DE_MAIN = 0.2;
-const HAUTEUR_DU_REGARD = 0.2;
-const MARGE = 0.93;
-const PASSES_DE_CADRAGE = 4;
-const DUREE_DU_REGARD = 0.55;
 const POINTS_DU_TRACE = 120;
 
 const GONFLEMENT = 0.0075;
-const AZIMUTS: Record<Exclude<Vue, 'conseillee'>, number> = { face: 0, profil: 90, dos: 180 };
 const LOIN_DU_CORPS = new Vector4(0, 99, 0, 1);
 const ECHANTILLONS_DU_GESTE = 32;
+const PART_DU_CHEMIN_PARCOURU = 0.8;
 
 const DECLARATIONS_DU_SOMMET = `
 #include <common>
@@ -216,9 +218,15 @@ function reflets(rendu: WebGLRenderer): WebGLRenderTarget {
   return cible;
 }
 
+interface GesteJoue {
+  geste: Geste;
+  charge: Charge;
+  partDuSol: boolean;
+}
+
 export class Atelier {
-  azimut = 0.6;
   vitesse = 1;
+  readonly orbite: Orbite;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(CHAMP, 1, 0.1, 30);
   private readonly chaleurs = { value: new Array<number>(16).fill(0) };
@@ -239,15 +247,17 @@ export class Atelier {
   private readonly sol: Mesh;
   private agres: Agres | null = null;
   private deroule: Deroule | null = null;
+  private joue: GesteJoue | null = null;
+  private disques: number[] | null = null;
   private instant = 0;
+  private momentFort = 0;
+  private definition = DEFINITION_MAX;
+  private taille = { largeur: 1, hauteur: 1, marges: SANS_MARGE };
+  private cadence = CADENCE_VISEE;
   private chaleursDuGeste: Chaleurs = {};
   private trajectoireVisible = false;
   private enBarre = false;
-  private cible = new Vector3(0, 0.9, 0);
-  private encombrement: Vector3[] = [];
-  private azimutDuGeste = 0;
-  private auPlusPres = DISTANCE_MINIMALE;
-  private regard: { depart: number; arrivee: number; part: number } | null = null;
+  private sanctuaire: Sanctuaire | null = null;
   private trace: Trace | null = null;
 
   private constructor(
@@ -255,6 +265,7 @@ export class Atelier {
     private readonly corps: Corps,
     private readonly relief: Texture,
   ) {
+    this.orbite = new Orbite(this.camera);
     rendu.outputColorSpace = SRGBColorSpace;
     rendu.toneMapping = ACESFilmicToneMapping;
     rendu.toneMappingExposure = 1.12;
@@ -319,23 +330,44 @@ export class Atelier {
   }
 
   jouer(geste: Geste, charge: Charge): void {
-    if (this.agres) {
-      this.scene.remove(this.agres.groupe);
-      this.agres.liberer();
-    }
-    this.agres = new Agres(geste, charge);
-    this.enBarre = !!geste.porte && (charge === 'barre' || charge === 'guidee');
-    this.scene.add(this.agres.groupe);
-    this.deroule = new Deroule(harmoniserLeGeste(geste, this.squelette));
-    this.instant = 0;
-    const poses = this.posesDuGeste(this.deroule);
-    this.contraction.mesurer(poses);
-    this.azimutDuGeste = MathUtils.degToRad(geste.azimut ?? 35);
-    this.azimut = this.azimutDuGeste;
-    this.regard = null;
+    const { deroule, poses } = this.monter(geste, charge);
     this.cadrer(geste, charge, poses);
-    this.tracer(geste, this.deroule);
+    this.tracer(geste, deroule);
     this.avancer(0);
+  }
+
+  photographier(geste: Geste, charge: Charge, chaleurs: Chaleurs, cote: number): void {
+    this.rendu.setPixelRatio(1);
+    this.rendu.setSize(cote, cote, false);
+    this.orbite.ajuster(cote, cote, SANS_MARGE);
+    this.monter(geste, charge);
+    this.effacerLaTrace();
+    this.instant = this.momentFort;
+    this.chauffer(chaleurs);
+    this.cadrer(geste, charge, [this.poseCourante()]);
+    this.avancer(0);
+    this.peindre();
+  }
+
+  lester(disques: number[] | null): void {
+    this.disques = disques;
+    if (!this.joue || !this.agres) return;
+    this.equiper(this.joue);
+    this.avancer(0);
+  }
+
+  allerAuMomentFort(): void {
+    this.instant = this.momentFort;
+    this.avancer(0);
+  }
+
+  finApres(repetitions: number): number {
+    if (repetitions === Infinity) return Infinity;
+    return repetitions * (this.deroule?.duree ?? 0) + this.momentFort;
+  }
+
+  get ecoule(): number {
+    return this.instant;
   }
 
   chauffer(chaleurs: Chaleurs): void {
@@ -355,10 +387,6 @@ export class Atelier {
     return !!this.trace;
   }
 
-  get enRotation(): boolean {
-    return !!this.regard;
-  }
-
   montrerLaTrajectoire(visible: boolean): void {
     this.trajectoireVisible = visible;
     if (this.trace) this.trace.groupe.visible = visible;
@@ -369,58 +397,75 @@ export class Atelier {
     this.avancer(0);
   }
 
-  regarderDepuis(vue: Vue): void {
-    const vise = vue === 'conseillee' ? this.azimutDuGeste : MathUtils.degToRad(AZIMUTS[vue]);
-    const tour = 2 * Math.PI;
-    const ecart = ((((vise - this.azimut) % tour) + tour * 1.5) % tour) - Math.PI;
-    this.regard = { depart: this.azimut, arrivee: this.azimut + ecart, part: 0 };
+  eleverLeSanctuaire(): void {
+    this.sanctuaire ??= new Sanctuaire(this.scene);
+    this.sol.visible = false;
   }
 
-  tourner(radians: number): void {
-    this.regard = null;
-    this.azimut += radians;
-  }
-
-  suivreLeRegard(secondes: number): void {
-    if (!this.regard) return;
-    const { depart, arrivee } = this.regard;
-    this.regard.part = Math.min(1, this.regard.part + secondes / DUREE_DU_REGARD);
-    this.azimut = MathUtils.lerp(depart, arrivee, MathUtils.smootherstep(this.regard.part, 0, 1));
-    if (this.regard.part >= 1) this.regard = null;
-  }
-
-  ajuster(largeur: number, hauteur: number): void {
-    this.rendu.setPixelRatio(Math.min(devicePixelRatio, DEFINITION_MAX));
+  ajuster(largeur: number, hauteur: number, marges: Marges = SANS_MARGE): void {
+    this.taille = { largeur, hauteur, marges };
+    this.rendu.setPixelRatio(Math.min(devicePixelRatio, this.definition));
     this.rendu.setSize(largeur, hauteur, false);
-    this.camera.aspect = largeur / Math.max(1, hauteur);
-    this.camera.updateProjectionMatrix();
+    this.orbite.ajuster(largeur, hauteur, marges);
   }
 
   avancer(secondes: number): void {
     if (!this.deroule) return;
     this.instant += secondes * this.vitesse;
     this.attiser(secondes * this.vitesse);
-    const pose = this.squelette.poser(this.deroule.poseA(this.instant));
+    const pose = this.poseCourante();
     this.appliquer(pose);
     this.agres?.suivre(pose);
     this.trace?.suivre(this.pointsPortes(pose));
   }
 
+  // WHY: un téléphone modeste préfère une image un peu moins fine à une image saccadée. La définition
+  // baisse d'un cran quand la cadence s'effondre, et ne remonte pas : l'aller-retour se verrait.
+  tenirLaCadence(secondes: number): void {
+    this.cadence += (secondes - this.cadence) * INERTIE_DE_LA_CADENCE;
+    if (this.cadence < CADENCE_TROP_LENTE || this.definition <= DEFINITION_MIN) return;
+    this.definition = Math.max(DEFINITION_MIN, this.definition - 0.5);
+    this.cadence = CADENCE_VISEE;
+    this.ajuster(this.taille.largeur, this.taille.hauteur, this.taille.marges);
+  }
+
+  // WHY: une répétition se lit à partir de son premier effort. Le temps mort qui ouvre la boucle
+  // appartient à la fin de la précédente.
+  get avancement(): number {
+    const { duree, origine } = this.deroule ?? { duree: 1, origine: 0 };
+    return (((this.instant - origine) % duree) + duree) % duree;
+  }
+
+  allerA(avancement: number): void {
+    this.instant = avancement + (this.deroule?.origine ?? 0);
+    this.avancer(0);
+  }
+
+  get duree(): number {
+    return this.deroule?.duree ?? 0;
+  }
+
+  animerLeDecor(secondes: number): void {
+    this.sanctuaire?.vivre(secondes);
+  }
+
   peindre(): void {
-    const { centre, distance } = this.cadrageDepuis(this.azimut);
-    this.camera.position.copy(this.regardDepuis(this.azimut)).multiplyScalar(distance).add(centre);
-    this.camera.lookAt(centre);
+    this.orbite.placer();
+    const { azimut, centre } = this.orbite;
     this.soleil.position
-      .set(Math.sin(this.azimut - 0.75) * 3, 4.2, Math.cos(this.azimut - 0.75) * 3)
-      .add(this.cible);
-    this.soleil.target.position.copy(this.cible);
-    this.scene.environmentRotation.y = this.azimut;
+      .set(Math.sin(azimut - 0.75) * 3, 4.2, Math.cos(azimut - 0.75) * 3)
+      .add(centre);
+    this.soleil.target.position.copy(centre);
+    this.scene.environmentRotation.y = azimut;
+    this.agres?.effacerDevant(this.camera.position);
+    this.sanctuaire?.suivreLOeil(this.camera.position);
     this.rendu.render(this.scene, this.camera);
   }
 
   fermer(): void {
     this.agres?.liberer();
     this.trace?.liberer();
+    this.sanctuaire?.liberer();
     this.scene.traverse((objet: Object3D) => {
       if (objet instanceof Mesh) objet.geometry.dispose();
     });
@@ -434,6 +479,51 @@ export class Atelier {
     this.environnement.dispose();
     this.rendu.dispose();
     this.rendu.forceContextLoss();
+  }
+
+  private monter(geste: Geste, charge: Charge): { deroule: Deroule; poses: CorpsPose[] } {
+    this.enBarre = !!geste.porte && (charge === 'barre' || charge === 'guidee');
+    const deroule = new Deroule(harmoniserLeGeste(geste, this.squelette));
+    this.deroule = deroule;
+    this.instant = 0;
+    const poses = this.posesDuGeste(deroule);
+    const auPlusBas = Math.min(...poses.map(({ mains }) => mains.G.prise.y));
+    this.joue = { geste, charge, partDuSol: auPlusBas < RAYON_DU_DISQUE_AU_SOL };
+    this.equiper(this.joue);
+    this.momentFort = (this.rangLePlusParlant(poses) * deroule.duree) / ECHANTILLONS_DU_GESTE;
+    this.contraction.mesurer(poses);
+    this.orbite.viser(MathUtils.degToRad(geste.azimut ?? 35));
+    return { deroule, poses };
+  }
+
+  private equiper({ geste, charge, partDuSol }: GesteJoue): void {
+    if (this.agres) {
+      this.scene.remove(this.agres.groupe);
+      this.agres.liberer();
+    }
+    this.agres = new Agres(geste, charge, this.disques, partDuSol);
+    this.scene.add(this.agres.groupe);
+  }
+
+  private poseCourante(): CorpsPose {
+    return this.squelette.poser(this.deroule!.poseA(this.instant));
+  }
+
+  // WHY: une image fixe doit dire le geste à elle seule. Debout les bras le long du corps, un squat et
+  // un curl se ressemblent : on retient l'instant le plus éloigné du repos et du point de départ.
+  private rangLePlusParlant(poses: CorpsPose[]): number {
+    const lieux = (pose: CorpsPose) => {
+      const bassin = pose.os.get('bassin')!.position;
+      return pose.articulations.map((point) => point.clone().sub(bassin));
+    };
+    const auRepos = lieux(this.squelette.poser(debout()));
+    const [depart, ...suite] = poses.map(lieux);
+    const ecart = (a: Vector3[], b: Vector3[]) =>
+      a.reduce((somme, point, rang) => somme + point.distanceTo(b[rang]), 0);
+    const parlant = [depart, ...suite].map(
+      (pose) => ecart(pose, auRepos) + PART_DU_CHEMIN_PARCOURU * ecart(pose, depart),
+    );
+    return parlant.indexOf(Math.max(...parlant));
   }
 
   private fabriquerLaMain(cote: Cote): { poing: Mesh; plat: Mesh } {
@@ -571,12 +661,15 @@ export class Atelier {
     return [milieu.clone().add(axe), milieu.clone().sub(axe)];
   }
 
+  private effacerLaTrace(): void {
+    if (!this.trace) return;
+    this.scene.remove(this.trace.groupe);
+    this.trace.liberer();
+    this.trace = null;
+  }
+
   private tracer(geste: Geste, deroule: Deroule): void {
-    if (this.trace) {
-      this.scene.remove(this.trace.groupe);
-      this.trace.liberer();
-      this.trace = null;
-    }
+    this.effacerLaTrace();
     if (!geste.porte || !PORTES_A_LA_MAIN.includes(geste.porte) || deroule.etapes.length < 2)
       return;
     const passages = Array.from({ length: POINTS_DU_TRACE }, (_, rang) =>
@@ -613,12 +706,11 @@ export class Atelier {
   // travailler : la caméra se rapproche alors des seuls os nommés par le geste.
   private cadrerDePres(cadre: string[], poses: CorpsPose[]): void {
     const points = poses.flatMap(({ os }) => cadre.map((nom) => os.get(nom)!.position.clone()));
-    this.cible = new Box3().setFromPoints(points).getCenter(new Vector3());
-    this.encombrement = points.map((point) => point.sub(this.cible));
+    const cible = new Box3().setFromPoints(points).getCenter(new Vector3());
+    this.orbite.encadrer(cible, points, DISTANCE_DE_PRES);
   }
 
   private cadrer(geste: Geste, charge: Charge, poses: CorpsPose[]): void {
-    this.auPlusPres = geste.cadre ? DISTANCE_DE_PRES : DISTANCE_MINIMALE;
     if (geste.cadre) return this.cadrerDePres(geste.cadre, poses);
     const debord = geste.porte && DEBORD_DE_LA_CHARGE[charge];
     const surPlateau = !!geste.decor?.some(({ type }) => type === 'plateau');
@@ -640,50 +732,7 @@ export class Atelier {
     const min = points.reduce((m, p) => m.min(p), new Vector3(9, 9, 9));
     const max = points.reduce((m, p) => m.max(p), new Vector3(-9, -9, -9));
     min.y = Math.min(min.y, 0);
-    this.cible = min.clone().add(max).multiplyScalar(0.5);
-    this.encombrement = [...points, new Vector3(this.cible.x, 0, this.cible.z)].map((point) =>
-      point.sub(this.cible),
-    );
-  }
-
-  private regardDepuis(azimut: number): Vector3 {
-    return new Vector3(
-      Math.sin(azimut) * Math.cos(HAUTEUR_DU_REGARD),
-      Math.sin(HAUTEUR_DU_REGARD),
-      Math.cos(azimut) * Math.cos(HAUTEUR_DU_REGARD),
-    );
-  }
-
-  private cadrageDepuis(azimut: number): { centre: Vector3; distance: number } {
-    const demiHauteur = Math.tan(MathUtils.degToRad(CHAMP / 2)) * MARGE;
-    const demiLargeur = demiHauteur * this.camera.aspect;
-    const regard = this.regardDepuis(azimut);
-    const travers = new Vector3(Math.cos(azimut), 0, -Math.sin(azimut));
-    const haut = regard.clone().cross(travers);
-    const points = this.encombrement.map((point) => ({
-      x: point.dot(travers),
-      y: point.dot(haut),
-      z: point.dot(regard),
-    }));
-    let [x, y, distance] = [0, 0, this.auPlusPres];
-    for (let passe = 0; passe < PASSES_DE_CADRAGE; passe++) {
-      let [gauche, droite, bas, sommet] = [Infinity, -Infinity, Infinity, -Infinity];
-      for (const point of points) {
-        const profondeur = Math.max(0.5, distance - point.z);
-        gauche = Math.min(gauche, (point.x - x - EPAISSEUR_DU_CORPS) / profondeur);
-        droite = Math.max(droite, (point.x - x + EPAISSEUR_DU_CORPS) / profondeur);
-        bas = Math.min(bas, (point.y - y - EPAISSEUR_DU_CORPS) / profondeur);
-        sommet = Math.max(sommet, (point.y - y + EPAISSEUR_DU_CORPS) / profondeur);
-      }
-      x += ((gauche + droite) / 2) * distance;
-      y += ((bas + sommet) / 2) * distance;
-      const debord = Math.max(
-        (droite - gauche) / 2 / demiLargeur,
-        (sommet - bas) / 2 / demiHauteur,
-      );
-      distance = Math.max(this.auPlusPres, distance * debord);
-    }
-    const centre = this.cible.clone().addScaledVector(travers, x).addScaledVector(haut, y);
-    return { centre, distance };
+    const cible = min.clone().add(max).multiplyScalar(0.5);
+    this.orbite.encadrer(cible, [...points, new Vector3(cible.x, 0, cible.z)], DISTANCE_MINIMALE);
   }
 }

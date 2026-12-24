@@ -3,6 +3,8 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  booleanAttribute,
+  computed,
   effect,
   inject,
   input,
@@ -12,18 +14,21 @@ import {
   viewChild,
 } from '@angular/core';
 import { Chaleurs } from '../../../../shared/statue';
-import { Atelier, Vue } from '../atelier';
+import { Atelier } from '../atelier';
 import { Etape } from '../deroule';
 import { Charge } from '../geste';
+import { Manette } from '../manette';
 import { MOUVEMENTS, NomDeGeste } from '../mouvements';
+import type { Marges, Vue } from '../orbite';
 
-const RADIANS_PAR_PIXEL = 0.009;
 const RALENTI = 0.35;
 const PAS_MAXIMAL = 0.1;
+const SANS_MARGE: Marges = { haut: 0, bas: 0 };
 
 export interface Demonstration {
   etapes: Etape[];
   trajectoire: boolean;
+  duree: number;
 }
 
 @Component({
@@ -39,23 +44,31 @@ export class SceneAchille {
   readonly enMouvement = input(true);
   readonly ralenti = input(false);
   readonly trajectoire = input(false);
-  readonly vue = input<Vue>('conseillee');
+  readonly repetitions = input(Infinity);
+  readonly reprise = input(0);
+  readonly disques = input<number[] | null>(null);
+  readonly marges = input<Marges>(SANS_MARGE);
+  readonly immersive = input(false, { transform: booleanAttribute });
   readonly prete = output<void>();
   readonly indisponible = output<void>();
   readonly chargee = output<Demonstration>();
   readonly etape = output<number>();
+  readonly avancement = output<number>();
   readonly tournee = output<void>();
+  readonly terminee = output<void>();
 
   protected readonly visible = signal(false);
+  protected readonly prise = computed(() => (this.immersive() ? 'touch-none' : 'touch-pan-y'));
   private readonly toile = viewChild.required<ElementRef<HTMLCanvasElement>>('toile');
   private readonly atelier = signal<Atelier | null>(null);
   private readonly gardiens: (() => void)[] = [];
+  private manette: Manette | null = null;
   private image = 0;
   private etapeCourante = -1;
+  private aSonTerme = false;
   private precedente = 0;
   private aLEcran = true;
   private fermee = false;
-  private doigt: { id: number; x: number } | null = null;
 
   constructor() {
     afterNextRender(() => void this.ouvrir());
@@ -65,9 +78,16 @@ export class SceneAchille {
       if (!atelier) return;
       atelier.jouer(MOUVEMENTS[this.geste()], this.charge());
       this.etapeCourante = -1;
-      untracked(() =>
-        this.chargee.emit({ etapes: atelier.etapes, trajectoire: atelier.aUneTrajectoire }),
-      );
+      this.aSonTerme = false;
+      untracked(() => this.presenter(atelier));
+      this.demander();
+    });
+    effect(() => {
+      if (!this.reprise()) return;
+      untracked(() => this.reprendreA(0));
+    });
+    effect(() => {
+      this.atelier()?.lester(this.disques());
       this.demander();
     });
     effect(() => {
@@ -75,12 +95,13 @@ export class SceneAchille {
       this.demander();
     });
     effect(() => {
-      this.atelier()?.regarderDepuis(this.vue());
+      this.atelier()?.chauffer(this.chaleurs());
       this.demander();
     });
     effect(() => {
-      this.atelier()?.chauffer(this.chaleurs());
-      this.demander();
+      const atelier = this.atelier();
+      this.marges();
+      if (atelier) this.ajuster(atelier);
     });
     effect(() => {
       const atelier = this.atelier();
@@ -93,25 +114,57 @@ export class SceneAchille {
   reprendreA(etape: number): void {
     this.atelier()?.reprendreA(etape);
     this.etapeCourante = -1;
+    this.aSonTerme = false;
     this.demander();
   }
 
-  protected saisir(evenement: PointerEvent): void {
-    this.doigt = { id: evenement.pointerId, x: evenement.clientX };
-    this.toile().nativeElement.setPointerCapture?.(evenement.pointerId);
-  }
-
-  protected tourner(evenement: PointerEvent): void {
-    const atelier = this.atelier();
-    if (!atelier || this.doigt?.id !== evenement.pointerId) return;
-    atelier.tourner((this.doigt.x - evenement.clientX) * RADIANS_PAR_PIXEL);
-    this.tournee.emit();
-    this.doigt.x = evenement.clientX;
+  allerA(avancement: number): void {
+    this.atelier()?.allerA(avancement);
     this.demander();
   }
 
-  protected lacher(): void {
-    this.doigt = null;
+  regarderDepuis(vue: Vue): void {
+    this.atelier()?.orbite.regarderDepuis(vue);
+    this.demander();
+  }
+
+  faireLeTour(enTour: boolean): void {
+    this.atelier()?.orbite.faireLeTour(enTour);
+    this.demander();
+  }
+
+  protected poser(evenement: PointerEvent): void {
+    this.manette?.poser(evenement);
+  }
+
+  protected glisser(evenement: PointerEvent): void {
+    this.manette?.glisser(evenement);
+  }
+
+  protected lever(evenement: PointerEvent): void {
+    this.manette?.lever(evenement);
+  }
+
+  protected abandonner(evenement: PointerEvent): void {
+    this.manette?.abandonner(evenement);
+  }
+
+  protected rouler(evenement: WheelEvent): void {
+    if (this.immersive()) this.manette?.rouler(evenement);
+  }
+
+  protected taper(evenement: KeyboardEvent): void {
+    this.manette?.taper(evenement);
+  }
+
+  private presenter(atelier: Atelier): void {
+    if (!this.repetitions()) atelier.allerAuMomentFort();
+    if (this.immersive() && this.enMouvement()) atelier.orbite.entrer();
+    this.chargee.emit({
+      etapes: atelier.etapes,
+      trajectoire: atelier.aUneTrajectoire,
+      duree: atelier.duree,
+    });
   }
 
   private async ouvrir(): Promise<void> {
@@ -119,6 +172,15 @@ export class SceneAchille {
     try {
       const atelier = await Atelier.ouvrir(toile);
       if (this.fermee) return atelier.fermer();
+      atelier.eleverLeSanctuaire();
+      this.manette = new Manette(
+        toile,
+        () => atelier.orbite,
+        () => {
+          this.tournee.emit();
+          this.demander();
+        },
+      );
       this.surveiller(toile, atelier);
       this.atelier.set(atelier);
     } catch {
@@ -126,15 +188,18 @@ export class SceneAchille {
     }
   }
 
+  private ajuster(atelier: Atelier): void {
+    const toile = this.toile().nativeElement;
+    atelier.ajuster(toile.clientWidth, toile.clientHeight, this.marges());
+    this.demander();
+  }
+
   private surveiller(toile: HTMLCanvasElement, atelier: Atelier): void {
     const perdu = () => this.indisponible.emit();
     toile.addEventListener('webglcontextlost', perdu);
     this.gardiens.push(() => toile.removeEventListener('webglcontextlost', perdu));
 
-    const tailles = new ResizeObserver(() => {
-      atelier.ajuster(toile.clientWidth, toile.clientHeight);
-      this.demander();
-    });
+    const tailles = new ResizeObserver(() => this.ajuster(atelier));
     tailles.observe(toile);
 
     const guetteur = new IntersectionObserver((entrees) => {
@@ -153,30 +218,38 @@ export class SceneAchille {
     this.image = requestAnimationFrame((instant) => this.peindre(instant));
   }
 
-  private peindre(instant: number): void {
+  private peindre(maintenant: number): void {
     this.image = 0;
     const atelier = this.atelier();
     if (!atelier || !this.aLEcran) {
       this.precedente = 0;
       return;
     }
-    const ecoule = this.precedente ? (instant - this.precedente) / 1000 : 0;
-    const enMouvement = this.enMouvement();
+    const ecoule = this.precedente ? (maintenant - this.precedente) / 1000 : 0;
+    const reste = atelier.finApres(this.repetitions()) - atelier.ecoule;
+    const enMouvement = this.enMouvement() && reste > 0;
     const pas = Math.min(ecoule, PAS_MAXIMAL);
-    if (enMouvement) atelier.avancer(pas);
-    atelier.suivreLeRegard(pas);
+    if (ecoule) atelier.tenirLaCadence(pas);
+    if (enMouvement) atelier.avancer(Math.min(pas, reste));
+    atelier.animerLeDecor(pas);
+    atelier.orbite.suivre(pas);
     atelier.peindre();
     this.annoncer(atelier);
-    const continuer = enMouvement || atelier.enRotation;
-    this.precedente = continuer ? instant : 0;
+    const continuer = enMouvement || atelier.orbite.enMouvement || this.immersive();
+    this.precedente = continuer ? maintenant : 0;
     if (!this.visible()) {
       this.visible.set(true);
       this.prete.emit();
     }
     if (continuer) this.demander();
+    if (reste <= 0 && !this.aSonTerme) {
+      this.aSonTerme = true;
+      this.terminee.emit();
+    }
   }
 
   private annoncer(atelier: Atelier): void {
+    if (this.immersive()) this.avancement.emit(atelier.avancement);
     const etape = atelier.moment?.etape ?? -1;
     if (etape === this.etapeCourante) return;
     this.etapeCourante = etape;

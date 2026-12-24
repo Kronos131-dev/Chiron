@@ -88,6 +88,7 @@ const EFFORT_CARDIO: Chaleurs = {
   PECTORAUX: 0.35,
 };
 const CHALEUR_D_UN_MUSCLE_A_PEINE_SOLLICITE = 0.25;
+const CHALEUR_SECONDAIRE = 0.45;
 
 const HAUT_DU_CORPS_DE_FACE: Muscle[] = ['PECTORAUX', 'EPAULES', 'BICEPS', 'TRICEPS', 'ABDOMINAUX'];
 const HAUT_DU_CORPS_DE_DOS: Muscle[] = ['DOS', 'TRAPEZES', 'LOMBAIRES'];
@@ -117,6 +118,23 @@ export function chaleursDeLaSeance(muscles: readonly MuscleSollicite[]): Chaleur
     chaleurs[muscle as Muscle] = Math.max(chaleur, chaleurs[muscle as Muscle] ?? 0);
   }
   return chaleurs;
+}
+
+export interface MusclesVises {
+  musclePrincipal: string | null;
+  musclesSecondaires: string[];
+}
+
+export function chaleursDeLExercice({
+  musclePrincipal,
+  musclesSecondaires,
+}: MusclesVises): Chaleurs {
+  return {
+    ...Object.fromEntries(
+      musclesSecondaires.filter(estUnMuscle).map((muscle) => [muscle, CHALEUR_SECONDAIRE]),
+    ),
+    ...(musclePrincipal && estUnMuscle(musclePrincipal) ? { [musclePrincipal]: 1 } : {}),
+  };
 }
 
 const ORDRE_D_EMBRASEMENT: readonly Muscle[] = [

@@ -1,0 +1,249 @@
+@if (enPanne()) {
+  <p class="absolute inset-0 flex items-center justify-center px-10 text-center text-lg">
+    {{ 'achille.panne' | t }}
+  </p>
+} @else {
+  <app-scene-achille
+    #scene
+    class="absolute inset-0"
+    immersive
+    [geste]="geste().geste"
+    [charge]="geste().charge"
+    [chaleurs]="chaleurs()"
+    [disques]="disques()"
+    [marges]="marges()"
+    [enMouvement]="enMouvement()"
+    [ralenti]="ralenti()"
+    [trajectoire]="trajectoire()"
+    [libelle]="'achille.libelle' | t"
+    (chargee)="demonstration.set($event)"
+    (etape)="etape.set($event)"
+    (avancement)="avancement.set($event)"
+    (tournee)="apprivoiser()"
+    (prete)="prete.set(true)"
+    (indisponible)="enPanne.set(true)"
+  />
+}
+
+@if (!prete() && !enPanne()) {
+  <p
+    class="titre pointer-events-none absolute inset-0 flex animate-pouls items-center justify-center px-10 text-center text-2xl text-encre-douce"
+    role="status"
+  >
+    {{ 'achille.arrive' | t }}
+  </p>
+}
+
+<header
+  #entete
+  class="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 bg-linear-to-b from-fond/85 to-transparent pt-[calc(var(--encoche)+1rem)] pr-[calc(var(--bord-droit)+1rem)] pb-6 pl-[calc(var(--bord-gauche)+1.25rem)] sm:pt-6 sm:pr-6 sm:pl-8"
+>
+  <div class="min-w-0">
+    <h2 tabindex="-1" class="titre text-[1.75rem] text-balance outline-none sm:text-4xl">
+      {{ exercice().nomFr | localize: exercice().nomEn }}
+    </h2>
+    <p class="titre mt-2 min-h-6 text-xl text-action sm:text-2xl" aria-hidden="true">
+      @if (effort(); as effort) {
+        {{ 'achille.effort.' + effort | t }}
+      }
+    </p>
+    <div class="pointer-events-auto mt-2 -ml-2 flex items-center gap-1">
+      @if (donnees.exercices.length > 1) {
+        <button
+          appBouton
+          type="button"
+          ton="discret"
+          taille="icone"
+          [attr.aria-label]="'achille.precedent' | t"
+          (click)="passer(-1)"
+        >
+          <ng-icon name="phosphorCaretLeft" size="1.25rem" />
+        </button>
+        <span class="chiffres text-lg font-bold"
+          >{{ rang() + 1
+          }}<span class="font-medium text-encre-douce">
+            / {{ donnees.exercices.length }}</span
+          ></span
+        >
+        <button
+          appBouton
+          type="button"
+          ton="discret"
+          taille="icone"
+          [attr.aria-label]="'achille.suivant' | t"
+          (click)="passer(1)"
+        >
+          <ng-icon name="phosphorCaretRight" size="1.25rem" />
+        </button>
+      }
+      @if (!donnees.depuisLaFiche) {
+        <button
+          type="button"
+          class="min-h-11 px-2 text-[0.9375rem] font-semibold text-encre-douce underline-offset-4 hover:text-encre hover:underline"
+          (click)="voirLaFiche()"
+        >
+          {{ 'achille.fiche' | t }}
+        </button>
+      }
+    </div>
+  </div>
+  <div class="pointer-events-auto flex shrink-0 flex-col gap-2 paysage:flex-row-reverse">
+    <button
+      appBouton
+      type="button"
+      ton="verre"
+      taille="icone"
+      [attr.aria-label]="'common.close' | t"
+      (click)="fermer()"
+    >
+      <ng-icon name="phosphorX" size="1.25rem" />
+    </button>
+    @if (demonstration(); as demonstration) {
+      <button
+        appBouton
+        type="button"
+        ton="verre"
+        taille="icone"
+        [class.text-action]="enTour()"
+        [attr.aria-pressed]="enTour()"
+        [attr.aria-label]="'achille.tour' | t"
+        (click)="basculerLeTour()"
+      >
+        <ng-icon name="phosphorArrowsClockwise" size="1.25rem" />
+      </button>
+      <button
+        appBouton
+        type="button"
+        ton="verre"
+        taille="icone"
+        [class.text-action]="ralenti()"
+        [attr.aria-pressed]="ralenti()"
+        [attr.aria-label]="'achille.ralenti' | t"
+        (click)="ralenti.set(!ralenti())"
+      >
+        <ng-icon name="phosphorGauge" size="1.25rem" />
+      </button>
+      @if (demonstration.trajectoire) {
+        <button
+          appBouton
+          type="button"
+          ton="verre"
+          taille="icone"
+          [class.text-action]="trajectoire()"
+          [attr.aria-pressed]="trajectoire()"
+          [attr.aria-label]="'achille.trajectoire' | t"
+          (click)="trajectoire.set(!trajectoire())"
+        >
+          <ng-icon name="phosphorBezierCurve" size="1.25rem" />
+        </button>
+      }
+    }
+  </div>
+</header>
+
+<div
+  #pupitre
+  class="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-fond via-fond/80 to-transparent pt-10 pr-[calc(var(--bord-droit)+1.25rem)] pb-[calc(var(--barre-gestuelle)+0.75rem)] pl-[calc(var(--bord-gauche)+1.25rem)] sm:pb-6 paysage:pt-6 paysage:pb-2"
+>
+  <div class="mx-auto max-w-2xl">
+    @if (astuce() && prete()) {
+      <p
+        class="verre paysage:hidden mx-auto mb-4 w-fit rounded-full px-4 py-2 text-center text-[0.9375rem] font-semibold transition-opacity duration-500 starting:opacity-0"
+      >
+        {{ cleDeLAstuce | t }}
+      </p>
+    }
+    @if (demonstration()) {
+      @if (consignes().length) {
+        <div class="mb-3 grid items-end paysage:hidden" aria-hidden="true">
+          @for (consigne of consignes(); track $index) {
+            <p
+              class="text-lg leading-snug text-pretty transition-opacity duration-300 [grid-area:1/1]"
+              [class.opacity-0]="$index !== etape()"
+            >
+              {{ consigne }}
+            </p>
+          }
+        </div>
+      }
+      <div class="pointer-events-auto flex items-start gap-4">
+        <button
+          appBouton
+          type="button"
+          taille="icone"
+          [attr.aria-label]="(enMouvement() ? 'achille.pause' : 'achille.lecture') | t"
+          (click)="enMouvement.set(!enMouvement())"
+        >
+          <ng-icon [name]="enMouvement() ? 'phosphorPause' : 'phosphorPlay'" size="1.25rem" />
+        </button>
+        @if (temps().length) {
+          <div class="min-w-0 flex-1">
+            <div class="relative flex h-6 items-center gap-1">
+              <input
+                type="range"
+                min="0"
+                step="any"
+                class="peer absolute -inset-y-2 z-10 w-full cursor-ew-resize touch-none opacity-0"
+                [max]="demonstration()!.duree - 0.001"
+                [value]="avancement()"
+                [attr.aria-label]="'achille.defilement' | t"
+                [attr.aria-valuetext]="effort() ? ('achille.effort.' + effort() | t) : null"
+                (pointerdown)="saisirLeTemps()"
+                (input)="defiler($event)"
+                (change)="lacherLeTemps()"
+                (pointerup)="lacherLeTemps()"
+                (pointercancel)="lacherLeTemps()"
+              />
+              @for (un of temps(); track un.rang) {
+                <span
+                  class="h-1.5 min-w-0 overflow-hidden rounded-full bg-champ/70"
+                  [style.flex]="un.fin - un.debut + ' 1 0'"
+                >
+                  <span class="block h-full bg-action" [style.width.%]="partParcourue(un)"></span>
+                </span>
+              }
+              <span
+                class="pointer-events-none absolute top-1/2 -ml-2 size-4 -translate-y-1/2 rounded-full bg-encre shadow-[0_0_0_4px_rgb(255_183_121/0.35)] peer-focus-visible:shadow-[0_0_0_6px_rgb(255_183_121/0.7)]"
+                [style.left.%]="(avancement() / demonstration()!.duree) * 100"
+              ></span>
+            </div>
+            @if (tempsLisibles()) {
+              <ol class="flex gap-1">
+                @for (un of temps(); track un.rang) {
+                  <li class="min-w-0" [style.flex]="un.fin - un.debut + ' 1 0'">
+                    <button
+                      type="button"
+                      class="min-h-9 w-full truncate text-left text-sm font-semibold transition-colors"
+                      [class]="un.rang === etape() ? 'text-encre' : 'text-encre-douce'"
+                      [attr.aria-current]="un.rang === etape() ? 'step' : null"
+                      (click)="reprendreA(un.rang)"
+                    >
+                      {{ 'achille.effort.' + un.effort | t }}
+                    </button>
+                  </li>
+                }
+              </ol>
+            }
+          </div>
+        }
+      </div>
+      <div
+        class="pointer-events-auto mt-1 flex justify-between sm:justify-center sm:gap-4 paysage:-mt-1"
+        role="group"
+        [attr.aria-label]="'achille.vues' | t"
+      >
+        @for (choix of vues; track choix) {
+          <button
+            type="button"
+            class="min-h-11 px-1.5 text-[0.9375rem] font-semibold transition-colors"
+            [class]="choix === vue() ? 'text-action' : 'text-encre-douce hover:text-encre'"
+            [attr.aria-pressed]="choix === vue()"
+            (click)="regarder(choix)"
+          >
+            {{ 'achille.vue.' + choix | t }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+</div>

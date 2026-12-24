@@ -4,6 +4,7 @@ import {
   CapsuleGeometry,
   CylinderGeometry,
   Group,
+  LatheGeometry,
   Material,
   MathUtils,
   Matrix4,
@@ -13,6 +14,7 @@ import {
   Quaternion,
   SphereGeometry,
   TorusGeometry,
+  Vector2,
   Vector3,
 } from 'three';
 import { Attache, Charge, Decor, Geste, Lieu, Porte } from './geste';
@@ -24,6 +26,16 @@ const COTES: readonly Cote[] = ['G', 'D'];
 const RAYON_DE_LA_POIGNEE = 0.0145;
 const HAUTEUR_DE_LA_SELLERIE = 0.07;
 const DISQUES_DE_COMPETITION = 0.225;
+const DISQUE_OLYMPIQUE_LE_PLUS_LEGER = 10;
+const PETITS_DISQUES: Record<number, number> = { 5: 0.6, 2.5: 0.5, 1.25: 0.42 };
+const EPAISSEUR_MAXIMALE = 0.04;
+const MANCHON = 0.739;
+const LONGUEUR_DU_MANCHON = 0.215;
+const JEU_ENTRE_DISQUES = 0.004;
+const LISERE = 0.0045;
+const VOILE_NAISSANT = 0.86;
+const VOILE_COMPLET = 0.97;
+const TRANSPARENCE = 0.2;
 const HAUTEUR_DES_RAILS = 2.28;
 const DEMI_LARGEUR_DES_RAILS = 0.64;
 const DEMI_IMAGE = 0.84;
@@ -46,10 +58,31 @@ export function ligneDeLaBarre({ G, D }: CorpsPose['mains']): { milieu: Vector3;
   };
 }
 
+function corpsDuDisque(rayon: number, epaisseur: number): LatheGeometry {
+  const demi = epaisseur / 2;
+  const creux = demi * 0.62;
+  const profil = [
+    [0.026, demi],
+    [rayon * 0.3, demi],
+    [rayon * 0.36, creux],
+    [rayon * 0.8, creux],
+    [rayon * 0.86, demi],
+    [rayon - 0.004, demi],
+    [rayon, demi - 0.004],
+  ];
+  const envers = profil.map(([x, y]) => [x, -y]).reverse();
+  return new LatheGeometry(
+    [...envers.reverse(), ...profil.reverse()].map(([x, y]) => new Vector2(x, y)),
+    56,
+  );
+}
+
 export class Agres {
   readonly groupe = new Group();
   private readonly suivis: Suivi[] = [];
   private readonly geometries: BufferGeometry[] = [];
+  private readonly effaces: ((oeil: Vector3) => void)[] = [];
+  private readonly matieresDesDisques: MeshStandardMaterial[] = [];
   private readonly acier = new MeshStandardMaterial({
     color: 0x9a9fa8,
     metalness: 1,
@@ -92,11 +125,20 @@ export class Agres {
   private readonly rayonDesDisques: number;
   private readonly gabarit: number;
 
-  constructor(geste: Geste, charge: Charge) {
+  constructor(
+    geste: Geste,
+    charge: Charge,
+    private readonly disques: number[] | null = null,
+    private readonly partDuSol = false,
+  ) {
     this.rayonDesDisques = geste.disques ?? DISQUES_DE_COMPETITION;
     this.gabarit = geste.gabarit ?? 1;
     for (const decor of geste.decor ?? []) this.installer(decor);
     if (geste.porte) this.charger(charge, geste.porte, geste);
+  }
+
+  effacerDevant(oeil: Vector3): void {
+    for (const effacer of this.effaces) effacer(oeil);
   }
 
   suivre(corps: CorpsPose): void {
@@ -133,6 +175,7 @@ export class Agres {
       this.toile,
       this.bois,
       this.pierre,
+      ...this.matieresDesDisques,
     ]) {
       matiere.dispose();
     }
@@ -200,13 +243,62 @@ export class Agres {
         this.piece(new CylinderGeometry(0.025, 0.025, 0.24, 18), this.acier, barre),
         cote * 0.84,
       );
-      const grand = this.rayonDesDisques;
-      [grand, grand, grand * 0.72].forEach((rayon, rang) => {
-        const disque = new CylinderGeometry(rayon, rayon, 0.032, 40);
-        this.rouler(this.piece(disque, this.fonte, barre), cote * (0.755 + rang * 0.037));
-      });
+      let bord = MANCHON;
+      const matieres = this.metalDesDisques(barre, cote);
+      for (const { rayon, epaisseur } of this.disquesEnfiles()) {
+        const lieu = cote * (bord + epaisseur / 2);
+        this.rouler(this.piece(corpsDuDisque(rayon, epaisseur), matieres.corps, barre), lieu);
+        for (const face of [-1, 1]) {
+          const lisere = this.piece(
+            new TorusGeometry(rayon - LISERE, LISERE, 8, 56),
+            matieres.lisere,
+            barre,
+          );
+          lisere.rotation.y = Math.PI / 2;
+          lisere.position.x = lieu + face * (epaisseur / 2 - LISERE * 0.35);
+        }
+        bord += epaisseur + JEU_ENTRE_DISQUES;
+      }
     }
     return barre;
+  }
+
+  // WHY: vu de profil, le disque le plus proche cache l'épaule et la nuque, ce qu'on vient justement
+  // regarder. Il s'efface quand l'œil s'aligne sur la barre, et reprend corps dès qu'il s'en écarte.
+  private metalDesDisques(
+    barre: Object3D,
+    cote: number,
+  ): { corps: MeshStandardMaterial; lisere: MeshStandardMaterial } {
+    const corps = this.fonte.clone();
+    const lisere = new MeshStandardMaterial({ color: 0xa96f45, metalness: 1, roughness: 0.34 });
+    this.effaces.push((oeil) => {
+      const axe = new Vector3(cote, 0, 0).applyQuaternion(barre.quaternion);
+      const versLOeil = oeil.clone().sub(barre.position).normalize();
+      const voile = MathUtils.smoothstep(axe.dot(versLOeil), VOILE_NAISSANT, VOILE_COMPLET);
+      for (const matiere of [corps, lisere]) {
+        matiere.opacity = 1 - voile * (1 - TRANSPARENCE);
+        matiere.transparent = voile > 0;
+        matiere.depthWrite = voile === 0;
+      }
+    });
+    this.matieresDesDisques.push(corps, lisere);
+    return { corps, lisere };
+  }
+
+  // WHY: les disques de dix kilos et plus ont tous le diamètre olympique. Sous cette charge, un départ
+  // au sol se fait sur des disques légers de même taille : la barre part toujours de la même hauteur.
+  private disquesEnfiles(): { rayon: number; epaisseur: number }[] {
+    const grand = this.rayonDesDisques;
+    if (!this.disques) {
+      return [grand, grand, grand * 0.72].map((rayon) => ({ rayon, epaisseur: 0.032 }));
+    }
+    const calee = this.disques.some((poids) => poids >= DISQUE_OLYMPIQUE_LE_PLUS_LEGER);
+    const place = Math.min(1, LONGUEUR_DU_MANCHON / (this.disques.length * EPAISSEUR_MAXIMALE));
+    const charges = this.disques.map((poids) => ({
+      rayon: grand * (PETITS_DISQUES[poids] ?? 1),
+      epaisseur: (poids >= 20 ? EPAISSEUR_MAXIMALE : poids >= 5 ? 0.026 : 0.018) * place,
+    }));
+    return this.partDuSol && !calee ? [{ rayon: grand, epaisseur: 0.02 }, ...charges] : charges;
   }
 
   // WHY: les rails d'un cadre guidé ne laissent qu'un axe à la barre, la verticale. Ils se dressent
