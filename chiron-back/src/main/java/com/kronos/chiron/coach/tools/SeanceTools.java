@@ -99,7 +99,8 @@ class SeanceTools implements Outillage {
         seances.flush();
 
         List<String> lignes = EcritureSeance.lignes(ajoutees);
-        String texte = EcritureSeance.nom(vise) + " : " + String.join(", ", lignes) + " enregistré. Total sur l'exercice : "
+        String texte = EcritureSeance.nom(vise) + " : " + String.join(", ", lignes)
+                + " enregistré. Total sur l'exercice : "
                 + vise.getSeries().size() + " série(s)." + (ouverte.isEmpty() ? " Séance ouverte." : "")
                 + (exerciceCree ? rapprochement(vise, exercice) : "")
                 + derniereFois(athlete, vise);

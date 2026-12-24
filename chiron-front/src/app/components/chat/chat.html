@@ -1,154 +1,120 @@
-<!-- Top Navigation Header via Shared Component -->
-<app-header [title]="'nav.coach' | t" [showInfo]="true"></app-header>
-
-<div class="chat-shell heroic-texture">
-  <!-- Bouton d'ouverture de l'historique des conversations -->
+<app-header [title]="'nav.coach' | t">
   <button
+    appBouton
     type="button"
-    class="chat-history-btn"
-    (click)="toggleHistory()"
-    [attr.aria-label]="'chat.historyAria' | t"
+    ton="discret"
+    taille="icone"
+    [attr.aria-label]="'chat.newConversation' | t"
+    (click)="discussion.nouvelle()"
   >
-    <span class="material-symbols-outlined">forum</span>
+    <ng-icon name="phosphorPlus" size="1.5rem" />
   </button>
+  <button
+    appBouton
+    type="button"
+    ton="discret"
+    taille="icone"
+    [attr.aria-label]="'chat.conversations' | t"
+    (click)="ouvrirLesConversations()"
+  >
+    <ng-icon name="phosphorChatsCircle" size="1.5rem" />
+  </button>
+</app-header>
 
-  <!-- Panneau d'historique des conversations -->
-  @if (showHistory()) {
-    <div class="history-overlay" (click)="toggleHistory()"></div>
-    <aside class="history-panel">
-      <header class="history-head">
-        <span class="history-title">{{ 'chat.conversations' | t }}</span>
-        <button
-          type="button"
-          class="history-close"
-          (click)="toggleHistory()"
-          [attr.aria-label]="'common.close' | t"
-        >
-          <span class="material-symbols-outlined">close</span>
-        </button>
-      </header>
-
-      <button type="button" class="history-new" (click)="newConversation()">
-        <span class="material-symbols-outlined">add</span>
-        {{ 'chat.newConversation' | t }}
-      </button>
-
-      <div class="history-list">
-        @for (conv of conversations(); track conv.id) {
-          <div
-            class="history-item"
-            [class.active]="conv.id === activeConversationId()"
-            (click)="loadConversation(conv.id)"
-          >
-            <span class="material-symbols-outlined history-item-icon">chat_bubble</span>
-            <span class="history-item-title">{{ conv.titre || ('chat.untitled' | t) }}</span>
-            <button
-              type="button"
-              class="history-item-del"
-              (click)="deleteConversation(conv.id, $event)"
-              [attr.aria-label]="'common.delete' | t"
-            >
-              <span class="material-symbols-outlined">delete</span>
-            </button>
-          </div>
-        } @empty {
-          <p class="history-empty">{{ 'chat.noConversations' | t }}</p>
-        }
-      </div>
-    </aside>
-  }
-
-  <!-- Fil de discussion -->
-  <main class="chat-stream" #scrollContainer>
-    <div class="chat-stream-inner">
-      <!-- Messages -->
-      <div class="msg-list">
-        @for (msg of messages(); track $index) {
-          <div
-            class="msg-row"
-            [class.msg-user]="msg.role === 'user'"
-            [class.msg-ai]="msg.role === 'ai'"
-          >
-            @if (msg.role === 'ai') {
-              <div class="msg-avatar">
-                <span class="material-symbols-outlined">neurology</span>
-              </div>
+<main
+  class="flex h-[calc(100dvh-var(--encoche)-var(--barre-gestuelle))] flex-col overflow-hidden pt-[calc(var(--hauteur-entete)-var(--encoche))] pb-[calc(var(--hauteur-barre-onglets)-var(--barre-gestuelle))]"
+>
+  <div
+    #fil
+    tabindex="0"
+    class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 outline-none"
+    [attr.aria-label]="'chat.fil' | t"
+    (scroll)="mesurer()"
+  >
+    <div class="mx-auto flex min-h-full max-w-2xl flex-col py-5">
+      @if (!discussion.messages().length) {
+        <section class="mt-auto">
+          <h2 class="titre text-[clamp(1.75rem,8vw,2.5rem)]">{{ 'chat.accueil' | t }}</h2>
+          <p class="mt-3 text-lg leading-snug text-encre-douce">{{ 'chat.accueilAide' | t }}</p>
+          <ul class="mt-6 space-y-2">
+            @for (suggestion of suggestions; track suggestion) {
+              @let phrase = suggestion | t;
+              <li>
+                <button
+                  type="button"
+                  class="min-h-12 w-full rounded-champ bg-surface px-4 py-3 text-left hover:bg-surface-haute"
+                  (click)="envoyer(phrase)"
+                >
+                  {{ phrase }}
+                </button>
+              </li>
             }
-            <div class="msg-bubble">
-              @if (msg.role === 'ai') {
-                <div class="msg-content markdown-body" [innerHTML]="msg.content | markdown"></div>
-              } @else {
-                <div class="msg-content">{{ msg.content }}</div>
-              }
-            </div>
-          </div>
-        }
-
-        @if (enAttente()) {
-          <div
-            class="border-erreur/40 bg-erreur/10 text-encre flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm"
-            role="alert"
+          </ul>
+          <button
+            appBouton
+            type="button"
+            ton="discret"
+            taille="moyen"
+            class="mt-2 -ml-4 text-encre-douce"
+            (click)="decouvrir()"
           >
-            <span>{{ 'chat.error' | t }}</span>
-            <button
-              type="button"
-              class="text-action min-h-11 shrink-0 font-semibold"
-              (click)="reessayer()"
-            >
-              {{ 'common.retry' | t }}
-            </button>
-          </div>
-        }
+            {{ 'header.discover' | t }}
+          </button>
+        </section>
+      }
 
-        <!-- Indicateur « Chiron réfléchit… » -->
-        @if (isLoading()) {
-          <div class="msg-row msg-ai">
-            <div class="msg-avatar">
-              <span class="material-symbols-outlined">neurology</span>
-            </div>
-            <div class="msg-bubble typing-bubble">
-              <div class="typing-dots"><span></span><span></span><span></span></div>
-              <span class="typing-text">{{ 'chat.thinking' | t }}</span>
-            </div>
+      <div role="log" class="mt-auto space-y-6 empty:hidden">
+        @for (message of discussion.messages(); track $index) {
+          <app-message
+            animate.enter="monte"
+            [message]="message"
+            [relais]="$last ? relais() : null"
+            (annuler)="discussion.annuler($event)"
+          />
+        }
+        @if (discussion.echec(); as echec) {
+          <div role="alert" class="rounded-panneau border border-erreur/50 p-4">
+            <p>{{ echec.raison | t }}</p>
+            @if (echec.raison !== 'chat.quota') {
+              <button
+                appBouton
+                type="button"
+                ton="contour"
+                taille="moyen"
+                class="mt-3"
+                (click)="discussion.reessayer()"
+              >
+                {{ 'common.retry' | t }}
+              </button>
+            }
           </div>
         }
       </div>
     </div>
-  </main>
+  </div>
 
-  <!-- Zone de saisie -->
-  <footer class="chat-composer">
-    <div class="composer-inner">
-      <button
-        type="button"
-        class="composer-mic"
-        [class.recording]="isRecording()"
-        (click)="toggleRecording()"
-        [disabled]="isLoading()"
-        [attr.aria-label]="'chat.dictate' | t"
-      >
-        <span class="material-symbols-outlined">{{ isRecording() ? 'stop_circle' : 'mic' }}</span>
-      </button>
-
-      <input
-        class="composer-input"
-        [ngModel]="userInput()"
-        (ngModelChange)="userInput.set($event)"
-        (keyup.enter)="onSend()"
-        [placeholder]="'chat.placeholder' | t"
-        type="text"
-        [disabled]="isLoading()"
+  <div class="px-3 pb-2 sm:px-5">
+    <div class="relative mx-auto w-full max-w-2xl">
+      @if (!enBas()) {
+        <button
+          appBouton
+          type="button"
+          ton="verre"
+          taille="icone"
+          animate.enter="jaillit"
+          class="absolute right-2 bottom-full mb-3"
+          [attr.aria-label]="'chat.descendre' | t"
+          (click)="descendre()"
+        >
+          <ng-icon name="phosphorArrowDown" size="1.25rem" />
+        </button>
+      }
+      <app-redaction
+        [enCours]="discussion.enCours()"
+        (envoi)="envoyer($event)"
+        (arret)="discussion.arreter()"
+        (photo)="analyserLeRepas($event)"
       />
-
-      <button
-        type="button"
-        class="composer-send"
-        (click)="onSend()"
-        [disabled]="isLoading() || !userInput().trim()"
-        [attr.aria-label]="'chat.send' | t"
-      >
-        <span class="material-symbols-outlined">arrow_upward</span>
-      </button>
     </div>
-  </footer>
-</div>
+  </div>
+</main>

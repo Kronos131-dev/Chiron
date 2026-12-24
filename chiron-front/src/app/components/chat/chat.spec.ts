@@ -1,119 +1,114 @@
-import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { NEVER, of, throwError } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
+import { AuthService } from '../../service/auth.service';
 import { ChironApi } from '../../service/chiron-api';
-import { EcouteurVocal } from '../../service/reconnaissance-vocale';
+import { CompteService } from '../../service/compte.service';
+import { DiscussionService } from '../../service/discussion.service';
+import { I18nService } from '../../service/i18n.service';
+import { ActionCoach, messageDe, reponseAttendue } from '../../shared/discussion';
 import { Chat } from './chat';
+
+const PESEE: ActionCoach = {
+  id: 5,
+  outil: 'enregistrerPesee',
+  titre: 'Pesée',
+  lignes: ['82,4 kg'],
+  annulable: true,
+  annulee: false,
+};
 
 describe('Chat', () => {
   let fixture: ComponentFixture<Chat>;
-  let chat: Chat;
-  let ecouteur: EcouteurVocal;
+  let discussion: DiscussionService;
 
   const api = {
     getProfileSetup: vi.fn(),
     listConversations: vi.fn(),
-    sendMessage: vi.fn(),
+    parlerAuCoach: vi.fn(),
+    annulerAction: vi.fn(),
   };
-  const micro = { disponible: vi.fn(), demarrer: vi.fn(), arreter: vi.fn() };
 
-  beforeEach(async () => {
+  beforeEach(() => {
     vi.resetAllMocks();
     api.getProfileSetup.mockReturnValue(of({ isOnboarded: true }));
     api.listConversations.mockReturnValue(of([]));
-    api.sendMessage.mockReturnValue(of({ conversationId: 42, reply: 'Noté.' }));
-    micro.disponible.mockResolvedValue(true);
-    micro.demarrer.mockImplementation((_: string, e: EcouteurVocal) => (ecouteur = e));
-
-    await TestBed.configureTestingModule({
+    api.parlerAuCoach.mockReturnValue(NEVER);
+    TestBed.configureTestingModule({
       imports: [Chat],
       providers: [
-        provideHttpClient(),
         provideRouter([]),
-        { provide: ChironApi, useValue: { ...api, getAvatarUrl: () => '', getImageUrl: () => '' } },
+        { provide: ChironApi, useValue: api },
+        { provide: AuthService, useValue: { getUsername: () => 'alice' } },
+        {
+          provide: CompteService,
+          useValue: {
+            charger: () => undefined,
+            avatar: signal(null),
+            nom: signal('Alice'),
+            niveauDeRang: signal(0),
+          },
+        },
       ],
-    })
-      .overrideComponent(Chat, { set: { imports: [], template: '' } })
-      .compileComponents();
-
+    });
+    TestBed.inject(I18nService).setLang('fr');
+    discussion = TestBed.inject(DiscussionService);
     fixture = TestBed.createComponent(Chat);
-    chat = fixture.componentInstance;
-    chat.recognition = micro;
     fixture.detectChanges();
   });
 
-  const cles = () => api.sendMessage.mock.calls.map((appel) => appel[4]);
-
-  const dire = (message: string) => {
-    chat.userInput.set(message);
-    chat.onSend();
+  const ecran = () => fixture.nativeElement as HTMLElement;
+  const bouton = (nom: string) =>
+    [...ecran().querySelectorAll('button')].find(
+      (b) => b.getAttribute('aria-label') === nom || b.textContent.trim() === nom,
+    );
+  const montrer = (...messages: ReturnType<typeof messageDe>[]) => {
+    discussion.messages.set(messages);
+    fixture.detectChanges();
   };
 
-  it('never sends a failed message again by itself', () => {
-    vi.useFakeTimers();
-    api.sendMessage.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
+  it('sends a suggestion as if it had been typed', () => {
+    bouton('Quels muscles ai-je négligés ?')!.click();
 
-    dire('8 à 80');
-    vi.advanceTimersByTime(5000);
-    vi.useRealTimers();
-
-    expect(api.sendMessage).toHaveBeenCalledTimes(1);
-    expect(chat.isLoading()).toBe(false);
-    expect(chat.enAttente()?.message).toBe('8 à 80');
+    expect(api.parlerAuCoach.mock.calls[0][0].message).toBe('Quels muscles ai-je négligés ?');
   });
 
-  it('retries with the same key, so the server can recognise the message', () => {
-    api.sendMessage.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })));
-    dire('8 à 80');
+  it('tells what the coach is doing before the first word', () => {
+    montrer(messageDe('athlete', 'Bilan'), { ...reponseAttendue(), outil: 'lireSeances' });
+    expect(ecran().textContent).toContain('Je relis tes séances…');
 
-    chat.reessayer();
-
-    expect(cles()[0]).toBeTruthy();
-    expect(cles()[1]).toBe(cles()[0]);
-    expect(chat.enAttente()).toBeNull();
-    expect(chat.messages().map((m) => m.content)).toEqual(['8 à 80', 'Noté.']);
+    montrer(messageDe('athlete', 'Bilan'), { ...reponseAttendue(), outil: 'outilInconnu' });
+    expect(ecran().textContent).toContain('Chiron réfléchit…');
   });
 
-  it('gives each new message its own key', () => {
-    dire('8 à 80');
-    dire('8 à 80');
+  it('shows what was written and undoes it on demand', () => {
+    montrer(messageDe('athlete', 'Je pèse 82,4'), messageDe('coach', '**Noté.**', [PESEE]));
+    expect(ecran().querySelector('strong')?.textContent).toBe('Noté.');
+    expect(ecran().textContent).toContain('82,4 kg');
+    api.annulerAction.mockReturnValue(of({ ...PESEE, annulee: true }));
 
-    expect(cles()[0]).not.toBe(cles()[1]);
+    bouton('Annuler : Pesée')!.click();
+    fixture.detectChanges();
+
+    expect(api.annulerAction).toHaveBeenCalledWith(5);
+    expect(ecran().textContent).toContain('Annulé');
+    expect(bouton('Annuler : Pesée')).toBeUndefined();
   });
 
-  it('ignores a second send while the coach is answering', () => {
-    api.sendMessage.mockReturnValue(NEVER);
+  it('never runs what a message contains', () => {
+    montrer(messageDe('coach', '<img src=x onerror="alert(1)"><script>alert(1)</script>ok'));
 
-    dire('8 à 80');
-    dire('8 à 80');
-
-    expect(api.sendMessage).toHaveBeenCalledTimes(1);
+    expect(ecran().querySelector('script')).toBeNull();
+    expect(ecran().querySelector('app-message img')?.hasAttribute('onerror')).toBe(false);
   });
 
-  it('leaves the dictated text to be read before sending', async () => {
-    await chat.toggleRecording();
-    ecouteur.final('Dix répétitions à 80');
+  it('offers the external assistant for a heavy request only', () => {
+    montrer(messageDe('athlete', 'Construis un cycle de force'), messageDe('coach', 'Voilà.'));
+    expect(ecran().textContent).toContain('Pour aller plus loin');
 
-    expect(chat.userInput()).toBe('Dix répétitions à 80');
-    expect(chat.isRecording()).toBe(false);
-    expect(api.sendMessage).not.toHaveBeenCalled();
-  });
-
-  it('does not open the microphone when dictation is unavailable', async () => {
-    micro.disponible.mockResolvedValue(false);
-
-    await chat.toggleRecording();
-
-    expect(micro.demarrer).not.toHaveBeenCalled();
-    expect(chat.isRecording()).toBe(false);
-  });
-
-  it('stops listening when the screen is left', () => {
-    fixture.destroy();
-
-    expect(micro.arreter).toHaveBeenCalled();
+    montrer(messageDe('athlete', '8 à 80'), messageDe('coach', 'Noté.'));
+    expect(ecran().textContent).not.toContain('Pour aller plus loin');
   });
 });

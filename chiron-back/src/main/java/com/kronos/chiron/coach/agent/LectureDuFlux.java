@@ -67,7 +67,8 @@ class LectureDuFlux implements StreamingChatResponseHandler {
     @Override
     public void onCompleteResponse(ChatResponse reponse) {
         if (parle || reponse.aiMessage().hasToolExecutionRequests()) issue.complete(reponse);
-        else issue.completeExceptionally(new IllegalStateException("réponse vide"));
+        else
+            issue.completeExceptionally(new IllegalStateException("réponse vide"));
     }
 
     @Override

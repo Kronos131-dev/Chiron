@@ -45,7 +45,8 @@ class CarnetDuCoachPersistenceTest {
             "seance", "SELECT titre, historique, start_time FROM seance WHERE utilisateur_id = ? ORDER BY id",
             "exercice", "SELECT e.nom, e.commentaire, e.repos_secondes FROM exercice e "
                     + "JOIN seance s ON s.id = e.seance_id WHERE s.utilisateur_id = ? ORDER BY s.id, e.display_order",
-            "serie", "SELECT r.poids, r.nombre_reps, r.commentaire FROM serie r JOIN exercice e ON e.id = r.exercice_id "
+            "serie",
+            "SELECT r.poids, r.nombre_reps, r.commentaire FROM serie r JOIN exercice e ON e.id = r.exercice_id "
                     + "JOIN seance s ON s.id = e.seance_id WHERE s.utilisateur_id = ? ORDER BY r.id",
             "consommation", "SELECT jour, moment, aliment_id, quantite_g FROM consommation WHERE utilisateur_id = ? "
                     + "ORDER BY jour, aliment_id",
@@ -138,9 +139,10 @@ class CarnetDuCoachPersistenceTest {
 
     @Test
     void enregistrerRepas_rawFoods_areLoggedThenRemoved() {
-        Issue issue = ecrireEtAnnuler("enregistrerRepas", """
-                {"moment": "DEJEUNER", "mange": [{"nom": "Riz blanc", "grammes": 70}, {"nom": "Banane", "grammes": 120}]}
-                """);
+        Issue issue = ecrireEtAnnuler("enregistrerRepas",
+                """
+                        {"moment": "DEJEUNER", "mange": [{"nom": "Riz blanc", "grammes": 70}, {"nom": "Banane", "grammes": 120}]}
+                        """);
 
         assertThat(issue.texte()).contains("kcal");
     }
@@ -306,7 +308,8 @@ class CarnetDuCoachPersistenceTest {
             "lireProfil | {}", "lireSeances | {}", "lireMuscles | {}", "lireProgrammes | {}", "lireRecuperation | {}",
             "lireActivites | {}", "lireNutrition | {}", "lireNutrition | {\"nbJours\": 30}", "lirePlanRepas | {}",
             "lireCorps | {}", "lireNotes | {}", "lireNotes | {\"exercice\": \"Squat\"}",
-            "chercherExercices | {\"texte\": \"développé couché\"}", "chercherAliments | {\"noms\": [\"riz blanc cuit\"]}",
+            "chercherExercices | {\"texte\": \"développé couché\"}",
+            "chercherAliments | {\"noms\": [\"riz blanc cuit\"]}",
             "expliquerFonctionnement | {\"partie\": \"APERCU\"}", "lireExercice | {\"exercice\": \"Squat\"}"})
     void everyReading_onAnEmptyAccount_answersSomething(String outil, String arguments) {
         assertThat(reussir(outil, arguments).texte()).isNotBlank();
@@ -351,7 +354,9 @@ class CarnetDuCoachPersistenceTest {
     }
 
     private Long compte(String nom) {
-        return utilisateurs.save(Utilisateur.builder().username(nom + "-" + UUID.randomUUID().toString().substring(0, 8))
-                .password("x").role(Role.USER).isPublic(false).build()).getId();
+        return utilisateurs
+                .save(Utilisateur.builder().username(nom + "-" + UUID.randomUUID().toString().substring(0, 8))
+                        .password("x").role(Role.USER).isPublic(false).build())
+                .getId();
     }
 }

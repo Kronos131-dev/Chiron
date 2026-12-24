@@ -20,6 +20,7 @@ import { SaisieAliments } from '../saisie-aliments/saisie-aliments';
 
 export interface DonneesAjoutRepas {
   jour: string;
+  photo?: string;
 }
 
 @Component({
@@ -39,7 +40,7 @@ export class AjoutRepas {
   private readonly cle = cleUnique();
 
   constructor(
-    @Inject(DIALOG_DATA) private donnees: DonneesAjoutRepas,
+    @Inject(DIALOG_DATA) protected readonly donnees: DonneesAjoutRepas,
     private api: ChironApi,
     private i18n: I18nService,
     private reference: DialogRef<RepasAjoute>,

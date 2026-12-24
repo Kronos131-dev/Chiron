@@ -1,4 +1,4 @@
-import { Component, OnDestroy, computed, input, model, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, input, model, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   phosphorBarcode,
@@ -47,13 +47,14 @@ import { Scanner } from '../scanner/scanner';
   templateUrl: './saisie-aliments.html',
   host: { class: 'block' },
 })
-export class SaisieAliments implements OnDestroy {
+export class SaisieAliments implements OnInit, OnDestroy {
   // WHY: la WebView d'Android n'ouvre l'appareil photo que sur un champ marqué capture, et ce champ
   // perd alors la galerie. Un navigateur propose les deux de lui-même.
   protected readonly natif = estNatif();
   readonly libelle = input.required<string>();
   readonly titreLignes = input.required<string>();
   readonly moment = input<MomentRepas | null>(null);
+  readonly aAnalyser = input<string | null>(null);
   readonly lignes = model.required<LigneSaisie[]>();
 
   protected readonly recherche = signal('');
@@ -76,6 +77,14 @@ export class SaisieAliments implements OnDestroy {
 
   lignesEnregistrables(): Observable<LigneRepas[]> {
     return forkJoin(this.lignes().map((ligne) => this.enregistrable(ligne)));
+  }
+
+  ngOnInit(): void {
+    const photo = this.aAnalyser();
+    if (!photo) return;
+    this.photo.set(photo);
+    this.descriptionOuverte.set(true);
+    this.analyser();
   }
 
   ngOnDestroy(): void {

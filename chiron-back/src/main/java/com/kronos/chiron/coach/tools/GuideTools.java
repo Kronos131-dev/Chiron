@@ -15,28 +15,31 @@ class GuideTools implements Outillage {
     private static final Map<Partie, String> GUIDES = new EnumMap<>(Partie.class);
 
     static {
-        GUIDES.put(Partie.APERCU, """
-                Chiron est un carnet de musculation avec un coach intégré.
-                - Le chat : raconte ta séance, ton repas ou ta pesée, je les écris dans ton carnet. Chaque écriture s'annule d'un geste.
-                - Les Annales : tes séances, semaine par semaine.
-                - Les Programmes : des séances réutilisables, avec supersets et bisets.
-                - Le Trésor : huit paliers, d'Éphèbe à Olympien, d'après ton rapport force sur poids.
-                - L'Agora : les autres athlètes, et ton coach s'il a accès à tes programmes.
-                - Nutrition : ton journal alimentaire, tes repas et ta semaine type.""");
+        GUIDES.put(Partie.APERCU,
+                """
+                        Chiron est un carnet de musculation avec un coach intégré.
+                        - Le chat : raconte ta séance, ton repas ou ta pesée, je les écris dans ton carnet. Chaque écriture s'annule d'un geste.
+                        - Les Annales : tes séances, semaine par semaine.
+                        - Les Programmes : des séances réutilisables, avec supersets et bisets.
+                        - Le Trésor : huit paliers, d'Éphèbe à Olympien, d'après ton rapport force sur poids.
+                        - L'Agora : les autres athlètes, et ton coach s'il a accès à tes programmes.
+                        - Nutrition : ton journal alimentaire, tes repas et ta semaine type.""");
 
-        GUIDES.put(Partie.CHAT, """
-                Le chat comprend le langage courant, écrit ou dicté :
-                - « Développé couché, 3 séries de 8 à 80 » : j'enregistre, en ouvrant la séance au besoin.
-                - « Ce midi, 200 g de riz cuit et du poulet » : j'enregistre le repas.
-                - « Je pèse 82,4 » ou « j'ai dormi 5 heures » : je le note.
-                - « Mon record au squat ? » : je consulte ton historique.
-                Une carte montre ce que j'ai écrit, avec un bouton Annuler. Avant de supprimer ou de modifier un programme, je te \
-                demande ton accord.""");
+        GUIDES.put(Partie.CHAT,
+                """
+                        Le chat comprend le langage courant, écrit ou dicté :
+                        - « Développé couché, 3 séries de 8 à 80 » : j'enregistre, en ouvrant la séance au besoin.
+                        - « Ce midi, 200 g de riz cuit et du poulet » : j'enregistre le repas.
+                        - « Je pèse 82,4 » ou « j'ai dormi 5 heures » : je le note.
+                        - « Mon record au squat ? » : je consulte ton historique.
+                        Une carte montre ce que j'ai écrit, avec un bouton Annuler. Avant de supprimer ou de modifier un programme, je te \
+                        demande ton accord.""");
 
-        GUIDES.put(Partie.SEANCE, """
-                Pendant une séance, tu coches tes séries à l'écran ou tu parles au micro : « 8 à 80 », « pareil », « annule la \
-                dernière ». Les phrases simples sont comprises sur le téléphone, même sans réseau. Une question sur ta séance passe \
-                aussi par le micro.""");
+        GUIDES.put(Partie.SEANCE,
+                """
+                        Pendant une séance, tu coches tes séries à l'écran ou tu parles au micro : « 8 à 80 », « pareil », « annule la \
+                        dernière ». Les phrases simples sont comprises sur le téléphone, même sans réseau. Une question sur ta séance passe \
+                        aussi par le micro.""");
 
         GUIDES.put(Partie.ANNALES,
                 "Les Annales (icône livre dans le menu) regroupent toutes tes séances réellement effectuées,\n" +
@@ -78,21 +81,24 @@ class GuideTools implements Outillage {
                         "Inversement, si quelqu'un t'a nommé coach, tu verras dans son profil un bouton\n" +
                         "« Éditer » sur ses programmes : tu deviens responsable de sa planif.");
 
-        GUIDES.put(Partie.NUTRITION, """
-                L'onglet Nutrition ouvre Olympus, qui fait partie de Chiron, avec le même compte : Bilan, Repas, Semaine, Objectifs.
-                - L'Oracle analyse un repas décrit, dicté ou photographié.
-                - Dans Repas, tu gardes tes repas habituels et tu les ajoutes à ta journée d'un geste. Les produits bruts se \
-                cherchent par leur nom, les produits emballés par leur code-barres.
-                - Dans Semaine, tu prévois ta semaine type.
-                Dans le chat, dis-moi ce que tu as mangé et je l'enregistre. Je lis aussi tes apports, tes objectifs et ton poids.""");
+        GUIDES.put(Partie.NUTRITION,
+                """
+                        L'onglet Nutrition ouvre Olympus, qui fait partie de Chiron, avec le même compte : Bilan, Repas, Semaine, Objectifs.
+                        - L'Oracle analyse un repas décrit, dicté ou photographié.
+                        - Dans Repas, tu gardes tes repas habituels et tu les ajoutes à ta journée d'un geste. Les produits bruts se \
+                        cherchent par leur nom, les produits emballés par leur code-barres.
+                        - Dans Semaine, tu prévois ta semaine type.
+                        Dans le chat, dis-moi ce que tu as mangé et je l'enregistre. Je lis aussi tes apports, tes objectifs et ton poids.""");
 
-        GUIDES.put(Partie.SANTE, """
-                Si tu relies Google Health ou ta montre dans les réglages, je lis ton sommeil, ta fréquence cardiaque au repos, \
-                tes pas et tes activités. Ces mesures servent à adapter l'intensité de ta séance.""");
+        GUIDES.put(Partie.SANTE,
+                """
+                        Si tu relies Google Health ou ta montre dans les réglages, je lis ton sommeil, ta fréquence cardiaque au repos, \
+                        tes pas et tes activités. Ces mesures servent à adapter l'intensité de ta séance.""");
 
-        GUIDES.put(Partie.RECUPERATION, """
-                Dis-moi comment tu te sens : sommeil, fatigue, courbatures, stress, énergie. Je le note, puis je croise ta \
-                forme, tes muscles récupérés et ton programme quand tu demandes quoi faire aujourd'hui.""");
+        GUIDES.put(Partie.RECUPERATION,
+                """
+                        Dis-moi comment tu te sens : sommeil, fatigue, courbatures, stress, énergie. Je le note, puis je croise ta \
+                        forme, tes muscles récupérés et ton programme quand tu demandes quoi faire aujourd'hui.""");
 
         GUIDES.put(Partie.SUPERSETS,
                 "Dans le builder de programme, à côté du bouton supprimer d'un exercice, tu as 🔗 :\n" +
@@ -101,11 +107,12 @@ class GuideTools implements Outillage {
                         "« SUPERSET A » ou « BISET A ». Pendant la séance, ces exos s'enchaînent sans repos.\n" +
                         "Bouton « Dissocier » dans l'en-tête du groupe pour le défaire.");
 
-        GUIDES.put(Partie.ASSISTANTS, """
-                La page Assistants, dans les réglages, relie Chiron à un assistant externe plus puissant. Il lit et écrit dans \
-                le même carnet, et convient aux bilans de plusieurs mois, à la construction d'un cycle complet ou à l'analyse d'une \
-                vidéo de mouvement. Tu copies l'adresse de Chiron, tu l'ajoutes dans l'assistant, puis tu autorises l'accès. Tu peux \
-                le retirer à tout moment.""");
+        GUIDES.put(Partie.ASSISTANTS,
+                """
+                        La page Assistants, dans les réglages, relie Chiron à un assistant externe plus puissant. Il lit et écrit dans \
+                        le même carnet, et convient aux bilans de plusieurs mois, à la construction d'un cycle complet ou à l'analyse d'une \
+                        vidéo de mouvement. Tu copies l'adresse de Chiron, tu l'ajoutes dans l'assistant, puis tu autorises l'accès. Tu peux \
+                        le retirer à tout moment.""");
     }
 
     @Tool("Explique une partie de l'application. À appeler avant de répondre à une question sur son fonctionnement.")

@@ -169,7 +169,8 @@ class RecuperationTools implements Outillage {
         String pannes = sante.getSyncEtat(athlete).stream()
                 .filter(e -> !StatutSync.OK.name().equals(e.statut()) && !StatutSync.VIDE.name().equals(e.statut()))
                 .map(SanteSyncEtatDto::typeDonnee).collect(joining(", "));
-        if (!pannes.isEmpty()) texte.append("Synchronisation en échec, données à ignorer : ").append(pannes).append(".");
+        if (!pannes.isEmpty())
+            texte.append("Synchronisation en échec, données à ignorer : ").append(pannes).append(".");
     }
 
     private static void ecart(String nom, String unite, List<SanteJour> reference,

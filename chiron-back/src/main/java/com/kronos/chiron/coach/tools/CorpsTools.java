@@ -86,10 +86,11 @@ class CorpsTools implements Outillage {
         String username = athletes.de(tour).getUsername();
         Double avant = pesees.entre(username, jour, jour).stream().findFirst().map(PeseeDto::poidsKg).orElse(null);
         double note = pesees.peser(username, new PeseeDto(jour, poids)).poidsKg();
-        String ligne = Ecrits.dixieme(note) + " kg le " + Ecrits.jour(jour);
-        return Resultat.ecrit("Pesée enregistrée : " + ligne + "."
+        String valeur = Ecrits.dixieme(note) + " kg";
+        return Resultat.ecrit("Pesée enregistrée : " + valeur + " le " + Ecrits.jour(jour) + "."
                 + (avant == null ? "" : " Elle remplace " + Ecrits.dixieme(avant) + " kg."),
-                new Carte("Pesée", List.of(ligne)), new Retour.PeseeNotee(jour, avant, note));
+                new Carte("Pesée du " + Ecrits.jourCourt(jour), List.of(valeur)),
+                new Retour.PeseeNotee(jour, avant, note));
     }
 
     private static String poids(List<PeseeDto> mesures) {
@@ -112,7 +113,8 @@ class CorpsTools implements Outillage {
         if (mesures.size() <= PESEES_DETAILLEES) return mesures;
         List<PeseeDto> gardees = new ArrayList<>();
         double pas = (mesures.size() - 1.0) / (PESEES_DETAILLEES - 1);
-        for (int i = 0; i < PESEES_DETAILLEES; i++) gardees.add(mesures.get((int) Math.round(i * pas)));
+        for (int i = 0; i < PESEES_DETAILLEES; i++)
+            gardees.add(mesures.get((int) Math.round(i * pas)));
         return gardees;
     }
 

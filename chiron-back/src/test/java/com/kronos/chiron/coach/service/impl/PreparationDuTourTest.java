@@ -102,7 +102,8 @@ class PreparationDuTourTest {
 
     @Test
     void messages_summaryThatNeverCame_keepsABoundedHistory() {
-        for (int i = 0; i < 200; i++) dire(MessageRole.USER, "message " + i, null);
+        for (int i = 0; i < 200; i++)
+            dire(MessageRole.USER, "message " + i, null);
 
         assertThat(preparer("Ok", null)).hasSize(PreparationDuTourImpl.FENETRE_MAX + 2);
     }

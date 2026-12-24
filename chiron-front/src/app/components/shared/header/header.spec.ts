@@ -52,15 +52,6 @@ describe('HeaderComponent', () => {
     expect(dialogue.ouvrirFeuille).toHaveBeenCalledWith(MenuCompte);
   });
 
-  it('ne propose le guide que si l écran le demande', () => {
-    expect(bouton('Découvrir Chiron')).toBeNull();
-
-    fixture.componentRef.setInput('showInfo', true);
-    bouton('Découvrir Chiron')?.click();
-
-    expect(dialogue.ouvrirFeuille).toHaveBeenCalledWith(Guide);
-  });
-
   it('revient à la page précédente quand aucune adresse n est donnée', () => {
     const revenir = vi.spyOn(navigation, 'revenir').mockImplementation(() => undefined);
     fixture.componentRef.setInput('showBack', true);

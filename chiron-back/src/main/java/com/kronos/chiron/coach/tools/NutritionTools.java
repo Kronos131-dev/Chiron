@@ -168,7 +168,8 @@ class NutritionTools implements Outillage {
         }
         JourneeDto apres = journal.supprimer(username, jour, visees.stream().map(ConsommationDto::id).toList());
         return Resultat.ecrit(visees.size() + " ligne(s) retirée(s).\n" + bilan(apres),
-                new Carte("Retiré du " + Ecrits.jourCourt(jour), visees.stream().map(NutritionTools::enUneLigne).toList()),
+                new Carte("Retiré du " + Ecrits.jourCourt(jour),
+                        visees.stream().map(NutritionTools::enUneLigne).toList()),
                 new Retour.RepasRetire(jour, visees.stream().map(LigneRetireeDto::de).toList()));
     }
 
@@ -216,14 +217,17 @@ class NutritionTools implements Outillage {
     private static String defaut(AlimentMange aliment) {
         if (aliment == null || Ecrits.estVide(aliment.nom())) return "Un aliment n'a pas de nom.";
         Double grammes = aliment.grammes();
-        if (grammes == null || grammes <= 0 || grammes > GRAMMES_MAX) return "Masse invalide pour " + aliment.nom()
-                + ".";
+        if (grammes == null || grammes <= 0 || grammes > GRAMMES_MAX)
+            return "Masse invalide pour " + aliment.nom()
+                    + ".";
         if (aliment.alimentId() != null || !aliment.porteSesValeurs()) return null;
         NouvelAlimentRequest pour100 = pourCentGrammes(aliment);
         boolean plausible = entre(pour100.kcal(), KCAL_MAX) && entre(pour100.proteines(), MACRO_MAX)
                 && entre(pour100.glucides(), MACRO_MAX) && entre(pour100.lipides(), MACRO_MAX)
                 && (pour100.fibres() == null || entre(pour100.fibres(), MACRO_MAX));
-        return plausible ? null : "Valeurs impossibles pour " + aliment.nom() + " : donne celles de la portion entière.";
+        return plausible
+                ? null
+                : "Valeurs impossibles pour " + aliment.nom() + " : donne celles de la portion entière.";
     }
 
     private static NouvelAlimentRequest pourCentGrammes(AlimentMange aliment) {

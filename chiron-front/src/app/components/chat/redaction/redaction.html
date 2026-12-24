@@ -1,0 +1,69 @@
+<div
+  class="flex items-end gap-1 rounded-[1.75rem] bg-surface-haute p-1.5 ring-1 ring-white/8 focus-within:ring-champ"
+>
+  @if (!texte().trim()) {
+    <button
+      appBouton
+      type="button"
+      ton="discret"
+      taille="icone"
+      [attr.aria-label]="'chat.photoRepas' | t"
+      (click)="fichier.click()"
+    >
+      <ng-icon name="phosphorCamera" size="1.5rem" />
+    </button>
+  }
+  <input #fichier type="file" accept="image/*" hidden (change)="prendrePhoto(fichier)" />
+  <textarea
+    #saisie
+    class="field-sizing-content max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 pl-1 text-base outline-none placeholder:text-encre-douce"
+    maxlength="8000"
+    enterkeyhint="send"
+    [class.pl-3.5]="texte().trim()"
+    [rows]="lignes()"
+    [attr.aria-label]="'chat.placeholder' | t"
+    [placeholder]="(ecoute() ? 'chat.ecoute' : 'chat.placeholder') | t"
+    [value]="texte()"
+    (input)="texte.set(saisie.value)"
+    (keydown.enter)="valider($event)"
+  ></textarea>
+  @if (!enCours()) {
+    <button
+      appBouton
+      type="button"
+      taille="icone"
+      [ton]="ecoute() ? 'principal' : 'discret'"
+      [attr.aria-pressed]="ecoute()"
+      [attr.aria-label]="(ecoute() ? 'nutrition.arreter' : 'chat.dictate') | t"
+      (click)="dicter()"
+    >
+      <ng-icon
+        [name]="ecoute() ? 'phosphorStop' : 'phosphorMicrophone'"
+        size="1.5rem"
+        [class.motion-safe:animate-pouls]="ecoute()"
+      />
+    </button>
+  } @else {
+    <button
+      appBouton
+      type="button"
+      ton="contour"
+      taille="icone"
+      [attr.aria-label]="'chat.arreter' | t"
+      (click)="arret.emit()"
+    >
+      <ng-icon name="phosphorStop" size="1.375rem" />
+    </button>
+  }
+  @if (texte().trim() && !ecoute() && !enCours()) {
+    <button
+      appBouton
+      type="button"
+      taille="icone"
+      [attr.aria-label]="'chat.send' | t"
+      (click)="envoyer()"
+    >
+      <ng-icon name="phosphorArrowUp" size="1.375rem" />
+    </button>
+  }
+</div>

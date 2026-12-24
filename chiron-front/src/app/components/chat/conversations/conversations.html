@@ -1,0 +1,35 @@
+<app-feuille [titre]="'chat.conversations' | t">
+  <ul class="divide-y divide-trait">
+    @for (conversation of discussion.conversations(); track conversation.id) {
+      <li class="flex items-center gap-2">
+        <button
+          type="button"
+          class="min-h-14 min-w-0 flex-1 py-2.5 text-left"
+          [attr.aria-current]="conversation.id === discussion.conversation() || null"
+          (click)="ouvrir(conversation)"
+        >
+          <span
+            class="block truncate"
+            [class.font-bold]="conversation.id === discussion.conversation()"
+          >
+            {{ conversation.titre || ('chat.untitled' | t) }}
+          </span>
+          <span class="block text-[0.9375rem] text-encre-douce">{{ quand(conversation) }}</span>
+        </button>
+        <button
+          appBouton
+          type="button"
+          ton="discret"
+          taille="icone"
+          class="-mr-3 text-encre-douce"
+          [attr.aria-label]="'chat.supprimerTitre' | t"
+          (click)="supprimer(conversation)"
+        >
+          <ng-icon name="phosphorTrash" size="1.25rem" />
+        </button>
+      </li>
+    } @empty {
+      <li class="py-2 text-encre-douce">{{ 'chat.noConversations' | t }}</li>
+    }
+  </ul>
+</app-feuille>

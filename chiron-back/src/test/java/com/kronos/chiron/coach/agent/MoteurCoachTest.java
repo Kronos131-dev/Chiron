@@ -210,7 +210,8 @@ class MoteurCoachTest {
     @Test
     void repondre_modelThatKeepsCallingTools_isMadeToAnswer() {
         when(catalogue.executer(anyString(), anyString(), any())).thenReturn(new Issue("ok", null, false));
-        for (int i = 0; i < 11; i++) scenario.add(appeler("lireSeances"));
+        for (int i = 0; i < 11; i++)
+            scenario.add(appeler("lireSeances"));
         scenario.add(dire("Bon."));
 
         assertThat(repondre()).isEqualTo("Bon.");
@@ -231,7 +232,8 @@ class MoteurCoachTest {
 
     private static Consumer<StreamingChatResponseHandler> dire(String... morceaux) {
         return flux -> {
-            for (String morceau : morceaux) morceau(flux, morceau);
+            for (String morceau : morceaux)
+                morceau(flux, morceau);
             flux.onCompleteResponse(reponse(AiMessage.from(String.join("", morceaux))));
         };
     }

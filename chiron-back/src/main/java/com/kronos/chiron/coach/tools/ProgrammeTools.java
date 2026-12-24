@@ -163,9 +163,11 @@ class ProgrammeTools implements Outillage {
 
     private List<ExerciceDto> appliquer(List<ExerciceDto> exercices, List<ModificationProgramme> modifications) {
         List<List<ExerciceDto>> places = new ArrayList<>();
-        for (ExerciceDto exercice : exercices) places.add(new ArrayList<>(List.of(exercice)));
+        for (ExerciceDto exercice : exercices)
+            places.add(new ArrayList<>(List.of(exercice)));
         List<List<ExerciceDto>> avantChaquePlace = new ArrayList<>();
-        for (int i = 0; i <= exercices.size(); i++) avantChaquePlace.add(new ArrayList<>());
+        for (int i = 0; i <= exercices.size(); i++)
+            avantChaquePlace.add(new ArrayList<>());
         for (ModificationProgramme m : modifications) {
             if (m == null || m.action() == null) throw badRequest("Chaque modification demande une action.");
             verifierLeRepos(m.repos());

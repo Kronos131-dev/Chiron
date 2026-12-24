@@ -12,6 +12,7 @@ import { NotificationService } from '../../../service/notification.service';
 import { ReconnaissanceVocale, creerReconnaissance } from '../../../service/reconnaissance-vocale';
 import { ExerciceConnu, ExercicesConnus, proposer } from '../../../shared/commande-seance';
 import { cleUnique } from '../../../shared/nutrition';
+import { decrireLaSeance } from '../../../shared/seance-active';
 import { Voix, creerVoix } from '../../../util/voix';
 import { SeanceEnCours } from '../seance-en-cours';
 
@@ -178,11 +179,20 @@ export class CommandeSeance {
 
   private demanderAuCoach(phrase: string): void {
     this.demande = this.api
-      .sendMessage(phrase, this.conversation, this.i18n.lang(), this.resume(), cleUnique())
+      .parlerAuCoach({
+        message: phrase,
+        conversationId: this.conversation,
+        language: this.i18n.lang(),
+        cle: cleUnique(),
+        seance: decrireLaSeance(this.seance.exercices(), this.seance.courant()?.nom ?? null),
+      })
       .subscribe({
-        next: ({ conversationId, reply }) => {
-          this.conversation = conversationId;
-          const reponse = reply.replaceAll('*', '');
+        next: (evenement) => {
+          if (evenement.nature === 'erreur')
+            this.revenirAuTexte(this.phraseDErreur(evenement.statut));
+          if (evenement.nature !== 'fin') return;
+          this.conversation = evenement.reponse.conversationId;
+          const reponse = evenement.reponse.reply.replaceAll('*', '');
           this.reponse.set(reponse);
           this.etape.set('reponse');
           this.voix ??= creerVoix(this.locale());
@@ -190,17 +200,6 @@ export class CommandeSeance {
         },
         error: (erreur: unknown) => this.revenirAuTexte(this.messageDErreur(erreur)),
       });
-  }
-
-  private resume(): string {
-    const exercices = this.seance.exercices().map(({ nom, series }) => {
-      const dites = series.map(
-        ({ reps, poids, faite }) =>
-          `${reps ?? 0} x ${poids ?? 0} kg ${faite ? 'faite' : 'à faire'}`,
-      );
-      return `${nom} : ${dites.join(', ')}`;
-    });
-    return [`Exercice affiché : ${this.seance.courant()?.nom ?? 'aucun'}`, ...exercices].join('\n');
   }
 
   private entendre(texte: string): void {
@@ -232,7 +231,10 @@ export class CommandeSeance {
   }
 
   private messageDErreur(erreur: unknown): string {
-    const statut = (erreur as { status?: number })?.status ?? -1;
+    return this.phraseDErreur((erreur as { status?: number })?.status ?? -1);
+  }
+
+  private phraseDErreur(statut: number): string {
     if (statut === 0) return this.i18n.t('session.coachOffline');
     if (statut === 503) return this.i18n.t('session.coachUnavailable');
     if (statut === 401 || statut === 403) return this.i18n.t('session.coachExpired');

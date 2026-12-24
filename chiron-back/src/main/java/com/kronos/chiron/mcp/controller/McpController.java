@@ -96,7 +96,8 @@ public class McpController {
         }
         JsonNode arguments = parametres.get("arguments");
         CatalogueOutils.Issue issue = outils.executer(nom,
-                arguments == null || arguments.isNull() ? "{}" : arguments.toString(), Tour.deLAssistant(utilisateurId));
+                arguments == null || arguments.isNull() ? "{}" : arguments.toString(),
+                Tour.deLAssistant(utilisateurId));
         return resultat(id, Map.of("content", List.of(Map.of("type", "text", "text", issue.texte())), "isError",
                 issue.erreur()));
     }

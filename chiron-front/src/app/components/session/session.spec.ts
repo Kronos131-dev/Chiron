@@ -42,7 +42,7 @@ describe('Session', () => {
     getActivites: () => of([]),
     getExerciceImageUrl: () => '',
     comprendreLaCommande: vi.fn(),
-    sendMessage: vi.fn(),
+    parlerAuCoach: vi.fn(),
   };
 
   beforeEach(() => {
@@ -52,7 +52,7 @@ describe('Session', () => {
     api.sauvegarderProgramme.mockReset().mockReturnValue(of(''));
     api.getPassagePrecedent.mockReset().mockReturnValue(of(null));
     api.comprendreLaCommande.mockReset();
-    api.sendMessage.mockReset();
+    api.parlerAuCoach.mockReset();
     api.getCatalogue.mockReset().mockReturnValue(of([]));
     TestBed.configureTestingModule({
       imports: [Session],
@@ -339,7 +339,12 @@ describe('Session', () => {
       ],
     ])('ne touche à aucune série après %s', async (_, reponse) => {
       api.comprendreLaCommande.mockImplementation(reponse);
-      api.sendMessage.mockReturnValue(of({ conversationId: 1, reply: 'Tu as fait **8 à 100**.' }));
+      api.parlerAuCoach.mockReturnValue(
+        of({
+          nature: 'fin',
+          reponse: { conversationId: 1, reply: 'Tu as fait **8 à 100**.', actions: [] },
+        }),
+      );
       const avant = await troisSeriesALaMain();
 
       await dicter('ajoute un pushdown');
