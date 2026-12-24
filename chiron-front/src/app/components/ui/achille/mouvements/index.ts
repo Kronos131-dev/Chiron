@@ -7,9 +7,11 @@ import { COURSES } from './course';
 import { CUISSES } from './cuisses';
 import { DOS } from './dos';
 import { ELANS } from './elans';
+import { ELANS_VARIANTES } from './elans-variantes';
 import { EPAULES } from './epaules';
 import { EXPLOSIFS } from './explosifs';
 import { HALTEROPHILIE } from './halterophilie';
+import { HALTEROPHILIE_VARIANTES } from './halterophilie-variantes';
 import { PRESSIONS } from './pressions';
 import { EPAULES_VARIANTES } from './epaules-variantes';
 import { BRAS_VARIANTES } from './bras-variantes';
@@ -64,6 +66,8 @@ const DECRITS = {
   ...EXPLOSIFS,
   ...COURSES,
   ...LANCERS,
+  ...HALTEROPHILIE_VARIANTES,
+  ...ELANS_VARIANTES,
 };
 
 // WHY: au couché, aux pompes ou aux dips, une répétition commence bras tendus et par la descente.

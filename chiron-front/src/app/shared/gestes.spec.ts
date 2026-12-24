@@ -65,7 +65,10 @@ describe('demonstrationDe', () => {
       geste: 'squat',
       charge: 'guidee',
     });
-    expect(demontrer('Smith Machine Hang Power Clean', 'BARRE')).toBeNull();
+    expect(demontrer('Smith Machine Hang Power Clean', 'MACHINE')).toEqual({
+      geste: 'epauleSmith',
+      charge: 'guidee',
+    });
   });
 
   it("ne montre pas un geste avec un matériel qu'il ne connaît pas", () => {

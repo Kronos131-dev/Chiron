@@ -22,7 +22,7 @@ type Appui = Omit<Pose, 'bras'>;
 type Chemin = (part: number) => Pose;
 
 const PIEDS = { ecart: 0.21, ouverture: 16 };
-const ECART_DES_CHARGES = 0.22;
+export const ECART_DES_CHARGES = 0.22;
 
 export const flechi = (cuisse: number, penche: number): Appui => ({
   ...surLesPieds({ ...PIEDS, tibia: 3 + cuisse * 0.24, cuisse }),
@@ -31,7 +31,7 @@ export const flechi = (cuisse: number, penche: number): Appui => ({
   tete: -penche * 0.35,
 });
 
-const chargesEntreLesPieds = (part: number): Pose => {
+export const chargesEntreLesPieds = (part: number): Pose => {
   const appui: Appui = {
     ...surLesPieds({
       ...PIEDS,
@@ -57,7 +57,7 @@ const chargesEntreLesPieds = (part: number): Pose => {
 };
 
 const AU_CREUX_DES_EPAULES: Triplet = [0.24, 1.455, 0.13];
-const auRack = (appui: Appui): Pose => {
+export const auRack = (appui: Appui): Pose => {
   const [x, y, z] = AU_CREUX_DES_EPAULES;
   return {
     ...appui,
@@ -70,7 +70,7 @@ const auRack = (appui: Appui): Pose => {
   };
 };
 
-const auDessusDeLEpaule = (appui: Appui, ecart = 0.27): Pose => {
+export const auDessusDeLEpaule = (appui: Appui, ecart = 0.27): Pose => {
   const pose = { ...appui, haussement: 6 };
   const [epauleX, epauleY, epauleZ] = lEpaule(pose, 1);
   const devant = epauleZ + 0.02;
@@ -84,10 +84,10 @@ const auDessusDeLEpaule = (appui: Appui, ecart = 0.27): Pose => {
   };
 };
 
-const RECU_FLECHI = flechi(34, 9);
-const DEBOUT_RELACHE = flechi(2, 0);
+export const RECU_FLECHI = flechi(34, 9);
+export const DEBOUT_RELACHE = flechi(2, 0);
 
-const monter = (chemin: Chemin): Cle => ({
+export const monter = (chemin: Chemin): Cle => ({
   duree: 0.62,
   effort: 'explosif',
   par: jalonner(chemin),
@@ -116,7 +116,7 @@ const contournerLaCharge = (depart: Pose, arrivee: Pose, hauteurs: number[]): Pa
     };
   });
 
-const recevoir = (depart: Pose, arrivee: Pose, hauteurs: number[]): Cle => ({
+export const recevoir = (depart: Pose, arrivee: Pose, hauteurs: number[]): Cle => ({
   duree: 0.38,
   pause: 0.12,
   effort: 'explosif',
@@ -125,7 +125,7 @@ const recevoir = (depart: Pose, arrivee: Pose, hauteurs: number[]): Cle => ({
   pose: arrivee,
 });
 
-const redescendre = (depuis: Pose, hauteurs: number[]): Cle => {
+export const redescendre = (depuis: Pose, hauteurs: number[]): Cle => {
   const bas = chargesEntreLesPieds(0);
   return {
     duree: 1.25,
@@ -151,10 +151,10 @@ const redescendre = (depuis: Pose, hauteurs: number[]): Cle => {
   };
 };
 
-const VERS_LE_RACK = [1.16, 1.32];
-const VERS_LE_ZENITH = [1.25, 1.62, 1.86];
+export const VERS_LE_RACK = [1.16, 1.32];
+export const VERS_LE_ZENITH = [1.25, 1.62, 1.86];
 
-function epauler(): Cle[] {
+export function epauler(): Cle[] {
   const debout = auRack(DEBOUT_RELACHE);
   return [
     redescendre(debout, [1.2, 0.95]),
@@ -200,7 +200,7 @@ const epaulerEtPousser = (): Cle[] => [
   },
 ];
 
-const arracher = (): Cle[] => {
+export const arracher = (): Cle[] => {
   const recu = auDessusDeLEpaule(RECU_FLECHI);
   const debout = auDessusDeLEpaule(DEBOUT_RELACHE);
   return [
@@ -211,7 +211,7 @@ const arracher = (): Cle[] => {
   ];
 };
 
-const aUneMain = (cles: Cle[]): Cle[] =>
+export const aUneMain = (cles: Cle[]): Cle[] =>
   cles.map((cle) => ({
     ...cle,
     pose: { ...cle.pose, brasDroit: MAIN_LIBRE },
