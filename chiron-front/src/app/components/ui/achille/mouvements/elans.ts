@@ -24,7 +24,7 @@ type Chemin = (part: number) => Pose;
 const PIEDS = { ecart: 0.21, ouverture: 16 };
 const ECART_DES_CHARGES = 0.22;
 
-const flechi = (cuisse: number, penche: number): Appui => ({
+export const flechi = (cuisse: number, penche: number): Appui => ({
   ...surLesPieds({ ...PIEDS, tibia: 3 + cuisse * 0.24, cuisse }),
   penche,
   dos: -3,
@@ -393,8 +393,16 @@ const surTapis = (jambe: Jambe): Jambe => ({
   talon: (jambe.talon ?? 0) - 6,
 });
 
-const BRAS_AVANT: Bras = { bras: [0.18, -1, 0.35], avant: [0, -0.62, 1], paume: [0, -0.4, 1] };
-const BRAS_ARRIERE: Bras = { bras: [0.2, -1, -0.42], avant: [0, -1, 0.12], paume: [0, -1, 0.1] };
+export const BRAS_AVANT: Bras = {
+  bras: [0.18, -1, 0.35],
+  avant: [0, -0.62, 1],
+  paume: [0, -0.4, 1],
+};
+export const BRAS_ARRIERE: Bras = {
+  bras: [0.2, -1, -0.42],
+  avant: [0, -1, 0.12],
+  paume: [0, -1, 0.1],
+};
 
 const PIED_QUI_PASSE: Jambe = { pied: [0.09, 0.09, -0.08], talon: 22, genou: [0.05, 0, 1] };
 const PIED_D_APPUI: Jambe = { pied: [0.09, 0, -0.04], genou: [0.05, 0, 1] };
@@ -408,7 +416,7 @@ interface Pas {
 
 // WHY: un pas, c'est quatre temps : double appui, puis la jambe libre passe pendant que le corps
 // monte de deux centimètres sur la jambe d'appui, et l'autre côté recommence.
-const enMarchant = ({
+export const enMarchant = ({
   duree = 0.55,
   hauteur = 0,
   reste = () => ({}),
@@ -437,7 +445,7 @@ const enMarchant = ({
     ];
   });
 
-const balancerLesBras = (cote: 1 | -1, enDouble: boolean): Partial<Pose> => {
+export const balancerLesBras = (cote: 1 | -1, enDouble: boolean): Partial<Pose> => {
   if (!enDouble) {
     const milieu: Bras = { bras: [0.18, -1, 0], avant: [0, -1, 0.5], paume: [0, -0.8, 0.8] };
     return { bras: milieu, brasDroit: milieu };

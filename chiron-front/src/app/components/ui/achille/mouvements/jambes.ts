@@ -22,7 +22,7 @@ export const BARRE_DEVANT: Bras = {
   auPoignet: true,
 };
 export const CONTRE_LA_POITRINE = surLeBuste([0.05, 1.28, 0.2], [0.6, -1, -0.1], [0, 1, 0]);
-const BARRE_AU_DESSUS = surLeBuste([0.5, 1.93, -0.03], [1, 0, -0.4]);
+export const BARRE_AU_DESSUS = surLeBuste([0.5, 1.93, -0.03], [1, 0, -0.4]);
 export const BRAS_TENDUS: Bras = { bras: [0.1, 0, 1], avant: [-0.05, 0, 1], paume: [0, 0, 1] };
 export const BRAS_PENDANTS: Bras = {
   bras: [0.2, -1, 0],
@@ -31,8 +31,8 @@ export const BRAS_PENDANTS: Bras = {
 };
 
 const CHARGE_AU_STERNUM: Sagittal = [0.05, 0.2];
-const CHARGE_AU_DESSUS_DE_LA_TETE: Sagittal = [0.69, -0.03];
-const BUSTE_SEUL: Sagittal = [0.12, 0.02];
+export const CHARGE_AU_DESSUS_DE_LA_TETE: Sagittal = [0.69, -0.03];
+export const BUSTE_SEUL: Sagittal = [0.12, 0.02];
 
 type Bornes = [haut: number, bas: number];
 
@@ -114,7 +114,7 @@ export const enFente =
     jambeDroite: piedArriere(POINTE_DU_PIED_ARRIERE.z, selon(part, 42, 54)),
   });
 
-const PIED_SUR_LE_BANC: Jambe = {
+export const PIED_SUR_LE_BANC: Jambe = {
   pied: [0.12, 0.39, -0.74],
   pointe: [0, -0.12, -1],
   genou: [0.04, -0.7, 1],
@@ -133,7 +133,7 @@ export const enBulgare =
 
 export const BANC_ARRIERE: Decor = { type: 'banc', de: [-0.42, 0.4, -0.82], a: [0.42, 0.4, -0.82] };
 
-const DESSUS_DE_LA_MARCHE = 0.38;
+export const DESSUS_DE_LA_MARCHE = 0.38;
 export const MARCHE: Decor = {
   type: 'caisson',
   lieu: [0, 0.188, 0.42],
@@ -158,7 +158,7 @@ export function monterSurLaMarche(
   });
 }
 
-const rejoindreLaMarche = (part: number): Jambe => ({
+export const rejoindreLaMarche = (part: number): Jambe => ({
   pied: [
     0.11,
     selon(part, 0, 0.02, 0.16, 0.36, 0.46, DESSUS_DE_LA_MARCHE),
@@ -170,7 +170,7 @@ const rejoindreLaMarche = (part: number): Jambe => ({
 
 export const MONTEE = { aller: 1.4, retour: 1.7, enBas: 0.3, enHaut: 0.3 };
 
-const lateralement = (part: number): Pose => ({
+export const lateralement = (part: number): Pose => ({
   bassin: [selon(part, 0, 0.25), selon(part, 0.79, 0.5), selon(part, 0, -0.17)],
   penche: selon(part, 2, 34),
   dos: -4,
@@ -229,7 +229,7 @@ export const presse = (bassinAuxPieds: number): Pose => ({
   },
 });
 
-const BORD_DU_BANC: Sagittal = [0.4, -0.25];
+export const BORD_DU_BANC: Sagittal = [0.4, -0.25];
 const OMOPLATES_SUR_LE_BANC: Sagittal = [0.05, -0.13];
 
 // WHY: au hip thrust, le dos ne glisse pas sur le banc : il pivote sur l'arête, au bas des
@@ -255,7 +255,7 @@ export const BANC_DES_OMOPLATES: Decor = {
   largeur: 0.34,
 };
 
-const CALE_POUR_LES_POINTES: Decor = {
+export const CALE_POUR_LES_POINTES: Decor = {
   type: 'caisson',
   lieu: [0, 0.05, 0.2],
   taille: [0.52, 0.1, 0.24],
@@ -294,7 +294,7 @@ const pont = (part: number): Pose =>
   });
 
 const FEMUR = 0.414;
-const chuter = (part: number): Pose => {
+export const chuter = (part: number): Pose => {
   const angle = selon(part, 4, 66);
   const radians = (angle * Math.PI) / 180;
   const lesMainsAmortissent = selon(part, 0, 0, 0, 0.4, 1);

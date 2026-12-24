@@ -82,7 +82,7 @@ interface Etreinte {
 
 const FLEXION_DE_L_ECARTE: [number, number] = [32, 20];
 
-function etreindre({
+export function etreindre({
   dossier = PLAT,
   ouvert = 92,
   ferme = 3,
@@ -107,7 +107,7 @@ function etreindre({
   );
 }
 
-const ecarte = (etreinte: Etreinte, reste: Partial<Geste> = {}): Geste => ({
+export const ecarte = (etreinte: Etreinte, reste: Partial<Geste> = {}): Geste => ({
   porte: 'mains',
   azimut: 42,
   decor: dessiner(etreinte.dossier ?? PLAT),
@@ -122,7 +122,7 @@ interface Croisement {
   prise: Triplet;
 }
 
-function croiser({ penche, ouvert, ferme, prise }: Croisement): Cle[] {
+export function croiser({ penche, ouvert, ferme, prise }: Croisement): Cle[] {
   const pose = fendu(penche);
   return repeter((part) => {
     const angle = (part * Math.PI) / 2;
@@ -152,7 +152,7 @@ interface PousseeDevant {
   tempo?: Repetition;
 }
 
-function pousserDevant({
+export function pousserDevant({
   pose,
   depart,
   arrivee,
@@ -177,11 +177,11 @@ function pousserDevant({
 }
 
 const EPAULE_EN_BAS = 0.235;
-const PAUME_AU_DESSUS_DU_SOL = 0.045;
+export const PAUME_AU_DESSUS_DU_SOL = 0.045;
 
 const distance = (a: Triplet, b: Triplet) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-const brasVerrouilles = (corps: (hauteur: number) => Omit<Pose, 'bras'>, main: Triplet) =>
+export const brasVerrouilles = (corps: (hauteur: number) => Omit<Pose, 'bras'>, main: Triplet) =>
   resoudre(
     (hauteur) => BRAS_JUSQU_A_LA_PAUME - distance(lEpaule(corps(hauteur)), main),
     main[1] + 0.3,
@@ -200,16 +200,21 @@ interface Pompe {
 // WHY: en bas, les mains sont à hauteur du bas des pectoraux et l'avant-bras est vertical. L'épaule
 // passe donc devant les mains, de la même distance que le corps soit à plat, incliné ou décliné.
 const EPAULE_DEVANT_LES_MAINS = 0.14;
-const MAINS_EN_Z = 0.47;
+export const MAINS_EN_Z = 0.47;
 const MAINS_SERREES = 0.25;
 
-const corpsGaine = ({ mains, pieds, ecart, bas }: Required<Omit<Pompe, 'decor' | 'corps'>>) => {
+export const corpsGaine = ({
+  mains,
+  pieds,
+  ecart,
+  bas,
+}: Required<Omit<Pompe, 'decor' | 'corps'>>) => {
   const auPlusBas = lEpaule(enPlanche(mains + bas, { mains, pieds, ecart }))[2];
   const avance = MAINS_EN_Z + EPAULE_DEVANT_LES_MAINS - auPlusBas;
   return (epaule: number): Omit<Pose, 'bras'> => enPlanche(epaule, { mains, pieds, ecart, avance });
 };
 
-function pomper({
+export function pomper({
   ecart = 0.35,
   mains = 0,
   pieds = 0,
@@ -279,7 +284,7 @@ const enPique = (part: number): Pose => {
   };
 };
 
-const enPoirier = (part: number): Pose => ({
+export const enPoirier = (part: number): Pose => ({
   bassin: [0, melanger(0.875, 1.17, part), 0.02],
   penche: 178,
   tete: -26,
@@ -298,7 +303,7 @@ export const surParalleles = (hauteur: number, buste: number): Pose => ({
 
 const BARRES_PARALLELES = 1.18;
 
-function plonger(buste: [number, number], coude: Triplet): Cle[] {
+export function plonger(buste: [number, number], coude: Triplet): Cle[] {
   return repeter(
     (part) => {
       const penche = melanger(...buste, part);
@@ -321,7 +326,7 @@ function plonger(buste: [number, number], coude: Triplet): Cle[] {
   );
 }
 
-const REBORD: Decor = { type: 'banc', de: [-0.5, 0.4, -0.06], a: [0.5, 0.4, -0.06] };
+export const REBORD: Decor = { type: 'banc', de: [-0.5, 0.4, -0.06], a: [0.5, 0.4, -0.06] };
 const MAIN_SUR_LE_REBORD: Triplet = [0.27, 0.48, 0];
 const assisDansLeVide = (hauteur: number, part: number): Omit<Pose, 'bras'> => ({
   bassin: [0, hauteur, melanger(0.21, 0.19, part)],
@@ -334,7 +339,7 @@ const REBORD_BRAS_TENDUS = brasVerrouilles(
   (hauteur) => assisDansLeVide(hauteur - 0.5, 1),
   MAIN_SUR_LE_REBORD,
 );
-const surLeRebord = (part: number): Pose => ({
+export const surLeRebord = (part: number): Pose => ({
   ...assisDansLeVide(melanger(0.25, REBORD_BRAS_TENDUS - 0.5, part), part),
   bras: { main: MAIN_SUR_LE_REBORD, coude: [0.18, 0.3, -1], paume: [0, -0.25, 1] },
 });

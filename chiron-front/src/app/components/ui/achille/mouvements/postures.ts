@@ -215,3 +215,77 @@ export function entre(depart: Pose, arrivee: Pose, tempo: Tempo = {}): Cle[] {
     { pose: arrivee, duree: aller, pause: enHaut },
   ];
 }
+
+const HANCHE = { ecart: 0.0937, haut: -0.0044 };
+const FEMUR = 0.4137;
+const TIBIA = 0.4155;
+
+// WHY: un pied posé sur un ballon, un chariot ou un patin glisse en même temps que le bassin monte. On
+// connaît la hanche et la cheville ; le genou est le seul point qui garde leurs longueurs.
+export function jambeVers(
+  [, y, z]: Triplet,
+  [hauteur, devant]: [number, number],
+  { ecart = 0.1, genou = [1, 0.3] as [number, number], pointe = [0, 1, 0.3] as Triplet } = {},
+): Jambe {
+  const [haut, long] = [hauteur - y - HANCHE.haut, devant - z];
+  const distance = Math.min(Math.hypot(haut, long), FEMUR + TIBIA - 0.001);
+  const versLeGenou = (FEMUR ** 2 + distance ** 2 - TIBIA ** 2) / (2 * distance);
+  const ecartDuGenou = Math.sqrt(Math.max(0, FEMUR ** 2 - versLeGenou ** 2));
+  const axe = [haut / distance, long / distance];
+  const normale = [-axe[1], axe[0]];
+  const sens = Math.sign(normale[0] * genou[0] + normale[1] * genou[1]) || 1;
+  const pli = [0, 1].map((rang) => axe[rang] * versLeGenou + sens * normale[rang] * ecartDuGenou);
+  const lateral = ecart - HANCHE.ecart;
+  return {
+    cuisse: [lateral / 2, pli[0], pli[1]],
+    tibia: [lateral / 2, axe[0] * distance - pli[0], axe[1] * distance - pli[1]],
+    genou: [0, sens * normale[0], sens * normale[1]],
+    pointe,
+  };
+}
+
+export const poteau = (x: number, z: number, hauteur = 1.9): Decor => ({
+  type: 'tige',
+  de: [x, 0, z],
+  a: [x, hauteur, z],
+  rayon: 0.03,
+  matiere: 'fonte',
+});
+
+export const appuiHorizontal = (hauteur: number, z: number, x = 0, largeur = 0.9): Decor[] => [
+  {
+    type: 'tige',
+    de: [x - largeur / 2, hauteur, z],
+    a: [x + largeur / 2, hauteur, z],
+    rayon: 0.022,
+    matiere: 'acier',
+  },
+  poteau(x - largeur / 2, z, hauteur + 0.03),
+  poteau(x + largeur / 2, z, hauteur + 0.03),
+];
+
+export const chaise = (x: number, z: number, dossier: 'arriere' | 'avant' = 'arriere'): Decor[] => {
+  const fond = z + (dossier === 'arriere' ? -0.2 : 0.2);
+  return [
+    { type: 'caisson', lieu: [x, 0.43, z], taille: [0.42, 0.04, 0.42], matiere: 'bois' },
+    { type: 'caisson', lieu: [x, 0.76, fond], taille: [0.42, 0.24, 0.03], matiere: 'bois' },
+    ...[-0.19, 0.19].flatMap((cote): Decor[] => [
+      montant(x + cote, 2 * z - fond, 0.42),
+      montant(x + cote, fond, 0.88),
+    ]),
+  ];
+};
+const montant = (x: number, z: number, hauteur: number): Decor => ({
+  type: 'tige',
+  de: [x, 0, z],
+  a: [x, hauteur, z],
+  rayon: 0.017,
+  matiere: 'bois',
+});
+
+export const mur = (z: number): Decor => ({
+  type: 'caisson',
+  lieu: [0, 0.95, z],
+  taille: [1.3, 1.9, 0.06],
+  matiere: 'pierre',
+});

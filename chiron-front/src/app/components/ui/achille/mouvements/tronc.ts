@@ -34,7 +34,7 @@ export const MAINS_AUX_TEMPES = surLeBuste([0.15, 1.62, 0.09], [1, 0.1, -0.1], [
 export const GENOUX_PLIES: Jambe = { pied: [0.13, 0, 0.45], genou: [0.1, 1, 0.3] };
 const LENTEMENT: Repetition = { aller: 1.2, retour: 1.8, enHaut: 0.35, enBas: 0.2 };
 
-const MAINS_LE_LONG_DU_CORPS: Bras = {
+export const MAINS_LE_LONG_DU_CORPS: Bras = {
   main: [0.3, 0.05, -0.05],
   coude: [1, 0, 0],
   paume: [0, 0, 1],

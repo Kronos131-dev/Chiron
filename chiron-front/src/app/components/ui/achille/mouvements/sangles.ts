@@ -27,7 +27,7 @@ import { JAMBE_VERROUILLEE, allonge, enPlanche, renverse, surLesOrteils } from '
 
 type Appui = Omit<Pose, 'bras'>;
 
-const TIRER: Repetition = {
+export const TIRER: Repetition = {
   aller: 1.2,
   retour: 1.8,
   enHaut: 0.35,
@@ -35,7 +35,7 @@ const TIRER: Repetition = {
   effortAller: 'concentrique',
   effortRetour: 'excentrique',
 };
-const DESCENDRE: Repetition = {
+export const DESCENDRE: Repetition = {
   aller: 1.8,
   retour: 1.2,
   enBas: 0.2,
@@ -43,11 +43,11 @@ const DESCENDRE: Repetition = {
   effortAller: 'excentrique',
   effortRetour: 'concentrique',
 };
-const ACCROCHE_DEVANT: Triplet = [0.06, 2.35, 0.8];
-const ACCROCHE_AU_DESSUS: Triplet = [0.1, 2.45, 1.05];
+export const ACCROCHE_DEVANT: Triplet = [0.06, 2.35, 0.8];
+export const ACCROCHE_AU_DESSUS: Triplet = [0.1, 2.45, 1.05];
 const FLEXION_DE_LA_CHEVILLE = 18;
 
-const incline = (degres: number): Appui => {
+export const incline = (degres: number): Appui => {
   const angle = (degres * Math.PI) / 180;
   const talon = Math.max(0, degres - FLEXION_DE_LA_CHEVILLE);
   const { cheville, jambe } = surLesOrteils(0.12, talon, { ecart: 0.1 });
@@ -69,7 +69,7 @@ type Tenue = (pose: Appui, part: number) => { bras: Bras } & Partial<Appui>;
 
 // WHY: une sangle ne s'étire pas. Quand les mains se rapprochent du corps, c'est donc le corps tout
 // entier qui pivote autour des pieds ; son angle est le seul qui garde la longueur de la sangle.
-function tenirLaSangle(
+export function tenirLaSangle(
   ancre: Triplet,
   corps: (degres: number) => Appui,
   de: number,
@@ -93,7 +93,7 @@ function tenirLaSangle(
 
 const VERS_L_ACCROCHE = versLaPoulie(ACCROCHE_DEVANT);
 
-const ramener =
+export const ramener =
   (arrivee: Sagittal, ecart: [number, number], prise: Triplet, coudes: Triplet): Tenue =>
   (appui, part) => {
     const corps = {
@@ -111,10 +111,10 @@ const ramener =
     };
   };
 
-const surLeRepereDuBuste = (appui: Appui, axe: Triplet): Triplet =>
+export const surLeRepereDuBuste = (appui: Appui, axe: Triplet): Triplet =>
   pencherAvec(axe, (appui.penche ?? 0) + (appui.dos ?? 0));
 
-const ouvrirBrasTendus =
+export const ouvrirBrasTendus =
   (arrivee: Triplet, prises: [Triplet, Triplet], flexion: [number, number] = [6, 10]): Tenue =>
   (appui, part) => {
     const corps = { ...appui, omoplates: melanger(-6, 14, part) };
@@ -139,7 +139,7 @@ const ouvrirBrasTendus =
 
 // WHY: au départ le bras prolonge la sangle, sinon elle ne tire sur rien. Ensuite le coude ne bouge
 // plus dans l'espace du buste : seul l'avant-bras se replie, et les mains arrivent aux tempes.
-const curlDebout =
+export const curlDebout =
   (prise: Triplet): Tenue =>
   (appui, part) => {
     const epaule = lEpaule(appui);
@@ -160,7 +160,7 @@ const curlDebout =
     };
   };
 
-const pompeAuxSangles: Tenue = (appui, part) => {
+export const pompeAuxSangles: Tenue = (appui, part) => {
   const corps = { ...appui, omoplates: melanger(-9, 9, part) };
   const main: Triplet = [
     melanger(0.24, 0.36, part),
@@ -182,7 +182,7 @@ const pompeAuxSangles: Tenue = (appui, part) => {
   };
 };
 
-const ecarteAuxSangles: Tenue = (appui, part) => {
+export const ecarteAuxSangles: Tenue = (appui, part) => {
   const corps = { ...appui, omoplates: melanger(-8, 10, part) };
   const ouvre = (melanger(-4, 74, part) * Math.PI) / 180;
   return {
@@ -214,7 +214,7 @@ const chuteAuxSangles: Tenue = (appui, part) => {
   };
 };
 
-const tricepsAuxSangles: Tenue = (appui, part) => ({
+export const tricepsAuxSangles: Tenue = (appui, part) => ({
   bras: plierLeCoude(appui, {
     bras: surLeRepereDuBuste(appui, [-0.16, melanger(0.05, 0.3, part), 1]),
     flexion: melanger(5, 100, part),
@@ -224,10 +224,10 @@ const tricepsAuxSangles: Tenue = (appui, part) => ({
   }),
 });
 
-const DE_FACE = { porte: 'jointes', azimut: 66, ancre: ACCROCHE_DEVANT } as const;
-const DE_DOS = { porte: 'jointes', azimut: 66, ancre: ACCROCHE_AU_DESSUS } as const;
+export const DE_FACE = { porte: 'jointes', azimut: 66, ancre: ACCROCHE_DEVANT } as const;
+export const DE_DOS = { porte: 'jointes', azimut: 66, ancre: ACCROCHE_AU_DESSUS } as const;
 
-const tirerLaSangle = (tenue: Tenue, de = 40): Geste['cles'] =>
+export const tirerLaSangle = (tenue: Tenue, de = 40): Geste['cles'] =>
   repeter(tenirLaSangle(ACCROCHE_DEVANT, renverse, de, tenue), TIRER);
 const descendreAuxSangles = (tenue: Tenue, de: number): Geste['cles'] =>
   repeter(tenirLaSangle(ACCROCHE_AU_DESSUS, incline, de, tenue), DESCENDRE);
@@ -237,7 +237,7 @@ const MAINS_DEVANT_LE_STERNUM: Sagittal = [-0.02, 0.33];
 
 // WHY: ici la sangle accompagne, elle ne porte pas. Elle garde sa longueur et pivote sur son accroche
 // à mesure que le corps recule ; le coude s'ouvre jusqu'au bras presque tendu, tout en bas.
-function seTenirAuxSangles(corps: (part: number) => Appui): (part: number) => Pose {
+export function seTenirAuxSangles(corps: (part: number) => Appui): (part: number) => Pose {
   const [, accrocheY, accrocheZ] = ACCROCHE_DEVANT;
   const debout = corps(0);
   const [mainY, mainZ] = surLeThorax(debout, MAINS_DEVANT_LE_STERNUM);
@@ -261,7 +261,7 @@ function seTenirAuxSangles(corps: (part: number) => Appui): (part: number) => Po
   };
 }
 
-const accroupi = (part: number): Appui => {
+export const accroupi = (part: number): Appui => {
   const penche = melanger(0, 20, part);
   return {
     ...surLesPieds({
@@ -276,7 +276,7 @@ const accroupi = (part: number): Appui => {
   };
 };
 
-const surUneJambe = (part: number): Appui => {
+export const surUneJambe = (part: number): Appui => {
   const { bassin, jambe } = surLesPieds({
     tibia: melanger(2, 25, part),
     cuisse: melanger(3, 102, part),
@@ -297,7 +297,7 @@ const surUneJambe = (part: number): Appui => {
   };
 };
 
-const enFenteArriere = (part: number): Appui => ({
+export const enFenteArriere = (part: number): Appui => ({
   bassin: [0, melanger(0.89, 0.5, part), melanger(0, -0.32, part)],
   penche: melanger(0, 10, part),
   tete: -4 * part,
@@ -310,16 +310,16 @@ const enFenteArriere = (part: number): Appui => ({
 });
 
 const PIEDS_EN_L_AIR = { pieds: 0.32 };
-const PLANCHE = enPlanche(0.53, PIEDS_EN_L_AIR);
+export const PLANCHE = enPlanche(0.53, PIEDS_EN_L_AIR);
 const EPAULES_AU_DESSUS_DES_MAINS: Sagittal = [0.6, 0.45];
 const AUX_PIEDS = { porte: 'chevilles', azimut: 66, ancre: [0.1, 2.3, -0.6] as Triplet } as const;
 const POINTE_VERS_LE_SOL: Triplet = [0, -1, -0.1];
-const TENDUE: Jambe = {
+export const TENDUE: Jambe = {
   cuisse: [0.03, -0.06, -1],
   tibia: [0, -0.06, -1],
   pointe: POINTE_VERS_LE_SOL,
 };
-const RAMENEE: Jambe = {
+export const RAMENEE: Jambe = {
   cuisse: [0.05, -0.62, 0.8],
   tibia: [0, 0.03, -1],
   pointe: POINTE_VERS_LE_SOL,
@@ -331,7 +331,7 @@ const fondre = (a: Jambe, b: Jambe, part: number): Jambe => ({
   pointe: melangerLesAxes(a.pointe!, b.pointe!, part),
 });
 
-const enPlancheSuspendue = (
+export const enPlancheSuspendue = (
   penche: number,
   dos: number,
   jambe: Jambe,
@@ -375,7 +375,7 @@ const enCarpe = (part: number) =>
     ),
   );
 
-const TALONS_ACCROCHES = {
+export const TALONS_ACCROCHES = {
   porte: 'chevilles',
   azimut: 72,
   ancre: [0.1, 2.3, 0.72] as Triplet,

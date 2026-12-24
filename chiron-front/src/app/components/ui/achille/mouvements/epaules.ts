@@ -33,13 +33,13 @@ import {
   surParalleles,
 } from './poussee';
 
-const FACE_A_FACE = {
+export const FACE_A_FACE = {
   plan: 32,
   bas: 44,
   prises: [PAUMES_FACE_A_FACE, PAUMES_FACE_A_FACE] as [Triplet, Triplet],
 };
 
-const uneMain = (
+export const uneMain = (
   appui: Omit<Pose, 'bras'>,
   chemin: (part: number) => Bras,
   repos: Bras,
@@ -121,8 +121,12 @@ function derriereLaNuque(part: number): Pose {
   };
 }
 
-const BUSTE_A_PLAT: Omit<Pose, 'bras'> = { ...enCharniere(74, { tibia: 9 }), dos: -4, tete: -20 };
-const OISEAU = (part: number): Arc => ({
+export const BUSTE_A_PLAT: Omit<Pose, 'bras'> = {
+  ...enCharniere(74, { tibia: 9 }),
+  dos: -4,
+  tete: -20,
+};
+export const OISEAU = (part: number): Arc => ({
   elevation: melanger(4, 90, part),
   plan: 76,
   flexion: melanger(18, 16, part),
@@ -130,7 +134,7 @@ const OISEAU = (part: number): Arc => ({
   prise: POUCES_DEVANT,
 });
 
-const ouvrirDansLeDos = (appui: Omit<Pose, 'bras'>, arc = OISEAU): Cle[] =>
+export const ouvrirDansLeDos = (appui: Omit<Pose, 'bras'>, arc = OISEAU): Cle[] =>
   repeter(
     (part) => ({ ...appui, omoplates: melanger(-6, 12, part), bras: enArc(arc(part)) }),
     OUVRIR,
@@ -138,7 +142,7 @@ const ouvrirDansLeDos = (appui: Omit<Pose, 'bras'>, arc = OISEAU): Cle[] =>
 
 const COUDE_CONTRE_LE_FLANC: Triplet = [0.14, -1, 0.02];
 
-const tournerLeBras =
+export const tournerLeBras =
   (de: number, a: number) =>
   (part: number): Bras => {
     const angle = (melanger(de, a, part) * Math.PI) / 180;
@@ -150,10 +154,10 @@ const tournerLeBras =
     };
   };
 
-const SOCLE_DU_LANDMINE: Triplet = [0, 0.03, 1.7];
+export const SOCLE_DU_LANDMINE: Triplet = [0, 0.03, 1.7];
 const RAYON_DU_LANDMINE = 1.94;
 
-function surLArcDuLandmine(part: number, x: number, prise: Triplet, seul: boolean): Pose {
+export function surLArcDuLandmine(part: number, x: number, prise: Triplet, seul: boolean): Pose {
   const angle = (melanger(42, 56, part) * Math.PI) / 180;
   const pose: Omit<Pose, 'bras'> = {
     bassin: [0, 0.905, melanger(-0.05, -0.02, part)],
@@ -181,7 +185,7 @@ function surLArcDuLandmine(part: number, x: number, prise: Triplet, seul: boolea
   };
 }
 
-const ASSIS_AU_SOL: Omit<Pose, 'bras'> = {
+export const ASSIS_AU_SOL: Omit<Pose, 'bras'> = {
   bassin: [0, 0.115, 0],
   penche: 2,
   dos: -2,
@@ -205,7 +209,7 @@ const SUR_LES_RAILS = () => 0.128;
 
 // WHY: la corde vient au front, les mains finissent plus hautes et plus en arrière que les coudes.
 // C'est la rotation externe qui distingue ce tirage d'un rowing haut.
-const auVisage = (part: number): Pose => {
+export const auVisage = (part: number): Pose => {
   const pose = {
     ...DEBOUT_GAINE,
     bassin: [0, 0.905, -0.05] as Triplet,

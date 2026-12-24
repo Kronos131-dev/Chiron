@@ -38,8 +38,8 @@ import {
   talonsLibres,
 } from './jambes';
 
-const LENT_A_LA_DESCENTE = { aller: 1.8, retour: 1.2, enBas: 0.45, enHaut: 0.12 };
-const MAINS_AUX_HANCHES: Bras = {
+export const LENT_A_LA_DESCENTE = { aller: 1.8, retour: 1.2, enBas: 0.45, enHaut: 0.12 };
+export const MAINS_AUX_HANCHES: Bras = {
   main: [0.2, 0.99, 0.06],
   coude: [1, 0, -0.4],
   avecLeBuste: true,
@@ -49,7 +49,7 @@ const MAINS_AUX_HANCHES: Bras = {
 const PIED_D_APPUI: Jambe = { pied: [0.11, 0, 0], ouverture: 5, genou: [0.1, 0, 1] };
 const PIED_ARRIERE = -0.9;
 
-const reculer =
+export const reculer =
   (bras: Bras) =>
   (part: number): Pose => ({
     bassin: [
@@ -73,7 +73,7 @@ const reculer =
   });
 
 const PAS_EN_AVANT = 0.92;
-const avancer =
+export const avancer =
   (bras: Bras) =>
   (part: number): Pose => ({
     bassin: [
@@ -97,9 +97,9 @@ const avancer =
     jambeDroite: piedArriere(-0.56, selon(part, 0, 14, 32, 42, 50, 55)),
   });
 
-const FENTE = { aller: 1.6, retour: 1.2, enHaut: 0.12, enBas: 0.4, paliers: 9 };
+export const FENTE = { aller: 1.6, retour: 1.2, enHaut: 0.12, enBas: 0.4, paliers: 9 };
 
-function marcherEnFente(bras: Bras): Cle[] {
+export function marcherEnFente(bras: Bras): Cle[] {
   const enchainer = (part: number, versLaGauche: boolean): Pose => {
     const quiReste: Jambe = {
       pied: [0.11, 0, selon(part, 0.35, 0.2, 0, -0.26, -0.55)],
@@ -201,7 +201,7 @@ function sauterEnFente(): Cle[] {
   ]);
 }
 
-const leverLeGenou = (part: number): Jambe => {
+export const leverLeGenou = (part: number): Jambe => {
   if (part < 0.4) {
     return {
       pied: [0.11, selon(part / 0.4, 0, 0.02, 0.2), selon(part / 0.4, -0.02, -0.02, 0)],
@@ -232,7 +232,7 @@ const PIEDS_AU_PLATEAU: Jambe = {
   genou: [0.35, 0.6, 1],
   pointe: [0.16, 0.5, 0.86],
 };
-const surChariot = (hauteur: number, z: number): Pose => ({
+export const surChariot = (hauteur: number, z: number): Pose => ({
   bassin: [0, hauteur, z],
   penche: -30,
   tete: 16,
@@ -240,7 +240,7 @@ const surChariot = (hauteur: number, z: number): Pose => ({
   jambe: PIEDS_AU_PLATEAU,
 });
 
-const enPendule = (recul: number, flexion: number): Jambe => {
+export const enPendule = (recul: number, flexion: number): Jambe => {
   const [hanche, genou] = [recul, recul + flexion].map((degres) => (degres * Math.PI) / 180);
   return {
     cuisse: [0.04, -Math.cos(hanche), -Math.sin(hanche)],
@@ -250,7 +250,7 @@ const enPendule = (recul: number, flexion: number): Jambe => {
   };
 };
 
-const jambeLibre = (cuisse: Triplet, tibia: Triplet = cuisse): Pose =>
+export const jambeLibre = (cuisse: Triplet, tibia: Triplet = cuisse): Pose =>
   debout({
     bassin: [0.05, 0.912, 0],
     bras: MAINS_AUX_HANCHES,
@@ -258,7 +258,7 @@ const jambeLibre = (cuisse: Triplet, tibia: Triplet = cuisse): Pose =>
     jambeDroite: { cuisse, tibia, genou: [0, 0, 1], pointe: [0.06, -0.1, 1] },
   });
 
-const aQuatrePattes = (cuisse: Triplet, tibia: Triplet, genou: Triplet): Pose => ({
+export const aQuatrePattes = (cuisse: Triplet, tibia: Triplet, genou: Triplet): Pose => ({
   bassin: [0, 0.475, 0],
   penche: 85,
   tete: -14,
@@ -271,14 +271,14 @@ const aQuatrePattes = (cuisse: Triplet, tibia: Triplet, genou: Triplet): Pose =>
   },
   jambeDroite: { cuisse, tibia, genou, pointe: [0, -0.12, -1] },
 });
-const A_GENOUX: [Triplet, Triplet, Triplet] = [
+export const A_GENOUX: [Triplet, Triplet, Triplet] = [
   [0.02, -1, 0],
   [0, 0.05, -1],
   [0, 0, 1],
 ];
 
-const PONT: Jambe = { pied: [0.13, 0, 0.42], genou: [0.15, 1, 0.3] };
-const pont =
+export const PONT: Jambe = { pied: [0.13, 0, 0.42], genou: [0.15, 1, 0.3] };
+export const pont =
   (reste: (part: number) => Partial<Pose>) =>
   (part: number): Pose =>
     allonge({
@@ -288,17 +288,25 @@ const pont =
       jambe: PONT,
       ...reste(part),
     });
-const TENIR_LE_PONT = { aller: 1, retour: 1.5, enHaut: 0.7, enBas: 0.2 };
-const JAMBE_EN_L_AIR = (part: number): Jambe => ({
+export const TENIR_LE_PONT = { aller: 1, retour: 1.5, enHaut: 0.7, enBas: 0.2 };
+export const JAMBE_EN_L_AIR = (part: number): Jambe => ({
   cuisse: [0.05, selon(part, 0.62, 0.4), 0.95],
   tibia: [0, selon(part, 0.62, 0.4), 0.95],
   genou: [0, 1, 0],
 });
 
-const ELAN: Bras = { bras: [0.2, -0.6, -0.95], avant: [0.1, -0.9, -0.5], paume: [0, -1, -0.3] };
-const BRAS_DEVANT: Bras = { bras: [0.15, -0.1, 1], avant: [0, 0.4, 1], paume: [0, 0.3, 1] };
-const BRAS_EN_HAUT: Bras = { bras: [0.2, 0.7, 0.8], avant: [0.05, 1, 0.4], paume: [0, 1, 0.2] };
-const EN_CROUPE: Pose = {
+export const ELAN: Bras = {
+  bras: [0.2, -0.6, -0.95],
+  avant: [0.1, -0.9, -0.5],
+  paume: [0, -1, -0.3],
+};
+export const BRAS_DEVANT: Bras = { bras: [0.15, -0.1, 1], avant: [0, 0.4, 1], paume: [0, 0.3, 1] };
+export const BRAS_EN_HAUT: Bras = {
+  bras: [0.2, 0.7, 0.8],
+  avant: [0.05, 1, 0.4],
+  paume: [0, 1, 0.2],
+};
+export const EN_CROUPE: Pose = {
   bassin: [0, 0.6, -0.2],
   penche: 40,
   dos: -4,
@@ -306,14 +314,14 @@ const EN_CROUPE: Pose = {
   bras: ELAN,
   jambe: { ...DEBOUT, ouverture: 8 },
 };
-const TRIPLE_EXTENSION: Pose = {
+export const TRIPLE_EXTENSION: Pose = {
   bassin: [0, 1.0, 0.02],
   penche: 6,
   tete: -4,
   bras: BRAS_DEVANT,
   jambe: { ...DEBOUT, talon: 44 },
 };
-const RECEPTION: Pose = {
+export const RECEPTION: Pose = {
   bassin: [0, 0.72, -0.12],
   penche: 26,
   tete: -12,
@@ -321,7 +329,7 @@ const RECEPTION: Pose = {
   jambe: DEBOUT,
 };
 
-function sauter(sommet: Pose, retombee: Pose = RECEPTION): Cle[] {
+export function sauter(sommet: Pose, retombee: Pose = RECEPTION): Cle[] {
   return [
     {
       pose: EN_CROUPE,
@@ -402,7 +410,7 @@ const enCosaque = (lieu: number): Pose => {
 
 const PLIE = { tibia: [2, 24], cuisse: [22, 90] } as const;
 const PORTEE_VERS_LE_MILIEU = 0.555;
-const enPlie =
+export const enPlie =
   (bras: (hauteur: number) => Partial<Pose>, aplomb: number, charge: Sagittal) =>
   (part: number): Pose => {
     const flexion = surLesPieds({

@@ -15,22 +15,22 @@ import {
 import { FENDU, MAIN_LIBRE, TABOURET, assis, bancVentral, debout } from './postures';
 import { ASSISE_DROITE, ASSIS_ADOSSE, DEBOUT_GAINE, DERRIERE_LA_BARRE, fendu } from './poussee';
 
-const FLECHIR: Repetition = { aller: 1.1, retour: 1.9, enHaut: 0.3, enBas: 0.2 };
-const ETENDRE: Repetition = { aller: 1.1, retour: 1.7, enHaut: 0.4, enBas: 0.2 };
+export const FLECHIR: Repetition = { aller: 1.1, retour: 1.9, enHaut: 0.3, enBas: 0.2 };
+export const ETENDRE: Repetition = { aller: 1.1, retour: 1.7, enHaut: 0.4, enBas: 0.2 };
 const COUDE_TENDU = 7;
 const COUDE_PLIE = 138;
-const EN_ARRIERE: Triplet = [0, 0, -1];
+export const EN_ARRIERE: Triplet = [0, 0, -1];
 
 type Appui = Omit<Pose, 'bras'>;
 type Prises = (part: number) => Triplet;
 
 const flexionA = (part: number) => melanger(COUDE_TENDU, COUDE_PLIE, part);
-const coudeAuCorps = (part: number): Triplet => [0.15, -1, 0.015 + 0.13 * part ** 3];
+export const coudeAuCorps = (part: number): Triplet => [0.15, -1, 0.015 + 0.13 * part ** 3];
 
-const EN_SUPINATION: Prises = () => SUPINATION;
-const EN_PRONATION: Prises = () => PRONATION;
-const EN_MARTEAU: Prises = (part) => melangerLesAxes(POUCES_DEVANT, [0, 1, -0.5], part);
-const EN_TOURNANT: Prises = (part) => [
+export const EN_SUPINATION: Prises = () => SUPINATION;
+export const EN_PRONATION: Prises = () => PRONATION;
+export const EN_MARTEAU: Prises = (part) => melangerLesAxes(POUCES_DEVANT, [0, 1, -0.5], part);
+export const EN_TOURNANT: Prises = (part) => [
   selon(part, 0, 0.6, 1, 1, 1),
   0,
   selon(part, 1, 0.8, 0.15, 0, 0),
@@ -38,7 +38,7 @@ const EN_TOURNANT: Prises = (part) => [
 
 const devantLesCuisses = (part: number): Triplet => [0.15, -1, 0.24 - 0.08 * part];
 
-const tenirUneBarre = (
+export const tenirUneBarre = (
   appui: Appui,
   ecart: number,
   prises: Prises,
@@ -60,7 +60,7 @@ const tenirUneBarre = (
     FLECHIR,
   );
 
-const flechirLibre = (
+export const flechirLibre = (
   appui: Appui,
   prises: Prises,
   haut: (part: number) => Triplet = coudeAuCorps,
@@ -80,27 +80,27 @@ const ouvertVersLExterieur = (part: number): Bras =>
 
 const CURL_INCLINE: Dossier = { penche: 42, pied: [0, 0.42, -0.13], longueur: 0.9 };
 
-const VENTRAL: Triplet = [0, 0.8, -0.2];
-const SUR_LE_VENTRE: Appui = {
+export const VENTRAL: Triplet = [0, 0.8, -0.2];
+export const SUR_LE_VENTRE: Appui = {
   bassin: VENTRAL,
   penche: 48,
   tete: -24,
   jambe: { pied: [0.18, 0, -0.56], talon: 40, genou: [0.1, 0, 1] },
 };
-const PUPITRE: Decor[] = [
+export const PUPITRE: Decor[] = [
   TABOURET,
   { type: 'banc', de: [0, 1.0, 0.18], a: [0, 0.74, 0.5], largeur: 0.56 },
 ];
-const AU_PUPITRE: Appui = {
+export const AU_PUPITRE: Appui = {
   ...assis(),
   penche: 14,
   tete: -6,
   haussement: 4,
   jambe: { pied: [0.32, 0, 0.3], ouverture: 20, genou: [0.7, 0.6, 0.6] },
 };
-const SUR_LE_PUPITRE: Triplet = [-0.06, -0.76, 0.72];
+export const SUR_LE_PUPITRE: Triplet = [-0.06, -0.76, 0.72];
 
-const COUDE_SUR_LA_CUISSE: Appui = {
+export const COUDE_SUR_LA_CUISSE: Appui = {
   ...assis(),
   penche: 40,
   dos: 10,
@@ -108,7 +108,7 @@ const COUDE_SUR_LA_CUISSE: Appui = {
   torsion: 8,
   jambe: { pied: [0.36, 0, 0.32], ouverture: 30, genou: [0.9, 0.6, 0.6] },
 };
-const MAIN_SUR_LA_CUISSE: Bras = {
+export const MAIN_SUR_LA_CUISSE: Bras = {
   main: [0.29, 0.64, 0.29],
   coude: [1, 0.3, 0],
   paume: [-0.2, -0.45, 0.9],
@@ -182,7 +182,7 @@ interface Extension extends Partial<Charniere> {
   ouvert?: number;
 }
 
-const etendre = (
+export const etendre = (
   appui: Appui,
   { ferme, ouvert = 3, bras = [0, -1, 0], ...reste }: Extension,
   autre?: Bras,
@@ -198,8 +198,8 @@ const etendre = (
   );
 
 const FACE_A_LA_POULIE: Appui = { ...enCharniere(14, { tibia: 5 }), dos: -3, tete: -8 };
-const LE_LONG_DES_COTES: Triplet = [0.05, -1, 0.02];
-const A_COTE_DE_LA_TETE: Triplet = [-0.04, 1, 0.12];
+export const LE_LONG_DES_COTES: Triplet = [0.05, -1, 0.02];
+export const A_COTE_DE_LA_TETE: Triplet = [-0.04, 1, 0.12];
 const COUDES_SERRES: Triplet = [-0.2, 1, 0.12];
 const DOS_A_LA_POULIE: Appui = fendu(24, { bassin: [0, 0.862, 0.02], dos: -4 });
 
@@ -220,7 +220,7 @@ const auFront = (dossier: Dossier, ecart: number, prise: Triplet = PRONATION): C
   );
 };
 
-const PENCHE_EN_AVANT: Appui = { ...enCharniere(66, { tibia: 8 }), dos: -4, tete: -16 };
+export const PENCHE_EN_AVANT: Appui = { ...enCharniere(66, { tibia: 8 }), dos: -4, tete: -16 };
 
 export const BRAS = {
   curl: { porte: 'mains', azimut: 38, cles: flechirLibre(DEBOUT_GAINE, EN_TOURNANT) },

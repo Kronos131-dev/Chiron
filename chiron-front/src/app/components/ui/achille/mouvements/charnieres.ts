@@ -23,13 +23,13 @@ import { BARRE_SUR_LE_DOS } from './jambes';
 import { MAIN_LIBRE, surLeBuste } from './postures';
 import { MAINS_AUX_TEMPES } from './tronc';
 
-const COUDES_DERRIERE: Triplet = [0.4, 0, -1];
+export const COUDES_DERRIERE: Triplet = [0.4, 0, -1];
 const LOMBAIRES_NEUTRES = -4;
-const DEVANT_LES_CUISSES = 0.12;
+export const DEVANT_LES_CUISSES = 0.12;
 const HAUTEUR_AU_VERROUILLAGE = 0.87;
 const REGARD_AU_SOL = 0.3;
 
-const SOULEVER: Repetition = {
+export const SOULEVER: Repetition = {
   aller: 1.5,
   retour: 1.6,
   enBas: 0.55,
@@ -38,7 +38,7 @@ const SOULEVER: Repetition = {
   effortAller: 'concentrique',
   effortRetour: 'excentrique',
 };
-const EN_DESCENDANT_D_ABORD: Repetition = {
+export const EN_DESCENDANT_D_ABORD: Repetition = {
   aller: 2,
   retour: 1.3,
   enBas: 0.2,
@@ -116,7 +116,7 @@ export function soulever({
   };
 }
 
-const auFilDesJambes =
+export const auFilDesJambes =
   (
     buste: number,
     appui: Charniere,
@@ -142,7 +142,7 @@ const auFilDesJambes =
     };
   };
 
-const sInclinerAvec =
+export const sInclinerAvec =
   (bras: Bras, buste: number, tibia: number) =>
   (part: number): Pose => ({
     ...enCharniere(buste * part, { tibia: melanger(1, tibia, part), ecart: 0.15 }),
@@ -153,7 +153,7 @@ const sInclinerAvec =
 const PIED_D_APPUI = 0.075;
 const BASSIN_SUR_L_APPUI = 0.045;
 
-const surUnPied =
+export const surUnPied =
   (buste: number) =>
   (part: number): Pose => {
     const penche = buste * part;
@@ -189,18 +189,18 @@ const surUnPied =
     };
   };
 
-const BALANCER: Repetition = {
+export const BALANCER: Repetition = {
   aller: 0.62,
   retour: 0.74,
   paliers: 7,
   effortAller: 'explosif',
   effortRetour: 'excentrique',
 };
-const PIEDS_LARGES = { ecart: 0.24, ouverture: 16 };
+export const PIEDS_LARGES = { ecart: 0.24, ouverture: 16 };
 
 // WHY: au swing, ce sont les hanches qui lancent. Elles sont déjà tendues quand la charge passe à
 // l'horizontale : les bras flottent avec un temps de retard, ils ne tirent jamais.
-const lancerDesHanches =
+export const lancerDesHanches =
   (ecart: number, prise: Triplet, bras?: Bras) =>
   (part: number): Pose => {
     const appui: Appui = {
@@ -223,7 +223,7 @@ const lancerDesHanches =
     };
   };
 
-const tirerEntreLesJambes = (part: number): Pose => {
+export const tirerEntreLesJambes = (part: number): Pose => {
   const appui: Appui = {
     ...surLesPieds({
       ...PIEDS_LARGES,
@@ -246,14 +246,14 @@ const tirerEntreLesJambes = (part: number): Pose => {
 };
 
 const PENTE_DU_BANC_A_LOMBAIRES = 45;
-const JAMBES_EN_BIAIS: Jambe = {
+export const JAMBES_EN_BIAIS: Jambe = {
   cuisse: [0.04, -0.7, -0.7],
   tibia: [0, -0.7, -0.7],
   genou: [0, -0.7, 0.7],
   pointe: [0, -0.75, 0.66],
 };
 
-const surLeBancALombaires = (part: number): Pose => ({
+export const surLeBancALombaires = (part: number): Pose => ({
   bassin: [0, 0.94, 0.04],
   penche: melanger(116, PENTE_DU_BANC_A_LOMBAIRES, part),
   dos: melanger(16, 0, part),
@@ -267,7 +267,7 @@ const vers = (degres: number): Triplet => {
   return [0.04, -Math.cos(angle), -Math.sin(angle)];
 };
 
-const jambesDansLeVide = (gauche: number, droite = gauche): Pose => {
+export const jambesDansLeVide = (gauche: number, droite = gauche): Pose => {
   const jambe = (degres: number): Jambe => ({
     cuisse: vers(degres),
     tibia: vers(degres + 3),
@@ -283,9 +283,9 @@ const jambesDansLeVide = (gauche: number, droite = gauche): Pose => {
     jambeDroite: jambe(droite),
   };
 };
-const TABLE: Decor = { type: 'banc', de: [0, 0.83, 0.08], a: [0, 0.83, 0.86], largeur: 0.4 };
+export const TABLE: Decor = { type: 'banc', de: [0, 0.83, 0.08], a: [0, 0.83, 0.86], largeur: 0.4 };
 
-const decollerDuSol = (part: number): Pose => ({
+export const decollerDuSol = (part: number): Pose => ({
   bassin: [0, 0.15, 0],
   penche: melanger(90, 81, part),
   dos: melanger(0, -22, part),
@@ -309,7 +309,7 @@ const RATELIER: Decor[] = [-0.79, 0.79].map((x) => ({
 }));
 
 const MARCHE_DU_DEFICIT = 0.08;
-const SUMO = { ecart: 0.4, ouverture: 34, resserre: [0, 21] as [number, number] };
+export const SUMO = { ecart: 0.4, ouverture: 34, resserre: [0, 21] as [number, number] };
 
 export const CHARNIERES = {
   souleveDeTerre: { porte: 'mains', azimut: 60, cles: repeter(soulever(CONVENTIONNEL), SOULEVER) },

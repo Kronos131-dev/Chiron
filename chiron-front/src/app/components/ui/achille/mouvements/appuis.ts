@@ -160,17 +160,18 @@ export interface Charniere {
   ouverture?: number;
   hauteur?: number;
   recul?: number;
+  resserre?: number;
 }
 
 // WHY: le buste pèse les deux tiers du corps. S'il se penche sans que les hanches reculent, le poids
 // passe devant les orteils ; le recul est donc fonction de l'inclinaison, pas une donnée à part.
 export function enCharniere(
   penche: number,
-  { tibia = 3, ecart = 0.12, ouverture = 8, hauteur = 0, recul = 0 }: Charniere = {},
+  { tibia = 3, ecart = 0.12, ouverture = 8, hauteur = 0, recul = 0, resserre = 0 }: Charniere = {},
 ): Omit<Pose, 'bras'> {
   const cuisse = RECUL_DES_HANCHES * Math.sin(enRadians(Math.max(0, penche))) + tibia * 1.1 + recul;
   return {
-    ...surLesPieds({ tibia, cuisse, ecart, ouverture, hauteur, z: -0.02 }),
+    ...surLesPieds({ tibia, cuisse, ecart, ouverture, hauteur, resserre, z: -0.02 }),
     penche,
     tete: -penche * 0.3,
   };

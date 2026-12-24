@@ -59,7 +59,7 @@ const HANCHE_EPAULE = 0.53;
 // WHY: de la cheville à l'épaule, une seule droite. Le coude d'un côté et la tranche du pied de
 // l'autre touchent le sol : cette double contrainte donne l'inclinaison du corps et la hauteur du
 // bassin.
-const surLeFlanc = (): Pose => {
+export const surLeFlanc = (): Pose => {
   const epauleBasse = COUDE_AU_SOL + BRAS_SEUL;
   const long = HANCHE_EPAULE + JAMBE_ENTIERE;
   const large = LARGEUR_D_EPAULE - DEMI_BASSIN;
@@ -165,7 +165,7 @@ const MAIN_A_LA_TEMPE: Bras = {
   avecLeBuste: true,
   paume: [-0.35, 0.9, -0.3],
 };
-const LARGEUR_DES_PIEDS = surLesPieds({ ecart: 0.17, ouverture: 10, tibia: 3, cuisse: 4 });
+export const LARGEUR_DES_PIEDS = surLesPieds({ ecart: 0.17, ouverture: 10, tibia: 3, cuisse: 4 });
 
 export const ABDOS = {
   plancheLaterale: { azimut: 25, cles: [{ duree: 1, pose: surLeFlanc() }] },

@@ -44,7 +44,7 @@ import { DERRIERE_LA_BARRE } from './poussee';
 
 type Appui = Omit<Pose, 'bras'>;
 
-const TIRER: Repetition = {
+export const TIRER: Repetition = {
   aller: 1.1,
   retour: 1.8,
   enHaut: 0.35,
@@ -64,7 +64,7 @@ const buste =
 
 const auNombril: Sagittal = [-0.11, 0.2];
 
-const rowing = (tirage: Partial<Tirage> & { ecart: number }): ((part: number) => Pose) =>
+export const rowing = (tirage: Partial<Tirage> & { ecart: number }): ((part: number) => Pose) =>
   tirerVers({
     tronc: buste(52),
     depart: (pose) => brasPendants(pose, tirage.ecart),
@@ -78,7 +78,7 @@ const rowing = (tirage: Partial<Tirage> & { ecart: number }): ((part: number) =>
 const MAINS_JOINTES_COUDES_AU_LARGE: Triplet = [-0.8, -1, 0.12];
 const LE_LONG_DES_COTES: Triplet = [0.12, -1, -0.42];
 
-const auxHalteres = (
+export const auxHalteres = (
   tronc: (part: number) => Appui,
   bras = LE_LONG_DES_COTES,
 ): ((part: number) => Pose) =>
@@ -101,7 +101,7 @@ const surLeRail =
   };
 
 const DEPUIS_LE_SOL: Triplet = [0.36, 0.225, 0.14];
-const plierJusquAuSol = (): Appui =>
+export const plierJusquAuSol = (): Appui =>
   saisirLaBarre(
     {
       ...surLesPieds({ tibia: 3, cuisse: 54, ecart: 0.15, ouverture: 10, z: -0.02 }),
@@ -117,7 +117,7 @@ const GENOU_AU_DESSUS_DU_BANC = 0.055;
 const FEMUR = 0.4137;
 const MAIN_D_APPUI: Triplet = [0.2, DESSUS_DU_BANC + 0.045, 0.3];
 
-const surUnGenou = (): Appui =>
+export const surUnGenou = (): Appui =>
   saisirLaBarre(
     {
       bassin: [0, DESSUS_DU_BANC + GENOU_AU_DESSUS_DU_BANC + FEMUR, -0.25],
@@ -142,7 +142,7 @@ const tirerAGenoux = dUnBras(
   { main: MAIN_D_APPUI, coude: [0.6, 0.2, -1], paume: [0, 0, 1] },
 );
 
-const rowingAuBanc = (part: number): Pose => {
+export const rowingAuBanc = (part: number): Pose => {
   const { bras, brasDroit, torsion = 0, ...tronc } = tirerAGenoux(part);
   return { ...tronc, torsion: -torsion, bras: brasDroit!, brasDroit: bras };
 };
@@ -153,7 +153,7 @@ const MAIN_SUR_LA_CUISSE: Bras = {
   coude: [1, 0.2, -0.4],
   paume: [0, -0.9, 0.4],
 };
-const fenduPenche = (): Appui => ({
+export const fenduPenche = (): Appui => ({
   bassin: [0, 0.79, -0.18],
   penche: 58,
   dos: LOMBAIRES_NEUTRES,
@@ -201,8 +201,8 @@ const POITRINE_CALEE: Decor[] = [
   { type: 'banc', de: [0, 0.76, 0.235], a: [0, 1.12, 0.235], dossier: true },
 ];
 const LEVIERS: Triplet = [0.28, 1.02, 1.6];
-const caleContreLeCoussin = (): Appui => ({ ...assis(), penche: 1, dos: -3 });
-const contreLeCoussin = (reste: Partial<Tirage> = {}): ((part: number) => Pose) =>
+export const caleContreLeCoussin = (): Appui => ({ ...assis(), penche: 1, dos: -3 });
+export const contreLeCoussin = (reste: Partial<Tirage> = {}): ((part: number) => Pose) =>
   tirerVers({
     tronc: caleContreLeCoussin,
     depart: (pose) => brasVersLAncre(pose, 0.27, LEVIERS),
@@ -216,7 +216,7 @@ const contreLeCoussin = (reste: Partial<Tirage> = {}): ((part: number) => Pose) 
   });
 
 const VENTRAL: Triplet = [0, 0.82, -0.2];
-const surLeVentre = (): Appui => ({
+export const surLeVentre = (): Appui => ({
   bassin: VENTRAL,
   penche: 50,
   tete: -12,
@@ -225,7 +225,7 @@ const surLeVentre = (): Appui => ({
 
 const SOUS_LE_BANC_HAUT = 0.838;
 const BANC_HAUT: Decor = { type: 'banc', de: [0, 0.89, -0.72], a: [0, 0.89, 0.62], largeur: 0.26 };
-const surBancHaut = (): Appui => ({
+export const surBancHaut = (): Appui => ({
   bassin: [0, 1.055, 0],
   penche: 90,
   dos: -2,
@@ -235,7 +235,7 @@ const surBancHaut = (): Appui => ({
 
 const POULIE_AU_VENTRE: Triplet = [0, 0.95, 1.45];
 const POULIE_AU_VENTRE_A_GAUCHE: Triplet = [0.2, 0.95, 1.45];
-const faceALaPoulie = (): Appui => ({
+export const faceALaPoulie = (): Appui => ({
   ...surLesPieds({ tibia: 12, cuisse: 26, ecart: 0.17, ouverture: 12 }),
   penche: 14,
   dos: -5,
@@ -308,8 +308,14 @@ const enPlancheTirer =
       : { ...corps, torsion: -torsion, bras: enAppui, brasDroit: enMouvement };
   };
 
-const HAUSSER: Repetition = { aller: 0.9, retour: 1.5, enHaut: 0.7, enBas: 0.25, paliers: 3 };
-const hausser =
+export const HAUSSER: Repetition = {
+  aller: 0.9,
+  retour: 1.5,
+  enHaut: 0.7,
+  enBas: 0.25,
+  paliers: 3,
+};
+export const hausser =
   (ecart: number, devant: number, prise: Triplet, coude: Triplet = [0.4, 0, -1]) =>
   (part: number): Pose => {
     const { bras: _, ...appui } = debout({
@@ -322,7 +328,7 @@ const hausser =
     return { ...appui, bras: { main: brasPendants(appui, ecart, devant), coude, prise } };
   };
 
-const BANC_SOUS_LES_PIEDS = 0.415;
+export const BANC_SOUS_LES_PIEDS = 0.415;
 
 export const DOS = {
   rowingBarre: { porte: 'mains', azimut: 66, cles: repeter(rowing({ ecart: 0.34 }), TIRER) },

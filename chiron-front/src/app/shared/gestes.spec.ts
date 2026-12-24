@@ -41,12 +41,19 @@ describe('demonstrationDe', () => {
     expect(demontrer('Front Plate Raise', 'DISQUE')?.charge).toBe('disque');
   });
 
-  it('laisse les photos aux variantes que nos gestes ne montrent pas', () => {
-    expect(demontrer('Calf-Machine Shoulder Shrug', 'MACHINE')).toBeNull();
-    expect(demontrer('Meadows Row', 'BARRE')).toBeNull();
-    expect(demontrer('Barbell Hack Squat', 'BARRE')).toBeNull();
-    expect(demontrer('Archer Push-Up', 'POIDS_DU_CORPS')).toBeNull();
-    expect(demontrer('Kettlebell Turkish Get-Up (Squat style)', 'KETTLEBELL')).toBeNull();
+  it('donne à chaque variante du catalogue le geste qui lui est propre', () => {
+    const geste = (nomEn: string, equipement: string) => demontrer(nomEn, equipement);
+
+    expect(geste('Calf-Machine Shoulder Shrug', 'MACHINE')?.geste).toBe('shrugMachine');
+    expect(geste('Barbell Hack Squat', 'BARRE')?.geste).toBe('hackSquatBarre');
+    expect(geste('Archer Push-Up', 'POIDS_DU_CORPS')?.geste).toBe('pompeArcher');
+    expect(geste('Sissy Squat', 'MACHINE')?.geste).toBe('squatSissyMachine');
+  });
+
+  it("laisse les photos à une variante inconnue plutôt que d'en montrer une voisine", () => {
+    expect(demontrer('One-Arm Bosu Push-Up', 'POIDS_DU_CORPS')).toBeNull();
+    expect(demontrer('Behind the Back Zottman Curl', 'HALTERES')).toBeNull();
+    expect(demontrer('Barbell Jefferson Squat with Chains', 'BARRE')).toBeNull();
   });
 
   it('garde la barre sur ses rails à la Smith machine', () => {

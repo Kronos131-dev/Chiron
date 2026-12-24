@@ -1,6 +1,7 @@
 import type { ExerciceDefinitionDto } from '../service/chiron-api';
 import type { Charge } from '../components/ui/achille/geste';
 import type { NomDeGeste } from '../components/ui/achille/mouvements';
+import { VARIANTES } from './gestes-variantes';
 
 export interface Demonstration {
   geste: NomDeGeste;
@@ -591,6 +592,8 @@ export function demonstrationDe({
   typeEquipement,
   mouvement,
 }: ExerciceDemontrable): Demonstration | null {
+  const variante = VARIANTES[nomEn];
+  if (variante) return { geste: variante[0], charge: variante[1] };
   if (mouvement && SANS_DEMONSTRATION.has(mouvement)) return null;
   const chercher = (regles: Regle[]): Demonstration | null => {
     for (const [motif, geste, charges] of regles) {

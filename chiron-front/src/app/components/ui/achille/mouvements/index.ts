@@ -8,6 +8,11 @@ import { DOS } from './dos';
 import { ELANS } from './elans';
 import { EPAULES } from './epaules';
 import { HALTEROPHILIE } from './halterophilie';
+import { PRESSIONS } from './pressions';
+import { EPAULES_VARIANTES } from './epaules-variantes';
+import { BRAS_VARIANTES } from './bras-variantes';
+import { ISOLATIONS } from './isolations';
+import { JAMBES_VARIANTES } from './jambes-variantes';
 import { JAMBES } from './jambes';
 import { POUSSEE } from './poussee';
 import { SANGLES } from './sangles';
@@ -42,6 +47,11 @@ const DECRITS = {
   ...ELANS,
   ...EPAULES,
   ...SANGLES,
+  ...PRESSIONS,
+  ...EPAULES_VARIANTES,
+  ...BRAS_VARIANTES,
+  ...ISOLATIONS,
+  ...JAMBES_VARIANTES,
 };
 
 // WHY: au couché, aux pompes ou aux dips, une répétition commence bras tendus et par la descente.
