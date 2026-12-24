@@ -40,6 +40,7 @@ import {
   enPlanche,
   renverse,
 } from './postures';
+import { DERRIERE_LA_BARRE } from './poussee';
 
 type Appui = Omit<Pose, 'bras'>;
 
@@ -312,6 +313,7 @@ const hausser =
   (ecart: number, devant: number, prise: Triplet, coude: Triplet = [0.4, 0, -1]) =>
   (part: number): Pose => {
     const { bras: _, ...appui } = debout({
+      ...(devant > 0.05 && { bassin: DERRIERE_LA_BARRE.bassin }),
       penche: devant > 0.05 ? 4 : 0,
       haussement: melanger(-5, 17, part),
       omoplates: devant < 0 ? 8 : 2,
@@ -563,7 +565,7 @@ export const DOS = {
     porte: 'mains',
     azimut: 40,
     ancre: [0, 0.1, 0.4],
-    cles: repeter(hausser(0.3, 0.135, PRONATION), HAUSSER),
+    cles: repeter(hausser(0.3, 0.138, PRONATION), HAUSSER),
   },
   shrugArriere: {
     porte: 'mains',

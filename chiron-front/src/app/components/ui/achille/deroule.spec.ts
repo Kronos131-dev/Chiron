@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { Deroule } from './deroule';
+import { Cle } from './geste';
+import { Pose } from './pose';
+
+const pose = (haut: number): Pose => ({ bassin: [0, haut, 0], bras: {}, jambe: {} });
+const geste = (...cles: Cle[]) => new Deroule({ cles });
+
+describe("le déroulé d'un geste", () => {
+  const squat = geste(
+    { pose: pose(1), duree: 1, pause: 0.5, effort: 'concentrique' },
+    { pose: pose(0.5), duree: 2, pause: 0.25, effort: 'excentrique' },
+  );
+
+  it('compte les temps dans leur ordre, sans les pauses', () => {
+    expect(squat.duree).toBeCloseTo(3.75);
+    expect(squat.etapes.map(({ effort, duree }) => [effort, duree])).toEqual([
+      ['excentrique', 2],
+      ['concentrique', 1],
+    ]);
+  });
+
+  it('garde le temps précédent à l’écran pendant une pause', () => {
+    expect(squat.momentA(1)).toMatchObject({ etape: 0, enPause: false });
+    expect(squat.momentA(2.6)).toMatchObject({ etape: 0, enPause: true });
+    expect(squat.momentA(3)).toMatchObject({ etape: 1, enPause: false });
+  });
+
+  it("reprend au début d'un temps, pause passée", () => {
+    expect(squat.debutDe(0)).toBeCloseTo(0.5);
+    expect(squat.debutDe(1)).toBeCloseTo(2.75);
+  });
+
+  it('descend sans à-coup et repasse par les mêmes poses à chaque tour', () => {
+    const hauteurs = Array.from({ length: 20 }, (_, i) => squat.poseA(0.5 + i / 10).bassin[1]);
+    hauteurs.slice(1).forEach((haut, i) => expect(haut).toBeLessThanOrEqual(hauteurs[i]));
+    expect(squat.poseA(1.2).bassin[1]).toBeCloseTo(squat.poseA(1.2 + squat.duree).bassin[1]);
+  });
+
+  it('réunit sous un seul temps les clés marquées comme sa suite', () => {
+    const tirage = geste(
+      { pose: pose(0), duree: 1, effort: 'passage' },
+      { pose: pose(0.5), duree: 1, effort: 'concentrique' },
+      { pose: pose(1), duree: 0.5, effort: 'explosif', suite: true },
+    );
+    expect(tirage.etapes.map(({ effort }) => effort)).toEqual(['explosif', 'passage']);
+    expect(tirage.etapes[0].duree).toBeCloseTo(1.5);
+  });
+});

@@ -21,6 +21,7 @@ import {
   ASSISE_DROITE,
   ASSIS_ADOSSE,
   DEBOUT_GAINE,
+  DERRIERE_LA_BARRE,
   FRONTALE,
   LATERALE,
   LEVER,
@@ -190,7 +191,7 @@ const ASSIS_AU_SOL: Omit<Pose, 'bras'> = {
 const coudesHauts =
   (devant: (part: number) => number, bas: number) =>
   (part: number): Pose => ({
-    ...DEBOUT_GAINE,
+    ...DERRIERE_LA_BARRE,
     haussement: selon(part, -2, 0, 8),
     omoplates: 2,
     bras: {
@@ -199,8 +200,8 @@ const coudesHauts =
       prise: PRONATION,
     },
   });
-const LE_LONG_DU_CORPS = (part: number) => selon(part, 0.135, 0.185, 0.17);
-const SUR_LES_RAILS = () => 0.175;
+const LE_LONG_DU_CORPS = (part: number) => selon(part, 0.138, 0.146, 0.126);
+const SUR_LES_RAILS = () => 0.128;
 
 // WHY: la corde vient au front, les mains finissent plus hautes et plus en arrière que les coudes.
 // C'est la rotation externe qui distingue ce tirage d'un rowing haut.
@@ -400,7 +401,7 @@ export const EPAULES = {
     ancre: [0, 0.1, 0.36],
     azimut: 42,
     disques: PETITS_DISQUES,
-    cles: repeter(coudesHauts(LE_LONG_DU_CORPS, 0.855), LEVER),
+    cles: repeter(coudesHauts(LE_LONG_DU_CORPS, 0.875), LEVER),
   },
   tirageMentonGuide: {
     porte: 'mains',

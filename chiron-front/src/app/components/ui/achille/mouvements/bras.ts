@@ -36,7 +36,7 @@ const EN_TOURNANT: Prises = (part) => [
   selon(part, 1, 0.8, 0.15, 0, 0),
 ];
 
-const devantLesCuisses = (part: number): Triplet => [0.15, -1, 0.2 - 0.04 * part];
+const devantLesCuisses = (part: number): Triplet => [0.15, -1, 0.24 - 0.08 * part];
 
 const tenirUneBarre = (
   appui: Appui,
@@ -169,9 +169,9 @@ function marteauCroise(): Cle[] {
 }
 
 const curlTraine = (part: number): Pose => ({
-  ...DEBOUT_GAINE,
+  ...DERRIERE_LA_BARRE,
   bras: {
-    main: [0.27, melanger(0.86, 1.24, part), selon(part, 0.13, 0.19, 0.205, 0.2)],
+    main: [0.27, melanger(0.86, 1.24, part), selon(part, 0.115, 0.135, 0.145, 0.14)],
     coude: [0.25, -0.35 + 0.2 * part, -1],
     prise: SUPINATION,
   },

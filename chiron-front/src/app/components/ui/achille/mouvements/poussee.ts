@@ -478,8 +478,8 @@ export const auDessusDesEpaules = (
 };
 
 export const DERRIERE_LA_BARRE: Omit<Pose, 'bras'> = {
-  bassin: [0, 0.91, -0.025],
-  penche: 3,
+  bassin: [0, 0.91, -0.06],
+  penche: 2,
   dos: -3,
   tete: -2,
   jambe: { pied: [0.13, 0, -0.02], ouverture: 10, genou: [0.2, 0, 1] },
@@ -568,7 +568,7 @@ const leverLaBarre = (part: number): Pose => {
   const pose = { ...DERRIERE_LA_BARRE, haussement: selon(part, -4, -4, 0) };
   const [large, haut, devant] = lEpaule(pose);
   const rayon = Math.sqrt(COUDES_DEVERROUILLES ** 2 - (PRISE_DE_L_ELEVATION - large) ** 2);
-  const angle = melanger(20, 90, part) / EN_DEGRES;
+  const angle = melanger(22, 90, part) / EN_DEGRES;
   return {
     ...pose,
     bras: {

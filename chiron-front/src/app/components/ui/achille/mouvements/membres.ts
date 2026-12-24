@@ -1,6 +1,6 @@
 import { Decor } from '../geste';
 import { Bras, Pose, Triplet } from '../pose';
-import { EPAULE, Sagittal, melanger, resoudre, surLeThorax, EN_DEGRES } from './appuis';
+import { EN_DEGRES, EPAULE, Sagittal, leGenou, melanger, resoudre, surLeThorax } from './appuis';
 
 const AVANT_BRAS_ET_POIGNET = 0.3375;
 const BRAS_ENTIER = 0.5935;
@@ -151,6 +151,21 @@ export function brasPendants(pose: Tronc, ecart: number, devant?: number): Tripl
 export function brasVersLAncre(pose: Tronc, ecart: number, ancre: Triplet): Triplet {
   const [, y, z] = lEpaule(pose);
   return balancier(pose, ecart, Math.atan2(ancre[2] - z, y - ancre[1]) * EN_DEGRES);
+}
+
+const PLEIN_DE_LA_CUISSE = 0.183;
+const MINCEUR_AU_GENOU = 0.083;
+const DEBUT_DU_VASTE = 0.45;
+
+// WHY: une barre tenue bras pendants repose sur la chair, pas sur l'os. La cuisse mesure seize
+// centimètres d'épaisseur devant la hanche et s'affine vers le genou ; la barre la suit.
+export function contreLesCuisses(pose: Pick<Pose, 'bassin' | 'jambe'>, haut: number): number {
+  const { bassin } = pose;
+  const genou = leGenou(pose);
+  const descente = Math.max(0, Math.min(1, (bassin[1] - haut) / (bassin[1] - genou[1])));
+  const minceur =
+    MINCEUR_AU_GENOU * Math.max(0, (descente - DEBUT_DU_VASTE) / (1 - DEBUT_DU_VASTE));
+  return melanger(bassin[2], genou[2], descente) + PLEIN_DE_LA_CUISSE - minceur;
 }
 
 const elevationVers = (pose: Tronc, main: Triplet): number => {

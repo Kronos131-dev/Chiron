@@ -17,6 +17,7 @@ import { PETITS_DISQUES } from './bancs';
 import {
   PRONATION,
   brasPendants,
+  contreLesCuisses,
   coudeSous,
   hauteurBrasTendus,
   lEpaule,
@@ -69,7 +70,8 @@ function tripleExtension(ecart: number, tirage: number): Chemin {
       tete: selon(part, -6, -3, 0, 4),
       omoplates: 4,
     };
-    const pendue = brasPendants(appui, ecart, melanger(0.13, 0.15, part));
+    const contact = contreLesCuisses(appui, melanger(0.72, 0.9, part));
+    const pendue = brasPendants(appui, ecart, Math.max(contact, melanger(0.13, 0.15, part)));
     const tiree: Triplet = [ecart, pendue[1] + tirage * Math.max(0, part - 0.6) * 2.5, pendue[2]];
     return {
       ...appui,

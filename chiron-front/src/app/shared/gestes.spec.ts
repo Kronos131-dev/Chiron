@@ -44,6 +44,7 @@ describe('demonstrationDe', () => {
   it('laisse les photos aux variantes que nos gestes ne montrent pas', () => {
     expect(demontrer('Calf-Machine Shoulder Shrug', 'MACHINE')).toBeNull();
     expect(demontrer('Meadows Row', 'BARRE')).toBeNull();
+    expect(demontrer('Barbell Hack Squat', 'BARRE')).toBeNull();
     expect(demontrer('Archer Push-Up', 'POIDS_DU_CORPS')).toBeNull();
     expect(demontrer('Kettlebell Turkish Get-Up (Squat style)', 'KETTLEBELL')).toBeNull();
   });

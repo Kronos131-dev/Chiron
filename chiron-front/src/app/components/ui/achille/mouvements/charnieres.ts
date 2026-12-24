@@ -4,6 +4,7 @@ import {
   Charniere,
   Repetition,
   enCharniere,
+  leGenou,
   melanger,
   repeter,
   selon,
@@ -14,6 +15,7 @@ import {
   PRONATION,
   balancier,
   brasPendants,
+  contreLesCuisses,
   lEpaule,
   saisirLaBarre,
 } from './membres';
@@ -23,7 +25,8 @@ import { MAINS_AUX_TEMPES } from './tronc';
 
 const COUDES_DERRIERE: Triplet = [0.4, 0, -1];
 const LOMBAIRES_NEUTRES = -4;
-const DEVANT_LES_CUISSES = 0.132;
+const DEVANT_LES_CUISSES = 0.12;
+const HAUTEUR_AU_VERROUILLAGE = 0.87;
 const REGARD_AU_SOL = 0.3;
 
 const SOULEVER: Repetition = {
@@ -58,11 +61,14 @@ export interface Souleve {
 }
 
 export const CONVENTIONNEL: Souleve = {
-  tibia: [14, 9, 4, 4, 4, 1],
-  cuisse: [79, 65, 50, 37, 22, 2],
+  tibia: [14, 9, 4, 3, 1, -3],
+  cuisse: [79, 65, 50, 37, 22, 4],
   barre: [0.225, 0.35, 0.485, 0.605, 0.71],
-  devant: [0.085, 0.08, 0.084, 0.097, 0.116, DEVANT_LES_CUISSES],
+  devant: [0.085, 0.08, 0.084, 0.094, 0.103, DEVANT_LES_CUISSES],
 };
+
+const sansEntrerDansLaCuisse = (appui: Appui, haut: number, devant: number): number =>
+  haut > leGenou(appui)[1] ? Math.max(devant, contreLesCuisses(appui, haut)) : devant;
 
 // WHY: un soulevé se tire en deux temps. Du sol au genou, les jambes poussent et le dos garde son
 // angle ; passé le genou, les hanches avancent et le buste se redresse. La barre, elle, monte droit.
@@ -87,10 +93,21 @@ export function soulever({
     dos: melanger(LOMBAIRES_NEUTRES, 0, part),
     omoplates: melanger(2, 5, part),
   });
-  const verrouillage = brasPendants({ ...jambes(1), penche: 0 }, ecart, devant.at(-1));
+  const debout = { ...jambes(1), penche: 0 };
+  const verrouillage = brasPendants(
+    debout,
+    ecart,
+    contreLesCuisses(debout, HAUTEUR_AU_VERROUILLAGE),
+  );
   return (part) => {
-    const main: Triplet = [ecart, selon(part, ...barre, verrouillage[1]), selon(part, ...devant)];
-    const pose = saisirLaBarre(jambes(part), main);
+    const appui = jambes(part);
+    const haut = selon(part, ...barre, verrouillage[1]);
+    const main: Triplet = [
+      ecart,
+      haut,
+      sansEntrerDansLaCuisse(appui, haut, selon(part, ...devant)),
+    ];
+    const pose = saisirLaBarre(appui, main);
     return {
       ...pose,
       tete: -(pose.penche ?? 0) * REGARD_AU_SOL,
@@ -99,32 +116,6 @@ export function soulever({
   };
 }
 
-// WHY: barre derrière les jambes, les hanches descendent comme au squat et le buste reste haut. La
-// barre remonte le long des mollets puis des ischios, toujours sous les fessiers, jamais à travers.
-const barreDerriere = (part: number): Pose => {
-  const penche = selon(part, 45, 42, 37, 28, 13, 0);
-  const appui: Appui = {
-    ...surLesPieds({
-      tibia: selon(part, 28, 26, 23, 17, 9, 1),
-      cuisse: selon(part, 97, 78, 59, 41, 21, 2),
-      z: -0.02,
-      talon: selon(part, 10, 8, 5, 2, 0, 0),
-    }),
-    penche,
-    dos: LOMBAIRES_NEUTRES * (1 - part),
-    omoplates: 8,
-    tete: -penche * REGARD_AU_SOL,
-  };
-  return {
-    ...appui,
-    bras: {
-      main: brasPendants(appui, 0.29, selon(part, -0.1, -0.13, -0.17, -0.2, -0.215, -0.195)),
-      coude: COUDES_DERRIERE,
-      prise: PRONATION,
-    },
-  };
-};
-
 const auFilDesJambes =
   (
     buste: number,
@@ -132,11 +123,19 @@ const auFilDesJambes =
     { ecart = 0.28, devant = [DEVANT_LES_CUISSES, 0.1, 0.082], prise = PRONATION } = {},
   ) =>
   (part: number): Pose => {
-    const pose = { ...enCharniere(buste * part, appui), dos: LOMBAIRES_NEUTRES * part };
+    const pose = {
+      ...enCharniere(buste * part, {
+        ...appui,
+        tibia: melanger(-3, appui.tibia ?? 0, part),
+        recul: 7 * (1 - part),
+      }),
+      dos: LOMBAIRES_NEUTRES * part,
+    };
+    const pendue = brasPendants(pose, ecart, selon(part, ...devant));
     return {
       ...pose,
       bras: {
-        main: brasPendants(pose, ecart, selon(part, ...devant)),
+        main: brasPendants(pose, ecart, sansEntrerDansLaCuisse(pose, pendue[1], pendue[2])),
         coude: COUDES_DERRIERE,
         prise,
       },
@@ -334,10 +333,10 @@ export const CHARNIERES = {
     azimut: 34,
     cles: repeter(
       soulever({
-        tibia: [6, 5, 4, 3, 0, -2.5],
-        cuisse: [91, 79, 65, 51, 34, 3],
+        tibia: [6, 5, 4, 3, 0, -5],
+        cuisse: [91, 79, 65, 51, 34, 7.5],
         barre: [0.225, 0.33, 0.44, 0.55, 0.65],
-        devant: [0.075, 0.075, 0.078, 0.088, 0.1, DEVANT_LES_CUISSES - 0.018],
+        devant: [0.075, 0.075, 0.078, 0.088, 0.1, DEVANT_LES_CUISSES],
         ecart: 0.2,
         pieds: SUMO,
       }),
@@ -374,21 +373,16 @@ export const CHARNIERES = {
       SOULEVER,
     ),
   },
-  souleveArriere: {
-    porte: 'mains',
-    azimut: 100,
-    cles: repeter(barreDerriere, SOULEVER),
-  },
   souleveDuRatelier: {
     porte: 'mains',
     azimut: 60,
     decor: RATELIER,
     cles: repeter(
       soulever({
-        tibia: [4, 3, 2, 1],
-        cuisse: [46, 31, 16, 2],
+        tibia: [4, 3, 1, -3],
+        cuisse: [46, 31, 16, 4],
         barre: [0.5, 0.61, 0.71],
-        devant: [0.086, 0.104, 0.124, DEVANT_LES_CUISSES],
+        devant: [0.086, 0.096, 0.104, DEVANT_LES_CUISSES],
       }),
       SOULEVER,
     ),
@@ -400,10 +394,10 @@ export const CHARNIERES = {
     cles: repeter(
       soulever({
         ...CONVENTIONNEL,
-        tibia: [18, 13, 6, 3, 2, 1],
-        cuisse: [92, 74, 54, 36, 18, 2],
+        tibia: [18, 13, 6, 3, 0, -3],
+        cuisse: [92, 74, 54, 36, 18, 4],
         barre: [0.225, 0.37, 0.53, 0.67, 0.785],
-        devant: [0.088, 0.088, 0.092, 0.118, 0.136, DEVANT_LES_CUISSES],
+        devant: [0.088, 0.088, 0.092, 0.1, 0.106, DEVANT_LES_CUISSES],
         pieds: { hauteur: MARCHE_DU_DEFICIT },
       }),
       SOULEVER,
@@ -415,10 +409,10 @@ export const CHARNIERES = {
     cles: repeter(
       soulever({
         ...CONVENTIONNEL,
-        tibia: [17, 12, 5, 3, 2, 1],
-        cuisse: [89, 73, 55, 37, 19, 2],
+        tibia: [17, 12, 5, 3, 0, -3],
+        cuisse: [89, 73, 55, 37, 19, 4],
         barre: [0.225, 0.36, 0.51, 0.645, 0.76],
-        devant: [0.1, 0.098, 0.1, 0.122, 0.14, 0.14],
+        devant: [0.1, 0.098, 0.1, 0.105, 0.108, DEVANT_LES_CUISSES],
         ecart: 0.52,
       }),
       SOULEVER,

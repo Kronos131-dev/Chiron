@@ -14,7 +14,20 @@ import { SANGLES } from './sangles';
 import { TIRAGE } from './tirage';
 import { TRONC } from './tronc';
 
-const TOUS = {
+const depuisLeHaut = <Gestes extends Record<string, Geste>>(
+  gestes: Gestes,
+  noms: (keyof Gestes)[],
+): Gestes => ({
+  ...gestes,
+  ...Object.fromEntries(
+    noms.map((nom) => {
+      const [bas, ...suite] = gestes[nom].cles;
+      return [nom, { ...gestes[nom], cles: [...suite, bas] }];
+    }),
+  ),
+});
+
+const DECRITS = {
   ...JAMBES,
   ...TIRAGE,
   ...POUSSEE,
@@ -31,6 +44,54 @@ const TOUS = {
   ...SANGLES,
 };
 
-export type NomDeGeste = keyof typeof TOUS;
+// WHY: au couché, aux pompes ou aux dips, une répétition commence bras tendus et par la descente.
+// L'ordre des temps à l'écran suit celui des consignes, pas celui où le geste est décrit.
+const BRAS_TENDUS_AU_DEPART: (keyof typeof DECRITS)[] = [
+  'developpeAuSol',
+  'developpeAuSolHalteres',
+  'developpeCouche',
+  'developpeCoucheLarge',
+  'developpeCoucheSerre',
+  'developpeCoucheHalteres',
+  'developpeCoucheGuide',
+  'developpeCoucheSerreGuide',
+  'developpeIncline',
+  'developpeInclineRaide',
+  'developpeInclineHalteres',
+  'developpeInclineGuide',
+  'developpeInclineNeutre',
+  'developpeDecline',
+  'developpeDeclineHalteres',
+  'developpeDeclineGuide',
+  'developpeALaGorge',
+  'developpeNeutre',
+  'pompe',
+  'pompeSerree',
+  'pompeLarge',
+  'pompeInclinee',
+  'pompeDeclinee',
+  'pompeProfonde',
+  'pompeGenoux',
+  'pompePique',
+  'pompePoirier',
+  'ecarteCouche',
+  'ecarteIncline',
+  'ecarteDecline',
+  'dips',
+  'dipsTriceps',
+  'dipsAnneaux',
+  'dipsBanc',
+  'pullover',
+  'barreAuFront',
+  'barreAuFrontDecline',
+  'barreAuFrontIncline',
+  'haltereAuFront',
+  'extensionNuque',
+  'extensionNuqueAssise',
+  'extensionNuqueBarre',
+  'extensionNuqueUnBras',
+];
 
-export const MOUVEMENTS: Record<NomDeGeste, Geste> = TOUS;
+export type NomDeGeste = keyof typeof DECRITS;
+
+export const MOUVEMENTS: Record<NomDeGeste, Geste> = depuisLeHaut(DECRITS, BRAS_TENDUS_AU_DEPART);

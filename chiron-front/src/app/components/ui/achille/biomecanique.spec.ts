@@ -10,7 +10,8 @@ import { CorpsPose, Cote, Pose, Squelette } from './pose';
 const COTES: Cote[] = ['G', 'D'];
 const IMAGES = 24;
 const CENTIMETRE = 0.01;
-const BOUT_DES_ORTEILS = 0.03;
+const LONGUEUR_DES_ORTEILS = 0.078;
+const EPAISSEUR_DE_LA_CUISSE = 0.165;
 
 interface Image {
   brute: Pose;
@@ -37,6 +38,13 @@ describe('la justesse des gestes', () => {
   const barre = ({ posee: { mains } }: Image) =>
     mains.G.prise.clone().add(mains.D.prise).multiplyScalar(0.5);
   const os = ({ posee }: Image, nom: string) => posee.os.get(nom)!.position;
+  const devantLaHanche = (image: Image) => barre(image).z - os(image, 'cuisseHautG').z;
+  const sousLaHanche = (image: Image) => os(image, 'cuisseHautG').y - barre(image).y;
+  const boutDuPied = (image: Image) => {
+    const orteils = os(image, 'orteilsG');
+    const axe = orteils.clone().sub(image.posee.chevilles.G).setY(0);
+    return orteils.z + axe.setLength(LONGUEUR_DES_ORTEILS).z;
+  };
   const etendue = (valeurs: number[]) => Math.max(...valeurs) - Math.min(...valeurs);
   const plusBas = (images: Image[]) =>
     images.reduce((bas, image) => (barre(image).y < barre(bas).y ? image : bas));
@@ -126,13 +134,33 @@ describe('la justesse des gestes', () => {
       const images = rejouer(nom);
       const [depart, fin] = [plusBas(images), plusHaut(images)];
       expect(Math.abs(barre(depart).z - milieuDuPied(depart))).toBeLessThan(4 * CENTIMETRE);
-      expect(barre(fin).z - os(fin, 'cuisseHautG').z).toBeLessThan(14 * CENTIMETRE);
+      expect(devantLaHanche(fin)).toBeLessThan(EPAISSEUR_DE_LA_CUISSE + 3 * CENTIMETRE);
       for (const image of images) {
         expect(barre(image).z).toBeGreaterThan(image.posee.chevilles.G.z);
-        expect(barre(image).z).toBeLessThan(os(image, 'orteilsG').z + BOUT_DES_ORTEILS);
+        expect(barre(image).z).toBeLessThan(boutDuPied(image) + CENTIMETRE);
       }
     },
   );
+
+  it.each([
+    'souleveDeTerre',
+    'souleveDeTerreSumo',
+    'souleveArrache',
+    'souleveRoumain',
+    'souleveJambesTendues',
+    'shrugBarre',
+    'curlBarre',
+    'elevationFrontale',
+    'tirageMenton',
+  ] as const)("pose la barre sur les cuisses sans qu'elle y entre dans %s", (nom) => {
+    const debout = rejouer(nom).filter(
+      (image) => flexionDuGenou(image, 'G') < 20 && Math.abs(sousLaHanche(image)) < 0.12,
+    );
+    expect(debout.length).toBeGreaterThan(0);
+    for (const image of debout) {
+      expect(devantLaHanche(image)).toBeGreaterThan(EPAISSEUR_DE_LA_CUISSE - CENTIMETRE);
+    }
+  });
 
   it.each(['traction', 'tractionSupination', 'tractionLarge', 'tractionNeutre'] as const)(
     'laisse les mains en place sur la barre fixe dans %s',

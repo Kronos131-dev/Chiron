@@ -117,7 +117,6 @@ const REGLES: Regle[] = [
     HALTERES,
   ],
   [nommes('Zercher Squats'), 'squatZercher', BARRE],
-  [nommes('Barbell Hack Squat'), 'souleveArriere', BARRE],
   [nommes('Hack Squat', 'Narrow Stance Hack Squats'), 'hackSquat', APPAREIL],
   [nommes('Weighted Sissy Squat'), 'squatSissy', { BARRE: 'disque' }],
   [nommes('Cossack Squat', 'Dumbbell Cossack Squat'), 'squatCosaque', { ...GOBELET, ...CORPS }],

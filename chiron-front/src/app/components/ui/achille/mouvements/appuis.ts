@@ -120,6 +120,21 @@ export function surLesPieds({
   };
 }
 
+export function leGenou({ bassin, jambe }: Pick<Pose, 'bassin' | 'jambe'>): Triplet {
+  const { pied = [0, 0, 0], genou = [0, 0, 1] } = jambe;
+  const cheville: Triplet = [pied[0], pied[1] + CHEVILLE_AU_DESSUS_DU_SOL, pied[2]];
+  const hanche: Triplet = [DEMI_BASSIN, bassin[1] - HANCHE_SOUS_LE_BASSIN, bassin[2]];
+  const axe = hanche.map((valeur, rang) => valeur - cheville[rang]);
+  const corde = Math.hypot(...axe);
+  const ecart = genou.reduce((somme, valeur, rang) => somme + (valeur * axe[rang]) / corde ** 2, 0);
+  const versLAvant = genou.map((valeur, rang) => valeur - ecart * axe[rang]);
+  const avancee =
+    Math.sqrt(Math.max(0, FEMUR * TIBIA - corde ** 2 / 4)) / (Math.hypot(...versLAvant) || 1);
+  return axe.map(
+    (valeur, rang) => cheville[rang] + valeur / 2 + versLAvant[rang] * avancee,
+  ) as Triplet;
+}
+
 // WHY: vue de face, la jambe qui pousse est droite : genou au-dessus de la cheville, cheville dans
 // l'axe du pied. Le bassin est donné, l'écart et le recul du talon aussi ; le reste s'en déduit.
 export function jambesParalleles(bassin: Triplet, ecart: number, tibia: number): Jambe {
@@ -144,15 +159,16 @@ export interface Charniere {
   ecart?: number;
   ouverture?: number;
   hauteur?: number;
+  recul?: number;
 }
 
 // WHY: le buste pèse les deux tiers du corps. S'il se penche sans que les hanches reculent, le poids
 // passe devant les orteils ; le recul est donc fonction de l'inclinaison, pas une donnée à part.
 export function enCharniere(
   penche: number,
-  { tibia = 3, ecart = 0.12, ouverture = 8, hauteur = 0 }: Charniere = {},
+  { tibia = 3, ecart = 0.12, ouverture = 8, hauteur = 0, recul = 0 }: Charniere = {},
 ): Omit<Pose, 'bras'> {
-  const cuisse = RECUL_DES_HANCHES * Math.sin(enRadians(Math.max(0, penche))) + tibia * 1.1;
+  const cuisse = RECUL_DES_HANCHES * Math.sin(enRadians(Math.max(0, penche))) + tibia * 1.1 + recul;
   return {
     ...surLesPieds({ tibia, cuisse, ecart, ouverture, hauteur, z: -0.02 }),
     penche,
