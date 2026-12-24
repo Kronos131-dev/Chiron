@@ -9,13 +9,31 @@
       </button>
     </app-etat>
   } @else {
-    <article class="lg:mt-4 lg:grid lg:grid-cols-12 lg:gap-10">
-      <div class="lg:col-span-7">
-        <div
-          class="relative overflow-hidden bg-surface [view-transition-name:photo-exercice] lg:rounded-panneau"
-          [class]="vue() === 'statue' ? 'aspect-square' : 'aspect-[4/3]'"
-        >
-          @if (vue() === 'photos' || !statuePrete()) {
+    <article class="lg:mt-4 lg:grid lg:grid-cols-12 lg:items-start lg:gap-10">
+      <div class="lg:sticky lg:top-(--hauteur-entete) lg:col-span-7">
+        @if (geste(); as geste) {
+          <app-lecteur-achille
+            class="[view-transition-name:photo-exercice]"
+            [geste]="geste.geste"
+            [charge]="geste.charge"
+            [chaleurs]="chaleurs()"
+            [consignes]="etapes()"
+            (consigneEnCours)="consigneEnCours.set($event)"
+            (prete)="statuePrete.set(true)"
+            (indisponible)="statueIndisponible.set(true)"
+          >
+            @if (!statuePrete() && apercu(); as apercu) {
+              <img
+                [src]="apercu"
+                alt=""
+                class="photo-bronze absolute inset-0 size-full object-cover opacity-40"
+              />
+            }
+          </app-lecteur-achille>
+        } @else {
+          <div
+            class="relative aspect-[4/3] overflow-hidden bg-surface [view-transition-name:photo-exercice] lg:rounded-panneau"
+          >
             @if (apercu(); as apercu) {
               <img
                 [src]="apercu"
@@ -40,104 +58,38 @@
                   [class.va-et-vient]="enMouvement() && photoNette() === imageUrl"
                   [class.opacity-0]="!enMouvement()"
                 />
+                <button
+                  appBouton
+                  type="button"
+                  ton="verre"
+                  taille="icone"
+                  class="absolute right-4 bottom-4"
+                  [attr.aria-label]="(enMouvement() ? 'achille.pause' : 'achille.lecture') | t"
+                  (click)="basculerMouvement()"
+                >
+                  <ng-icon
+                    [name]="enMouvement() ? 'phosphorPause' : 'phosphorPlay'"
+                    size="1.25rem"
+                  />
+                </button>
               }
             } @else if (fiche()) {
               <img [src]="image()" alt="" class="size-full object-cover" />
             }
-          }
-          @if (demonstration(); as demonstration) {
-            @if (vue() === 'statue') {
-              @defer (on immediate) {
-                <app-scene-achille
-                  class="absolute inset-0 transition-colors duration-300"
-                  [class.bg-surface]="statuePrete()"
-                  [geste]="demonstration.geste"
-                  [charge]="demonstration.charge"
-                  [chaleurs]="chaleurs()"
-                  [enMouvement]="enMouvement()"
-                  [ralenti]="ralenti()"
-                  [libelle]="'exDetail.statue' | t"
-                  (prete)="statuePrete.set(true)"
-                  (indisponible)="statueIndisponible.set(true)"
-                />
-              }
-            }
-          }
-          <div
-            class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-fond to-transparent lg:hidden"
-          ></div>
-          <div class="absolute inset-x-4 bottom-4 flex justify-end gap-2">
-            @if (demonstration() && !statueIndisponible()) {
-              @if (fiche()?.imageUrl) {
-                <button
-                  appBouton
-                  type="button"
-                  ton="verre"
-                  taille="moyen"
-                  class="mr-auto"
-                  (click)="changerDeVue()"
-                >
-                  {{ (vue() === 'statue' ? 'exDetail.voirPhotos' : 'exDetail.voirStatue') | t }}
-                </button>
-              }
-              @if (vue() === 'statue') {
-                <button
-                  appBouton
-                  type="button"
-                  ton="verre"
-                  taille="moyen"
-                  [class.text-action]="ralenti()"
-                  [attr.aria-pressed]="ralenti()"
-                  (click)="ralenti.set(!ralenti())"
-                >
-                  {{ 'exDetail.ralenti' | t }}
-                </button>
-              }
-            }
-            @if (vue() === 'statue' || fiche()?.imageUrl2) {
-              <button
-                appBouton
-                type="button"
-                ton="verre"
-                taille="icone"
-                [attr.aria-label]="(enMouvement() ? 'exDetail.pause' : 'exDetail.lecture') | t"
-                (click)="basculerMouvement()"
-              >
-                <ng-icon [name]="enMouvement() ? 'phosphorPause' : 'phosphorPlay'" size="1.25rem" />
-              </button>
-            }
           </div>
-        </div>
+        }
       </div>
 
       @if (fiche(); as fiche) {
-        <div class="relative px-5 lg:col-span-5 lg:px-0">
+        <div class="px-5 lg:col-span-5 lg:px-0">
           <h2
-            class="titre -mt-3 [view-transition-name:titre-exercice] text-[2.125rem] lg:mt-0 lg:text-[2.625rem]"
+            class="titre mt-5 [view-transition-name:titre-exercice] text-[2.125rem] lg:mt-0 lg:text-[2.625rem]"
           >
             {{ fiche.nomFr | localize: fiche.nomEn }}
           </h2>
           @if (resume()) {
             <p class="mt-4 max-w-prose text-lg text-encre-douce">{{ resume() }}</p>
           }
-          <dl class="mt-6 divide-y divide-trait border-y border-trait">
-            <div class="flex justify-between gap-6 py-3">
-              <dt class="text-encre-douce">{{ 'catalogue.materiel' | t }}</dt>
-              <dd class="text-right font-semibold">{{ 'equip.' + fiche.typeEquipement | t }}</dd>
-            </div>
-            @if (fiche.mouvement) {
-              <div class="flex justify-between gap-6 py-3">
-                <dt class="text-encre-douce">{{ 'catalogue.mouvement' | t }}</dt>
-                <dd class="text-right font-semibold">{{ 'mouvement.' + fiche.mouvement | t }}</dd>
-              </div>
-            }
-            @if (fiche.difficulte) {
-              <div class="flex justify-between gap-6 py-3">
-                <dt class="text-encre-douce">{{ 'catalogue.niveau' | t }}</dt>
-                <dd class="text-right font-semibold">{{ 'diff.' + fiche.difficulte | t }}</dd>
-              </div>
-            }
-          </dl>
           @if (dernierPassage(); as passage) {
             <section class="carte mt-6 p-5" aria-labelledby="titre-dernier">
               <h3 id="titre-dernier" class="sous-titre">{{ 'exDetail.derniereFois' | t }}</h3>
@@ -160,48 +112,120 @@
               </ul>
             </section>
           }
-        </div>
 
-        <section
-          class="mt-10 px-5 lg:col-span-5 lg:mt-2 lg:px-0"
-          aria-labelledby="titre-muscles-vises"
-        >
-          <h3 id="titre-muscles-vises" class="sous-titre">{{ 'exDetail.muscles' | t }}</h3>
-          <div class="mx-auto mt-3 grid max-w-sm grid-cols-2 gap-2 lg:mx-0">
-            <app-statue cadre="face" [chaleurs]="chaleurs()" />
-            <app-statue cadre="verso" [chaleurs]="chaleurs()" />
-          </div>
-          <p class="mt-4 text-lg font-semibold">{{ 'muscle.' + fiche.musclePrincipal | t }}</p>
-          @if (fiche.musclesSecondaires.length) {
-            <p class="text-encre-douce">
-              {{ 'exDetail.aussi' | t }}
-              @for (muscle of fiche.musclesSecondaires; track muscle; let fin = $last) {
-                {{ 'muscle.' + muscle | t }}{{ fin ? '' : ', ' }}
-              }
-            </p>
+          @if (miseEnPlace().length) {
+            <section class="mt-9" aria-labelledby="titre-placement">
+              <h3 id="titre-placement" class="sous-titre">{{ 'exDetail.miseEnPlace' | t }}</h3>
+              <ul class="mt-3 space-y-2.5">
+                @for (consigne of miseEnPlace(); track $index) {
+                  <li class="flex gap-3.5">
+                    <span
+                      class="mt-2.5 size-1.5 shrink-0 rounded-full bg-champ"
+                      aria-hidden="true"
+                    ></span>
+                    <p class="max-w-prose">{{ consigne }}</p>
+                  </li>
+                }
+              </ul>
+            </section>
           }
-        </section>
 
-        @if (etapes().length) {
-          <section
-            class="mt-10 px-5 lg:col-span-7 lg:mt-2 lg:px-0"
-            aria-labelledby="titre-execution"
-          >
-            <h3 id="titre-execution" class="sous-titre">{{ 'bib.execution' | t }}</h3>
-            <ol class="mt-3">
-              @for (etape of etapes(); track $index) {
-                <li class="flex gap-5 border-b border-trait py-4 last:border-0">
-                  <span
-                    class="chiffres w-6 shrink-0 text-2xl leading-7 font-bold text-encre-douce"
-                    aria-hidden="true"
-                    >{{ $index + 1 }}</span
-                  >
-                  <p class="max-w-prose">{{ etape }}</p>
-                </li>
-              }
-            </ol>
+          @if (etapes().length) {
+            <section class="mt-9" aria-labelledby="titre-execution">
+              <h3 id="titre-execution" class="sous-titre">{{ 'bib.execution' | t }}</h3>
+              <ol class="mt-1">
+                @for (consigne of etapes(); track $index) {
+                  <li class="flex gap-5 border-b border-trait py-4 last:border-0">
+                    <span
+                      class="chiffres w-6 shrink-0 text-2xl leading-7 font-bold transition-colors duration-300"
+                      [class]="$index === consigneEnCours() ? 'text-action' : 'text-encre-douce'"
+                      aria-hidden="true"
+                      >{{ $index + 1 }}</span
+                    >
+                    <p class="max-w-prose">{{ consigne }}</p>
+                  </li>
+                }
+              </ol>
+            </section>
+          }
+
+          @if (erreurs().length) {
+            <section class="mt-9" aria-labelledby="titre-erreurs">
+              <h3 id="titre-erreurs" class="sous-titre">{{ 'exDetail.erreurs' | t }}</h3>
+              <ul class="mt-3 space-y-2.5">
+                @for (erreur of erreurs(); track $index) {
+                  <li class="flex gap-3">
+                    <ng-icon
+                      name="phosphorX"
+                      size="1.125rem"
+                      class="mt-1 shrink-0 text-erreur"
+                      aria-hidden="true"
+                    />
+                    <p class="max-w-prose">{{ erreur }}</p>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          <section class="mt-9" aria-labelledby="titre-muscles-vises">
+            <h3 id="titre-muscles-vises" class="sous-titre">{{ 'exDetail.muscles' | t }}</h3>
+            <div class="mx-auto mt-3 grid max-w-sm grid-cols-2 gap-2 lg:mx-0">
+              <app-statue cadre="face" [chaleurs]="chaleurs()" />
+              <app-statue cadre="verso" [chaleurs]="chaleurs()" />
+            </div>
+            <p class="mt-4 text-lg font-semibold">{{ 'muscle.' + fiche.musclePrincipal | t }}</p>
+            @if (fiche.musclesSecondaires.length) {
+              <p class="text-encre-douce">
+                {{ 'exDetail.aussi' | t }}
+                @for (muscle of fiche.musclesSecondaires; track muscle; let fin = $last) {
+                  {{ 'muscle.' + muscle | t }}{{ fin ? '' : ', ' }}
+                }
+              </p>
+            }
           </section>
-        }
+
+          <dl class="mt-9 divide-y divide-trait border-y border-trait">
+            <div class="flex justify-between gap-6 py-3">
+              <dt class="text-encre-douce">{{ 'catalogue.materiel' | t }}</dt>
+              <dd class="text-right font-semibold">{{ 'equip.' + fiche.typeEquipement | t }}</dd>
+            </div>
+            @if (fiche.mouvement) {
+              <div class="flex justify-between gap-6 py-3">
+                <dt class="text-encre-douce">{{ 'catalogue.mouvement' | t }}</dt>
+                <dd class="text-right font-semibold">{{ 'mouvement.' + fiche.mouvement | t }}</dd>
+              </div>
+            }
+            @if (fiche.difficulte) {
+              <div class="flex justify-between gap-6 py-3">
+                <dt class="text-encre-douce">{{ 'catalogue.niveau' | t }}</dt>
+                <dd class="text-right font-semibold">{{ 'diff.' + fiche.difficulte | t }}</dd>
+              </div>
+            }
+          </dl>
+
+          @if (geste() && fiche.imageUrl) {
+            <section class="mt-9" aria-labelledby="titre-photos">
+              <h3 id="titre-photos" class="sous-titre">{{ 'exDetail.photos' | t }}</h3>
+              <div class="mt-3 grid grid-cols-2 gap-2">
+                <img
+                  [src]="fiche.imageUrl"
+                  [alt]="'exDetail.startPosition' | t"
+                  loading="lazy"
+                  class="photo-bronze aspect-square w-full rounded-2xl object-cover"
+                />
+                @if (fiche.imageUrl2) {
+                  <img
+                    [src]="fiche.imageUrl2"
+                    [alt]="'exDetail.endPosition' | t"
+                    loading="lazy"
+                    class="photo-bronze aspect-square w-full rounded-2xl object-cover"
+                  />
+                }
+              </div>
+            </section>
+          }
+        </div>
 
         @if (variantes().length) {
           <section class="mt-10 lg:col-span-12" aria-labelledby="titre-variantes">

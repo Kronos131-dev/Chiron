@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { phosphorPause, phosphorPlay } from '@ng-icons/phosphor-icons/regular';
+import { phosphorPause, phosphorPlay, phosphorX } from '@ng-icons/phosphor-icons/regular';
 import { CatalogueService } from '../../service/catalogue.service';
 import { ChironApi, ExerciceDefinitionDto, PassagePrecedent } from '../../service/chiron-api';
 import { I18nService } from '../../service/i18n.service';
@@ -21,7 +21,7 @@ import { clesDeLaFaconDeNoter } from '../../shared/soulevement';
 import { Chaleurs, estUnMuscle } from '../../shared/statue';
 import { Chargement, EN_ATTENTE, suivre } from '../../util/chargement';
 import { ilYA } from '../../util/dates';
-import { SceneAchille } from '../ui/achille/scene/scene';
+import { LecteurAchille } from '../ui/achille/lecteur/lecteur';
 import { Bouton } from '../ui/bouton/bouton';
 import { Etat } from '../ui/etat/etat';
 import { Statue } from '../ui/statue/statue';
@@ -33,21 +33,23 @@ const CHALEUR_SECONDAIRE = 0.45;
 const ANIMATIONS_REDUITES = '(prefers-reduced-motion: reduce)';
 const PHRASE = /(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ])/u;
 
+const lignes = (texte: string) => texte.split('\n').flatMap((ligne) => ligne.trim() || []);
+
 @Component({
   selector: 'app-exercice-detail',
   imports: [
     Bouton,
     Etat,
     HeaderComponent,
+    LecteurAchille,
     LocalizePipe,
     NgIcon,
     RouterLink,
-    SceneAchille,
     Statue,
     TranslatePipe,
     VignetteExercice,
   ],
-  providers: [provideIcons({ phosphorPause, phosphorPlay })],
+  providers: [provideIcons({ phosphorPause, phosphorPlay, phosphorX })],
   templateUrl: './exercice-detail.html',
 })
 export class ExerciceDetailComponent implements OnInit {
@@ -69,19 +71,16 @@ export class ExerciceDetailComponent implements OnInit {
       ? this.api.getExerciceImageUrl(this.id(), 0, COTE_DE_LA_VIGNETTE)
       : null,
   );
-  protected readonly demonstration = computed(() => {
-    const fiche = this.fiche();
-    return fiche ? demonstrationDe(fiche) : null;
-  });
-  protected readonly vue = linkedSignal<'statue' | 'photos'>(() =>
-    this.demonstration() && !this.statueIndisponible() ? 'statue' : 'photos',
-  );
-  protected readonly statuePrete = linkedSignal({
-    source: this.vue,
-    computation: () => false,
-  });
   protected readonly statueIndisponible = signal(false);
-  protected readonly ralenti = signal(false);
+  protected readonly geste = computed(() => {
+    const fiche = this.fiche();
+    return fiche && !this.statueIndisponible() ? demonstrationDe(fiche) : null;
+  });
+  protected readonly statuePrete = linkedSignal({ source: this.id, computation: () => false });
+  protected readonly consigneEnCours = linkedSignal<number, number | null>({
+    source: this.id,
+    computation: () => null,
+  });
   protected readonly image = computed(() => imageDuMuscle(this.fiche()?.musclePrincipal ?? null));
   protected readonly chaleurs = computed<Chaleurs>(() => {
     const fiche = this.fiche();
@@ -94,11 +93,16 @@ export class ExerciceDetailComponent implements OnInit {
         : {}),
     };
   });
+  protected readonly miseEnPlace = computed(() =>
+    lignes(this.i18n.pick(this.fiche()?.miseEnPlaceFr, this.fiche()?.miseEnPlaceEn)),
+  );
+  protected readonly erreurs = computed(() =>
+    lignes(this.i18n.pick(this.fiche()?.erreursFr, this.fiche()?.erreursEn)),
+  );
   protected readonly etapes = computed(() => {
-    const fiche = this.fiche();
-    const texte = this.i18n.pick(fiche?.descriptionFr, fiche?.descriptionEn).trim();
-    const lignes = texte.split('\n').flatMap((ligne) => ligne.trim() || []);
-    return lignes.length > 1 ? lignes : texte.split(PHRASE).filter(Boolean);
+    const texte = this.i18n.pick(this.fiche()?.descriptionFr, this.fiche()?.descriptionEn).trim();
+    const separees = lignes(texte);
+    return separees.length > 1 ? separees : texte.split(PHRASE).filter(Boolean);
   });
   protected readonly resume = computed(() =>
     this.i18n.lang() === 'fr' ? (this.fiche()?.resumeFr ?? '') : '',
@@ -144,10 +148,6 @@ export class ExerciceDetailComponent implements OnInit {
 
   protected basculerMouvement(): void {
     this.enMouvement.update((enMouvement) => !enMouvement);
-  }
-
-  protected changerDeVue(): void {
-    this.vue.update((vue) => (vue === 'statue' ? 'photos' : 'statue'));
   }
 
   private nombre(valeur: number): string {

@@ -66,6 +66,32 @@ describe('ExerciceDetailComponent', () => {
     ]);
   });
 
+  it('range les consignes en placement, exécution et erreurs', () => {
+    api.getExerciceById.mockReturnValue(
+      of({
+        ...FICHE,
+        miseEnPlaceFr: 'Fesses et omoplates sur le banc.\nPieds à plat.',
+        erreursFr: 'Décoller les fesses.',
+      }),
+    );
+    const lire = (titre: string) =>
+      [...element.querySelectorAll(`[aria-labelledby="${titre}"] li p`)].map((p) =>
+        p.textContent?.trim(),
+      );
+    const element = ouvrir();
+
+    expect(lire('titre-placement')).toEqual(['Fesses et omoplates sur le banc.', 'Pieds à plat.']);
+    expect(lire('titre-execution')).toHaveLength(3);
+    expect(lire('titre-erreurs')).toEqual(['Décoller les fesses.']);
+  });
+
+  it("n'affiche ni placement ni erreurs quand la fiche n'en a pas", () => {
+    const element = ouvrir();
+
+    expect(element.querySelector('#titre-placement')).toBeNull();
+    expect(element.querySelector('#titre-erreurs')).toBeNull();
+  });
+
   it("rappelle la dernière fois, et se tait quand l'exercice n'a jamais été fait", () => {
     expect(ouvrir().textContent).not.toContain('Dernière fois');
 
@@ -79,10 +105,9 @@ describe('ExerciceDetailComponent', () => {
     const element = ouvrir();
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(element.querySelector('app-scene-achille')).toBeNull();
+      expect(element.querySelector('app-lecteur-achille')).toBeNull();
       expect(element.querySelector('img[src="/b.jpg"]')).not.toBeNull();
     });
-    expect(element.textContent).not.toContain('Voir en 3D');
   });
 
   it("garde les photos quand aucun geste ne montre fidèlement l'exercice", () => {
@@ -90,7 +115,7 @@ describe('ExerciceDetailComponent', () => {
     const element = ouvrir();
 
     expect(element.querySelector('img[src="/b.jpg"]')).not.toBeNull();
-    expect(element.textContent).not.toContain('Ralenti');
+    expect(element.querySelector('app-lecteur-achille')).toBeNull();
   });
 
   it("propose de réessayer quand la fiche n'arrive pas", () => {

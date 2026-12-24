@@ -72,6 +72,11 @@ export interface ExerciceDefinitionDto {
   unilateral?: boolean;
   charges?: number;
   resumeFr?: string | null;
+  resumeEn?: string | null;
+  miseEnPlaceFr?: string | null;
+  miseEnPlaceEn?: string | null;
+  erreursFr?: string | null;
+  erreursEn?: string | null;
   alias?: string[];
 }
 

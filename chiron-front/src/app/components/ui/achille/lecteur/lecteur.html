@@ -1,0 +1,137 @@
+<div
+  class="relative aspect-[5/6] max-h-[72svh] w-full overflow-hidden bg-[radial-gradient(ellipse_at_50%_42%,var(--color-surface-haute),var(--color-fond)_72%)] lg:rounded-panneau"
+>
+  <ng-content />
+  @defer (on immediate) {
+    <app-scene-achille
+      #scene
+      class="absolute inset-x-0 top-0 bottom-13"
+      [geste]="geste()"
+      [charge]="charge()"
+      [chaleurs]="chaleurs()"
+      [enMouvement]="enMouvement()"
+      [ralenti]="ralenti()"
+      [trajectoire]="trajectoire()"
+      [vue]="vue()"
+      [libelle]="'achille.libelle' | t"
+      (chargee)="demonstration.set($event)"
+      (etape)="suivre($event)"
+      (tournee)="tournee.set(true)"
+      (prete)="prete.emit()"
+      (indisponible)="indisponible.emit()"
+    />
+  }
+  @if (demonstration(); as demonstration) {
+    @if (effort(); as effort) {
+      <p
+        class="titre pointer-events-none absolute top-5 left-5 text-[1.625rem] text-action"
+        aria-hidden="true"
+      >
+        {{ 'achille.effort.' + effort | t }}
+      </p>
+    }
+    <div class="absolute top-3 right-3 flex flex-col gap-2">
+      @if (demonstration.trajectoire) {
+        <button
+          appBouton
+          type="button"
+          ton="verre"
+          taille="icone"
+          [class.text-action]="trajectoire()"
+          [attr.aria-pressed]="trajectoire()"
+          [attr.aria-label]="'achille.trajectoire' | t"
+          (click)="trajectoire.set(!trajectoire())"
+        >
+          <ng-icon name="phosphorBezierCurve" size="1.25rem" />
+        </button>
+      }
+      <button
+        appBouton
+        type="button"
+        ton="verre"
+        taille="icone"
+        [class.text-action]="ralenti()"
+        [attr.aria-pressed]="ralenti()"
+        [attr.aria-label]="'achille.ralenti' | t"
+        (click)="ralenti.set(!ralenti())"
+      >
+        <ng-icon name="phosphorGauge" size="1.25rem" />
+      </button>
+    </div>
+    <div
+      class="absolute inset-x-0 bottom-3 flex justify-center gap-1"
+      role="group"
+      [attr.aria-label]="'achille.vues' | t"
+    >
+      @for (choix of vues; track choix) {
+        <button
+          type="button"
+          class="min-h-11 rounded-full px-3.5 text-[0.9375rem] font-semibold transition-colors"
+          [class]="
+            choix === vue() && !tournee() ? 'text-encre' : 'text-encre-douce hover:text-encre'
+          "
+          [attr.aria-pressed]="choix === vue() && !tournee()"
+          (click)="regarder(choix)"
+        >
+          {{ 'achille.vue.' + choix | t }}
+        </button>
+      }
+    </div>
+  }
+</div>
+<div class="flex min-h-11 items-center gap-3 px-5 pt-1 lg:px-0 lg:pt-3">
+  @if (demonstration()) {
+    <button
+      appBouton
+      type="button"
+      ton="contour"
+      taille="icone"
+      [attr.aria-label]="(enMouvement() ? 'achille.pause' : 'achille.lecture') | t"
+      (click)="enMouvement.set(!enMouvement())"
+    >
+      <ng-icon [name]="enMouvement() ? 'phosphorPause' : 'phosphorPlay'" size="1.25rem" />
+    </button>
+    @if (temps().length) {
+      <ol class="flex min-w-0 flex-1 gap-1.5">
+        @for (un of temps(); track un.rang) {
+          <li class="min-w-0" [style.flex-grow]="un.duree" [style.flex-basis]="0">
+            <button
+              type="button"
+              class="flex min-h-11 w-full flex-col justify-center gap-1.5 text-left"
+              [attr.aria-current]="un.rang === etape() ? 'step' : null"
+              (click)="reprendreA(un.rang)"
+            >
+              <span class="block h-1 overflow-hidden rounded-full bg-surface-haute">
+                @if (un.rang <= etape()) {
+                  <span
+                    class="block h-full origin-left rounded-full bg-action"
+                    [class.remplissage]="un.rang === etape()"
+                    [class.en-pause]="!enMouvement()"
+                    [style.--duree]="un.duree * lenteur() + 's'"
+                  ></span>
+                }
+              </span>
+              <span
+                class="truncate text-sm transition-colors"
+                [class]="un.rang === etape() ? 'text-encre' : 'text-encre-douce'"
+                >{{ 'achille.effort.' + un.effort | t }}</span
+              >
+            </button>
+          </li>
+        }
+      </ol>
+    }
+  }
+</div>
+@if (commentees().length) {
+  <div class="mt-2 grid px-5 lg:px-0" aria-hidden="true">
+    @for (consigne of commentees(); track $index) {
+      <p
+        class="max-w-prose text-lg leading-snug transition-opacity duration-300 [grid-area:1/1]"
+        [class.opacity-0]="$index !== etape()"
+      >
+        {{ consigne }}
+      </p>
+    }
+  </div>
+}

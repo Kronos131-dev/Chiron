@@ -158,6 +158,12 @@
     }
   }
 
+  @keyframes remplir {
+    from {
+      scale: 0 1;
+    }
+  }
+
   @keyframes attente {
     50% {
       opacity: 0.45;
@@ -499,6 +505,14 @@
 
   &:checked::before {
     translate: 1.25rem 0;
+  }
+}
+
+@utility remplissage {
+  animation: remplir var(--duree, 1s) linear both;
+
+  &.en-pause {
+    animation-play-state: paused;
   }
 }
 

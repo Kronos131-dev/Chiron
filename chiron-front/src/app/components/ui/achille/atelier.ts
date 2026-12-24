@@ -29,6 +29,7 @@ import {
   Texture,
   TextureLoader,
   Vector3,
+  Vector4,
   WebGLProgramParametersWithUniforms,
   WebGLRenderTarget,
   WebGLRenderer,
@@ -39,9 +40,12 @@ import { Agres } from './agres';
 import { coefficients, nuanceurDeLaChair, textureDesCorrectifs } from './chair';
 import { Contraction } from './contraction';
 import { Corps, chargerLeCorps } from './corps';
-import { Deroule, harmoniserLeGeste } from './deroule';
-import { Charge, Geste } from './geste';
+import { Deroule, Etape, Moment, harmoniserLeGeste } from './deroule';
+import { Charge, Geste, Porte } from './geste';
 import { CorpsPose, Cote, Squelette } from './pose';
+import { Trace } from './trace';
+
+export type Vue = 'conseillee' | 'face' | 'profil' | 'dos';
 
 const RELIEF = '/images/achille/relief-v1.webp';
 const DEFINITION_MAX = 2;
@@ -50,6 +54,7 @@ const EPAISSEUR_DU_CORPS = 0.085;
 const DISTANCE_MINIMALE = 2.9;
 const RAYON_DU_DISQUE = 0.21;
 const DEMI_BARRE = 0.95;
+const BARRE_A_L_IMAGE = 0.84;
 const DEMI_PLATEAU = 0.17;
 const DEBORD_DE_LA_CHARGE: Partial<Record<Charge, number>> = {
   halteres: 0.08,
@@ -59,11 +64,18 @@ const DEBORD_DE_LA_CHARGE: Partial<Record<Charge, number>> = {
   ballon: 0.14,
   disque: 0.18,
 };
+const PORTES_A_LA_MAIN: Porte[] = ['mains', 'jointes', 'dos', 'clavicules'];
+const MONTEE_EN_CHALEUR = 0.25;
 const LONGUEUR_DE_MAIN = 0.2;
 const HAUTEUR_DU_REGARD = 0.2;
-const PIXELS_DES_COMMANDES = 60;
+const MARGE = 0.93;
+const PASSES_DE_CADRAGE = 4;
+const DUREE_DU_REGARD = 0.55;
+const POINTS_DU_TRACE = 120;
 
 const GONFLEMENT = 0.0075;
+const AZIMUTS: Record<Exclude<Vue, 'conseillee'>, number> = { face: 0, profil: 90, dos: 180 };
+const LOIN_DU_CORPS = new Vector4(0, 99, 0, 1);
 const ECHANTILLONS_DU_GESTE = 32;
 
 const DECLARATIONS_DU_SOMMET = `
@@ -74,6 +86,7 @@ attribute float matiere;
 attribute float ombre;
 uniform float chaleurs[16];
 uniform float tensions[32];
+uniform vec4 barre;
 varying float vChaleur;
 varying float vMatiere;
 varying float vOmbre;
@@ -90,6 +103,22 @@ vVersLAutreJambe = normalize(normal).x * (position.x > 0. ? -1. : 1.);
 int coteTendu = position.x > 0. ? 16 : 0;
 float tension = forces.x * forces.x * tensions[coteTendu + int(muscles.x + .5)] + forces.y * forces.y * tensions[coteTendu + int(muscles.y + .5)];
 transformed = lieuVivant + objectNormal * tension * smoothstep(0., .03, abs(position.x));`;
+
+// WHY: une barre posée contre les cuisses écrase le kilt au lieu de s'y noyer. Et hanche pliée, la
+// peau du bassin déborde à travers l'étoffe : elle passe devant, seule sa profondeur avance.
+const PORTER_L_ETOFFE_DEVANT = `
+bool pagne = matiere > .5 && abs(position.x) < .24;
+if (pagne) {
+  vec2 depuisLaBarre = transformed.yz - barre.xy;
+  float enfoncement = dot(depuisLaBarre, barre.zw) + .017;
+  float loin = dot(depuisLaBarre, vec2(-barre.w, barre.z));
+  transformed.yz -= barre.zw * clamp(enfoncement - 7. * loin * loin, 0., .032);
+}
+#include <project_vertex>
+if (pagne) {
+  vec4 avancee = projectionMatrix * vec4(mvPosition.xyz * (1. - 0.022 / length(mvPosition.xyz)), 1.);
+  gl_Position.z = avancee.z / avancee.w * gl_Position.w;
+}`;
 
 const DECLARATIONS_DU_FRAGMENT = `
 #include <common>
@@ -123,6 +152,7 @@ vec3 bronze = mix(vec3(.070, .036, .022), vec3(.60, .365, .215), usure);
 vec3 etoffe = mix(vec3(.060, .031, .020), vec3(.42, .262, .165), clamp(creuxDuBronze * .85 + (nuage - .5) * .4, 0., 1.));
 vec3 dore = mix(vec3(.080, .040, .018), vec3(.62, .385, .190), clamp(creuxDuBronze * 1.05 + (nuage - .5) * .35, 0., 1.));
 float culotte = vMatiere < .5 && abs(vAuRepos.x) < .33 ? smoothstep(.759, .7605, vAuRepos.y) * (1. - smoothstep(.955, .957, vAuRepos.y)) : 0.;
+culotte *= 1. - smoothstep(.10, .14, abs(vAuRepos.x)) * smoothstep(.84, .87, vAuRepos.y);
 float ombreDuKilt = max(smoothstep(.25, .7, vVersLAutreJambe), 1. - smoothstep(.03, .07, abs(vAuRepos.x))) * (1. - smoothstep(.07, .125, abs(vAuRepos.x))) * smoothstep(.61, .69, vAuRepos.y) * (1. - smoothstep(.86, .92, vAuRepos.y));
 if (vMatiere < .5) culotte = gl_FrontFacing ? max(culotte, ombreDuKilt) : 1.;
 vec3 lin = mix(vec3(.013, .008, .006), vec3(.022, .013, .009), nuage);
@@ -191,6 +221,7 @@ export class Atelier {
   private readonly camera = new PerspectiveCamera(CHAMP, 1, 0.1, 30);
   private readonly chaleurs = { value: new Array<number>(16).fill(0) };
   private readonly tensions = { value: new Array<number>(32).fill(0) };
+  private readonly barre = { value: LOIN_DU_CORPS.clone() };
   private readonly contraction: Contraction;
   private readonly squelette: Squelette;
   private readonly os: Bone[];
@@ -207,10 +238,14 @@ export class Atelier {
   private agres: Agres | null = null;
   private deroule: Deroule | null = null;
   private instant = 0;
+  private chaleursDuGeste: Chaleurs = {};
+  private trajectoireVisible = false;
+  private enBarre = false;
   private cible = new Vector3(0, 0.9, 0);
-  private partLibre = 1;
   private encombrement: Vector3[] = [];
   private azimutDuGeste = 0;
+  private regard: { depart: number; arrivee: number; part: number } | null = null;
+  private trace: Trace | null = null;
 
   private constructor(
     private readonly rendu: WebGLRenderer,
@@ -286,6 +321,7 @@ export class Atelier {
       this.agres.liberer();
     }
     this.agres = new Agres(geste, charge);
+    this.enBarre = !!geste.porte && (charge === 'barre' || charge === 'guidee');
     this.scene.add(this.agres.groupe);
     this.deroule = new Deroule(harmoniserLeGeste(geste, this.squelette));
     this.instant = 0;
@@ -293,42 +329,84 @@ export class Atelier {
     this.contraction.mesurer(poses);
     this.azimutDuGeste = MathUtils.degToRad(geste.azimut ?? 35);
     this.azimut = this.azimutDuGeste;
+    this.regard = null;
     this.cadrer(geste, charge, poses);
+    this.tracer(geste, this.deroule);
     this.avancer(0);
   }
 
   chauffer(chaleurs: Chaleurs): void {
-    this.corps.muscles.forEach((muscle, rang) => {
-      this.chaleurs.value[rang] = chaleurs[muscle] ?? 0;
-    });
+    this.chaleursDuGeste = chaleurs;
+    this.attiser(1);
+  }
+
+  get etapes(): Etape[] {
+    return this.deroule?.etapes ?? [];
+  }
+
+  get moment(): Moment | null {
+    return this.deroule?.momentA(this.instant) ?? null;
+  }
+
+  get aUneTrajectoire(): boolean {
+    return !!this.trace;
+  }
+
+  get enRotation(): boolean {
+    return !!this.regard;
+  }
+
+  montrerLaTrajectoire(visible: boolean): void {
+    this.trajectoireVisible = visible;
+    if (this.trace) this.trace.groupe.visible = visible;
+  }
+
+  reprendreA(etape: number): void {
+    if (this.deroule) this.instant = this.deroule.debutDe(etape);
+    this.avancer(0);
+  }
+
+  regarderDepuis(vue: Vue): void {
+    const vise = vue === 'conseillee' ? this.azimutDuGeste : MathUtils.degToRad(AZIMUTS[vue]);
+    const tour = 2 * Math.PI;
+    const ecart = ((((vise - this.azimut) % tour) + tour * 1.5) % tour) - Math.PI;
+    this.regard = { depart: this.azimut, arrivee: this.azimut + ecart, part: 0 };
+  }
+
+  tourner(radians: number): void {
+    this.regard = null;
+    this.azimut += radians;
+  }
+
+  suivreLeRegard(secondes: number): void {
+    if (!this.regard) return;
+    const { depart, arrivee } = this.regard;
+    this.regard.part = Math.min(1, this.regard.part + secondes / DUREE_DU_REGARD);
+    this.azimut = MathUtils.lerp(depart, arrivee, MathUtils.smootherstep(this.regard.part, 0, 1));
+    if (this.regard.part >= 1) this.regard = null;
   }
 
   ajuster(largeur: number, hauteur: number): void {
     this.rendu.setPixelRatio(Math.min(devicePixelRatio, DEFINITION_MAX));
     this.rendu.setSize(largeur, hauteur, false);
     this.camera.aspect = largeur / Math.max(1, hauteur);
-    this.partLibre = 1 - Math.min(0.3, PIXELS_DES_COMMANDES / Math.max(1, hauteur));
-    this.camera.setViewOffset(largeur, hauteur, 0, PIXELS_DES_COMMANDES / 2, largeur, hauteur);
+    this.camera.updateProjectionMatrix();
   }
 
   avancer(secondes: number): void {
     if (!this.deroule) return;
     this.instant += secondes * this.vitesse;
+    this.attiser(secondes * this.vitesse);
     const pose = this.squelette.poser(this.deroule.poseA(this.instant));
     this.appliquer(pose);
     this.agres?.suivre(pose);
+    this.trace?.suivre(this.pointsPortes(pose));
   }
 
   peindre(): void {
-    const distance = Math.max(
-      this.distanceUtile(this.azimutDuGeste),
-      this.distanceUtile(this.azimut),
-    );
-    this.camera.position
-      .copy(this.regardDepuis(this.azimut))
-      .multiplyScalar(distance)
-      .add(this.cible);
-    this.camera.lookAt(this.cible);
+    const { centre, distance } = this.cadrageDepuis(this.azimut);
+    this.camera.position.copy(this.regardDepuis(this.azimut)).multiplyScalar(distance).add(centre);
+    this.camera.lookAt(centre);
     this.soleil.position
       .set(Math.sin(this.azimut - 0.75) * 3, 4.2, Math.cos(this.azimut - 0.75) * 3)
       .add(this.cible);
@@ -339,6 +417,7 @@ export class Atelier {
 
   fermer(): void {
     this.agres?.liberer();
+    this.trace?.liberer();
     this.scene.traverse((objet: Object3D) => {
       if (objet instanceof Mesh) objet.geometry.dispose();
     });
@@ -398,6 +477,7 @@ export class Atelier {
       if (vivante) this.animerLaChair(nuanceur);
       nuanceur.uniforms['chaleurs'] = this.chaleurs;
       nuanceur.uniforms['tensions'] = this.tensions;
+      nuanceur.uniforms['barre'] = this.barre;
       nuanceur.uniforms['metal'] = { value: this.metal };
       nuanceur.vertexShader = nuanceur.vertexShader
         .replace(
@@ -408,7 +488,8 @@ export class Atelier {
           '#include <beginnormal_vertex>',
           `#include <beginnormal_vertex>\nvec3 lieuVivant = position;${vivante ? '\ncorriger(lieuVivant, objectNormal);' : ''}`,
         )
-        .replace('#include <begin_vertex>', CHAUFFER_LE_SOMMET);
+        .replace('#include <begin_vertex>', CHAUFFER_LE_SOMMET)
+        .replace('#include <project_vertex>', PORTER_L_ETOFFE_DEVANT);
       nuanceur.fragmentShader = nuanceur.fragmentShader
         .replace('#include <common>', DECLARATIONS_DU_FRAGMENT)
         .replace('#include <map_fragment>', PATINER)
@@ -434,9 +515,26 @@ export class Atelier {
     });
   }
 
+  private ecraserLeKilt({ mains, os }: CorpsPose): void {
+    if (!this.enBarre) {
+      this.barre.value.copy(LOIN_DU_CORPS);
+      return;
+    }
+    const barre = mains.G.prise.clone().add(mains.D.prise).multiplyScalar(0.5);
+    const versLaBarre = barre.clone().sub(os.get('bassin')!.position);
+    const eloignement = Math.max(0.01, Math.hypot(versLaBarre.y, versLaBarre.z));
+    this.barre.value.set(
+      barre.y,
+      barre.z,
+      versLaBarre.y / eloignement,
+      versLaBarre.z / eloignement,
+    );
+  }
+
   private appliquer(pose: CorpsPose): void {
     this.coefficients.value = coefficients(this.corps.chair, pose);
     this.tendre(pose);
+    this.ecraserLeKilt(pose);
     const unite = new Vector3(1, 1, 1);
     for (const os of this.os) {
       const place = pose.os.get(os.name);
@@ -454,6 +552,43 @@ export class Atelier {
     }
   }
 
+  private attiser(secondes: number): void {
+    const renfort = this.moment?.enPause ? {} : (this.moment?.renfort ?? {});
+    const part = Math.min(1, secondes / MONTEE_EN_CHALEUR);
+    this.corps.muscles.forEach((muscle, rang) => {
+      const visee = Math.max(this.chaleursDuGeste[muscle] ?? 0, renfort[muscle] ?? 0);
+      this.chaleurs.value[rang] += (visee - this.chaleurs.value[rang]) * part;
+    });
+  }
+
+  private pointsPortes({ mains }: CorpsPose): Vector3[] {
+    if (!this.enBarre) return [mains.G.prise, mains.D.prise];
+    const milieu = mains.G.prise.clone().add(mains.D.prise).multiplyScalar(0.5);
+    const axe = mains.G.prise
+      .clone()
+      .sub(mains.D.prise)
+      .setLength(DEMI_BARRE + 0.01);
+    return [milieu.clone().add(axe), milieu.clone().sub(axe)];
+  }
+
+  private tracer(geste: Geste, deroule: Deroule): void {
+    if (this.trace) {
+      this.scene.remove(this.trace.groupe);
+      this.trace.liberer();
+      this.trace = null;
+    }
+    if (!geste.porte || !PORTES_A_LA_MAIN.includes(geste.porte) || deroule.etapes.length < 2)
+      return;
+    const passages = Array.from({ length: POINTS_DU_TRACE }, (_, rang) =>
+      this.pointsPortes(
+        this.squelette.poser(deroule.poseA((rang * deroule.duree) / POINTS_DU_TRACE)),
+      ).map((point) => point.clone()),
+    );
+    this.trace = new Trace(passages, !this.enBarre);
+    this.trace.groupe.visible = this.trajectoireVisible;
+    this.scene.add(this.trace.groupe);
+  }
+
   private bordsDuPlateau(os: CorpsPose['os']): Vector3[] {
     const pied = os.get('orteilsG')!.position;
     return [-DEMI_PLATEAU, DEMI_PLATEAU].map((ecart) =>
@@ -463,7 +598,7 @@ export class Atelier {
 
   private boutsDeLaBarre(mains: CorpsPose['mains']): Vector3[] {
     const milieu = mains.G.prise.clone().add(mains.D.prise).multiplyScalar(0.5);
-    const axe = mains.G.prise.clone().sub(mains.D.prise).setLength(DEMI_BARRE);
+    const axe = mains.G.prise.clone().sub(mains.D.prise).setLength(BARRE_A_L_IMAGE);
     return [axe, axe.clone().negate()].flatMap((bout) =>
       [RAYON_DU_DISQUE, -RAYON_DU_DISQUE].map((ecart) =>
         milieu
@@ -475,7 +610,6 @@ export class Atelier {
   }
 
   private cadrer(geste: Geste, charge: Charge, poses: CorpsPose[]): void {
-    const enBarre = !!geste.porte && (charge === 'barre' || charge === 'guidee');
     const debord = geste.porte && DEBORD_DE_LA_CHARGE[charge];
     const surPlateau = !!geste.decor?.some(({ type }) => type === 'plateau');
     const points = poses.flatMap(({ articulations, mains, os }) => [
@@ -483,7 +617,7 @@ export class Atelier {
       ...(['G', 'D'] as const)
         .filter((cote) => mains[cote].aPlat)
         .map((cote) => mains[cote].poignet.clone().add(new Vector3(0, LONGUEUR_DE_MAIN, 0))),
-      ...(enBarre ? this.boutsDeLaBarre(mains) : []),
+      ...(this.enBarre ? this.boutsDeLaBarre(mains) : []),
       ...(surPlateau ? this.bordsDuPlateau(os) : []),
       ...(debord && !mains.G.aPlat
         ? [-debord, debord].map((ecart) => mains.G.prise.clone().add(new Vector3(0, ecart, 0)))
@@ -506,15 +640,36 @@ export class Atelier {
     );
   }
 
-  private distanceUtile(azimut: number): number {
-    const tangente = Math.tan(MathUtils.degToRad(CHAMP / 2));
+  private cadrageDepuis(azimut: number): { centre: Vector3; distance: number } {
+    const demiHauteur = Math.tan(MathUtils.degToRad(CHAMP / 2)) * MARGE;
+    const demiLargeur = demiHauteur * this.camera.aspect;
     const regard = this.regardDepuis(azimut);
     const travers = new Vector3(Math.cos(azimut), 0, -Math.sin(azimut));
     const haut = regard.clone().cross(travers);
-    return this.encombrement.reduce((distance, point) => {
-      const largeur = (Math.abs(point.dot(travers)) + EPAISSEUR_DU_CORPS) / this.camera.aspect;
-      const hauteur = (Math.abs(point.dot(haut)) + EPAISSEUR_DU_CORPS) / this.partLibre;
-      return Math.max(distance, point.dot(regard) + Math.max(largeur, hauteur) / tangente);
-    }, DISTANCE_MINIMALE);
+    const points = this.encombrement.map((point) => ({
+      x: point.dot(travers),
+      y: point.dot(haut),
+      z: point.dot(regard),
+    }));
+    let [x, y, distance] = [0, 0, DISTANCE_MINIMALE];
+    for (let passe = 0; passe < PASSES_DE_CADRAGE; passe++) {
+      let [gauche, droite, bas, sommet] = [Infinity, -Infinity, Infinity, -Infinity];
+      for (const point of points) {
+        const profondeur = Math.max(0.5, distance - point.z);
+        gauche = Math.min(gauche, (point.x - x - EPAISSEUR_DU_CORPS) / profondeur);
+        droite = Math.max(droite, (point.x - x + EPAISSEUR_DU_CORPS) / profondeur);
+        bas = Math.min(bas, (point.y - y - EPAISSEUR_DU_CORPS) / profondeur);
+        sommet = Math.max(sommet, (point.y - y + EPAISSEUR_DU_CORPS) / profondeur);
+      }
+      x += ((gauche + droite) / 2) * distance;
+      y += ((bas + sommet) / 2) * distance;
+      const debord = Math.max(
+        (droite - gauche) / 2 / demiLargeur,
+        (sommet - bas) / 2 / demiHauteur,
+      );
+      distance = Math.max(DISTANCE_MINIMALE, distance * debord);
+    }
+    const centre = this.cible.clone().addScaledVector(travers, x).addScaledVector(haut, y);
+    return { centre, distance };
   }
 }
