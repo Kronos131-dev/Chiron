@@ -46,4 +46,32 @@ describe("le déroulé d'un geste", () => {
     expect(tirage.etapes.map(({ effort }) => effort)).toEqual(['explosif', 'passage']);
     expect(tirage.etapes[0].duree).toBeCloseTo(1.5);
   });
+
+  it('laisse la pesanteur régler le vol, sans planer au sommet', () => {
+    const cles = (balistique: boolean): Cle[] => [
+      { pose: pose(0), duree: 1, effort: 'passage' },
+      { pose: pose(1), duree: 1, effort: 'explosif', balistique },
+    ];
+    const enVol = geste(...cles(true));
+    const depart = enVol.debutDe(0);
+    const avancee = (part: number) => enVol.poseA(depart + part).bassin[1];
+
+    expect(avancee(0.5)).toBeCloseTo(0.5, 1);
+    expect(avancee(0.6) - avancee(0.5)).toBeCloseTo(avancee(0.5) - avancee(0.4), 2);
+    expect(geste(...cles(false)).poseA(depart + 0.5).bassin[1]).not.toBeCloseTo(0.5, 1);
+  });
+
+  it('change de lieu dans le noir, sans montrer le trajet du retour', () => {
+    const sprint = geste(
+      { pose: pose(0), duree: 1, effort: 'passage', coupe: true },
+      { pose: pose(1), duree: 1, effort: 'explosif' },
+    );
+    const coupe = 1;
+
+    expect(sprint.poseA(coupe + 0.49).bassin[1]).toBe(1);
+    expect(sprint.poseA(coupe + 0.51).bassin[1]).toBe(0);
+    expect(sprint.momentA(coupe + 0.5).voile).toBeCloseTo(1);
+    expect(sprint.momentA(coupe + 0.01).voile).toBeLessThan(0.05);
+    expect(sprint.momentA(0.5).voile).toBe(0);
+  });
 });

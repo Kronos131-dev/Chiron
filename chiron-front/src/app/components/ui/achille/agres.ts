@@ -20,6 +20,7 @@ import {
 import { Attache, Charge, Decor, Geste, Lieu, Porte } from './geste';
 import { Cote, CorpsPose, Triplet } from './pose';
 
+const A_PORTEE_DU_CORPS = 1.9;
 const HAUT = new Vector3(0, 1, 0);
 const DROITE = new Vector3(1, 0, 0);
 const COTES: readonly Cote[] = ['G', 'D'];
@@ -146,7 +147,8 @@ export class Agres {
   }
 
   // WHY: seuls les objets portés par le corps comptent dans le cadrage. Un portique ou une potence
-  // sortent volontiers de l'image ; une charge attachée aux pieds, jamais.
+  // sortent volontiers de l'image ; une charge attachée aux pieds, jamais. Une balle déjà lancée non plus
+  // ne compte pas : la suivre jusqu'au partenaire réduirait l'athlète à une silhouette.
   encombrement(decors: Decor[], corps: CorpsPose): Vector3[] {
     return decors.flatMap((decor) => {
       const lieux =
@@ -155,6 +157,7 @@ export class Agres {
       return lieux
         .filter((lieu) => !Array.isArray(lieu))
         .map((lieu) => this.lieuDe(lieu, corps))
+        .filter((point) => point.distanceTo(corps.os.get('bassin')!.position) < A_PORTEE_DU_CORPS)
         .flatMap((point) =>
           [-debord, debord].flatMap((marge) => [
             point.clone().setY(point.y + marge),
@@ -759,6 +762,16 @@ export class Agres {
           this[decor.matiere ?? 'caoutchouc'],
         );
         this.suivis.push((corps) => boule.position.copy(this.lieuDe(decor.lieu, corps)));
+        break;
+      }
+      case 'cone': {
+        const { hauteur } = decor;
+        const [x, , z] = decor.lieu;
+        const cone = this.piece(
+          new CylinderGeometry(hauteur * 0.09, hauteur * 0.42, hauteur, 32),
+          this.cuir,
+        );
+        cone.position.set(x, decor.lieu[1] + hauteur / 2, z);
         break;
       }
       case 'tige': {

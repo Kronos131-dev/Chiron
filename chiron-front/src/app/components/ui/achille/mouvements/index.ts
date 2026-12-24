@@ -3,10 +3,12 @@ import { ABDOS } from './abdos';
 import { BANCS } from './bancs';
 import { BRAS } from './bras';
 import { CHARNIERES } from './charnieres';
+import { COURSES } from './course';
 import { CUISSES } from './cuisses';
 import { DOS } from './dos';
 import { ELANS } from './elans';
 import { EPAULES } from './epaules';
+import { EXPLOSIFS } from './explosifs';
 import { HALTEROPHILIE } from './halterophilie';
 import { PRESSIONS } from './pressions';
 import { EPAULES_VARIANTES } from './epaules-variantes';
@@ -14,6 +16,7 @@ import { BRAS_VARIANTES } from './bras-variantes';
 import { ISOLATIONS } from './isolations';
 import { JAMBES_VARIANTES } from './jambes-variantes';
 import { JAMBES } from './jambes';
+import { LANCERS } from './lancers';
 import { POUSSEE } from './poussee';
 import { SANGLES } from './sangles';
 import { CHARGES_LOURDES } from './charges-lourdes';
@@ -58,6 +61,9 @@ const DECRITS = {
   ...TIRAGES_VARIANTES,
   ...CHARGES_LOURDES,
   ...TRONC_VARIANTES,
+  ...EXPLOSIFS,
+  ...COURSES,
+  ...LANCERS,
 };
 
 // WHY: au couché, aux pompes ou aux dips, une répétition commence bras tendus et par la descente.

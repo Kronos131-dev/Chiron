@@ -115,4 +115,17 @@ describe('Orbite', () => {
     orbite.tourner(0.01, 0);
     expect(orbite.enMouvement).toBe(false);
   });
+
+  it('avance avec l’athlète sans changer ni l’angle ni la taille à l’écran', () => {
+    const [hanche, distance] = [new Vector3(0, 0.9, 0), recul()];
+    const avant = alEcran(hanche);
+
+    orbite.accompagner(new Vector3(0, 0, 2.4));
+    orbite.placer();
+
+    const apres = alEcran(hanche.clone().setZ(2.4));
+    expect(recul()).toBeCloseTo(distance);
+    expect(apres.x).toBeCloseTo(avant.x);
+    expect(apres.y).toBeCloseTo(avant.y);
+  });
 });

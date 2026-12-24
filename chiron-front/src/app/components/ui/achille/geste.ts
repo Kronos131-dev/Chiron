@@ -48,6 +48,7 @@ export type Decor =
   | { type: 'paralleles'; hauteur: number; z: number; ecart: number }
   | { type: 'caisson'; lieu: Lieu; taille: Triplet; incline?: number; matiere?: Matiere }
   | { type: 'boule'; lieu: Lieu; rayon: number; matiere?: Matiere }
+  | { type: 'cone'; lieu: Triplet; hauteur: number }
   | { type: 'tige'; de: Lieu; a: Lieu; rayon: number; matiere?: Matiere }
   | { type: 'boucle'; autour: 'cuisseBas' | 'jambe'; hauteur: number; rayon: number }
   | { type: 'boudin'; membre: 'chevilles' | 'cuisses' | 'genoux'; devant: number }
@@ -72,6 +73,8 @@ export interface Cle {
   par?: Passage[];
   renfort?: Chaleurs;
   suite?: boolean;
+  balistique?: boolean;
+  coupe?: boolean;
 }
 
 export interface Geste {

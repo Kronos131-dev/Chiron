@@ -18,6 +18,7 @@ export interface Moment {
   enPause: boolean;
   part: number;
   renfort: Chaleurs;
+  voile: number;
 }
 
 interface Phase {
@@ -28,6 +29,8 @@ interface Phase {
   effort: Effort;
   jalons: Jalon[];
   renfort: Chaleurs;
+  balistique: boolean;
+  coupe: boolean;
 }
 
 function profil(vitesse: (part: number) => number): (part: number) => number {
@@ -60,6 +63,10 @@ const PROFILS: Record<Effort, (part: number) => number> = {
   passage: profil((x) => Math.sin(Math.PI * x) ** 1.6),
   tenue: profil(() => 1),
 };
+
+// WHY: en l'air, plus rien ne pousse ni ne freine : la pesanteur seule règle le temps, et la hauteur
+// de chaque pose le dit déjà. Un profil d'effort ferait planer le corps au sommet du saut.
+const EN_VOL = profil((x) => adoucir(x / 0.1) * adoucir((1 - x) / 0.1));
 
 const COURSE_FREINEE = 1.15;
 
@@ -109,6 +116,8 @@ export class Deroule {
         etape,
         effort: geste.continu ? (cle.effort ?? 'passage') : effortDe(cles, suivant),
         renfort: cle.renfort ?? {},
+        balistique: !!cle.balistique,
+        coupe: !!cle.coupe,
         jalons: [{ part: 0, pose: depart.pose }, ...(cle.par ?? []), { part: 1, pose: cle.pose }],
       };
       instant = phase.arrivee;
@@ -140,12 +149,16 @@ export class Deroule {
     const enPause = ecoule < phase.pause;
     const precedente = this.phases[(this.phases.indexOf(phase) || this.phases.length) - 1];
     const lieu = enPause ? precedente : phase;
+    const part = enPause
+      ? 1
+      : (ecoule - phase.pause) / (phase.arrivee - phase.depart - phase.pause);
     return {
       etape: lieu.etape,
       effort: lieu.effort,
       enPause,
-      part: enPause ? 1 : (ecoule - phase.pause) / (phase.arrivee - phase.depart - phase.pause),
+      part,
       renfort: lieu.renfort,
+      voile: phase.coupe && !enPause ? 1 - Math.abs(2 * part - 1) : 0,
     };
   }
 
@@ -155,8 +168,10 @@ export class Deroule {
     const ecoule = this.modulo(instant) - phase.depart - phase.pause;
     if (ecoule <= 0) return phase.jalons[0].pose;
     const part = ecoule / (phase.arrivee - phase.depart - phase.pause);
+    if (phase.coupe) return phase.jalons.at(part < 0.5 ? 0 : -1)!.pose;
     if (this.geste.continu) return parcourir(this.jalonsContinus(phase), part);
-    return parcourir(phase.jalons, PROFILS[phase.effort](part));
+    const allure = phase.balistique ? EN_VOL : PROFILS[phase.effort];
+    return parcourir(phase.jalons, allure(part));
   }
 
   debutDe(etape: number): number {

@@ -44,6 +44,7 @@ const INERTIE_DE_LA_CADENCE = 0.04;
 const SANS_MARGE: Marges = { haut: 0, bas: 0 };
 const CHAMP = 27;
 const DISTANCE_MINIMALE = 2.9;
+const PARCOURS_A_SUIVRE = 1.1;
 const DISTANCE_DE_PRES = 1.5;
 const RAYON_DU_DISQUE = 0.21;
 const RAYON_DU_DISQUE_AU_SOL = 0.26;
@@ -200,6 +201,7 @@ export class Atelier {
   private joue: GesteJoue | null = null;
   private disques: number[] | null = null;
   private instant = 0;
+  private enFilature = false;
   private momentFort = 0;
   private definition = DEFINITION_MAX;
   private taille = { largeur: 1, hauteur: 1, marges: SANS_MARGE };
@@ -349,6 +351,7 @@ export class Atelier {
     this.appliquer(pose);
     this.agres?.suivre(pose);
     this.trace?.suivre(this.pointsPortes(pose));
+    this.orbite.accompagner(this.enFilature ? this.bassinAuSol(pose) : new Vector3());
   }
 
   // WHY: un téléphone modeste préfère une image un peu moins fine à une image saccadée. La définition
@@ -391,6 +394,7 @@ export class Atelier {
     this.scene.environmentRotation.y = azimut;
     this.agres?.effacerDevant(this.camera.position);
     this.sanctuaire?.suivreLOeil(this.camera.position);
+    this.rendu.domElement.style.opacity = `${1 - (this.moment?.voile ?? 0)}`;
     this.rendu.render(this.scene, this.camera);
   }
 
@@ -596,6 +600,7 @@ export class Atelier {
     this.effacerLaTrace();
     if (!geste.porte || !PORTES_A_LA_MAIN.includes(geste.porte) || deroule.etapes.length < 2)
       return;
+    if (geste.cles.some(({ coupe }) => coupe)) return;
     const passages = Array.from({ length: POINTS_DU_TRACE }, (_, rang) =>
       this.pointsPortes(
         this.squelette.poser(deroule.poseA((rang * deroule.duree) / POINTS_DU_TRACE)),
@@ -629,16 +634,33 @@ export class Atelier {
   // WHY: une cheville ou une nuque bouge de quelques centimètres. Vue du corps entier, on ne la voit pas
   // travailler : la caméra se rapproche alors des seuls os nommés par le geste.
   private cadrerDePres(cadre: string[], poses: CorpsPose[]): void {
+    this.enFilature = false;
     const points = poses.flatMap(({ os }) => cadre.map((nom) => os.get(nom)!.position.clone()));
     const cible = new Box3().setFromPoints(points).getCenter(new Vector3());
     this.orbite.encadrer(cible, points, DISTANCE_DE_PRES);
+  }
+
+  // WHY: un départ de sprint parcourt deux mètres et demi. Cadré en entier, le corps devient minuscule :
+  // la caméra avance donc avec le bassin, comme au bord d'une piste.
+  private filer(poses: CorpsPose[]): (corps: CorpsPose) => Vector3 {
+    const lieux = new Box3().setFromPoints(poses.map((corps) => this.bassinAuSol(corps)));
+    const { x, z } = lieux.getSize(new Vector3());
+    this.enFilature = Math.hypot(x, z) > PARCOURS_A_SUIVRE;
+    const immobile = new Vector3();
+    return (corps) => (this.enFilature ? this.bassinAuSol(corps) : immobile);
+  }
+
+  private bassinAuSol({ os }: CorpsPose): Vector3 {
+    return os.get('bassin')!.position.clone().setY(0);
   }
 
   private cadrer(geste: Geste, charge: Charge, poses: CorpsPose[]): void {
     if (geste.cadre) return this.cadrerDePres(geste.cadre, poses);
     const debord = geste.porte && DEBORD_DE_LA_CHARGE[charge];
     const surPlateau = !!geste.decor?.some(({ type }) => type === 'plateau');
+    const chemin = this.filer(poses);
     const points = poses.flatMap((corps) => {
+      const depart = chemin(corps);
       const { articulations, mains, os } = corps;
       return [
         ...articulations,
@@ -651,7 +673,7 @@ export class Atelier {
         ...(debord && !mains.G.aPlat
           ? [-debord, debord].map((ecart) => mains.G.prise.clone().add(new Vector3(0, ecart, 0)))
           : []),
-      ];
+      ].map((point) => point.clone().sub(depart));
     });
     const min = points.reduce((m, p) => m.min(p), new Vector3(9, 9, 9));
     const max = points.reduce((m, p) => m.max(p), new Vector3(-9, -9, -9));

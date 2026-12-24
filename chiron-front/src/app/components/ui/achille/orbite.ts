@@ -53,6 +53,7 @@ export class Orbite {
   private elan = { azimut: 0, elevation: 0 };
   private enTour = false;
   private cible = new Vector3(0, 0.9, 0);
+  private filature = new Vector3();
   private encombrement: Vector3[] = [];
   private auPlusPres = 0;
   private distance = 4;
@@ -65,7 +66,7 @@ export class Orbite {
   }
 
   get centre(): Vector3 {
-    return this.cible;
+    return this.cible.clone().add(this.filature);
   }
 
   get enMouvement(): boolean {
@@ -89,6 +90,10 @@ export class Orbite {
       }),
     );
     this.encombrement = [...mailles.values()];
+  }
+
+  accompagner(chemin: Vector3): void {
+    this.filature.copy(chemin);
   }
 
   // WHY: titre et commandes recouvrent le haut et le bas de l'image. On décale le centre optique plutôt
@@ -174,8 +179,7 @@ export class Orbite {
     const haut = regard.clone().cross(travers);
     const cadrage = this.cadrer(regard, travers, haut);
     this.distance = cadrage.distance;
-    const centre = this.cible
-      .clone()
+    const centre = this.centre
       .addScaledVector(travers, cadrage.x + x)
       .addScaledVector(haut, cadrage.y + y);
     this.camera.position
