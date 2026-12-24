@@ -195,7 +195,7 @@ describe('la justesse des gestes', () => {
       for (const { brute, posee } of rejouer(nom)) {
         for (const cote of COTES) {
           const bras = cote === 'G' ? brute.bras : (brute.brasDroit ?? brute.bras);
-          if (!bras.main || bras.avecLeBuste) continue;
+          if (!bras.main || bras.avecLeBuste || bras.poignet) continue;
           const [x, y, z] = bras.main;
           const { prise, poignet } = posee.mains[cote];
           const tenue = bras.paume || bras.auPoignet ? poignet : prise;

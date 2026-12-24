@@ -17,6 +17,7 @@ export type Charge =
   | 'hexagonale'
   | 'landmine'
   | 'guidee'
+  | 'chaines'
   | 'aucune';
 
 export type Porte =
@@ -31,11 +32,24 @@ export type Porte =
   | 'cheville'
   | 'chevilles';
 
+export interface Attache {
+  os: string;
+  ecart?: Triplet;
+  tourne?: boolean;
+  auSol?: boolean;
+}
+
+export type Lieu = Triplet | Attache;
+export type Matiere = 'acier' | 'fonte' | 'cuir' | 'caoutchouc' | 'toile' | 'bois' | 'pierre';
+
 export type Decor =
   | { type: 'banc'; de: Triplet; a: Triplet; largeur?: number; dossier?: boolean }
   | { type: 'barreFixe'; hauteur: number; z: number; largeur?: number; poignees?: number }
   | { type: 'paralleles'; hauteur: number; z: number; ecart: number }
-  | { type: 'caisson'; lieu: Triplet; taille: Triplet }
+  | { type: 'caisson'; lieu: Lieu; taille: Triplet; incline?: number; matiere?: Matiere }
+  | { type: 'boule'; lieu: Lieu; rayon: number; matiere?: Matiere }
+  | { type: 'tige'; de: Lieu; a: Lieu; rayon: number; matiere?: Matiere }
+  | { type: 'boucle'; autour: 'cuisseBas' | 'jambe'; hauteur: number; rayon: number }
   | { type: 'boudin'; membre: 'chevilles' | 'cuisses' | 'genoux'; devant: number }
   | { type: 'plateau'; incline: number; fixe?: boolean }
   | { type: 'roue' }
@@ -72,4 +86,6 @@ export interface Geste {
   decor?: Decor[];
   azimut?: number;
   disques?: number;
+  gabarit?: number;
+  cadre?: string[];
 }

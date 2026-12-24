@@ -1,4 +1,5 @@
 import {
+  Box3,
   ACESFilmicToneMapping,
   Bone,
   BoxGeometry,
@@ -36,7 +37,7 @@ import {
 } from 'three';
 import { Chaleurs } from '../../../shared/statue';
 import { NIVEAUX_DE_CHALEUR, paletteDuMetal } from '../../../util/incandescence';
-import { Agres } from './agres';
+import { Agres, ligneDeLaBarre } from './agres';
 import { coefficients, nuanceurDeLaChair, textureDesCorrectifs } from './chair';
 import { Contraction } from './contraction';
 import { Corps, chargerLeCorps } from './corps';
@@ -52,6 +53,7 @@ const DEFINITION_MAX = 2;
 const CHAMP = 27;
 const EPAISSEUR_DU_CORPS = 0.085;
 const DISTANCE_MINIMALE = 2.9;
+const DISTANCE_DE_PRES = 1.5;
 const RAYON_DU_DISQUE = 0.21;
 const DEMI_BARRE = 0.95;
 const BARRE_A_L_IMAGE = 0.84;
@@ -244,6 +246,7 @@ export class Atelier {
   private cible = new Vector3(0, 0.9, 0);
   private encombrement: Vector3[] = [];
   private azimutDuGeste = 0;
+  private auPlusPres = DISTANCE_MINIMALE;
   private regard: { depart: number; arrivee: number; part: number } | null = null;
   private trace: Trace | null = null;
 
@@ -516,7 +519,7 @@ export class Atelier {
   }
 
   private ecraserLeKilt({ mains, os }: CorpsPose): void {
-    if (!this.enBarre) {
+    if (!this.enBarre || mains.G.tient !== mains.D.tient) {
       this.barre.value.copy(LOIN_DU_CORPS);
       return;
     }
@@ -563,11 +566,8 @@ export class Atelier {
 
   private pointsPortes({ mains }: CorpsPose): Vector3[] {
     if (!this.enBarre) return [mains.G.prise, mains.D.prise];
-    const milieu = mains.G.prise.clone().add(mains.D.prise).multiplyScalar(0.5);
-    const axe = mains.G.prise
-      .clone()
-      .sub(mains.D.prise)
-      .setLength(DEMI_BARRE + 0.01);
+    const { milieu, axe } = ligneDeLaBarre(mains);
+    axe.setLength(DEMI_BARRE + 0.01);
     return [milieu.clone().add(axe), milieu.clone().sub(axe)];
   }
 
@@ -597,8 +597,8 @@ export class Atelier {
   }
 
   private boutsDeLaBarre(mains: CorpsPose['mains']): Vector3[] {
-    const milieu = mains.G.prise.clone().add(mains.D.prise).multiplyScalar(0.5);
-    const axe = mains.G.prise.clone().sub(mains.D.prise).setLength(BARRE_A_L_IMAGE);
+    const { milieu, axe } = ligneDeLaBarre(mains);
+    axe.setLength(BARRE_A_L_IMAGE);
     return [axe, axe.clone().negate()].flatMap((bout) =>
       [RAYON_DU_DISQUE, -RAYON_DU_DISQUE].map((ecart) =>
         milieu
@@ -609,20 +609,34 @@ export class Atelier {
     );
   }
 
+  // WHY: une cheville ou une nuque bouge de quelques centimètres. Vue du corps entier, on ne la voit pas
+  // travailler : la caméra se rapproche alors des seuls os nommés par le geste.
+  private cadrerDePres(cadre: string[], poses: CorpsPose[]): void {
+    const points = poses.flatMap(({ os }) => cadre.map((nom) => os.get(nom)!.position.clone()));
+    this.cible = new Box3().setFromPoints(points).getCenter(new Vector3());
+    this.encombrement = points.map((point) => point.sub(this.cible));
+  }
+
   private cadrer(geste: Geste, charge: Charge, poses: CorpsPose[]): void {
+    this.auPlusPres = geste.cadre ? DISTANCE_DE_PRES : DISTANCE_MINIMALE;
+    if (geste.cadre) return this.cadrerDePres(geste.cadre, poses);
     const debord = geste.porte && DEBORD_DE_LA_CHARGE[charge];
     const surPlateau = !!geste.decor?.some(({ type }) => type === 'plateau');
-    const points = poses.flatMap(({ articulations, mains, os }) => [
-      ...articulations,
-      ...(['G', 'D'] as const)
-        .filter((cote) => mains[cote].aPlat)
-        .map((cote) => mains[cote].poignet.clone().add(new Vector3(0, LONGUEUR_DE_MAIN, 0))),
-      ...(this.enBarre ? this.boutsDeLaBarre(mains) : []),
-      ...(surPlateau ? this.bordsDuPlateau(os) : []),
-      ...(debord && !mains.G.aPlat
-        ? [-debord, debord].map((ecart) => mains.G.prise.clone().add(new Vector3(0, ecart, 0)))
-        : []),
-    ]);
+    const points = poses.flatMap((corps) => {
+      const { articulations, mains, os } = corps;
+      return [
+        ...articulations,
+        ...(this.agres?.encombrement(geste.decor ?? [], corps) ?? []),
+        ...(['G', 'D'] as const)
+          .filter((cote) => mains[cote].aPlat)
+          .map((cote) => mains[cote].poignet.clone().add(new Vector3(0, LONGUEUR_DE_MAIN, 0))),
+        ...(this.enBarre ? this.boutsDeLaBarre(mains) : []),
+        ...(surPlateau ? this.bordsDuPlateau(os) : []),
+        ...(debord && !mains.G.aPlat
+          ? [-debord, debord].map((ecart) => mains.G.prise.clone().add(new Vector3(0, ecart, 0)))
+          : []),
+      ];
+    });
     const min = points.reduce((m, p) => m.min(p), new Vector3(9, 9, 9));
     const max = points.reduce((m, p) => m.max(p), new Vector3(-9, -9, -9));
     min.y = Math.min(min.y, 0);
@@ -651,7 +665,7 @@ export class Atelier {
       y: point.dot(haut),
       z: point.dot(regard),
     }));
-    let [x, y, distance] = [0, 0, DISTANCE_MINIMALE];
+    let [x, y, distance] = [0, 0, this.auPlusPres];
     for (let passe = 0; passe < PASSES_DE_CADRAGE; passe++) {
       let [gauche, droite, bas, sommet] = [Infinity, -Infinity, Infinity, -Infinity];
       for (const point of points) {
@@ -667,7 +681,7 @@ export class Atelier {
         (droite - gauche) / 2 / demiLargeur,
         (sommet - bas) / 2 / demiHauteur,
       );
-      distance = Math.max(DISTANCE_MINIMALE, distance * debord);
+      distance = Math.max(this.auPlusPres, distance * debord);
     }
     const centre = this.cible.clone().addScaledVector(travers, x).addScaledVector(haut, y);
     return { centre, distance };
