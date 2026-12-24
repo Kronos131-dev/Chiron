@@ -5,8 +5,10 @@ import com.kronos.chiron.coach.model.ConversationMessage;
 import com.kronos.chiron.coach.model.MessageRole;
 import com.kronos.chiron.coach.persistence.ConversationMessageRepository;
 import com.kronos.chiron.coach.persistence.ConversationRepository;
+import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.ChatMessage;
+import dev.langchain4j.data.message.ToolExecutionResultMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.memory.ChatMemory;
 import org.junit.jupiter.api.Test;
@@ -149,6 +151,32 @@ class ConversationMemoryManagerTest {
 
         assertThat(memoryManager.getOrCreate("pas-un-nombre").messages()).isEmpty();
         verify(conversationRepository, never()).findById(org.mockito.ArgumentMatchers.anyLong());
+    }
+
+    @Test
+    void aEcritDepuisLaQuestion_writingTool_isDetected() {
+        ChatMemory memory = memoryManager.getOrCreate(MEMORY_ID);
+        memory.add(UserMessage.from("8 à 80"));
+        memory.add(appel("addSet"));
+
+        assertThat(memoryManager.aEcritDepuisLaQuestion(MEMORY_ID)).isTrue();
+    }
+
+    @Test
+    void aEcritDepuisLaQuestion_readingToolOrOlderWrite_isIgnored() {
+        ChatMemory memory = memoryManager.getOrCreate(MEMORY_ID);
+        memory.add(UserMessage.from("8 à 80"));
+        memory.add(appel("addSet"));
+        memory.add(ToolExecutionResultMessage.from("1", "addSet", "Série validée"));
+        memory.add(AiMessage.from("Noté."));
+        memory.add(UserMessage.from("et mon record ?"));
+        memory.add(appel("getPersonalRecord"));
+
+        assertThat(memoryManager.aEcritDepuisLaQuestion(MEMORY_ID)).isFalse();
+    }
+
+    private static AiMessage appel(String outil) {
+        return AiMessage.from(ToolExecutionRequest.builder().id("1").name(outil).arguments("{}").build());
     }
 
     @Test

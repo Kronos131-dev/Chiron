@@ -224,12 +224,19 @@ export class ChironApi {
     return `${this.apiUrl}/images/${encodeURIComponent(iconName)}`;
   }
 
-  sendMessage(message: string, conversationId: number | null, language: string, seance?: string) {
+  sendMessage(
+    message: string,
+    conversationId: number | null,
+    language: string,
+    seance?: string,
+    cle?: string,
+  ) {
     return this.http.post<ChatResponse>(`${this.apiUrl}/chat`, {
       message,
       conversationId,
       language,
       ...(seance !== undefined && { seance }),
+      ...(cle !== undefined && { cle }),
     });
   }
 

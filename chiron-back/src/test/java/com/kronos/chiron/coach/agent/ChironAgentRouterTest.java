@@ -83,6 +83,28 @@ class ChironAgentRouterTest {
         verify(agent, times(1)).chat(MEMORY_ID, MESSAGE);
     }
 
+    // WHY: rejouer un tour qui a déjà écrit enregistre la série une seconde fois. La perte de la
+    // réponse se dit, elle ne se rattrape pas.
+    @Test
+    void chat_transientErrorAfterAWrite_isNeverRetried() {
+        when(memoryManager.aEcritDepuisLaQuestion(MEMORY_ID)).thenReturn(true);
+        when(agent.chat(MEMORY_ID, MESSAGE)).thenThrow(transientError("503 UNAVAILABLE"));
+
+        assertThatThrownBy(() -> router().chat(MEMORY_ID, MESSAGE)).isInstanceOf(EcritureSansReponseException.class);
+
+        verify(agent, times(1)).chat(MEMORY_ID, MESSAGE);
+        verify(memoryManager).reset(MEMORY_ID);
+    }
+
+    @Test
+    void chat_everyFailure_leavesACleanMemory() {
+        when(agent.chat(MEMORY_ID, MESSAGE)).thenThrow(new RuntimeException("400 bad request"));
+
+        assertThatThrownBy(() -> router().chat(MEMORY_ID, MESSAGE)).isInstanceOf(AiUnavailableException.class);
+
+        verify(memoryManager).reset(MEMORY_ID);
+    }
+
     @Test
     void chat_transientKeywordNestedInCause_isStillRetried() {
         RuntimeException nested = new RuntimeException("call failed",

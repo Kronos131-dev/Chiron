@@ -84,6 +84,22 @@
           </div>
         }
 
+        @if (enAttente()) {
+          <div
+            class="border-erreur/40 bg-erreur/10 text-encre flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm"
+            role="alert"
+          >
+            <span>{{ 'chat.error' | t }}</span>
+            <button
+              type="button"
+              class="text-action min-h-11 shrink-0 font-semibold"
+              (click)="reessayer()"
+            >
+              {{ 'common.retry' | t }}
+            </button>
+          </div>
+        }
+
         <!-- Indicateur « Chiron réfléchit… » -->
         @if (isLoading()) {
           <div class="msg-row msg-ai">

@@ -1,4 +1,4 @@
-import { Component, signal, OnInit } from '@angular/core';
+import { Component, signal, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -10,6 +10,7 @@ import { HeaderComponent } from '../shared/header/header';
 import { MarkdownPipe } from './markdown.pipe';
 import { TranslatePipe } from '../../service/translate.pipe';
 import { ReconnaissanceVocale, creerReconnaissance } from '../../service/reconnaissance-vocale';
+import { cleUnique } from '../../shared/nutrition';
 import { corrigerVocabulaire } from '../../util/vocabulaire-vocal';
 
 /**
@@ -18,6 +19,11 @@ import { corrigerVocabulaire } from '../../util/vocabulaire-vocal';
 export interface ChatMessage {
   role: 'user' | 'ai';
   content: string;
+}
+
+interface DemandeAuCoach {
+  message: string;
+  cle: string;
 }
 
 /**
@@ -31,12 +37,14 @@ export interface ChatMessage {
   templateUrl: './chat.html',
   styleUrl: './chat.css',
 })
-export class Chat implements OnInit {
+export class Chat implements OnInit, OnDestroy {
   /** Signal holding the current user input text. */
   userInput = signal('');
 
   /** Signal indicating whether the AI is currently processing a response. */
   isLoading = signal(false);
+
+  readonly enAttente = signal<DemandeAuCoach | null>(null);
 
   /** Signal indicating whether voice recording is active. */
   isRecording = signal(false);
@@ -114,6 +122,7 @@ export class Chat implements OnInit {
   /** Démarre une nouvelle conversation (vide l'écran, oublie l'id actif). */
   newConversation() {
     this.messages.set([]);
+    this.enAttente.set(null);
     this.activeConversationId.set(null);
     this.showHistory.set(false);
   }
@@ -128,6 +137,7 @@ export class Chat implements OnInit {
             content: m.content,
           })),
         );
+        this.enAttente.set(null);
         this.activeConversationId.set(id);
         this.showHistory.set(false);
       },
@@ -149,82 +159,76 @@ export class Chat implements OnInit {
     });
   }
 
-  /**
-   * Toggles the voice recording state to capture user speech.
-   */
-  toggleRecording() {
-    if (!this.recognition.disponible()) {
-      this.notifications.info(this.i18n.t('chat.noSpeech'));
-      return;
-    }
+  ngOnDestroy() {
+    this.recognition.arreter();
+  }
 
+  async toggleRecording(): Promise<void> {
     if (this.isRecording()) {
       this.recognition.arreter();
       this.isRecording.set(false);
       return;
     }
+    if (!(await this.recognition.disponible())) {
+      this.notifications.info(this.i18n.t('chat.noSpeech'));
+      return;
+    }
 
     this.isRecording.set(true);
     this.recognition.demarrer(this.i18n.lang() === 'en' ? 'en-US' : 'fr-FR', {
+      partiel: (texte) => this.userInput.set(texte),
       final: (texte) => {
         this.isRecording.set(false);
         this.userInput.set(corrigerVocabulaire(texte));
-        this.onSend();
       },
       erreur: (raison) => {
         this.isRecording.set(false);
-        this.addMessage('ai', this.i18n.t('chat.micError', { error: raison }));
+        this.notifications.info(this.i18n.t('chat.micError', { error: raison }));
       },
     });
   }
 
-  /**
-   * Sends the current user input text to the AI backend and awaits a response.
-   */
   onSend() {
     const message = this.userInput().trim();
-    if (!message || !this.currentUsername) return;
+    if (!message || !this.currentUsername || this.isLoading()) return;
 
     this.addMessage('user', message);
     this.userInput.set('');
+    this.envoyer({ message, cle: cleUnique() });
+  }
+
+  reessayer() {
+    const enAttente = this.enAttente();
+    if (enAttente && !this.isLoading()) this.envoyer(enAttente);
+  }
+
+  // WHY: la clé ne change pas d'un essai à l'autre. Si le coach avait déjà répondu quand le réseau
+  // est tombé, le serveur rend cette réponse au lieu d'enregistrer la série une seconde fois.
+  private envoyer(demande: DemandeAuCoach) {
+    this.enAttente.set(null);
     this.isLoading.set(true);
-
-    // Un réessai silencieux avant d'afficher une erreur : absorbe les ratés transitoires du modèle.
-    this.dispatchMessage(message, true);
+    this.chironApi
+      .sendMessage(
+        demande.message,
+        this.activeConversationId(),
+        this.i18n.lang(),
+        undefined,
+        demande.cle,
+      )
+      .subscribe({
+        next: (res) => {
+          this.activeConversationId.set(res.conversationId);
+          this.addMessage('ai', res.reply);
+          this.isLoading.set(false);
+          this.refreshConversations();
+        },
+        error: () => {
+          this.enAttente.set(demande);
+          this.isLoading.set(false);
+        },
+      });
   }
 
-  /**
-   * Envoie le message au coach. En cas d'échec, retente une fois en silence (retryOnError)
-   * avant de signaler que le temple est inaccessible.
-   */
-  private dispatchMessage(message: string, retryOnError: boolean) {
-    this.chironApi.sendMessage(message, this.activeConversationId(), this.i18n.lang()).subscribe({
-      next: (res) => {
-        this.activeConversationId.set(res.conversationId);
-        this.addMessage('ai', res.reply);
-        this.isLoading.set(false);
-        this.refreshConversations();
-      },
-      error: (err) => {
-        if (retryOnError) {
-          setTimeout(() => this.dispatchMessage(message, false), 800);
-          return;
-        }
-        console.error(err);
-        this.addMessage('ai', this.i18n.t('chat.error'));
-        this.isLoading.set(false);
-      },
-    });
-  }
-
-  /**
-   * Appends a new message to the component's internal chat history signal.
-   * AI responses are stored as raw Markdown and rendered (and sanitized) by the
-   * {@link MarkdownPipe} at display time; user messages stay plain text.
-   *
-   * @param role    The origin of the message ('user' or 'ai').
-   * @param content The text content of the message.
-   */
   private addMessage(role: 'user' | 'ai', content: string) {
     this.messages.update((anciensMessages) => [...anciensMessages, { role, content }]);
   }

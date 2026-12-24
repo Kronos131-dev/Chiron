@@ -11,6 +11,7 @@ import { I18nService } from '../../../service/i18n.service';
 import { NotificationService } from '../../../service/notification.service';
 import { ReconnaissanceVocale, creerReconnaissance } from '../../../service/reconnaissance-vocale';
 import { ExerciceConnu, ExercicesConnus, proposer } from '../../../shared/commande-seance';
+import { cleUnique } from '../../../shared/nutrition';
 import { Voix, creerVoix } from '../../../util/voix';
 import { SeanceEnCours } from '../seance-en-cours';
 
@@ -177,7 +178,7 @@ export class CommandeSeance {
 
   private demanderAuCoach(phrase: string): void {
     this.demande = this.api
-      .sendMessage(phrase, this.conversation, this.i18n.lang(), this.resume())
+      .sendMessage(phrase, this.conversation, this.i18n.lang(), this.resume(), cleUnique())
       .subscribe({
         next: ({ conversationId, reply }) => {
           this.conversation = conversationId;

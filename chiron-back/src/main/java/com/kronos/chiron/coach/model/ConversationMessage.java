@@ -29,6 +29,9 @@ public class ConversationMessage {
     @Column(name = "content", nullable = false, columnDefinition = "TEXT")
     private String content;
 
+    @Column(length = 60)
+    private String cle;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 

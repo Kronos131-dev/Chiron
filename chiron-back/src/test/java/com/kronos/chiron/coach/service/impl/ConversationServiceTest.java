@@ -10,6 +10,7 @@ import java.time.ZoneId;
 
 import java.time.Clock;
 
+import com.kronos.chiron.coach.dto.ChatResponse;
 import com.kronos.chiron.coach.model.AgentType;
 import com.kronos.chiron.coach.model.Conversation;
 import com.kronos.chiron.coach.model.ConversationMessage;
@@ -133,7 +134,7 @@ class ConversationServiceTest {
 
     @Test
     void recordExchange_persistsUserMessageThenAiReply() {
-        conversationService.recordExchange(conversation, "combien de séries ?", "quatre");
+        conversationService.recordExchange(conversation, "combien de séries ?", "quatre", null);
 
         List<ConversationMessage> saved = captureSavedMessages();
         assertThat(saved.get(0).getRole()).isEqualTo(MessageRole.USER);
@@ -144,7 +145,7 @@ class ConversationServiceTest {
 
     @Test
     void recordExchange_attachesBothMessagesToTheConversation() {
-        conversationService.recordExchange(conversation, "question", "réponse");
+        conversationService.recordExchange(conversation, "question", "réponse", null);
 
         assertThat(captureSavedMessages())
                 .allSatisfy(m -> assertThat(m.getConversation()).isSameAs(conversation));
@@ -152,7 +153,7 @@ class ConversationServiceTest {
 
     @Test
     void recordExchange_firstExchange_derivesTitleFromUserMessage() {
-        conversationService.recordExchange(conversation, "Programme du jour", "ok");
+        conversationService.recordExchange(conversation, "Programme du jour", "ok", null);
 
         assertThat(conversation.getTitre()).isEqualTo("Programme du jour");
     }
@@ -161,7 +162,7 @@ class ConversationServiceTest {
     void recordExchange_existingTitle_isNotOverwritten() {
         conversation.setTitre("Titre existant");
 
-        conversationService.recordExchange(conversation, "autre chose", "ok");
+        conversationService.recordExchange(conversation, "autre chose", "ok", null);
 
         assertThat(conversation.getTitre()).isEqualTo("Titre existant");
     }
@@ -170,14 +171,14 @@ class ConversationServiceTest {
     void recordExchange_blankTitle_isReplaced() {
         conversation.setTitre("   ");
 
-        conversationService.recordExchange(conversation, "Nouveau sujet", "ok");
+        conversationService.recordExchange(conversation, "Nouveau sujet", "ok", null);
 
         assertThat(conversation.getTitre()).isEqualTo("Nouveau sujet");
     }
 
     @Test
     void recordExchange_multilineMessage_titleIsCollapsedToOneLine() {
-        conversationService.recordExchange(conversation, "  Séance   push\n\ndemain  ", "ok");
+        conversationService.recordExchange(conversation, "  Séance   push\n\ndemain  ", "ok", null);
 
         assertThat(conversation.getTitre()).isEqualTo("Séance push demain");
     }
@@ -186,7 +187,7 @@ class ConversationServiceTest {
     void recordExchange_longMessage_titleIsTruncatedWithEllipsis() {
         String longMessage = "a".repeat(200);
 
-        conversationService.recordExchange(conversation, longMessage, "ok");
+        conversationService.recordExchange(conversation, longMessage, "ok", null);
 
         assertThat(conversation.getTitre()).hasSize(80);
         assertThat(conversation.getTitre()).endsWith("…");
@@ -196,7 +197,7 @@ class ConversationServiceTest {
     void recordExchange_messageExactlyAtTheLimit_isNotTruncated() {
         String exact = "a".repeat(80);
 
-        conversationService.recordExchange(conversation, exact, "ok");
+        conversationService.recordExchange(conversation, exact, "ok", null);
 
         assertThat(conversation.getTitre()).isEqualTo(exact);
         assertThat(conversation.getTitre()).doesNotEndWith("…");
@@ -204,7 +205,7 @@ class ConversationServiceTest {
 
     @Test
     void recordExchange_touchesUpdatedAtAndSavesTheConversation() {
-        conversationService.recordExchange(conversation, "question", "réponse");
+        conversationService.recordExchange(conversation, "question", "réponse", null);
 
         assertThat(conversation.getUpdatedAt()).isNotNull();
         verify(conversationRepository).save(conversation);
@@ -229,5 +230,28 @@ class ConversationServiceTest {
                 .isInstanceOfSatisfying(ErrorResponseException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
         verify(conversationRepository, never()).delete(any(Conversation.class));
+    }
+
+    @Test
+    void recordExchange_withAKey_marksOnlyTheReply() {
+        conversationService.recordExchange(conversation, "8 à 80", "Noté.", "cle-1");
+
+        assertThat(captureSavedMessages()).extracting(ConversationMessage::getCle).containsExactly(null, "cle-1");
+    }
+
+    @Test
+    void reponseDejaDonnee_knownKey_returnsTheSavedReply() {
+        when(conversationMessageRepository.findFirstByConversationUtilisateurAndCle(user, "cle-1"))
+                .thenReturn(Optional.of(ConversationMessage.builder().conversation(conversation).content("Noté.")
+                        .build()));
+
+        assertThat(conversationService.reponseDejaDonnee(user, "cle-1"))
+                .contains(new ChatResponse(10L, "Noté."));
+    }
+
+    @Test
+    void reponseDejaDonnee_noKey_asksNothingToTheDatabase() {
+        assertThat(conversationService.reponseDejaDonnee(user, null)).isEmpty();
+        verify(conversationMessageRepository, never()).findFirstByConversationUtilisateurAndCle(any(), any());
     }
 }

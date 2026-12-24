@@ -22,31 +22,29 @@ public abstract class AgentRouter<A> {
 
     protected abstract String call(A agent, String memoryId, String userMessage);
 
-    // WHY: un seul modèle depuis le passage à OpenRouter, donc plus de repli d'un fournisseur
-    // sur l'autre — il ne reste que la relance, qui traite ce qu'elle a toujours traité : le 429
-    // et le 503 d'un service occupé. La mémoire est réinitialisée entre deux essais parce qu'un
-    // appel d'outil interrompu y laisse un tour à moitié écrit, que le modèle refuse ensuite.
+    // WHY: une panne passagère se relance une fois, jamais après une écriture : le modèle rejouerait
+    // tout le tour, et la série déjà enregistrée le serait une seconde fois. La mémoire repart de la
+    // base après chaque échec, parce qu'un appel d'outil interrompu y laisse un tour à moitié écrit
+    // que le modèle refuse ensuite.
     public String chat(String memoryId, String message) {
-        RuntimeException derniere = null;
-
-        for (int tentative = 1; tentative <= MAX_ATTEMPTS; tentative++) {
+        for (int tentative = 1;; tentative++) {
             try {
                 return call(agent, memoryId, message);
             } catch (RuntimeException e) {
-                derniere = e;
-                if (tentative < MAX_ATTEMPTS && isTransient(e)) {
-                    log.warn("Coach IA : erreur transitoire (tentative {}/{}), réessai", tentative,
-                            MAX_ATTEMPTS, e);
-                    memoryManager.reset(memoryId);
-                    sleep(BASE_BACKOFF_MS * tentative);
-                } else {
-                    break;
+                boolean aEcrit = memoryManager.aEcritDepuisLaQuestion(memoryId);
+                memoryManager.reset(memoryId);
+                if (aEcrit) {
+                    log.error("Le coach IA a écrit puis perdu sa réponse", e);
+                    throw new EcritureSansReponseException(e);
                 }
+                if (tentative == MAX_ATTEMPTS || !isTransient(e)) {
+                    log.error("Le coach IA n'a pas répondu après {} tentative(s)", tentative, e);
+                    throw new AiUnavailableException("Le coach IA est temporairement indisponible.", e);
+                }
+                log.warn("Coach IA : erreur transitoire (tentative {}/{}), réessai", tentative, MAX_ATTEMPTS, e);
+                sleep(BASE_BACKOFF_MS * tentative);
             }
         }
-
-        log.error("Le coach IA n'a pas répondu après {} tentatives", MAX_ATTEMPTS, derniere);
-        throw new AiUnavailableException("Le coach IA est temporairement indisponible.", derniere);
     }
 
     private boolean isTransient(Throwable e) {

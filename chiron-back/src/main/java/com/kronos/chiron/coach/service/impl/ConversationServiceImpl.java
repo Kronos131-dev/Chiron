@@ -6,6 +6,7 @@ import com.kronos.chiron.coach.service.ConversationService;
 
 import java.time.Clock;
 
+import com.kronos.chiron.coach.dto.ChatResponse;
 import com.kronos.chiron.coach.model.AgentType;
 import com.kronos.chiron.coach.model.Conversation;
 import com.kronos.chiron.coach.model.ConversationMessage;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -61,11 +63,19 @@ public class ConversationServiceImpl implements ConversationService {
         return conversationMessageRepository.findByConversationOrderByCreatedAtAsc(conv);
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public Optional<ChatResponse> reponseDejaDonnee(Utilisateur user, String cle) {
+        if (cle == null || cle.isBlank()) return Optional.empty();
+        return conversationMessageRepository.findFirstByConversationUtilisateurAndCle(user, cle)
+                .map(m -> new ChatResponse(m.getConversation().getId(), m.getContent()));
+    }
+
     @Transactional
     @Override
-    public void recordExchange(Conversation conversation, String userMessage, String aiReply) {
-        save(conversation, MessageRole.USER, userMessage);
-        save(conversation, MessageRole.AI, aiReply);
+    public void recordExchange(Conversation conversation, String userMessage, String aiReply, String cle) {
+        save(conversation, MessageRole.USER, userMessage, null);
+        save(conversation, MessageRole.AI, aiReply, cle);
         if (conversation.getTitre() == null || conversation.getTitre().isBlank()) {
             conversation.setTitre(deriveTitle(userMessage));
         }
@@ -81,11 +91,12 @@ public class ConversationServiceImpl implements ConversationService {
         conversationRepository.delete(conv);
     }
 
-    private void save(Conversation conversation, MessageRole role, String content) {
+    private void save(Conversation conversation, MessageRole role, String content, String cle) {
         conversationMessageRepository.save(ConversationMessage.builder()
                 .conversation(conversation)
                 .role(role)
                 .content(content)
+                .cle(cle)
                 .build());
     }
 
