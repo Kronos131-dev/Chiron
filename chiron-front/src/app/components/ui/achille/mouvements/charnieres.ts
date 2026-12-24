@@ -333,8 +333,8 @@ export const CHARNIERES = {
     azimut: 34,
     cles: repeter(
       soulever({
-        tibia: [6, 5, 4, 3, 0, -5],
-        cuisse: [91, 79, 65, 51, 34, 7.5],
+        tibia: [6, 5, 4, 3, 0, -4],
+        cuisse: [91, 79, 65, 51, 34, 17],
         barre: [0.225, 0.33, 0.44, 0.55, 0.65],
         devant: [0.075, 0.075, 0.078, 0.088, 0.1, DEVANT_LES_CUISSES],
         ecart: 0.2,
