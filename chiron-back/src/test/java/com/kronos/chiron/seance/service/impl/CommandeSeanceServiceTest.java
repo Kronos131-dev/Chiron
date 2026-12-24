@@ -10,20 +10,26 @@ import com.kronos.chiron.exercice.persistence.NomExercice;
 import com.kronos.chiron.seance.dto.ActionSeanceDto;
 import com.kronos.chiron.seance.dto.CommandeSeanceDto;
 import com.kronos.chiron.seance.dto.CommandeSeanceRequest;
+import com.kronos.chiron.seance.dto.ExerciceDto;
 import com.kronos.chiron.seance.dto.ExerciceEnCoursDto;
+import com.kronos.chiron.seance.dto.PassagePrecedentDto;
+import com.kronos.chiron.seance.dto.SerieDto;
 import com.kronos.chiron.seance.dto.SerieEnCoursDto;
 import com.kronos.chiron.seance.model.TypeActionSeance;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
+import com.kronos.chiron.seance.service.PassagePrecedentService;
 import com.kronos.chiron.seance.service.impl.CommandeSeanceServiceImpl.Action;
 import com.kronos.chiron.seance.service.impl.CommandeSeanceServiceImpl.Reponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -50,8 +56,9 @@ class CommandeSeanceServiceTest {
     private final UtilisateurRepository utilisateurs = mock(UtilisateurRepository.class);
     private final ExerciceDefinitionRepository definitions = mock(ExerciceDefinitionRepository.class);
     private final ExerciceRepository exercices = mock(ExerciceRepository.class);
+    private final PassagePrecedentService passages = mock(PassagePrecedentService.class);
     private final CommandeSeanceServiceImpl service = new CommandeSeanceServiceImpl(modele, mesure, utilisateurs,
-            definitions, exercices,
+            definitions, exercices, passages,
             Clock.fixed(Instant.parse("2026-12-23T12:00:00Z"), ZoneOffset.UTC));
 
     @BeforeEach
@@ -113,21 +120,75 @@ class CommandeSeanceServiceTest {
     @Test
     void comprendre_secondAnswerCoherent_isKept() {
         when(modele.demander(any(), eq(Reponse.class))).thenReturn(
-                new Reponse(false, List.of(action(AJOUTER_SERIES, 4, "AUCUN", -1, -1, 8, 80))),
-                new Reponse(false, List.of(action(AJOUTER_SERIES, 1, "AUCUN", -1, -1, 8, 80))));
+                new Reponse(false, "", List.of(action(AJOUTER_SERIES, 4, "AUCUN", -1, -1, 8, 80))),
+                new Reponse(false, "", List.of(action(AJOUTER_SERIES, 1, "AUCUN", -1, -1, 8, 80))));
 
         assertThat(comprendre().actions()).singleElement().satisfies(a -> assertThat(a.cible()).isEqualTo(1));
     }
 
     @Test
-    void comprendre_question_carriesNoAction() {
-        when(modele.demander(any(), eq(Reponse.class)))
-                .thenReturn(new Reponse(true, List.of()));
+    void comprendre_questionTheModelCanAnswer_carriesTheAnswer() {
+        when(modele.demander(any(), eq(Reponse.class))).thenReturn(new Reponse(true, " Trois minutes. ", List.of()));
 
         CommandeSeanceDto reponse = comprendre();
 
         assertThat(reponse.question()).isTrue();
+        assertThat(reponse.reponse()).isEqualTo("Trois minutes.");
         assertThat(reponse.actions()).isEmpty();
+    }
+
+    @Test
+    void comprendre_questionBeyondTheSession_leavesTheAnswerToTheCoach() {
+        when(modele.demander(any(), eq(Reponse.class))).thenReturn(new Reponse(true, " ", List.of()));
+
+        assertThat(comprendre().reponse()).isNull();
+    }
+
+    @Test
+    void comprendre_actionsWithAComment_keepsOnlyTheActions() {
+        when(modele.demander(any(), eq(Reponse.class)))
+                .thenReturn(new Reponse(true, "Bravo", List.of(ajout(1, "AUCUN", -1))));
+
+        assertThat(comprendre()).satisfies(c -> {
+            assertThat(c.question()).isFalse();
+            assertThat(c.reponse()).isNull();
+        });
+    }
+
+    @ParameterizedTest
+    @CsvSource({"triceps pushdown,false", "extension poulie,false", "extention triceps,false", "pompes,true",
+            "'',true"})
+    void comprendre_exerciseFarFromTheWordsSaid_isFlagged(String dit, boolean douteux) {
+        repond(new Action(AJOUTER_EXERCICE, dit, 1, -1, "AUCUN", -1, -1, -1, -1, -1, false));
+
+        assertThat(comprendre().actions()).singleElement().satisfies(a -> assertThat(a.douteux()).isEqualTo(douteux));
+    }
+
+    @Test
+    void comprendre_exerciseCreatedSinceTheLastPhrase_isKnown() {
+        repond(ajout(1, "AUCUN", -1));
+        comprendre();
+        when(definitions.findNoms()).thenReturn(List.of(new NomExercice(900L, "Nouveau", "New")));
+
+        assertThat(comprendre().actions()).extracting(ActionSeanceDto::definitionId).containsExactly(900L);
+    }
+
+    @Test
+    void comprendre_givesTheModelTheLastTimeAndTheAdviceOnScreen() {
+        repond(ajout(1, "AUCUN", -1));
+        ExerciceDto derniere = new ExerciceDto(1L, "Développé couché", null, 12L,
+                List.of(serie(8, 97.5), serie(7, 97.5)), null, null, null, null, false, null, 1);
+        when(passages.dernierPassage("alice", 12L)).thenReturn(Optional.of(
+                new PassagePrecedentDto(LocalDateTime.parse("2026-12-20T18:00:00"), derniere, 105, 121.4, 0)));
+
+        service.comprendre("alice", new CommandeSeanceRequest("je mets combien ?", 1,
+                List.of(new ExerciceEnCoursDto("Développé couché", null, null, List.of(), 12L)), "Monte à 100 kg",
+                "en"));
+
+        ArgumentCaptor<DemandeStructuree> demande = ArgumentCaptor.forClass(DemandeStructuree.class);
+        verify(modele).demander(demande.capture(), eq(Reponse.class));
+        assertThat(demande.getValue().texte()).contains("le 2026-12-20 : 8 x 97.5 kg, 7 x 97.5 kg.",
+                "jamais notée : 105.0 kg", "une répétition : 121 kg", "CONSEIL : Monte à 100 kg", "anglais");
     }
 
     @Test
@@ -147,12 +208,17 @@ class CommandeSeanceServiceTest {
     private CommandeSeanceDto comprendre() {
         return service.comprendre("alice", new CommandeSeanceRequest("ajoute", 1, List.of(new ExerciceEnCoursDto(
                 "Développé couché", null, null,
-                List.of(new SerieEnCoursDto(100.0, 8, true), new SerieEnCoursDto(100.0, 8, false))))));
+                List.of(new SerieEnCoursDto(100.0, 8, true), new SerieEnCoursDto(100.0, 8, false)), null)), null,
+                null));
+    }
+
+    private static SerieDto serie(int reps, double poids) {
+        return new SerieDto(poids, reps, null, List.of(), null, null, null, null, null, null);
     }
 
     private void repond(Action... actions) {
         when(modele.demander(any(), eq(Reponse.class)))
-                .thenReturn(new Reponse(false, List.of(actions)));
+                .thenReturn(new Reponse(false, "", List.of(actions)));
     }
 
     private static Action ajout(int numero, String lien, int avec) {

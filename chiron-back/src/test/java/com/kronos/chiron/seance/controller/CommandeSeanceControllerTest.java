@@ -47,8 +47,9 @@ class CommandeSeanceControllerTest {
     @Test
     void comprendre_phrase_rendLesActionsPourLeCompteConnecte() throws Exception {
         when(commandes.comprendre(eq("alice"), argThat(d -> d.exercices().getFirst().series().getFirst().faite())))
-                .thenReturn(new CommandeSeanceDto(false, List.of(new ActionSeanceDto(TypeActionSeance.AJOUTER_EXERCICE,
-                        null, 1, "SUPERSET", 746L, "Curl poulie", null, 3, 25.0, 12, false))));
+                .thenReturn(new CommandeSeanceDto(false, null,
+                        List.of(new ActionSeanceDto(TypeActionSeance.AJOUTER_EXERCICE,
+                                null, 1, "SUPERSET", 746L, "Curl poulie", null, 3, 25.0, 12, false, false))));
 
         envoyer("""
                 {"phrase":"ajoute un curl en superset","courant":1,"exercices":[

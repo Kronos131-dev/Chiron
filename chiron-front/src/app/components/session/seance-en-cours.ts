@@ -11,6 +11,7 @@ import {
 } from '../../service/chiron-api';
 import { EnvoisService } from '../../service/envois.service';
 import { I18nService } from '../../service/i18n.service';
+import { conseillerLaSerie } from '../../shared/conseil-serie';
 import { dureeDuRepos } from '../../shared/repos';
 import { ReposService } from '../../service/repos.service';
 import { vibrerDeReussite, vibrerLegerement } from '../../service/haptique';
@@ -120,6 +121,19 @@ export class SeanceEnCours implements ListeModifiable {
     () => this.catalogue.parId().get(this.courant()?.definitionId ?? 0) ?? null,
   );
   readonly suitUnModele = computed(() => !this.interactive() && !this.estLibre());
+  readonly conseil = computed(() => {
+    const exercice = this.courant();
+    return (
+      exercice &&
+      conseillerLaSerie({
+        exercice,
+        serie: exercice.series.find(({ id }) => id === this.serieActive()),
+        fiche: this.fiche(),
+        passage: this.passage(),
+        suitUnModele: this.suitUnModele(),
+      })
+    );
+  });
   readonly exercicesChanges = computed(
     () => this.exercicesAuDepart() !== this.empreinte(this.exercices()),
   );
@@ -197,6 +211,12 @@ export class SeanceEnCours implements ListeModifiable {
 
   regler(serie: SerieForm['id'], changement: Partial<SerieForm>): void {
     this.changerLeCourant((exercice) => reglerSerie(exercice, serie, changement));
+  }
+
+  suivreLeConseil(): void {
+    const serie = this.serieActive();
+    const conseil = this.conseil();
+    if (serie !== null && conseil) this.regler(serie, { poids: conseil.poids });
   }
 
   valider(): boolean {

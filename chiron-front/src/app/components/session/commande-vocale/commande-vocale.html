@@ -75,10 +75,10 @@
                     <span class="text-encre-douce">{{ quelleSerie(ligne) }}</span>
                   }
                   @if (chargeChangee(ligne)) {
-                    <s class="text-encre-douce">{{ charge(changement, ligne.avant!) }}</s>
+                    <s class="text-encre-douce">{{ commande.charge(changement, ligne.avant!) }}</s>
                   }
                   <span>{{
-                    charge(
+                    commande.charge(
                       changement,
                       ligne.serie,
                       changement.nature === 'ajout' ? ligne.nombre : 1
@@ -110,7 +110,7 @@
           <ng-icon name="phosphorMicrophone" size="1.375rem" aria-hidden="true" />
           {{ 'dicter.redire' | t }}
         </button>
-        <button appBouton type="button" class="flex-1" (click)="appliquer()">
+        <button appBouton type="button" class="flex-1" (click)="commande.appliquer()">
           {{ 'dicter.appliquer' | t }}
         </button>
       </div>

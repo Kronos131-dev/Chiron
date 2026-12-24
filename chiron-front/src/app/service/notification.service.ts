@@ -25,8 +25,8 @@ export class NotificationService {
 
   readonly visibles = this.file.asReadonly();
 
-  succes(texte: string, action?: ActionNotification): void {
-    this.montrer('succes', texte, action);
+  succes(texte: string, action?: ActionNotification): number {
+    return this.montrer('succes', texte, action);
   }
 
   erreur(texte: string, action?: ActionNotification): void {
@@ -41,9 +41,10 @@ export class NotificationService {
     this.file.update((file) => file.filter((n) => n.id !== id));
   }
 
-  private montrer(ton: TonNotification, texte: string, action?: ActionNotification): void {
+  private montrer(ton: TonNotification, texte: string, action?: ActionNotification): number {
     const id = this.prochainId++;
     this.file.update((file) => [...file, { id, ton, texte, action }].slice(-NOMBRE_MAX));
     setTimeout(() => this.fermer(id), action || ton === 'erreur' ? DUREE_LONGUE_MS : DUREE_MS);
+    return id;
   }
 }

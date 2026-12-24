@@ -132,6 +132,7 @@ export interface ActionSeance {
   poids: number | null;
   reps: number | null;
   faite: boolean;
+  douteux: boolean;
 }
 
 export interface SeanceDictee {
@@ -142,11 +143,15 @@ export interface SeanceDictee {
     blockId: number | null;
     blockType: string | null;
     series: { poids: number | null; reps: number | null; faite: boolean }[];
+    definitionId: number | null;
   }[];
+  conseil: string | null;
+  langue: string;
 }
 
 export interface CommandeComprise {
   question: boolean;
+  reponse: string | null;
   actions: ActionSeance[];
 }
 

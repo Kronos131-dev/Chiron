@@ -28,6 +28,7 @@ const action = (type: ActionSeance['type'], reste: Partial<ActionSeance> = {}): 
   poids: null,
   reps: null,
   faite: false,
+  douteux: false,
   ...reste,
 });
 const fiche = (id: number, reste = {}) =>
