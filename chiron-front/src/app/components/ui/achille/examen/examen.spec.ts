@@ -68,7 +68,11 @@ describe('ExamenAchille', () => {
   const reference = { close: vi.fn() };
   const api = {
     getExerciceById: vi.fn((id: number) =>
-      of({ id, descriptionFr: `Descends ${id}.\nPousse ${id}.`, descriptionEn: '' }),
+      of({
+        id,
+        descriptionFr: `Décroche ${id}.\nDescends ${id}.\nPousse ${id}.`,
+        descriptionEn: '',
+      }),
     ),
   };
 
@@ -124,6 +128,16 @@ describe('ExamenAchille', () => {
 
     const visibles = [...page.querySelectorAll('.grid > p:not(.opacity-0)')];
     expect(visibles.map((p) => p.textContent?.trim())).toEqual(['Pousse 1.']);
+  });
+
+  it('se tait quand le geste a trop de temps pour savoir quelle consigne montrer', () => {
+    scene.chargee.emit({
+      ...ETAPES,
+      etapes: [...ETAPES.etapes, { rang: 2, effort: 'passage', duree: 1, debut: 4, fin: 5 }],
+    });
+    fixture.detectChanges();
+
+    expect(page.textContent).not.toContain('Pousse 1.');
   });
 
   it('fait défiler le mouvement à la main et l’arrête', () => {

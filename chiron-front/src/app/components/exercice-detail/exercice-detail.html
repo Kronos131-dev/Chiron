@@ -18,6 +18,7 @@
             [charge]="geste.charge"
             [chaleurs]="chaleurs()"
             [consignes]="etapes()"
+            [executionFr]="fiche()?.descriptionFr ?? ''"
             (consigneEnCours)="consigneEnCours.set($event)"
             (agrandir)="examiner(fiche()!)"
             (prete)="statuePrete.set(true)"

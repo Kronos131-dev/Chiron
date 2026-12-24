@@ -85,6 +85,17 @@ describe('ExerciceDetailComponent', () => {
     expect(lire('titre-erreurs')).toEqual(['Décoller les fesses.']);
   });
 
+  it('résume le mouvement dans la langue choisie', () => {
+    localStorage.setItem('chiron_lang', 'en');
+    api.getExerciceById.mockReturnValue(
+      of({ ...FICHE, resumeFr: 'Le grand classique.', resumeEn: 'The classic.' }),
+    );
+    const element = ouvrir();
+
+    expect(element.textContent).toContain('The classic.');
+    expect(element.textContent).not.toContain('Le grand classique.');
+  });
+
   it("n'affiche ni placement ni erreurs quand la fiche n'en a pas", () => {
     const element = ouvrir();
 

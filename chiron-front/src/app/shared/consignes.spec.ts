@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { etapesDeLExecution } from './consignes';
+import { consigneParTemps, etapesDeLExecution } from './consignes';
 
 describe('etapesDeLExecution', () => {
   it('suit les lignes quand le texte est découpé', () => {
@@ -18,5 +18,54 @@ describe('etapesDeLExecution', () => {
 
   it('ne rend rien d’un texte vide', () => {
     expect(etapesDeLExecution('  ')).toEqual([]);
+  });
+});
+
+describe('consigneParTemps', () => {
+  const DEVELOPPE = [
+    'Décroche la barre et amène-la au-dessus de tes épaules, bras tendus.',
+    'Inspire et descends-la en deux secondes vers le bas de tes pectoraux.',
+    'Touche ta poitrine sans rebond, avant-bras verticaux.',
+    'Pousse dans le sol avec tes jambes et remonte la barre en arc, en soufflant.',
+  ].join('\n');
+
+  it('choisit la consigne de la descente et celle de la poussée, dans l’ordre du geste', () => {
+    expect(consigneParTemps(DEVELOPPE, ['excentrique', 'concentrique'])).toEqual([1, 3]);
+    expect(consigneParTemps(DEVELOPPE, ['concentrique', 'excentrique'])).toEqual([3, 1]);
+  });
+
+  it('ne prend ni la mise sous tension pour la descente, ni les genoux pour la poussée', () => {
+    const souleve =
+      'Inspire, bloque le ventre et mets la barre sous tension.\nRepousse le sol.\nTermine debout en soufflant, puis redescends dos plat.';
+    const squat =
+      'Inspire à fond et descends.\nPousse les genoux dans la direction des orteils.\nRepousse le sol et souffle en haut.';
+
+    expect(consigneParTemps(souleve, ['concentrique', 'excentrique'])).toEqual([1, 2]);
+    expect(consigneParTemps(squat, ['excentrique', 'concentrique'])).toEqual([0, 2]);
+  });
+
+  it('donne la même consigne aux deux côtés d’un geste alterné', () => {
+    const texte = 'Tourne le buste d’un côté en soufflant.\nReviens lentement et change de côté.';
+
+    expect(consigneParTemps(texte, ['concentrique', 'concentrique'])).toEqual([0, 0]);
+  });
+
+  it('suit le maintien d’un geste immobile', () => {
+    expect(
+      consigneParTemps('Décolle les hanches.\nTiens la durée prévue en respirant.', ['tenue']),
+    ).toEqual([1]);
+  });
+
+  it('se tait quand une consigne manque ou quand le geste a plus de deux temps', () => {
+    expect(consigneParTemps('Pousse en soufflant.', ['excentrique', 'concentrique'])).toEqual([
+      null,
+      null,
+    ]);
+    expect(consigneParTemps('', ['tenue'])).toEqual([null]);
+    expect(consigneParTemps(DEVELOPPE, ['explosif', 'explosif', 'passage'])).toEqual([
+      null,
+      null,
+      null,
+    ]);
   });
 });

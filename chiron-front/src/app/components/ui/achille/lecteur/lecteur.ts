@@ -8,6 +8,7 @@ import {
   phosphorPlay,
 } from '@ng-icons/phosphor-icons/regular';
 import { TranslatePipe } from '../../../../service/translate.pipe';
+import { consigneParTemps } from '../../../../shared/consignes';
 import { Chaleurs } from '../../../../shared/statue';
 import { Bouton } from '../../bouton/bouton';
 import type { Vue } from '../orbite';
@@ -41,6 +42,7 @@ export class LecteurAchille {
   readonly charge = input.required<Charge>();
   readonly chaleurs = input<Chaleurs>({});
   readonly consignes = input<string[]>([]);
+  readonly executionFr = input('');
   readonly agrandir = output<void>();
   readonly prete = output<void>();
   readonly indisponible = output<void>();
@@ -64,11 +66,16 @@ export class LecteurAchille {
   protected readonly effort = computed(
     () => this.demonstration()?.etapes[this.etape()]?.effort ?? null,
   );
-  protected readonly commentees = computed(() => {
-    const consignes = this.consignes();
-    const attendues = this.demonstration() ? this.temps().length : consignes.length;
-    return consignes.length === attendues && consignes.length <= TEMPS_LISIBLES ? consignes : [];
-  });
+  protected readonly rangs = computed(() =>
+    consigneParTemps(
+      this.executionFr(),
+      (this.demonstration()?.etapes ?? []).map(({ effort }) => effort),
+    ),
+  );
+  protected readonly consigneDuTemps = computed(() => this.rangs()[this.etape()] ?? null);
+  protected readonly commentee = computed(() =>
+    this.demonstration() ? this.consigneDuTemps() !== null : this.consignes().length > 0,
+  );
   protected readonly lenteur = computed(() => (this.ralenti() ? 1 / FACTEUR_DU_RALENTI : 1));
   private readonly scene = viewChild<SceneAchille>('scene');
 
@@ -80,7 +87,7 @@ export class LecteurAchille {
 
   protected suivre(etape: number): void {
     this.etape.set(etape);
-    this.consigneEnCours.emit(this.commentees().length ? etape : null);
+    this.consigneEnCours.emit(this.consigneDuTemps());
   }
 
   protected regarder(vue: Vue): void {

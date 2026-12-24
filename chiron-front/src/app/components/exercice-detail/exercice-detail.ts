@@ -94,7 +94,7 @@ export class ExerciceDetailComponent implements OnInit {
     etapesDeLExecution(this.i18n.pick(this.fiche()?.descriptionFr, this.fiche()?.descriptionEn)),
   );
   protected readonly resume = computed(() =>
-    this.i18n.lang() === 'fr' ? (this.fiche()?.resumeFr ?? '') : '',
+    this.i18n.pick(this.fiche()?.resumeFr, this.fiche()?.resumeEn),
   );
   protected readonly variantes = computed(() => {
     const catalogue = this.catalogue.exercices();
