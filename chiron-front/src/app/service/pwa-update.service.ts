@@ -22,7 +22,7 @@ export class PwaUpdateService {
     this.versions.versionUpdates
       .pipe(filter((e): e is VersionReadyEvent => e.type === 'VERSION_READY'))
       .subscribe(() => this.proposer());
-    this.versions.unrecoverable.subscribe(() => this.recharger());
+    this.versions.unrecoverable.subscribe(() => this.reparer());
 
     this.verifier();
     setInterval(() => this.verifier(), HEURE_MS);
@@ -43,6 +43,13 @@ export class PwaUpdateService {
       libelle: this.i18n.t('maj.appliquer'),
       executer: () => this.recharger(),
     });
+  }
+
+  // WHY: la version en cache est abîmée, il faut recharger. Mais pas entre deux séries : la séance ne
+  // demande plus rien au cache une fois ouverte, la réparation peut attendre qu'elle se termine.
+  private reparer(): void {
+    this.prete = true;
+    if (!estImmersif(this.navigation.url())) this.recharger();
   }
 
   // WHY: recharger la page efface ce qui est en train d'être saisi. La nouvelle version attend donc

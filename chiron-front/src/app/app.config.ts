@@ -12,6 +12,7 @@ import {
   provideRouter,
   withComponentInputBinding,
   withInMemoryScrolling,
+  withNavigationErrorHandler,
   withViewTransitions,
 } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
@@ -19,6 +20,7 @@ import { Capacitor } from '@capacitor/core';
 import { routes } from './app.routes';
 import { authInterceptor } from './security/auth.interceptor';
 import { memoireInterceptor } from './service/memoire.interceptor';
+import { reprendreLaPagePerdue } from './util/morceau-perdu';
 import { animerLePassage } from './util/passage-ecrans';
 
 registerLocaleData(localeFr);
@@ -36,6 +38,7 @@ export const appConfig: ApplicationConfig = {
       routes,
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
       withComponentInputBinding(),
+      withNavigationErrorHandler((erreur) => reprendreLaPagePerdue(erreur)),
       withViewTransitions({
         skipInitialTransition: true,
         onViewTransitionCreated: animerLePassage,
