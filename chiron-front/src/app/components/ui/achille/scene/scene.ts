@@ -14,12 +14,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { Chaleurs } from '../../../../shared/statue';
-import { Atelier } from '../atelier';
+import type { Atelier } from '../atelier';
 import { Etape } from '../deroule';
 import { Charge } from '../geste';
 import { Manette } from '../manette';
 import { MOUVEMENTS, NomDeGeste } from '../mouvements';
 import type { Marges, Vue } from '../orbite';
+import { Locataire, Plateau } from '../plateau';
 
 const RALENTI = 0.35;
 const PAS_MAXIMAL = 0.1;
@@ -36,7 +37,7 @@ export interface Demonstration {
   templateUrl: './scene.html',
   host: { class: 'block' },
 })
-export class SceneAchille {
+export class SceneAchille implements Locataire {
   readonly geste = input.required<NomDeGeste>();
   readonly charge = input.required<Charge>();
   readonly libelle = input.required<string>();
@@ -59,7 +60,8 @@ export class SceneAchille {
 
   protected readonly visible = signal(false);
   protected readonly prise = computed(() => (this.immersive() ? 'touch-none' : 'touch-pan-y'));
-  private readonly toile = viewChild.required<ElementRef<HTMLCanvasElement>>('toile');
+  private readonly cadre = viewChild.required<ElementRef<HTMLElement>>('cadre');
+  private readonly plateau = inject(Plateau);
   private readonly atelier = signal<Atelier | null>(null);
   private readonly gardiens: (() => void)[] = [];
   private manette: Manette | null = null;
@@ -71,7 +73,7 @@ export class SceneAchille {
   private fermee = false;
 
   constructor() {
-    afterNextRender(() => void this.ouvrir());
+    afterNextRender(() => void this.plateau.louer(this));
     inject(DestroyRef).onDestroy(() => this.fermer());
     effect(() => {
       const atelier = this.atelier();
@@ -167,46 +169,63 @@ export class SceneAchille {
     });
   }
 
-  private async ouvrir(): Promise<void> {
-    const toile = this.toile().nativeElement;
-    try {
-      const atelier = await Atelier.ouvrir(toile);
-      if (this.fermee) return atelier.fermer();
-      atelier.eleverLeSanctuaire();
-      this.manette = new Manette(
-        toile,
-        () => atelier.orbite,
-        () => {
-          this.tournee.emit();
-          this.demander();
-        },
-      );
-      this.surveiller(toile, atelier);
-      this.atelier.set(atelier);
-    } catch {
-      if (!this.fermee) this.indisponible.emit();
-    }
+  get hote(): HTMLElement {
+    return this.cadre().nativeElement;
+  }
+
+  recevoir(atelier: Atelier): void {
+    if (!this.manette) this.prendreEnMain();
+    this.atelier.set(atelier);
+  }
+
+  ceder(): void {
+    cancelAnimationFrame(this.image);
+    this.image = 0;
+    this.precedente = 0;
+    this.atelier.set(null);
+    this.visible.set(false);
+  }
+
+  repeindre(redimensionnee: boolean): void {
+    const atelier = this.atelier();
+    if (!atelier) return;
+    if (redimensionnee) this.ajuster(atelier);
+    atelier.peindre();
+  }
+
+  renoncer(): void {
+    this.indisponible.emit();
+  }
+
+  private prendreEnMain(): void {
+    this.manette = new Manette(
+      this.hote,
+      () => this.atelier()?.orbite ?? null,
+      () => {
+        this.tournee.emit();
+        this.demander();
+      },
+    );
+    this.surveiller(this.hote);
   }
 
   private ajuster(atelier: Atelier): void {
-    const toile = this.toile().nativeElement;
-    atelier.ajuster(toile.clientWidth, toile.clientHeight, this.marges());
+    atelier.ajuster(this.hote.clientWidth, this.hote.clientHeight, this.marges());
     this.demander();
   }
 
-  private surveiller(toile: HTMLCanvasElement, atelier: Atelier): void {
-    const perdu = () => this.indisponible.emit();
-    toile.addEventListener('webglcontextlost', perdu);
-    this.gardiens.push(() => toile.removeEventListener('webglcontextlost', perdu));
-
-    const tailles = new ResizeObserver(() => this.ajuster(atelier));
-    tailles.observe(toile);
+  private surveiller(cadre: HTMLElement): void {
+    const tailles = new ResizeObserver(() => {
+      const atelier = this.atelier();
+      if (atelier) this.ajuster(atelier);
+    });
+    tailles.observe(cadre);
 
     const guetteur = new IntersectionObserver((entrees) => {
       this.aLEcran = entrees.at(-1)!.isIntersecting;
       this.demander();
     });
-    guetteur.observe(toile);
+    guetteur.observe(cadre);
     this.gardiens.push(
       () => tailles.disconnect(),
       () => guetteur.disconnect(),
@@ -260,6 +279,7 @@ export class SceneAchille {
     this.fermee = true;
     cancelAnimationFrame(this.image);
     this.gardiens.forEach((lacher) => lacher());
-    this.atelier()?.fermer();
+    this.atelier.set(null);
+    this.plateau.rendre(this);
   }
 }

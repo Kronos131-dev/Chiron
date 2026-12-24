@@ -1,7 +1,7 @@
-import { Injectable } from '@angular/core';
-import type { ExerciceAPhotographier, Studio } from '../components/ui/achille/studio';
+import { Injectable, Injector } from '@angular/core';
+import type { ExerciceAPhotographier } from '../components/ui/achille/studio';
 
-const FERMETURE_MS = 6000;
+const ECHECS_TOLERES = 3;
 const PREFIXE_DES_ALBUMS = 'achille-';
 
 // WHY: le nom haché de ce module change dès qu'un geste, une lumière ou un nuanceur change dans les
@@ -21,10 +21,10 @@ export class PhotographeService {
   private readonly tirages = new Map<string, Promise<string | null>>();
   private readonly commandes: Commande[] = [];
   private album: Promise<Cache | null> | null = null;
-  private studio: Studio | null = null;
   private auTravail = false;
-  private enPanne = typeof WebGL2RenderingContext === 'undefined';
-  private fermeture: ReturnType<typeof setTimeout> | undefined;
+  private echecs = typeof WebGL2RenderingContext === 'undefined' ? ECHECS_TOLERES : 0;
+
+  constructor(private injecteur: Injector) {}
 
   photo(exercice: ExerciceAPhotographier, cote: number): Promise<string | null> {
     const adresse = `/${encodeURIComponent(`${exercice.nomEn}-${exercice.typeEquipement}`)}/${cote}`;
@@ -35,6 +35,7 @@ export class PhotographeService {
       () => null,
     );
     this.tirages.set(adresse, tirage);
+    void tirage.then((photo) => photo || this.tirages.delete(adresse));
     return tirage;
   }
 
@@ -71,33 +72,24 @@ export class PhotographeService {
   private async developper(): Promise<void> {
     if (this.auTravail) return;
     this.auTravail = true;
-    clearTimeout(this.fermeture);
     let commande: Commande | undefined;
     while ((commande = this.commandes.pop())) {
       await imageSuivante();
       commande.livrer(await this.photographier(commande));
     }
     this.auTravail = false;
-    this.fermeture = setTimeout(() => this.rangerLeStudio(), FERMETURE_MS);
   }
 
   private async photographier({ exercice, cote }: Commande): Promise<Blob | null> {
-    if (this.enPanne) return null;
+    if (this.echecs >= ECHECS_TOLERES) return null;
     try {
-      if (!this.studio) {
-        const { Studio } = await import('../components/ui/achille/studio');
-        this.studio = new Studio();
-      }
-      return await this.studio.photographier(exercice, cote);
+      const { Studio } = await import('../components/ui/achille/studio');
+      const photo = await this.injecteur.get(Studio).photographier(exercice, cote);
+      this.echecs = 0;
+      return photo;
     } catch {
-      this.enPanne = true;
-      this.rangerLeStudio();
+      this.echecs++;
       return null;
     }
-  }
-
-  private rangerLeStudio(): void {
-    this.studio?.fermer();
-    this.studio = null;
   }
 }

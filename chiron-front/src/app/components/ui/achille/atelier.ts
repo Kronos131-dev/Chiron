@@ -1,48 +1,34 @@
 import {
   Box3,
-  ACESFilmicToneMapping,
   Bone,
-  BoxGeometry,
   CircleGeometry,
-  Color,
-  DataTexture,
   DirectionalLight,
   DoubleSide,
   HemisphereLight,
-  LinearFilter,
   MathUtils,
   Matrix4,
   Mesh,
-  MeshBasicMaterial,
   MeshDepthMaterial,
   MeshStandardMaterial,
-  NoColorSpace,
-  Object3D,
-  PCFShadowMap,
-  PMREMGenerator,
   PerspectiveCamera,
   RGBADepthPacking,
-  SRGBColorSpace,
   Scene,
   ShadowMaterial,
   Skeleton,
   SkinnedMesh,
-  Texture,
-  TextureLoader,
+  Vector2,
   Vector3,
   Vector4,
   WebGLProgramParametersWithUniforms,
-  WebGLRenderTarget,
   WebGLRenderer,
 } from 'three';
 import { Chaleurs } from '../../../shared/statue';
-import { NIVEAUX_DE_CHALEUR, paletteDuMetal } from '../../../util/incandescence';
 import { Agres, ligneDeLaBarre } from './agres';
-import { coefficients, nuanceurDeLaChair, textureDesCorrectifs } from './chair';
+import { coefficients, nuanceurDeLaChair } from './chair';
 import { Contraction } from './contraction';
-import { Corps, chargerLeCorps } from './corps';
+import type { Corps } from './corps';
 import { Deroule, Etape, Moment, harmoniserLeGeste } from './deroule';
-import { FICHIER_DU_RELIEF } from './fichiers';
+import type { Fonderie } from './fonderie';
 import { Charge, Geste, Porte } from './geste';
 import { debout } from './mouvements/postures';
 import { CorpsPose, Cote, Squelette } from './pose';
@@ -183,41 +169,6 @@ vec3 lueur = texture2D(metal, vec2(clamp(incandescence, .002, .998), .5)).rgb;
 diffuseColor.rgb *= 1. - .55 * smoothstep(.1, .6, incandescence);
 totalEmissiveRadiance += lueur * lueur * .62;`;
 
-function textureDuMetal(): DataTexture {
-  const texture = new DataTexture(paletteDuMetal(), NIVEAUX_DE_CHALEUR, 1);
-  texture.colorSpace = NoColorSpace;
-  texture.magFilter = LinearFilter;
-  texture.minFilter = LinearFilter;
-  texture.needsUpdate = true;
-  return texture;
-}
-
-function reflets(rendu: WebGLRenderer): WebGLRenderTarget {
-  const studio = new Scene();
-  studio.background = new Color(0x0b0c10);
-  const panneau = (couleur: number, force: number, lieu: number[], taille: number[]) => {
-    const matiere = new MeshBasicMaterial({ color: new Color(couleur).multiplyScalar(force) });
-    const mur = new Mesh(new BoxGeometry(taille[0], taille[1], 0.1), matiere);
-    mur.position.set(lieu[0], lieu[1], lieu[2]);
-    mur.lookAt(0, 0, 0);
-    studio.add(mur);
-  };
-  panneau(0xfff0e2, 8, [-4, 3.2, 3.5], [2.6, 4]);
-  panneau(0xffdcbc, 4.5, [4.6, 1.4, 1.5], [1.1, 5]);
-  panneau(0xdfe6f5, 5, [2.6, 2.6, -4.6], [2.2, 4]);
-  panneau(0xffcfa4, 3.5, [-4.4, 0.6, -3], [1.2, 4]);
-  panneau(0xfff4ea, 2.6, [0, 5.4, 0.5], [3.4, 3.4]);
-  const generateur = new PMREMGenerator(rendu);
-  const cible = generateur.fromScene(studio, 0.035);
-  generateur.dispose();
-  studio.traverse((objet) => {
-    if (!(objet instanceof Mesh)) return;
-    objet.geometry.dispose();
-    (objet.material as MeshBasicMaterial).dispose();
-  });
-  return cible;
-}
-
 interface GesteJoue {
   geste: Geste;
   charge: Charge;
@@ -239,10 +190,9 @@ export class Atelier {
   private readonly matiere: MeshStandardMaterial;
   private readonly chair: MeshStandardMaterial;
   private readonly ombreDeLaChair: MeshDepthMaterial;
-  private readonly correctifs: DataTexture;
   private readonly coefficients = { value: [] as number[] };
-  private readonly metal = textureDuMetal();
-  private readonly environnement: WebGLRenderTarget;
+  private readonly corps: Corps;
+  private readonly rendu: WebGLRenderer;
   private readonly soleil = new DirectionalLight(0xffe2c4, 1.5);
   private readonly sol: Mesh;
   private agres: Agres | null = null;
@@ -260,19 +210,12 @@ export class Atelier {
   private sanctuaire: Sanctuaire | null = null;
   private trace: Trace | null = null;
 
-  private constructor(
-    private readonly rendu: WebGLRenderer,
-    private readonly corps: Corps,
-    private readonly relief: Texture,
-  ) {
+  constructor(private readonly fonderie: Fonderie) {
+    const { corps, rendu, environnement } = fonderie;
+    this.corps = corps;
+    this.rendu = rendu;
     this.orbite = new Orbite(this.camera);
-    rendu.outputColorSpace = SRGBColorSpace;
-    rendu.toneMapping = ACESFilmicToneMapping;
-    rendu.toneMappingExposure = 1.12;
-    rendu.shadowMap.enabled = true;
-    rendu.shadowMap.type = PCFShadowMap;
-    this.environnement = reflets(rendu);
-    this.scene.environment = this.environnement.texture;
+    this.scene.environment = environnement.texture;
     this.scene.add(new HemisphereLight(0xffe9d2, 0x3a2a20, 0.9));
     this.soleil.castShadow = true;
     this.soleil.shadow.mapSize.set(1024, 1024);
@@ -287,7 +230,6 @@ export class Atelier {
 
     this.squelette = new Squelette(corps);
     this.contraction = new Contraction(this.squelette, corps.muscles);
-    this.correctifs = textureDesCorrectifs(corps.chair);
     this.coefficients.value = new Array<number>(corps.chair.composantes * 4).fill(0);
     this.matiere = this.fondreLeBronze(false);
     this.chair = this.fondreLeBronze(true);
@@ -312,23 +254,6 @@ export class Atelier {
     this.mains = { G: this.fabriquerLaMain('G'), D: this.fabriquerLaMain('D') };
   }
 
-  static async ouvrir(toile: HTMLCanvasElement): Promise<Atelier> {
-    const [corps, relief] = await Promise.all([
-      chargerLeCorps(),
-      new TextureLoader().loadAsync(FICHIER_DU_RELIEF),
-    ]);
-    relief.flipY = true;
-    relief.colorSpace = NoColorSpace;
-    relief.anisotropy = 4;
-    const rendu = new WebGLRenderer({
-      canvas: toile,
-      alpha: true,
-      antialias: true,
-      powerPreference: 'low-power',
-    });
-    return new Atelier(rendu, corps, relief);
-  }
-
   jouer(geste: Geste, charge: Charge): void {
     const { deroule, poses } = this.monter(geste, charge);
     this.cadrer(geste, charge, poses);
@@ -336,17 +261,24 @@ export class Atelier {
     this.avancer(0);
   }
 
+  // WHY: la photo se développe dans un coin de la toile. La redimensionner puis la rendre à l'écran en
+  // cours coûterait deux réallocations par vignette.
   photographier(geste: Geste, charge: Charge, chaleurs: Chaleurs, cote: number): void {
-    this.rendu.setPixelRatio(1);
-    this.rendu.setSize(cote, cote, false);
-    this.orbite.ajuster(cote, cote, SANS_MARGE);
     this.monter(geste, charge);
     this.effacerLaTrace();
     this.instant = this.momentFort;
     this.chauffer(chaleurs);
+    this.orbite.ajuster(cote, cote, SANS_MARGE);
     this.cadrer(geste, charge, [this.poseCourante()]);
     this.avancer(0);
+    const plein = this.rendu.getSize(new Vector2());
+    const coin = cote / this.rendu.getPixelRatio();
+    this.rendu.setViewport(0, 0, coin, coin);
+    this.rendu.setScissor(0, 0, coin, coin);
+    this.rendu.setScissorTest(true);
     this.peindre();
+    this.rendu.setScissorTest(false);
+    this.rendu.setViewport(0, 0, plein.x, plein.y);
   }
 
   lester(disques: number[] | null): void {
@@ -466,19 +398,11 @@ export class Atelier {
     this.agres?.liberer();
     this.trace?.liberer();
     this.sanctuaire?.liberer();
-    this.scene.traverse((objet: Object3D) => {
-      if (objet instanceof Mesh) objet.geometry.dispose();
-    });
+    this.sol.geometry.dispose();
     this.matiere.dispose();
     this.chair.dispose();
     this.ombreDeLaChair.dispose();
-    this.correctifs.dispose();
     (this.sol.material as ShadowMaterial).dispose();
-    this.relief.dispose();
-    this.metal.dispose();
-    this.environnement.dispose();
-    this.rendu.dispose();
-    this.rendu.forceContextLoss();
   }
 
   private monter(geste: Geste, charge: Charge): { deroule: Deroule; poses: CorpsPose[] } {
@@ -539,7 +463,7 @@ export class Atelier {
 
   private animerLaChair(nuanceur: WebGLProgramParametersWithUniforms): void {
     const { chair } = this.corps;
-    nuanceur.uniforms['correctifs'] = { value: this.correctifs };
+    nuanceur.uniforms['correctifs'] = { value: this.fonderie.correctifs };
     nuanceur.uniforms['coefficients'] = this.coefficients;
     nuanceur.uniforms['amplitudes'] = { value: chair.amplitudes };
     nuanceur.uniforms['pentes'] = { value: chair.pentes };
@@ -562,7 +486,7 @@ export class Atelier {
   private fondreLeBronze(vivante: boolean): MeshStandardMaterial {
     const matiere = new MeshStandardMaterial({
       metalness: 0.94,
-      normalMap: this.relief,
+      normalMap: this.fonderie.relief,
       side: DoubleSide,
     });
     matiere.customProgramCacheKey = () => `bronze-${vivante}`;
@@ -571,7 +495,7 @@ export class Atelier {
       nuanceur.uniforms['chaleurs'] = this.chaleurs;
       nuanceur.uniforms['tensions'] = this.tensions;
       nuanceur.uniforms['barre'] = this.barre;
-      nuanceur.uniforms['metal'] = { value: this.metal };
+      nuanceur.uniforms['metal'] = { value: this.fonderie.metal };
       nuanceur.vertexShader = nuanceur.vertexShader
         .replace(
           '#include <common>',

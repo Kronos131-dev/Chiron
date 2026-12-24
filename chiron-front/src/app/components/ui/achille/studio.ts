@@ -1,33 +1,27 @@
+import { Injectable } from '@angular/core';
 import { ExerciceDemontrable, demonstrationDe } from '../../../shared/gestes';
 import { MusclesVises, chaleursDeLExercice } from '../../../shared/statue';
-import { Atelier } from './atelier';
 import { MOUVEMENTS } from './mouvements';
+import { Plateau } from './plateau';
 
 const FORMAT = 'image/webp';
 const QUALITE = 0.86;
 
 export type ExerciceAPhotographier = ExerciceDemontrable & MusclesVises;
 
+@Injectable({ providedIn: 'root' })
 export class Studio {
-  private readonly toile = document.createElement('canvas');
-  private atelier: Promise<Atelier> | null = null;
+  constructor(private plateau: Plateau) {}
 
   async photographier(exercice: ExerciceAPhotographier, cote: number): Promise<Blob | null> {
     const demonstration = demonstrationDe(exercice);
     if (!demonstration) return null;
-    this.atelier ??= Atelier.ouvrir(this.toile);
-    const atelier = await this.atelier;
-    atelier.photographier(
+    const photo = await this.plateau.photographier(
       MOUVEMENTS[demonstration.geste],
       demonstration.charge,
       chaleursDeLExercice(exercice),
       cote,
     );
-    return new Promise((livrer) => this.toile.toBlob(livrer, FORMAT, QUALITE));
-  }
-
-  fermer(): void {
-    void this.atelier?.then((atelier) => atelier.fermer()).catch(() => undefined);
-    this.atelier = null;
+    return new Promise((livrer) => photo.toBlob(livrer, FORMAT, QUALITE));
   }
 }

@@ -1,8 +1,8 @@
-<canvas
-  #toile
+<div
+  #cadre
   role="img"
   tabindex="0"
-  class="block size-full cursor-grab transition-opacity duration-500 outline-none select-none active:cursor-grabbing"
+  class="block size-full cursor-grab transition-opacity duration-300 outline-none select-none active:cursor-grabbing"
   [class]="prise()"
   [class.opacity-0]="!visible()"
   [attr.aria-label]="libelle()"
@@ -12,4 +12,4 @@
   (pointercancel)="abandonner($event)"
   (wheel)="rouler($event)"
   (keydown)="taper($event)"
-></canvas>
+></div>
