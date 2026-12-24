@@ -39,8 +39,9 @@ import { Agres } from './agres';
 import { coefficients, nuanceurDeLaChair, textureDesCorrectifs } from './chair';
 import { Contraction } from './contraction';
 import { Corps, chargerLeCorps } from './corps';
+import { Deroule, harmoniserLeGeste } from './deroule';
 import { Charge, Geste } from './geste';
-import { CorpsPose, Cote, Squelette, interpoler } from './pose';
+import { CorpsPose, Cote, Squelette } from './pose';
 
 const RELIEF = '/images/achille/relief-v1.webp';
 const DEFINITION_MAX = 2;
@@ -63,7 +64,7 @@ const HAUTEUR_DU_REGARD = 0.2;
 const PIXELS_DES_COMMANDES = 60;
 
 const GONFLEMENT = 0.0075;
-const ECHANTILLONS_DU_GESTE = 24;
+const ECHANTILLONS_DU_GESTE = 32;
 
 const DECLARATIONS_DU_SOMMET = `
 #include <common>
@@ -137,7 +138,9 @@ const RELEVER = `
 vec3 mapN = vec3(texture2D(normalMap, vNormalMapUv).xy * 2. - 1., 0.);
 mapN.xy *= vMatiere > .5 ? 0. : (1. - culotte) * (1. - entrecuisse);
 mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy)));
-normal = normalize(tbn * mapN);`;
+normal = normalize(tbn * mapN);
+vec3 facette = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+normal = normalize(mix(facette, normal, smoothstep(-.3, .02, dot(normal, normalize(vViewPosition)))));`;
 
 const ROUGEOYER = `
 #include <emissivemap_fragment>
@@ -202,7 +205,7 @@ export class Atelier {
   private readonly soleil = new DirectionalLight(0xffe2c4, 1.5);
   private readonly sol: Mesh;
   private agres: Agres | null = null;
-  private geste: Geste | null = null;
+  private deroule: Deroule | null = null;
   private instant = 0;
   private cible = new Vector3(0, 0.9, 0);
   private partLibre = 1;
@@ -284,13 +287,13 @@ export class Atelier {
     }
     this.agres = new Agres(geste, charge);
     this.scene.add(this.agres.groupe);
-    const poses = this.squelette.harmoniser(geste.cles.map(({ pose }) => pose));
-    this.geste = { ...geste, cles: geste.cles.map((cle, i) => ({ ...cle, pose: poses[i] })) };
+    this.deroule = new Deroule(harmoniserLeGeste(geste, this.squelette));
     this.instant = 0;
-    this.contraction.mesurer(this.posesDuGeste(this.geste));
+    const poses = this.posesDuGeste(this.deroule);
+    this.contraction.mesurer(poses);
     this.azimutDuGeste = MathUtils.degToRad(geste.azimut ?? 35);
     this.azimut = this.azimutDuGeste;
-    this.cadrer(geste, charge);
+    this.cadrer(geste, charge, poses);
     this.avancer(0);
   }
 
@@ -309,9 +312,9 @@ export class Atelier {
   }
 
   avancer(secondes: number): void {
-    if (!this.geste) return;
+    if (!this.deroule) return;
     this.instant += secondes * this.vitesse;
-    const pose = this.squelette.poser(this.poseA(this.geste, this.instant));
+    const pose = this.squelette.poser(this.deroule.poseA(this.instant));
     this.appliquer(pose);
     this.agres?.suivre(pose);
   }
@@ -417,10 +420,9 @@ export class Atelier {
     return matiere;
   }
 
-  private posesDuGeste(geste: Geste): CorpsPose[] {
-    const total = geste.cles.reduce((somme, { duree, pause = 0 }) => somme + duree + pause, 0);
+  private posesDuGeste(deroule: Deroule): CorpsPose[] {
     return Array.from({ length: ECHANTILLONS_DU_GESTE }, (_, i) =>
-      this.squelette.poser(this.poseA(geste, (i * total) / ECHANTILLONS_DU_GESTE)),
+      this.squelette.poser(deroule.poseA((i * deroule.duree) / ECHANTILLONS_DU_GESTE)),
     );
   }
 
@@ -430,24 +432,6 @@ export class Atelier {
       this.tensions.value[rang] = effort * this.contraction.contraction(muscle, 'D', pose);
       this.tensions.value[16 + rang] = effort * this.contraction.contraction(muscle, 'G', pose);
     });
-  }
-
-  private poseA({ cles }: Geste, instant: number) {
-    if (cles.length === 1) return cles[0].pose;
-    const total = cles.reduce((somme, { duree, pause = 0 }) => somme + duree + pause, 0);
-    let reste = MathUtils.euclideanModulo(instant, total);
-    for (let i = 0; i < cles.length; i++) {
-      const suivante = cles[(i + 1) % cles.length];
-      const pause = cles[i].pause ?? 0;
-      if (reste < pause) return cles[i].pose;
-      reste -= pause;
-      if (reste < suivante.duree) {
-        const part = MathUtils.smootherstep(reste / suivante.duree, 0, 1);
-        return interpoler(cles[i].pose, suivante.pose, part);
-      }
-      reste -= suivante.duree;
-    }
-    return cles[0].pose;
   }
 
   private appliquer(pose: CorpsPose): void {
@@ -490,10 +474,9 @@ export class Atelier {
     );
   }
 
-  private cadrer(geste: Geste, charge: Charge): void {
-    const enBarre = !!geste.porte && charge === 'barre';
+  private cadrer(geste: Geste, charge: Charge, poses: CorpsPose[]): void {
+    const enBarre = !!geste.porte && (charge === 'barre' || charge === 'guidee');
     const debord = geste.porte && DEBORD_DE_LA_CHARGE[charge];
-    const poses = geste.cles.map(({ pose }) => this.squelette.poser(pose));
     const surPlateau = !!geste.decor?.some(({ type }) => type === 'plateau');
     const points = poses.flatMap(({ articulations, mains, os }) => [
       ...articulations,

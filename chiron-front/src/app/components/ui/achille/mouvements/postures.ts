@@ -1,12 +1,31 @@
+import { EN_DEGRES } from './appuis';
 import { Cle, Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 
 const HANCHE_EPAULE = 0.53;
-const HANCHE_CHEVILLE = 0.82;
-const CHEVILLE_SUR_LA_POINTE = 0.156;
-const RECUL_DE_L_APPUI = 0.176;
+const CHEVILLE_AU_REPOS = { haut: 0.0889, derriereLesOrteils: 0.1419 };
+const TALON_LEVE = 75;
 const HAUTEUR_DE_LA_PAUME = 0.045;
-const EN_DEGRES = 180 / Math.PI;
+
+export const JAMBE_VERROUILLEE = 0.829;
+
+// WHY: talon levé, le pied tourne autour de la base des orteils. La cheville avance et monte avec lui ;
+// l'ignorer rapproche la hanche du pied et fait plier un genou qui doit rester tendu.
+export function surLesOrteils(
+  z: number,
+  talon = TALON_LEVE,
+  { ecart = 0.09, hauteur = 0 }: { ecart?: number; hauteur?: number } = {},
+): { cheville: { y: number; z: number }; jambe: Jambe } {
+  const angle = talon / EN_DEGRES;
+  const { haut, derriereLesOrteils } = CHEVILLE_AU_REPOS;
+  return {
+    cheville: {
+      y: hauteur + haut * Math.cos(angle) + derriereLesOrteils * Math.sin(angle),
+      z: z + haut * Math.sin(angle) - derriereLesOrteils * Math.cos(angle),
+    },
+    jambe: { pied: [ecart, hauteur, z - derriereLesOrteils], talon, genou: [0, -1, 0.2] },
+  };
+}
 
 export const DEBOUT: Jambe = { pied: [0.13, 0, -0.02], ouverture: 10, genou: [0.2, 0, 1] };
 export const LE_LONG: Bras = { bras: [0.2, -1, 0.02], avant: [0.08, -1, 0.14], prise: [0, 0, 1] };
@@ -31,7 +50,7 @@ export const debout = (surcharge: Partial<Pose> = {}): Pose => ({
 });
 
 export const assis = (surcharge: Partial<Pose> = {}): Pose => ({
-  bassin: [0, 0.55, 0],
+  bassin: [0, 0.518, 0],
   bras: LE_LONG,
   jambe: ASSIS_SUR_BANC,
   ...surcharge,
@@ -73,6 +92,39 @@ export const suspendu = (surcharge: Partial<Pose> = {}): Pose => ({
   ...surcharge,
 });
 
+const JAMBE_ENTIERE = 0.8255;
+const CHEVILLE_DEPUIS_LE_TALON = { haut: 0.0889, devant: 0.048 };
+const PART_DU_PIED_QUI_SUIT = 0.72;
+
+// WHY: corps gainé d'un bloc, genoux tendus, talons au sol : tout pivote autour des talons et les
+// orteils se lèvent. L'angle se compte depuis la verticale ; un genou qui plierait ferait tirer les
+// jambes à la place du dos.
+export function renverse(degres: number): Omit<Pose, 'bras'> {
+  const angle = degres / EN_DEGRES;
+  const pied = angle * PART_DU_PIED_QUI_SUIT;
+  const { haut, devant } = CHEVILLE_DEPUIS_LE_TALON;
+  const cheville = {
+    y: haut * Math.cos(pied) + devant * Math.sin(pied),
+    z: devant * Math.cos(pied) - haut * Math.sin(pied),
+  };
+  const jambe: Triplet = [0.04, -Math.cos(angle), Math.sin(angle)];
+  return {
+    bassin: [
+      0,
+      cheville.y + JAMBE_ENTIERE * Math.cos(angle),
+      cheville.z - JAMBE_ENTIERE * Math.sin(angle),
+    ],
+    penche: -degres,
+    tete: 10,
+    jambe: {
+      cuisse: jambe,
+      tibia: jambe,
+      genou: [0.1, Math.sin(angle), Math.cos(angle)],
+      pointe: [0.1, Math.sin(pied), Math.cos(pied)],
+    },
+  };
+}
+
 interface Appuis {
   mains?: number;
   pieds?: number;
@@ -84,14 +136,13 @@ export function enPlanche(
   epaule: number,
   { mains = 0, pieds = 0, ecart = 0.32, avance = 0 }: Appuis = {},
 ): Pose {
-  const cheville = pieds + CHEVILLE_SUR_LA_POINTE;
-  const pente = Math.asin((epaule - cheville) / (HANCHE_CHEVILLE + HANCHE_EPAULE));
-  const chevilleZ = -0.78;
+  const { cheville, jambe } = surLesOrteils(-0.812 + avance, TALON_LEVE, { hauteur: pieds });
+  const pente = Math.asin((epaule - cheville.y) / (JAMBE_VERROUILLEE + HANCHE_EPAULE));
   return {
     bassin: [
       0,
-      cheville + HANCHE_CHEVILLE * Math.sin(pente),
-      chevilleZ + HANCHE_CHEVILLE * Math.cos(pente) + avance,
+      cheville.y + JAMBE_VERROUILLEE * Math.sin(pente),
+      cheville.z + JAMBE_VERROUILLEE * Math.cos(pente),
     ],
     penche: 90 - pente * EN_DEGRES,
     tete: -18,
@@ -100,11 +151,7 @@ export function enPlanche(
       coude: [0.75, 0.3, -1],
       paume: [0, 0, 1],
     },
-    jambe: {
-      pied: [0.09, pieds, chevilleZ - RECUL_DE_L_APPUI + avance],
-      talon: 75,
-      genou: [0, -1, 0.2],
-    },
+    jambe,
   };
 }
 

@@ -11,6 +11,8 @@ export interface Bras {
   prise?: Triplet;
   paume?: Triplet;
   auPoignet?: boolean;
+  haussement?: number;
+  omoplates?: number;
 }
 
 export interface Jambe {
@@ -33,6 +35,7 @@ export interface Pose {
   flanc?: number;
   tete?: number;
   haussement?: number;
+  omoplates?: number;
   bras: Bras;
   brasDroit?: Bras;
   jambe: Jambe;
@@ -187,7 +190,7 @@ export class Squelette {
       const droite = cote === 'D';
       const bras = droite ? (pose.brasDroit ?? pose.bras) : pose.bras;
       const jambe = droite ? (pose.jambeDroite ?? pose.jambe) : pose.jambe;
-      mains[cote] = this.poserLeBras(os, thorax, qThorax, bras, cote, pose.haussement ?? 0);
+      mains[cote] = this.poserLeBras(os, thorax, qThorax, bras, cote, pose);
       chevilles[cote] = this.poserLaJambe(os, bassin, qBassin, jambe, cote);
       this.assouplir(os, cote);
       articulations.push(
@@ -245,6 +248,8 @@ export class Squelette {
       coude: [pli.x * signe, pli.y, pli.z],
       avecLeBuste: true,
       auPoignet: true,
+      ...(bras.haussement !== undefined && { haussement: bras.haussement }),
+      ...(bras.omoplates !== undefined && { omoplates: bras.omoplates }),
       ...(bras.paume ? { paume: bras.paume } : { prise: bras.prise ?? [-1, 0, 0] }),
     };
   }
@@ -293,8 +298,10 @@ export class Squelette {
     qThorax: Quaternion,
     bras: Bras,
     cote: Cote,
-    haussement: number,
+    tronc: Pick<Pose, 'haussement' | 'omoplates'>,
   ): MainPosee {
+    const haussement = bras.haussement ?? tronc.haussement ?? 0;
+    const omoplates = bras.omoplates ?? tronc.omoplates ?? 0;
     const signe = cote === 'G' ? 1 : -1;
     const racine = new Vector3(0.03 * signe, 1.44, 0.01);
     const lieuDeRacine = racine
@@ -319,7 +326,10 @@ export class Squelette {
     let coude = new Vector3();
     let poignet = new Vector3();
     for (let passe = 0; passe < 3; passe++) {
-      rotation = qThorax.clone().multiply(tourner(AVANT, montee * signe));
+      rotation = qThorax
+        .clone()
+        .multiply(tourner(HAUT, omoplates * signe))
+        .multiply(tourner(AVANT, montee * signe));
       epaule = this.auRepos('epaule', cote).sub(racine).applyQuaternion(rotation).add(lieuDeRacine);
       if (but) {
         coude = plier(epaule, but, l1, l2 + portee, versLeCoude);
@@ -472,8 +482,15 @@ export class Squelette {
   }
 }
 
-function melanger(a: Triplet, b: Triplet, part: number): Triplet {
-  return [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * part) as Triplet;
+const DIRECTIONS = new Set(['bras', 'avant', 'cuisse', 'tibia', 'pointe', 'prise', 'paume']);
+
+type Valeur = number | boolean | Triplet | Bras | Jambe | undefined;
+
+interface Troncon {
+  avant: number;
+  apres: number;
+  longueur: number;
+  part: number;
 }
 
 function pivoter(a: Triplet, b: Triplet, part: number): Triplet {
@@ -482,34 +499,114 @@ function pivoter(a: Triplet, b: Triplet, part: number): Triplet {
   return depart.applyQuaternion(new Quaternion().slerp(rotation, part)).toArray() as Triplet;
 }
 
-const DIRECTIONS = new Set(['bras', 'avant', 'cuisse', 'tibia', 'pointe', 'prise', 'paume']);
+const unitaire = (triplet: Triplet) => versVecteur(triplet).normalize().toArray() as Triplet;
 
-type Valeur = number | boolean | Triplet | Bras | Jambe | undefined;
+// WHY: une courbe lisse déborde de ses points de passage. Pour un pied posé, déborder veut dire
+// s'enfoncer dans le sol ou glisser dessus : sa pente s'annule là où il s'arrête ou rebrousse chemin.
+const sansDeborder = (pente: number, voisine: number, corde: number): number => {
+  if (voisine * corde <= 0) return 0;
+  return (
+    Math.sign(corde) * Math.min(Math.abs(pente), 3 * Math.min(Math.abs(voisine), Math.abs(corde)))
+  );
+};
 
-function entreDeux(cle: string, a: Valeur, b: Valeur, part: number): Valeur {
-  if (typeof a === 'number' || typeof b === 'number') {
-    return ((a as number) ?? 0) + (((b as number) ?? 0) - ((a as number) ?? 0)) * part;
-  }
-  if (cle === 'paume' && (!a || !b)) return part < 0.5 ? a : b;
-  if (a === undefined || b === undefined || typeof a === 'boolean') return a ?? b;
-  if (Array.isArray(a) && Array.isArray(b)) {
-    return DIRECTIONS.has(cle) ? pivoter(a, b, part) : melanger(a, b, part);
-  }
-  return entre(a as Bras, b as Bras, part);
+function courber(
+  [veille, a, b, lendemain]: [number, number, number, number],
+  { avant, apres, longueur, part }: Troncon,
+  ancre = false,
+): number {
+  const pente = (de: number, vers: number, duree: number) => (duree ? (vers - de) / duree : 0);
+  const corde = pente(a, b, longueur);
+  const tangente = (autre: number, voisine: number) => {
+    const lisse = voisine ? (autre * longueur + corde * voisine) / (longueur + voisine) : corde;
+    return ancre && voisine ? sansDeborder(lisse, autre, corde) : lisse;
+  };
+  const depart = tangente(pente(veille, a, avant), avant) * longueur;
+  const arrivee = tangente(pente(b, lendemain, apres), apres) * longueur;
+  const [carre, cube] = [part * part, part * part * part];
+  return (
+    a * (2 * cube - 3 * carre + 1) +
+    depart * (cube - 2 * carre + part) +
+    b * (3 * carre - 2 * cube) +
+    arrivee * (cube - carre)
+  );
 }
 
-function entre<T extends object>(a: T, b: T, part: number): T {
-  const cles = [...new Set([...Object.keys(a), ...Object.keys(b)])] as (keyof T & string)[];
+function entreDeux(cle: string, valeurs: Valeur[], troncon: Troncon): Valeur {
+  const [veille, a, b, lendemain] = valeurs;
+  if (valeurs.some((valeur) => typeof valeur === 'number')) {
+    const nombres = valeurs.map((valeur) => (valeur as number) ?? 0);
+    return courber(nombres as [number, number, number, number], troncon);
+  }
+  if (cle === 'paume' && (!a || !b)) return troncon.part < 0.5 ? a : b;
+  if (a === undefined || b === undefined || typeof a === 'boolean') return a ?? b;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    const direction = DIRECTIONS.has(cle);
+    if (direction && !troncon.avant && !troncon.apres) return pivoter(a, b, troncon.part);
+    const points = [veille ?? a, a, b, lendemain ?? b] as Triplet[];
+    const lieux = direction ? points.map(unitaire) : points;
+    const lieu = [0, 1, 2].map((axe) =>
+      courber(
+        lieux.map((point) => point[axe]) as [number, number, number, number],
+        troncon,
+        cle === 'pied',
+      ),
+    ) as Triplet;
+    return direction ? unitaire(lieu) : lieu;
+  }
+  return fondre([veille ?? a, a, b, lendemain ?? b] as Bras[], troncon);
+}
+
+function fondre<T extends object>(etats: T[], troncon: Troncon): T {
+  const cles = [...new Set(etats.slice(1, 3).flatMap(Object.keys))] as (keyof T & string)[];
   return Object.fromEntries(
-    cles.map((cle) => [cle, entreDeux(cle, a[cle] as Valeur, b[cle] as Valeur, part)]),
+    cles.map((cle) => [
+      cle,
+      entreDeux(
+        cle,
+        etats.map((etat) => etat[cle] as Valeur),
+        troncon,
+      ),
+    ]),
   ) as T;
 }
 
-export function interpoler(a: Pose, b: Pose, part: number): Pose {
-  const complete = (pose: Pose, autre: Pose): Pose => ({
+function completer(poses: Pose[]): Pose[] {
+  const deuxBras = poses.some(({ brasDroit }) => brasDroit);
+  const deuxJambes = poses.some(({ jambeDroite }) => jambeDroite);
+  return poses.map((pose) => ({
     ...pose,
-    ...(autre.brasDroit && { brasDroit: pose.brasDroit ?? pose.bras }),
-    ...(autre.jambeDroite && { jambeDroite: pose.jambeDroite ?? pose.jambe }),
-  });
-  return entre(complete(a, b), complete(b, a), part);
+    ...(deuxBras && { brasDroit: pose.brasDroit ?? pose.bras }),
+    ...(deuxJambes && { jambeDroite: pose.jambeDroite ?? pose.jambe }),
+  }));
 }
+
+export interface Jalon {
+  part: number;
+  pose: Pose;
+}
+
+export function parcourir(jalons: Jalon[], part: number): Pose {
+  const dernier = jalons.length - 1;
+  const suivant = jalons.findIndex((jalon) => jalon.part > part);
+  const depuis = suivant < 0 ? dernier - 1 : Math.max(0, suivant - 1);
+  const [veille, a, b, lendemain] = [-1, 0, 1, 2].map(
+    (pas) => jalons[Math.max(0, Math.min(dernier, depuis + pas))],
+  );
+  const longueur = b.part - a.part;
+  return fondre(completer([veille.pose, a.pose, b.pose, lendemain.pose]), {
+    avant: a.part - veille.part,
+    apres: lendemain.part - b.part,
+    longueur,
+    part: (part - a.part) / longueur,
+  });
+}
+
+export const interpoler = (a: Pose, b: Pose, part: number): Pose =>
+  parcourir(
+    [
+      { part: 0, pose: a },
+      { part: 1, pose: b },
+    ],
+    part,
+  );

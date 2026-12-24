@@ -1,344 +1,591 @@
-import { Cle, Geste } from '../geste';
+import { Cle, Geste, Passage } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
-import { DEBOUT, MAIN_SUR_LA_HANCHE, debout, entre, penche, surLeBuste } from './postures';
+import { Repetition, jalonner, melanger, repeter, selon, surLeThorax, surLesPieds } from './appuis';
+import { assisA } from './bancs';
 import {
-  RELEVE,
-  SUR_LES_CLAVICULES,
-  VERROUILLE,
-  accroupi,
-  auSol,
-  extension,
-} from './halterophilie';
+  PAUMES_FACE_A_FACE,
+  POUCES_DEVANT,
+  POUCES_EN_HAUT,
+  PRONATION,
+  balancier,
+  brasPendants,
+  coudeSous,
+  hauteurBrasTendus,
+  lEpaule,
+  melangerLesAxes,
+  plierLeCoude,
+} from './membres';
+import { MAIN_LIBRE } from './postures';
 import { PAS_ARRIERE, PAS_AVANT, marcher } from './tronc';
 
-const POUCES_DEVANT: Triplet = [0, 0, 1];
-const PAUMES_FACE_A_FACE: Triplet = [0, 0, -1];
-const AUX_EPAULES = surLeBuste([0.2, 1.47, 0.14], [0.4, -0.7, 0.8], PAUMES_FACE_A_FACE);
-const AU_DESSUS = surLeBuste([0.24, 2.05, -0.02], [1, 0, 0.1], PAUMES_FACE_A_FACE);
-const PIEDS_LARGES: Jambe = { pied: [0.22, 0, 0], ouverture: 16, genou: [0.4, 0, 1] };
+type Appui = Omit<Pose, 'bras'>;
+type Chemin = (part: number) => Pose;
 
-const chargesBasses = (brasDroit?: Bras): Pose => ({
-  bassin: [0, 0.62, -0.26],
-  penche: 58,
-  dos: -4,
-  tete: -20,
-  bras: { main: [0.2, 0.36, 0.1], coude: [0.5, 0, -1], prise: POUCES_DEVANT },
-  ...(brasDroit && { brasDroit }),
-  jambe: PIEDS_LARGES,
-});
-const chargesEnElan = (brasDroit?: Bras): Pose =>
-  debout({
-    bassin: [0, 0.95, 0.01],
-    penche: -4,
-    haussement: 10,
-    bras: { main: [0.21, 1.06, 0.18], coude: [0.8, 0.6, -0.4], prise: POUCES_DEVANT },
-    ...(brasDroit && { brasDroit }),
-    jambe: { ...PIEDS_LARGES, talon: 28 },
-  });
-const recevoir = (bras: Bras, hauteur: number, brasDroit?: Bras): Pose =>
-  debout({
-    bassin: [0, hauteur, hauteur < 0.85 ? -0.08 : 0],
-    penche: hauteur < 0.85 ? 10 : 0,
-    bras,
-    ...(brasDroit && { brasDroit }),
-    jambe: PIEDS_LARGES,
-  });
+const PIEDS = { ecart: 0.21, ouverture: 16 };
+const ECART_DES_CHARGES = 0.22;
 
-const epauler = (brasDroit?: Bras): Cle[] => [
-  { duree: 1.1, pause: 0.3, pose: chargesBasses(brasDroit) },
-  { duree: 0.6, pose: chargesEnElan(brasDroit) },
-  { duree: 0.3, pause: 0.1, pose: recevoir(AUX_EPAULES, 0.78, brasDroit) },
-  { duree: 0.5, pause: 0.4, pose: recevoir(AUX_EPAULES, 0.9, brasDroit) },
-];
-
-const ARRACHE = surLeBuste([0.5, 1.92, -0.03], [1, 0, -0.4]);
-const auxCuisses = (ecart: number): Bras => ({
-  main: [ecart, ecart > 0.4 ? 0.9 : 0.81, 0.14],
-  coude: [0.6, 0, -1],
-});
-const auxGenoux = (ecart: number): Pose => ({
-  bassin: [0, 0.8, -0.26],
-  penche: 52,
-  dos: -4,
-  tete: -18,
-  bras: { main: [ecart, 0.5, 0.12], coude: [0.5, 0, -1] },
-  jambe: DEBOUT,
+const flechi = (cuisse: number, penche: number): Appui => ({
+  ...surLesPieds({ ...PIEDS, tibia: 3 + cuisse * 0.24, cuisse }),
+  penche,
+  dos: -3,
+  tete: -penche * 0.35,
 });
 
-const FENTE_DU_JETE: Pick<Pose, 'jambe' | 'jambeDroite'> = {
-  jambe: { pied: [0.13, 0, 0.36], genou: [0.1, 0, 1] },
-  jambeDroite: { pied: [0.13, 0, -0.48], talon: 42, genou: [0.05, -0.1, 1] },
-};
-
-const ramer = (assise: number, buste: number, main: Triplet, coude: Triplet): Pose => ({
-  bassin: [0, 0.38, assise],
-  penche: buste,
-  tete: -buste / 2,
-  bras: { main, coude },
-  jambe: { pied: [0.1, 0.14, 0.62], talon: -24, genou: [0.15, 1, 0.1] },
-});
-
-const PENTE = 0.14;
-const surTapis = (jambe: Jambe): Jambe => ({
-  ...jambe,
-  pied: [jambe.pied![0], 0.135 + jambe.pied![2] * PENTE, jambe.pied![2]],
-  talon: (jambe.talon ?? 0) - 6,
-});
-const marcherEnPente = (avant: Jambe, arriere: Jambe, gauche: Bras, droit: Bras): Pose => ({
-  ...marcher(surTapis(avant), surTapis(arriere)),
-  bassin: [0, 0.99, 0],
-  penche: 8,
-  bras: gauche,
-  brasDroit: droit,
-});
-const BRAS_AVANT: Bras = { bras: [0.18, -1, 0.35], avant: [0, -0.35, 1], prise: [0, 1, 0] };
-const BRAS_ARRIERE: Bras = { bras: [0.2, -1, -0.45], avant: [0, -0.8, 0.6], prise: [0, 1, 0] };
-
-const pasDeLOurs = (cote: number): Pose => {
-  const mainAvancee: Bras = { main: [0.22, 0.045, 0.66], coude: [0.7, 0, -1], paume: [0, 0, 1] };
-  const mainReculee: Bras = { main: [0.22, 0.045, 0.36], coude: [0.7, 0, -1], paume: [0, 0, 1] };
-  const piedAvance: Jambe = { pied: [0.14, 0, -0.26], talon: 62, genou: [0.3, 0, 1] };
-  const piedRecule: Jambe = { pied: [0.14, 0, -0.56], talon: 62, genou: [0.2, 0, 1] };
+const chargesEntreLesPieds = (part: number): Pose => {
+  const appui: Appui = {
+    ...surLesPieds({
+      ...PIEDS,
+      tibia: selon(part, 16, 9, 4, 0),
+      cuisse: selon(part, 82, 56, 24, 1),
+      resserre: 6 * part,
+      talon: selon(part, 0, 0, 4, 28),
+    }),
+    penche: selon(part, 52, 44, 18, -4),
+    dos: -3,
+    haussement: selon(part, 0, 0, 4, 15),
+    tete: selon(part, -14, -10, -4, 2),
+  };
+  const pendue = brasPendants(appui, ECART_DES_CHARGES, selon(part, 0.09, 0.1, 0.13, 0.16));
   return {
-    bassin: [0, 0.6, -0.02],
-    penche: 90,
-    tete: -18,
-    bras: cote > 0 ? mainAvancee : mainReculee,
-    brasDroit: cote > 0 ? mainReculee : mainAvancee,
-    jambe: cote > 0 ? piedRecule : piedAvance,
-    jambeDroite: cote > 0 ? piedAvance : piedRecule,
+    ...appui,
+    bras: {
+      main: [pendue[0], pendue[1] + 0.2 * Math.max(0, part - 0.72), pendue[2]],
+      coude: [0.6, 0.5 * part, -1],
+      prise: POUCES_DEVANT,
+    },
   };
 };
 
-export const ELANS = {
-  epauleCharges: { porte: 'mains', azimut: 46, cles: epauler() },
-  epauleUnBras: { porte: 'mains', azimut: 46, cles: epauler(MAIN_SUR_LA_HANCHE) },
-  epauleDeveloppeCharges: {
-    porte: 'mains',
-    azimut: 46,
-    cles: [
-      ...epauler(),
-      { duree: 0.9, pause: 0.5, pose: recevoir(AU_DESSUS, 0.9) },
-      { duree: 0.9, pose: recevoir(AUX_EPAULES, 0.9) },
-    ],
-  },
-  epauleDeveloppeUnBras: {
-    porte: 'mains',
-    azimut: 46,
-    cles: [
-      ...epauler(MAIN_SUR_LA_HANCHE),
-      { duree: 0.9, pause: 0.5, pose: recevoir(AU_DESSUS, 0.9, MAIN_SUR_LA_HANCHE) },
-      { duree: 0.9, pose: recevoir(AUX_EPAULES, 0.9, MAIN_SUR_LA_HANCHE) },
-    ],
-  },
-  arracheUnBras: {
-    porte: 'mains',
-    azimut: 46,
-    cles: [
-      { duree: 1.3, pause: 0.3, pose: chargesBasses(MAIN_SUR_LA_HANCHE) },
-      { duree: 0.6, pose: chargesEnElan(MAIN_SUR_LA_HANCHE) },
-      { duree: 0.4, pause: 0.15, pose: recevoir(AU_DESSUS, 0.76, MAIN_SUR_LA_HANCHE) },
-      { duree: 0.5, pause: 0.5, pose: recevoir(AU_DESSUS, 0.9, MAIN_SUR_LA_HANCHE) },
-    ],
-  },
-  epauleDeveloppeBarre: {
-    porte: 'mains',
-    azimut: 48,
-    cles: [
-      { duree: 1.6, pause: 0.5, pose: auSol(0.3) },
-      { duree: 0.8, pose: extension(0.3) },
-      {
-        duree: 0.35,
-        pause: 0.1,
-        pose: { ...accroupi(SUR_LES_CLAVICULES), bassin: [0, 0.76, -0.1], penche: 12 },
-      },
-      { duree: 0.5, pause: 0.3, pose: RELEVE(SUR_LES_CLAVICULES) },
-      { duree: 1.1, pause: 0.5, pose: RELEVE(VERROUILLE) },
-      { duree: 0.9, pose: RELEVE(SUR_LES_CLAVICULES) },
-    ],
-  },
-  epauleDesHanches: {
-    porte: 'mains',
-    azimut: 48,
-    cles: [
-      { duree: 1.1, pause: 0.35, pose: auxGenoux(0.3) },
-      { duree: 0.55, pose: extension(0.3) },
-      { duree: 0.4, pause: 0.2, pose: accroupi(SUR_LES_CLAVICULES) },
-      { duree: 0.9, pause: 0.5, pose: RELEVE(SUR_LES_CLAVICULES) },
-      { duree: 0.9, pause: 0.2, pose: debout({ bras: auxCuisses(0.3) }) },
-    ],
-  },
-  arracheDesHanches: {
-    porte: 'mains',
-    azimut: 48,
-    cles: [
-      { duree: 1.1, pause: 0.35, pose: auxGenoux(0.5) },
-      { duree: 0.55, pose: extension(0.5) },
-      { duree: 0.45, pause: 0.3, pose: accroupi(ARRACHE) },
-      { duree: 0.9, pause: 0.5, pose: RELEVE(ARRACHE) },
-      { duree: 1.1, pause: 0.2, pose: debout({ bras: auxCuisses(0.5) }) },
-    ],
-  },
-  tirageDEpaule: {
-    porte: 'mains',
-    azimut: 48,
-    cles: [
-      { duree: 1.4, pause: 0.5, pose: auSol(0.3) },
-      { duree: 1, pause: 0.25, pose: { ...extension(0.3), haussement: 18 } },
-    ],
-  },
-  tirageDArrache: {
-    porte: 'mains',
-    azimut: 48,
-    cles: [
-      { duree: 1.4, pause: 0.5, pose: auSol(0.52) },
-      { duree: 1, pause: 0.25, pose: { ...extension(0.5), haussement: 18 } },
-    ],
-  },
-  jeteFendu: {
-    porte: 'mains',
-    azimut: 52,
-    cles: [
-      { duree: 0.9, pause: 0.4, pose: RELEVE(SUR_LES_CLAVICULES) },
-      { duree: 0.4, pose: debout({ bassin: [0, 0.79, -0.03], bras: SUR_LES_CLAVICULES }) },
-      {
-        duree: 0.4,
-        pause: 0.5,
-        pose: { bassin: [0, 0.7, -0.06], penche: 2, bras: VERROUILLE, ...FENTE_DU_JETE },
-      },
-      { duree: 0.8, pause: 0.5, pose: RELEVE(VERROUILLE) },
-    ],
-  },
-  swingUnBras: {
-    porte: 'mains',
-    azimut: 58,
-    cles: [
-      {
-        duree: 0.75,
-        pose: {
-          bassin: [0, 0.76, -0.24],
-          penche: 62,
-          tete: -24,
-          torsion: -6,
-          bras: { main: [0.04, 0.62, -0.1], coude: [1, 0, 0], prise: [-1, 0, 0] },
-          brasDroit: { bras: [0.45, -0.6, -0.9], avant: [0.1, -0.6, -0.8], paume: [0, -0.5, -1] },
-          jambe: { pied: [0.24, 0, 0], ouverture: 18, genou: [0.4, 0, 1] },
+const AU_CREUX_DES_EPAULES: Triplet = [0.24, 1.455, 0.13];
+const auRack = (appui: Appui): Pose => {
+  const [x, y, z] = AU_CREUX_DES_EPAULES;
+  return {
+    ...appui,
+    haussement: 2,
+    bras: {
+      main: [x, ...surLeThorax(appui, [y - 1.2322, z + 0.0069])],
+      coude: [0.35, -1, 0.45],
+      prise: PAUMES_FACE_A_FACE,
+    },
+  };
+};
+
+const auDessusDeLEpaule = (appui: Appui, ecart = 0.27): Pose => {
+  const pose = { ...appui, haussement: 6 };
+  const [epauleX, epauleY, epauleZ] = lEpaule(pose, 1);
+  const devant = epauleZ + 0.02;
+  return {
+    ...pose,
+    bras: {
+      main: [ecart, hauteurBrasTendus([epauleX, epauleY, epauleZ], ecart, devant), devant],
+      coude: [1, 0, -0.2],
+      prise: PAUMES_FACE_A_FACE,
+    },
+  };
+};
+
+const RECU_FLECHI = flechi(34, 9);
+const DEBOUT_RELACHE = flechi(2, 0);
+
+const monter = (chemin: Chemin): Cle => ({
+  duree: 0.62,
+  effort: 'explosif',
+  par: jalonner(chemin),
+  pose: chemin(1),
+});
+
+// WHY: une charge à une main frôle le corps en montant. Le coude reste au-dessus de la main jusqu'à la
+// poitrine, puis la main tourne autour de la charge : c'est ce qui évite le choc sur l'avant-bras.
+const contournerLaCharge = (depart: Pose, arrivee: Pose, hauteurs: number[]): Passage[] =>
+  hauteurs.map((hauteur, rang) => {
+    const part = (rang + 1) / (hauteurs.length + 1);
+    return {
+      part,
+      pose: {
+        ...arrivee,
+        bassin: melangerLesAxes(depart.bassin, arrivee.bassin, part),
+        penche: melanger(depart.penche ?? 0, arrivee.penche ?? 0, part),
+        haussement: melanger(depart.haussement ?? 0, arrivee.haussement ?? 0, part),
+        bras: {
+          main: [ECART_DES_CHARGES + 0.02, hauteur, 0.23],
+          coude: melangerLesAxes([1, 0.6, -0.4], [0.4, -1, 0.3], part),
+          prise: melangerLesAxes(POUCES_DEVANT, PAUMES_FACE_A_FACE, part),
         },
+        jambe: { ...arrivee.jambe, talon: melanger(18, 0, part) },
       },
+    };
+  });
+
+const recevoir = (depart: Pose, arrivee: Pose, hauteurs: number[]): Cle => ({
+  duree: 0.38,
+  pause: 0.12,
+  effort: 'explosif',
+  suite: true,
+  par: contournerLaCharge(depart, arrivee, hauteurs),
+  pose: arrivee,
+});
+
+const redescendre = (depuis: Pose, hauteurs: number[]): Cle => {
+  const bas = chargesEntreLesPieds(0);
+  return {
+    duree: 1.25,
+    pause: 0.25,
+    effort: 'excentrique',
+    par: [
+      ...hauteurs.map((hauteur, rang) => ({
+        part: (0.5 * (rang + 1)) / (hauteurs.length + 1),
+        pose: {
+          ...DEBOUT_RELACHE,
+          haussement: depuis.haussement,
+          bras: {
+            main: [ECART_DES_CHARGES + 0.03, hauteur, 0.26] as Triplet,
+            coude: [0.7, -0.4, -0.8] as Triplet,
+            prise: PAUMES_FACE_A_FACE,
+          },
+        },
+      })),
+      { part: 0.5, pose: chargesEntreLesPieds(0.8) },
+      { part: 0.75, pose: chargesEntreLesPieds(0.4) },
+    ],
+    pose: bas,
+  };
+};
+
+const VERS_LE_RACK = [1.16, 1.32];
+const VERS_LE_ZENITH = [1.25, 1.62, 1.86];
+
+function epauler(): Cle[] {
+  const debout = auRack(DEBOUT_RELACHE);
+  return [
+    redescendre(debout, [1.2, 0.95]),
+    monter(chargesEntreLesPieds),
+    recevoir(chargesEntreLesPieds(1), auRack(RECU_FLECHI), VERS_LE_RACK),
+    { duree: 0.55, pause: 0.45, effort: 'concentrique', pose: debout },
+  ];
+}
+
+const pousserAuDessus = (part: number): Pose => {
+  const depart = auRack(DEBOUT_RELACHE);
+  const arrivee = auDessusDeLEpaule(DEBOUT_RELACHE);
+  const appui: Appui = {
+    ...DEBOUT_RELACHE,
+    haussement: melanger(depart.haussement ?? 0, arrivee.haussement ?? 0, part),
+  };
+  const main = melangerLesAxes(depart.bras.main!, arrivee.bras.main!, part);
+  return {
+    ...appui,
+    bras: {
+      main,
+      coude: coudeSous(main, lEpaule(appui, melanger(-0.6, 1, part)), [0, 1, 0.05]),
+      prise: PAUMES_FACE_A_FACE,
+    },
+  };
+};
+
+const epaulerEtPousser = (): Cle[] => [
+  ...epauler(),
+  {
+    duree: 1.05,
+    pause: 0.4,
+    effort: 'concentrique',
+    par: jalonner(pousserAuDessus),
+    pose: pousserAuDessus(1),
+  },
+  {
+    duree: 1.2,
+    pause: 0.1,
+    effort: 'excentrique',
+    par: jalonner((part) => pousserAuDessus(1 - part)),
+    pose: pousserAuDessus(0),
+  },
+];
+
+const arracher = (): Cle[] => {
+  const recu = auDessusDeLEpaule(RECU_FLECHI);
+  const debout = auDessusDeLEpaule(DEBOUT_RELACHE);
+  return [
+    redescendre(debout, [1.75, 1.35, 0.98]),
+    monter(chargesEntreLesPieds),
+    recevoir(chargesEntreLesPieds(1), recu, VERS_LE_ZENITH),
+    { duree: 0.6, pause: 0.5, effort: 'concentrique', pose: debout },
+  ];
+};
+
+const aUneMain = (cles: Cle[]): Cle[] =>
+  cles.map((cle) => ({
+    ...cle,
+    pose: { ...cle.pose, brasDroit: MAIN_LIBRE },
+    ...(cle.par && {
+      par: cle.par.map(({ part, pose }) => ({ part, pose: { ...pose, brasDroit: MAIN_LIBRE } })),
+    }),
+  }));
+
+const thrusterAuxHalteres = (part: number): Pose => {
+  const jambes = Math.min(1, part / 0.68);
+  const appui = flechi(melanger(98, 2, jambes), melanger(16, 0, jambes));
+  const pousse = Math.max(0, (part - 0.6) / 0.4);
+  const depart = auRack(appui);
+  if (!pousse) return depart;
+  const arrivee = auDessusDeLEpaule(appui);
+  const main = melangerLesAxes(depart.bras.main!, arrivee.bras.main!, pousse);
+  return {
+    ...appui,
+    haussement: melanger(2, 6, pousse),
+    bras: {
+      main,
+      coude: coudeSous(main, lEpaule(appui, melanger(-0.6, 1, pousse)), [0, 1, 0.05]),
+      prise: PAUMES_FACE_A_FACE,
+    },
+  };
+};
+
+const TEMPO_DU_THRUSTER: Repetition = {
+  aller: 1.1,
+  retour: 1.6,
+  enBas: 0.1,
+  enHaut: 0.35,
+  paliers: 9,
+  effortAller: 'explosif',
+  effortRetour: 'excentrique',
+};
+
+const LARGEUR_DU_BALLON = 0.13;
+
+// WHY: le ballon part de derrière la tête et ce sont les abdominaux qui le claquent au sol. Les
+// hanches reculent, le dos s'enroule un peu, les bras finissent près des pieds.
+const claquerAuSol = (part: number): Pose => {
+  const appui: Appui = {
+    ...surLesPieds({
+      ecart: 0.17,
+      ouverture: 12,
+      tibia: selon(part, 0, 3, 10, 17),
+      cuisse: selon(part, 1, 12, 40, 66),
+      talon: selon(part, 26, 10, 0, 0),
+    }),
+    penche: selon(part, -5, 16, 42, 56),
+    dos: selon(part, -8, 8, 18, 22),
+    haussement: selon(part, 8, 4, 0, 0),
+    tete: selon(part, 4, -4, -10, -12),
+  };
+  return {
+    ...appui,
+    bras: {
+      main: balancier(appui, LARGEUR_DU_BALLON, selon(part, 184, 128, 66, 22), 0.555),
+      coude: [1, 0.2, -0.3],
+      prise: melangerLesAxes(PAUMES_FACE_A_FACE, POUCES_DEVANT, part),
+    },
+  };
+};
+
+const lancerAuMur = (part: number): Pose => {
+  const jambes = Math.min(1, part / 0.7);
+  const appui: Appui = {
+    ...flechi(melanger(100, 1, jambes), melanger(18, 0, jambes)),
+    ...(part > 0.7 && {
+      ...surLesPieds({ ...PIEDS, tibia: 0, cuisse: 1, talon: melanger(0, 26, (part - 0.7) / 0.3) }),
+    }),
+  };
+  const pousse = Math.max(0, (part - 0.55) / 0.45);
+  const contre: Triplet = [LARGEUR_DU_BALLON, ...surLeThorax(appui, [0.1, 0.28])];
+  const epaule = lEpaule(appui, melanger(-0.4, 1, pousse));
+  const zenith: Triplet = [LARGEUR_DU_BALLON, epaule[1] + 0.53, epaule[2] + 0.2];
+  const main = melangerLesAxes(contre, zenith, pousse);
+  return {
+    ...appui,
+    haussement: 6 * pousse,
+    bras: {
+      main,
+      coude: melangerLesAxes([0.5, -1, 0.2], [1, -0.2, 0.2], pousse),
+      prise: melangerLesAxes(POUCES_EN_HAUT, PAUMES_FACE_A_FACE, pousse),
+    },
+  };
+};
+
+const RAIL_DU_RAMEUR = 0.285;
+const CALE_PIEDS: Jambe = { pied: [0.1, 0.14, 0.62], talon: -24, genou: [0.15, 1, 0.1] };
+const VOLANT: Triplet = [0, 0.55, 1.15];
+
+interface CoupDeRame {
+  assise: number;
+  buste: number;
+  dos: number;
+  tire: number;
+}
+
+// WHY: jambes, buste, bras à la traction ; bras, buste, jambes au retour. L'ordre fait le coup de
+// rame, et la poignée file droit vers le volant du début à la fin.
+const ramer = ({ assise, buste, dos, tire }: CoupDeRame): Pose => {
+  const appui: Appui = {
+    bassin: [0, assisA(RAIL_DU_RAMEUR), assise],
+    penche: buste,
+    dos,
+    tete: -buste * 0.5,
+    omoplates: melanger(-10, 12, tire),
+    jambe: { ...CALE_PIEDS, talon: assise > 0 ? -8 : -24 },
+  };
+  const [, epauleY, epauleZ] = lEpaule(appui);
+  const angle = (Math.atan2(VOLANT[2] - epauleZ, epauleY - VOLANT[1]) * 180) / Math.PI;
+  const tendue = balancier(appui, 0.18, angle);
+  const contreLeVentre: Triplet = [0.18, ...surLeThorax(appui, [-0.05, 0.2])];
+  const main = melangerLesAxes(tendue, contreLeVentre, tire);
+  return {
+    ...appui,
+    bras: { main, coude: melangerLesAxes([1, -0.4, 0], [0.5, -0.2, -1], tire), prise: PRONATION },
+  };
+};
+
+const coupDeRame: CoupDeRame[] = [
+  { assise: 0.24, buste: 26, dos: 6, tire: 0 },
+  { assise: 0.08, buste: 24, dos: 5, tire: 0 },
+  { assise: -0.12, buste: 14, dos: 3, tire: 0.05 },
+  { assise: -0.2, buste: -8, dos: 1, tire: 0.5 },
+  { assise: -0.21, buste: -18, dos: 0, tire: 1 },
+  { assise: -0.21, buste: -10, dos: 2, tire: 0.4 },
+  { assise: -0.2, buste: 16, dos: 5, tire: 0 },
+  { assise: -0.02, buste: 24, dos: 6, tire: 0 },
+];
+const [ATTAQUE, POUSSEE_1, POUSSEE_2, POUSSEE_3, DEGAGE, RETOUR_1, RETOUR_2, RETOUR_3] =
+  coupDeRame.map(ramer);
+
+const SKIER: Repetition = {
+  aller: 0.8,
+  retour: 1,
+  paliers: 5,
+  effortAller: 'explosif',
+  effortRetour: 'passage',
+};
+const tirerSurLesPoignees = (part: number): Pose => {
+  const appui: Appui = {
+    ...surLesPieds({
+      ecart: 0.13,
+      ouverture: 8,
+      tibia: selon(part, 0, 4, 10, 13),
+      cuisse: selon(part, 1, 12, 32, 42),
+      talon: selon(part, 14, 4, 0, 0),
+    }),
+    penche: selon(part, 2, 18, 38, 46),
+    dos: selon(part, -4, 6, 14, 16),
+    haussement: selon(part, 8, 2, -4, -4),
+    tete: selon(part, 0, -6, -10, -10),
+  };
+  return {
+    ...appui,
+    bras: plierLeCoude(appui, {
+      bras: melangerLesAxes([0, 0.75, 0.75], [0, -0.95, -0.35], selon(part, 0, 0.42, 0.78, 1)),
+      flexion: selon(part, 32, 62, 40, 14),
+      vers: [0, 1, 0.6],
+      ecart: 0.2,
+      prise: melangerLesAxes(PAUMES_FACE_A_FACE, POUCES_EN_HAUT, part),
+    }),
+  };
+};
+
+const PENTE = 0.14;
+const TAPIS_AU_CENTRE = 0.095;
+
+const auPas = (gauche: Jambe, droite: Jambe, reste: Partial<Pose>): Pose => ({
+  ...marcher(gauche, droite),
+  ...reste,
+});
+const surTapis = (jambe: Jambe): Jambe => ({
+  ...jambe,
+  pied: [jambe.pied![0], TAPIS_AU_CENTRE + jambe.pied![1] + jambe.pied![2] * PENTE, jambe.pied![2]],
+  talon: (jambe.talon ?? 0) - 6,
+});
+
+const BRAS_AVANT: Bras = { bras: [0.18, -1, 0.35], avant: [0, -0.62, 1], paume: [0, -0.4, 1] };
+const BRAS_ARRIERE: Bras = { bras: [0.2, -1, -0.42], avant: [0, -1, 0.12], paume: [0, -1, 0.1] };
+
+const PIED_QUI_PASSE: Jambe = { pied: [0.09, 0.09, -0.08], talon: 22, genou: [0.05, 0, 1] };
+const PIED_D_APPUI: Jambe = { pied: [0.09, 0, -0.04], genou: [0.05, 0, 1] };
+
+interface Pas {
+  duree?: number;
+  hauteur?: number;
+  reste?: (cote: 1 | -1, enDouble: boolean) => Partial<Pose>;
+  sol?: (jambe: Jambe) => Jambe;
+}
+
+// WHY: un pas, c'est quatre temps : double appui, puis la jambe libre passe pendant que le corps
+// monte de deux centimètres sur la jambe d'appui, et l'autre côté recommence.
+const enMarchant = ({
+  duree = 0.55,
+  hauteur = 0,
+  reste = () => ({}),
+  sol = (jambe) => jambe,
+}: Pas = {}): Cle[] =>
+  ([1, -1] as const).flatMap<Cle>((cote) => {
+    const [avant, arriere] = cote > 0 ? [PAS_AVANT, PAS_ARRIERE] : [PAS_ARRIERE, PAS_AVANT];
+    const [appui, libre] =
+      cote > 0 ? [PIED_D_APPUI, PIED_QUI_PASSE] : [PIED_QUI_PASSE, PIED_D_APPUI];
+    return [
       {
-        duree: 0.7,
-        pause: 0.08,
-        pose: debout({
-          bassin: [0, 0.87, 0.02],
-          penche: -4,
-          bras: { main: [0.1, 1.36, 0.55], coude: [1, -0.4, 0], prise: [-1, 0, 0] },
-          brasDroit: { bras: [0.55, -1, 0.1], avant: [0.2, -0.9, 0.4], paume: [0, -1, 0.3] },
-          jambe: { pied: [0.24, 0, 0], ouverture: 18, genou: [0.4, 0, 1] },
+        duree: duree / 2,
+        pose: auPas(sol(avant), sol(arriere), {
+          bassin: [0, 0.865 + hauteur, 0],
+          torsion: cote * -4,
+          ...reste(cote, true),
         }),
       },
-    ],
+      {
+        duree: duree / 2,
+        pose: auPas(sol(appui), sol(libre), {
+          bassin: [cote * 0.025, 0.895 + hauteur, 0],
+          ...reste(cote, false),
+        }),
+      },
+    ];
+  });
+
+const balancerLesBras = (cote: 1 | -1, enDouble: boolean): Partial<Pose> => {
+  if (!enDouble) {
+    const milieu: Bras = { bras: [0.18, -1, 0], avant: [0, -1, 0.5], paume: [0, -0.8, 0.8] };
+    return { bras: milieu, brasDroit: milieu };
+  }
+  return cote > 0
+    ? { bras: BRAS_ARRIERE, brasDroit: BRAS_AVANT }
+    : { bras: BRAS_AVANT, brasDroit: BRAS_ARRIERE };
+};
+
+const CHARGES_LE_LONG_DU_CORPS: Bras = {
+  bras: [0.2, -1, 0],
+  avant: [0.06, -1, 0.05],
+  prise: POUCES_DEVANT,
+};
+const POIGNEES_HEXAGONALES: Bras = {
+  bras: [0.24, -1, 0],
+  avant: [0.14, -1, 0.05],
+  prise: POUCES_DEVANT,
+};
+const BRAS_LIBRE_ECARTE: Bras = {
+  bras: [0.3, -1, 0],
+  avant: [0.12, -1, 0.2],
+  paume: [0, -1, 0.1],
+};
+
+const MAIN_AVANCEE: Bras = { main: [0.22, 0.045, 0.6], coude: [0.7, 0, -1], paume: [0, 0, 1] };
+const MAIN_RECULEE: Bras = { main: [0.22, 0.045, 0.36], coude: [0.7, 0, -1], paume: [0, 0, 1] };
+const MAIN_EN_VOL: Bras = { main: [0.22, 0.11, 0.48], coude: [0.7, 0, -1], paume: [0, -0.2, 1] };
+const PIED_AVANCE: Jambe = { pied: [0.14, 0, -0.28], talon: 62, genou: [0.3, 0, 1] };
+const PIED_RECULE: Jambe = { pied: [0.14, 0, -0.54], talon: 62, genou: [0.2, 0, 1] };
+const PIED_EN_VOL: Jambe = { pied: [0.14, 0.06, -0.41], talon: 62, genou: [0.25, 0, 1] };
+const A_QUATRE_PATTES = { bassin: [0, 0.585, -0.02] as Triplet, penche: 99, dos: -2, tete: -16 };
+
+// WHY: main et pied opposés avancent ensemble, genoux à quelques centimètres du sol. Le dos reste une
+// table : si les hanches se balancent, le gainage a lâché.
+const marcherCommeUnOurs = (): Cle[] =>
+  ([1, -1] as const).flatMap<Cle>((cote) => {
+    const pose = (a: Partial<Pose>, b: Partial<Pose>) => ({
+      ...A_QUATRE_PATTES,
+      ...(cote > 0 ? a : b),
+    });
+    return [
+      {
+        duree: 0.35,
+        pose: pose(
+          {
+            bras: MAIN_AVANCEE,
+            brasDroit: MAIN_RECULEE,
+            jambe: PIED_RECULE,
+            jambeDroite: PIED_AVANCE,
+          },
+          {
+            bras: MAIN_RECULEE,
+            brasDroit: MAIN_AVANCEE,
+            jambe: PIED_AVANCE,
+            jambeDroite: PIED_RECULE,
+          },
+        ) as Pose,
+      },
+      {
+        duree: 0.35,
+        pose: pose(
+          {
+            bras: { ...MAIN_AVANCEE, main: [0.22, 0.045, 0.51] },
+            brasDroit: MAIN_EN_VOL,
+            jambe: PIED_EN_VOL,
+            jambeDroite: { ...PIED_AVANCE, pied: [0.14, 0, -0.41] },
+          },
+          {
+            bras: MAIN_EN_VOL,
+            brasDroit: { ...MAIN_AVANCEE, main: [0.22, 0.045, 0.51] },
+            jambe: { ...PIED_AVANCE, pied: [0.14, 0, -0.41] },
+            jambeDroite: PIED_EN_VOL,
+          },
+        ) as Pose,
+      },
+    ];
+  });
+
+export const ELANS = {
+  epauleCharges: { porte: 'mains', azimut: 50, cles: epauler() },
+  epauleUnBras: { porte: 'mains', azimut: 50, cles: aUneMain(epauler()) },
+  epauleDeveloppeCharges: { porte: 'mains', azimut: 50, cles: epaulerEtPousser() },
+  epauleDeveloppeUnBras: { porte: 'mains', azimut: 50, cles: aUneMain(epaulerEtPousser()) },
+  arracheUnBras: { porte: 'mains', azimut: 50, cles: aUneMain(arracher()) },
+  thrusterHalteres: {
+    porte: 'mains',
+    azimut: 52,
+    cles: repeter(thrusterAuxHalteres, TEMPO_DU_THRUSTER),
   },
   lancerAuSol: {
     porte: 'jointes',
-    azimut: 58,
-    cles: [
-      {
-        duree: 0.9,
-        pause: 0.15,
-        pose: debout({
-          bassin: [0, 0.97, 0],
-          penche: -6,
-          bras: surLeBuste([0.13, 1.95, 0.05], [1, 0, 0.4], [0, 0, -1]),
-          jambe: { ...DEBOUT, talon: 26 },
-        }),
-      },
-      {
-        duree: 0.35,
-        pause: 0.3,
-        pose: penche({
-          bassin: [0, 0.6, -0.26],
-          penche: 66,
-          dos: 14,
-          bras: { main: [0.13, 0.24, 0.36], coude: [1, 0.2, -0.4], prise: [0, 0.3, 1] },
-        }),
-      },
-    ],
+    azimut: 64,
+    cles: repeter(claquerAuSol, {
+      aller: 0.45,
+      retour: 1,
+      enBas: 0.15,
+      enHaut: 0.35,
+      effortAller: 'explosif',
+      effortRetour: 'passage',
+    }),
   },
-  lancerAuMur: {
-    porte: 'jointes',
-    azimut: 45,
-    cles: [
-      {
-        duree: 1.2,
-        pause: 0.1,
-        pose: {
-          ...accroupi(surLeBuste([0.13, 1.34, 0.22], [0.6, -1, 0.2], [0, 1, 0])),
-          bassin: [0, 0.46, -0.22],
-        },
-      },
-      {
-        duree: 0.6,
-        pause: 0.2,
-        pose: debout({
-          bassin: [0, 0.95, 0.02],
-          bras: surLeBuste([0.13, 1.93, 0.18], [1, 0, 0.3], [0, 0.4, -1]),
-          jambe: { ...DEBOUT, talon: 26 },
-        }),
-      },
-    ],
-  },
+  lancerAuMur: { porte: 'jointes', azimut: 52, cles: repeter(lancerAuMur, TEMPO_DU_THRUSTER) },
   rameur: {
     porte: 'mains',
     sansColonne: true,
-    azimut: 66,
-    ancre: [0, 0.5, 1.15],
+    azimut: 72,
+    ancre: VOLANT,
+    continu: true,
     decor: [
       { type: 'banc', de: [0, 0.25, 0.7], a: [0, 0.25, -0.75], largeur: 0.14 },
       { type: 'caisson', lieu: [0, 0.3, 1.2], taille: [0.3, 0.6, 0.24] },
       { type: 'caisson', lieu: [0, 0.22, 0.88], taille: [0.42, 0.38, 0.04] },
     ],
     cles: [
-      { duree: 0.9, pause: 0.05, pose: ramer(0.2, 24, [0.18, 0.62, 0.86], [1, -0.4, 0]) },
-      { duree: 0.6, pose: ramer(-0.18, 10, [0.18, 0.66, 0.4], [1, -0.4, 0]) },
-      { duree: 0.35, pause: 0.1, pose: ramer(-0.2, -18, [0.18, 0.66, -0.12], [0.8, -0.2, -1]) },
-      { duree: 0.5, pose: ramer(-0.18, 14, [0.18, 0.64, 0.42], [1, -0.4, 0]) },
+      {
+        duree: 1.35,
+        effort: 'passage',
+        par: [
+          { part: 0.2, pose: RETOUR_1 },
+          { part: 0.45, pose: RETOUR_2 },
+          { part: 0.75, pose: RETOUR_3 },
+        ],
+        pose: ATTAQUE,
+      },
+      {
+        duree: 0.95,
+        effort: 'explosif',
+        par: [
+          { part: 0.28, pose: POUSSEE_1 },
+          { part: 0.55, pose: POUSSEE_2 },
+          { part: 0.78, pose: POUSSEE_3 },
+        ],
+        pose: DEGAGE,
+      },
     ],
   },
   tirageDeSki: {
     porte: 'jointes',
-    azimut: 60,
-    ancre: [0.14, 2.1, 0.62],
-    cles: entre(
-      debout({
-        penche: 6,
-        bras: surLeBuste([0.2, 1.82, 0.36], [1, -0.4, 0.4], [0, 0.2, -1]),
-      }),
-      {
-        bassin: [0, 0.76, -0.24],
-        penche: 46,
-        dos: 16,
-        tete: -10,
-        bras: surLeBuste([0.26, 0.92, 0.0], [0.6, 0.2, -1], [0, 0.2, 1]),
-        jambe: DEBOUT,
-      },
-      { aller: 0.7, retour: 1, enHaut: 0.05, enBas: 0.05 },
-    ),
+    azimut: 66,
+    ancre: [0.14, 2.1, 0.72],
+    continu: true,
+    cles: repeter(tirerSurLesPoignees, SKIER),
   },
-  marche: {
-    azimut: 62,
-    cles: [
-      {
-        duree: 0.55,
-        pose: { ...marcher(PAS_AVANT, PAS_ARRIERE), bras: BRAS_ARRIERE, brasDroit: BRAS_AVANT },
-      },
-      {
-        duree: 0.55,
-        pose: { ...marcher(PAS_ARRIERE, PAS_AVANT), bras: BRAS_AVANT, brasDroit: BRAS_ARRIERE },
-      },
-    ],
-  },
+  marche: { azimut: 66, continu: true, cles: enMarchant({ reste: balancerLesBras }) },
   marcheInclinee: {
-    azimut: 62,
+    azimut: 66,
+    continu: true,
     decor: [
       {
         type: 'banc',
@@ -348,48 +595,32 @@ export const ELANS = {
         dossier: true,
       },
     ],
-    cles: [
-      { duree: 0.55, pose: marcherEnPente(PAS_AVANT, PAS_ARRIERE, BRAS_ARRIERE, BRAS_AVANT) },
-      { duree: 0.55, pose: marcherEnPente(PAS_ARRIERE, PAS_AVANT, BRAS_AVANT, BRAS_ARRIERE) },
-    ],
+    cles: enMarchant({
+      hauteur: TAPIS_AU_CENTRE,
+      sol: surTapis,
+      reste: (cote, enDouble) => ({ ...balancerLesBras(cote, enDouble), penche: 7, tete: -4 }),
+    }),
+  },
+  marcheChargee: {
+    porte: 'mains',
+    azimut: 56,
+    continu: true,
+    cles: enMarchant({ duree: 0.7, reste: () => ({ bras: CHARGES_LE_LONG_DU_CORPS }) }),
   },
   marcheUnCote: {
     porte: 'mains',
-    azimut: 40,
-    cles: (
-      [
-        [PAS_AVANT, PAS_ARRIERE],
-        [PAS_ARRIERE, PAS_AVANT],
-      ] as const
-    ).map(([gauche, droite]) => ({
+    azimut: 42,
+    continu: true,
+    cles: enMarchant({
       duree: 0.7,
-      pose: {
-        ...marcher(gauche, droite),
-        brasDroit: { bras: [0.3, -1, 0], avant: [0.12, -1, 0.2], paume: [0, -1, 0.1] },
-      },
-    })),
+      reste: () => ({ bras: CHARGES_LE_LONG_DU_CORPS, brasDroit: BRAS_LIBRE_ECARTE }),
+    }),
   },
   marcheHexagonale: {
     porte: 'mains',
-    azimut: 50,
-    cles: (
-      [
-        [PAS_AVANT, PAS_ARRIERE],
-        [PAS_ARRIERE, PAS_AVANT],
-      ] as const
-    ).map(([gauche, droite]) => ({
-      duree: 0.7,
-      pose: {
-        ...marcher(gauche, droite),
-        bras: { bras: [0.24, -1, 0], avant: [0.14, -1, 0.05], prise: POUCES_DEVANT },
-      },
-    })),
+    azimut: 56,
+    continu: true,
+    cles: enMarchant({ duree: 0.7, reste: () => ({ bras: POIGNEES_HEXAGONALES }) }),
   },
-  marcheDeLOurs: {
-    azimut: 55,
-    cles: [
-      { duree: 0.6, pose: pasDeLOurs(1) },
-      { duree: 0.6, pose: pasDeLOurs(-1) },
-    ],
-  },
+  marcheDeLOurs: { azimut: 58, continu: true, cles: marcherCommeUnOurs() },
 } satisfies Record<string, Geste>;

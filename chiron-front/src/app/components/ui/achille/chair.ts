@@ -5,6 +5,11 @@ const LARGEUR_DE_LA_TEXTURE = 2048;
 const OCTETS_PAR_SOMMET = 6;
 const TEXELS_PAR_CORRECTIF = 2;
 
+// WHY: bras au zénith, la régression sort de ce qu'elle a appris et retourne les normales de
+// l'aisselle, qui vire au blanc. Mesuré sur la peau posée : bornées à 0,4, il en reste neuf
+// retournées au lieu de trois cents.
+const REDRESSEMENT_MAX = 0.4;
+
 export interface Noyaux {
   moyenne: number[];
   ecart: number[];
@@ -131,6 +136,8 @@ void corriger(inout vec3 lieu, inout vec3 normale) {
   }
   float miroir = gauche ? -1. : 1.;
   lieu += dl * vec3(miroir, 1., 1.);
+  float ampleur = length(dn);
+  dn *= ampleur > 0. ? ${REDRESSEMENT_MAX.toFixed(2)} * tanh(ampleur / ${REDRESSEMENT_MAX.toFixed(2)}) / ampleur : 0.;
   normale = normalize(normale + dn * vec3(miroir, 1., 1.));
 }`;
 }

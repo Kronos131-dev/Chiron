@@ -1,3 +1,4 @@
+import { Chaleurs } from '../../../shared/statue';
 import { Pose, Triplet } from './pose';
 
 export type Charge =
@@ -15,6 +16,7 @@ export type Charge =
   | 'levier'
   | 'hexagonale'
   | 'landmine'
+  | 'guidee'
   | 'aucune';
 
 export type Porte =
@@ -41,14 +43,26 @@ export type Decor =
   | { type: 'epaulieres' }
   | { type: 'assistance'; hauteur: number };
 
+export type Effort = 'excentrique' | 'concentrique' | 'explosif' | 'passage' | 'tenue';
+
+export interface Passage {
+  part: number;
+  pose: Pose;
+}
+
 export interface Cle {
   pose: Pose;
   duree: number;
   pause?: number;
+  effort?: Effort;
+  par?: Passage[];
+  renfort?: Chaleurs;
+  suite?: boolean;
 }
 
 export interface Geste {
   cles: Cle[];
+  continu?: boolean;
   porte?: Porte;
   ancre?: Triplet;
   ancreUnique?: boolean;
@@ -57,4 +71,5 @@ export interface Geste {
   pivot?: Triplet;
   decor?: Decor[];
   azimut?: number;
+  disques?: number;
 }

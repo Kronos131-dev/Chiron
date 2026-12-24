@@ -1,6 +1,8 @@
 import { Geste } from '../geste';
 import { ABDOS } from './abdos';
+import { BANCS } from './bancs';
 import { BRAS } from './bras';
+import { CHARNIERES } from './charnieres';
 import { CUISSES } from './cuisses';
 import { DOS } from './dos';
 import { ELANS } from './elans';
@@ -19,7 +21,9 @@ const TOUS = {
   ...TRONC,
   ...HALTEROPHILIE,
   ...ABDOS,
+  ...BANCS,
   ...BRAS,
+  ...CHARNIERES,
   ...CUISSES,
   ...DOS,
   ...ELANS,

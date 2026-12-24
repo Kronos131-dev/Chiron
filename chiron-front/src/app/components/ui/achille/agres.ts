@@ -23,6 +23,9 @@ const DROITE = new Vector3(1, 0, 0);
 const COTES: readonly Cote[] = ['G', 'D'];
 const RAYON_DE_LA_POIGNEE = 0.0145;
 const HAUTEUR_DE_LA_SELLERIE = 0.07;
+const DISQUES_DE_COMPETITION = 0.225;
+const HAUTEUR_DES_RAILS = 2.28;
+const DEMI_LARGEUR_DES_RAILS = 0.64;
 
 type Suivi = (corps: CorpsPose) => void;
 
@@ -57,7 +60,10 @@ export class Agres {
     roughness: 0.85,
   });
 
+  private readonly rayonDesDisques: number;
+
   constructor(geste: Geste, charge: Charge) {
+    this.rayonDesDisques = geste.disques ?? DISQUES_DE_COMPETITION;
     for (const decor of geste.decor ?? []) this.installer(decor);
     if (geste.porte) this.charger(charge, geste.porte, geste);
   }
@@ -135,12 +141,45 @@ export class Agres {
         this.piece(new CylinderGeometry(0.025, 0.025, 0.24, 18), this.acier, barre),
         cote * 0.84,
       );
-      [0.205, 0.205, 0.15].forEach((rayon, rang) => {
+      const grand = this.rayonDesDisques;
+      [grand, grand, grand * 0.72].forEach((rayon, rang) => {
         const disque = new CylinderGeometry(rayon, rayon, 0.032, 40);
         this.rouler(this.piece(disque, this.fonte, barre), cote * (0.755 + rang * 0.037));
       });
     }
     return barre;
+  }
+
+  // WHY: les rails d'un cadre guidé ne laissent qu'un axe à la barre, la verticale. Ils se dressent
+  // une fois pour toutes là où elle se trouve à la première image ; un geste qui la ferait sortir de
+  // cette ligne se verrait aussitôt.
+  private guider(barre: Object3D): void {
+    const montants = COTES.map(() => this.tige(0.026, this.fonte));
+    const rails = COTES.map(() => this.tige(0.014, this.acier));
+    const semelles = COTES.map(() => this.tige(0.026, this.fonte));
+    const traverse = this.tige(0.026, this.fonte);
+    const chariots = COTES.map(() =>
+      this.piece(new CylinderGeometry(0.034, 0.034, 0.13, 20), this.acier),
+    );
+    let pose = false;
+    this.suivis.push(() => {
+      const { z } = barre.position;
+      COTES.forEach((_, rang) => {
+        const x = (rang ? -1 : 1) * DEMI_LARGEUR_DES_RAILS;
+        chariots[rang].position.set(x, barre.position.y, z);
+        if (pose) return;
+        rails[rang](new Vector3(x, 0.04, z), new Vector3(x, HAUTEUR_DES_RAILS, z));
+        montants[rang](new Vector3(x, 0, z - 0.11), new Vector3(x, HAUTEUR_DES_RAILS, z - 0.11));
+        semelles[rang](new Vector3(x, 0.026, z - 0.5), new Vector3(x, 0.026, z + 0.5));
+      });
+      if (!pose) {
+        traverse(
+          new Vector3(-DEMI_LARGEUR_DES_RAILS, HAUTEUR_DES_RAILS, z - 0.11),
+          new Vector3(DEMI_LARGEUR_DES_RAILS, HAUTEUR_DES_RAILS, z - 0.11),
+        );
+      }
+      pose = true;
+    });
   }
 
   private haltere(): Group {
@@ -196,7 +235,7 @@ export class Agres {
       relierDeuxPoints(new Vector3(cote * 0.42, 0, 0), new Vector3(cote * 0.86, 0, 0));
       [0.6, 0.637, 0.674].forEach((x) => {
         this.rouler(
-          this.piece(new CylinderGeometry(0.205, 0.205, 0.032, 40), this.fonte, cadre),
+          this.piece(new CylinderGeometry(0.225, 0.225, 0.032, 40), this.fonte, cadre),
           cote * x,
         );
       });
@@ -245,8 +284,10 @@ export class Agres {
       this.articuler(geste.pivot);
       return;
     }
-    if (charge === 'barre' || charge === 'levier') {
-      this.tenirADeuxMains(this.barre(), 0);
+    if (charge === 'barre' || charge === 'levier' || charge === 'guidee') {
+      const barre = this.barre();
+      this.tenirADeuxMains(barre, 0);
+      if (charge === 'guidee') this.guider(barre);
       return;
     }
     if (porte === 'jointes') {
@@ -398,7 +439,7 @@ export class Agres {
     const ecart = new Vector3(...appui).sub(origine);
     if (charge === 'haltere') ecart.z += 0.045;
     const objet =
-      charge === 'barre' || charge === 'levier'
+      charge === 'barre' || charge === 'levier' || charge === 'guidee'
         ? this.barre()
         : surLesHanches && charge === 'haltere'
           ? this.haltere()
@@ -412,6 +453,7 @@ export class Agres {
       objet.position.copy(ecart).applyQuaternion(rotation).add(position);
       objet.quaternion.setFromUnitVectors(DROITE, DROITE.clone().applyQuaternion(rotation));
     });
+    if (charge === 'guidee') this.guider(objet);
   }
 
   private articuler([x, y, z]: Triplet): void {

@@ -1,0 +1,197 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { Vector3 } from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { Corps, decoder } from './corps';
+import { Deroule, harmoniserLeGeste } from './deroule';
+import { MOUVEMENTS, NomDeGeste } from './mouvements';
+import { CorpsPose, Cote, Pose, Squelette } from './pose';
+
+const COTES: Cote[] = ['G', 'D'];
+const IMAGES = 24;
+const CENTIMETRE = 0.01;
+const BOUT_DES_ORTEILS = 0.03;
+
+interface Image {
+  brute: Pose;
+  posee: CorpsPose;
+}
+
+describe('la justesse des gestes', () => {
+  let squelette: Squelette;
+
+  beforeAll(() => {
+    const octets = readFileSync('public/images/achille/achille-v1.bin');
+    const corps: Corps = decoder(new Uint8Array(octets).buffer);
+    squelette = new Squelette(corps);
+  });
+
+  const rejouer = (nom: NomDeGeste): Image[] => {
+    const deroule = new Deroule(harmoniserLeGeste(MOUVEMENTS[nom], squelette));
+    return Array.from({ length: IMAGES }, (_, rang) => {
+      const brute = deroule.poseA((rang * deroule.duree) / IMAGES);
+      return { brute, posee: squelette.poser(brute) };
+    });
+  };
+
+  const barre = ({ posee: { mains } }: Image) =>
+    mains.G.prise.clone().add(mains.D.prise).multiplyScalar(0.5);
+  const os = ({ posee }: Image, nom: string) => posee.os.get(nom)!.position;
+  const etendue = (valeurs: number[]) => Math.max(...valeurs) - Math.min(...valeurs);
+  const plusBas = (images: Image[]) =>
+    images.reduce((bas, image) => (barre(image).y < barre(bas).y ? image : bas));
+  const plusHaut = (images: Image[]) =>
+    images.reduce((haut, image) => (barre(image).y > barre(haut).y ? image : haut));
+  const flexionDuGenou = (image: Image, cote: Cote) => {
+    const genou = os(image, `jambe${cote}`);
+    const cuisse = genou.clone().sub(os(image, `cuisseHaut${cote}`));
+    const tibia = image.posee.chevilles[cote].clone().sub(genou);
+    return (cuisse.angleTo(tibia) * 180) / Math.PI;
+  };
+
+  describe('au développé couché', () => {
+    let images: Image[];
+    beforeAll(() => (images = rejouer('developpeCouche')));
+
+    it('pousse la barre vers le haut et vers les épaules, pas à la verticale', () => {
+      const [bas, haut] = [barre(plusBas(images)), barre(plusHaut(images))];
+      expect(haut.y - bas.y).toBeGreaterThan(20 * CENTIMETRE);
+      expect(bas.z - haut.z).toBeGreaterThan(5 * CENTIMETRE);
+    });
+
+    it('verrouille la barre au-dessus des épaules', () => {
+      const haut = plusHaut(images);
+      expect(Math.abs(barre(haut).z - os(haut, 'brasHautG').z)).toBeLessThan(5 * CENTIMETRE);
+    });
+
+    it('garde les avant-bras verticaux quand la barre touche la poitrine', () => {
+      const bas = plusBas(images);
+      const avantBras = bas.posee.mains.G.prise.clone().sub(os(bas, 'avantHautG')).normalize();
+      expect(avantBras.angleTo(new Vector3(0, 1, 0))).toBeLessThan(0.15);
+    });
+
+    it('creuse le dos sans décoller les fesses ni bouger les pieds', () => {
+      expect(etendue(images.map((image) => os(image, 'bassin').y))).toBeLessThan(CENTIMETRE);
+      expect(Math.min(...images.map(({ brute }) => brute.dos ?? 0))).toBeLessThan(-15);
+      for (const cote of COTES) {
+        const pieds = images.map(({ posee }) => posee.chevilles[cote]);
+        expect(etendue(pieds.map(({ z }) => z))).toBeLessThan(CENTIMETRE);
+        expect(etendue(pieds.map(({ y }) => y))).toBeLessThan(CENTIMETRE);
+      }
+    });
+
+    it('garde les jambes parallèles, chaque genou au-dessus de son pied', () => {
+      for (const image of images) {
+        for (const cote of COTES) {
+          const deport = os(image, `jambe${cote}`).x - image.posee.chevilles[cote].x;
+          expect(Math.abs(deport)).toBeLessThan(4 * CENTIMETRE);
+        }
+      }
+    });
+  });
+
+  it.each([
+    'developpeCoucheGuide',
+    'developpeCoucheSerreGuide',
+    'developpeInclineGuide',
+    'developpeDeclineGuide',
+    'developpeAssisGuide',
+    'rowingGuide',
+    'tirageMentonGuide',
+    'souleveJambesTenduesGuide',
+    'molletsGuide',
+    'shrugBarre',
+    'shrugArriere',
+    'squat',
+    'squatAvant',
+  ] as const)('monte la barre droit sur les rails dans %s', (nom) => {
+    const course = rejouer(nom).map((image) => barre(image).z);
+    expect(etendue(course)).toBeLessThan(2 * CENTIMETRE);
+  });
+
+  const milieuDuPied = (image: Image) => (image.posee.chevilles.G.z + os(image, 'orteilsG').z) / 2;
+
+  it.each(['squat', 'squatAvant'] as const)(
+    "garde la barre à l'aplomb du milieu du pied dans %s",
+    (nom) => {
+      for (const image of rejouer(nom)) {
+        expect(Math.abs(barre(image).z - milieuDuPied(image))).toBeLessThan(6 * CENTIMETRE);
+      }
+    },
+  );
+
+  it.each(['souleveDeTerre', 'souleveDeTerreSumo'] as const)(
+    'tire la barre depuis le milieu du pied jusque contre les cuisses dans %s',
+    (nom) => {
+      const images = rejouer(nom);
+      const [depart, fin] = [plusBas(images), plusHaut(images)];
+      expect(Math.abs(barre(depart).z - milieuDuPied(depart))).toBeLessThan(4 * CENTIMETRE);
+      expect(barre(fin).z - os(fin, 'cuisseHautG').z).toBeLessThan(14 * CENTIMETRE);
+      for (const image of images) {
+        expect(barre(image).z).toBeGreaterThan(image.posee.chevilles.G.z);
+        expect(barre(image).z).toBeLessThan(os(image, 'orteilsG').z + BOUT_DES_ORTEILS);
+      }
+    },
+  );
+
+  it.each(['traction', 'tractionSupination', 'tractionLarge', 'tractionNeutre'] as const)(
+    'laisse les mains en place sur la barre fixe dans %s',
+    (nom) => {
+      const images = rejouer(nom);
+      expect(etendue(images.map((image) => barre(image).y))).toBeLessThan(1.5 * CENTIMETRE);
+      expect(etendue(images.map((image) => os(image, 'tete').y))).toBeGreaterThan(0.25);
+    },
+  );
+
+  it.each(['planche', 'plancheBrasTendus', 'pompe', 'pompeDeclinee', 'pompeSuspendue'] as const)(
+    'tient les jambes tendues dans %s',
+    (nom) => {
+      for (const image of rejouer(nom)) {
+        for (const cote of COTES) expect(flexionDuGenou(image, cote)).toBeLessThan(10);
+      }
+    },
+  );
+
+  it.each(['pompe', 'pompeSerree', 'pompeInclinee', 'pompeDeclinee'] as const)(
+    "recule les coudes le long du corps en bas d'une %s",
+    (nom) => {
+      const bas = rejouer(nom).reduce((min, image) =>
+        os(image, 'brasHautG').y < os(min, 'brasHautG').y ? image : min,
+      );
+      expect(os(bas, 'avantHautG').z).toBeLessThan(os(bas, 'brasHautG').z - 10 * CENTIMETRE);
+    },
+  );
+
+  it('pose les mains là où chaque geste les demande', () => {
+    for (const nom of Object.keys(MOUVEMENTS) as NomDeGeste[]) {
+      for (const { brute, posee } of rejouer(nom)) {
+        for (const cote of COTES) {
+          const bras = cote === 'G' ? brute.bras : (brute.brasDroit ?? brute.bras);
+          if (!bras.main || bras.avecLeBuste) continue;
+          const [x, y, z] = bras.main;
+          const { prise, poignet } = posee.mains[cote];
+          const tenue = bras.paume || bras.auPoignet ? poignet : prise;
+          const manque = tenue.distanceTo(new Vector3(cote === 'G' ? x : -x, y, z));
+          expect(manque, `${nom} ${cote}`).toBeLessThan(4 * CENTIMETRE);
+        }
+      }
+    }
+  });
+
+  it('ne traverse jamais le sol', () => {
+    for (const nom of Object.keys(MOUVEMENTS) as NomDeGeste[]) {
+      for (const image of rejouer(nom)) {
+        for (const cote of COTES) {
+          const plancher = Math.min(
+            os(image, `jambe${cote}`).y,
+            image.posee.chevilles[cote].y,
+            os(image, `orteils${cote}`).y,
+            os(image, `avantHaut${cote}`).y,
+            image.posee.mains[cote].prise.y,
+          );
+          expect(plancher, `${nom} ${cote}`).toBeGreaterThan(-3 * CENTIMETRE);
+        }
+      }
+    }
+  });
+});

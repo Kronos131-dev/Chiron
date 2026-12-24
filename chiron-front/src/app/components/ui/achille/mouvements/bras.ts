@@ -1,135 +1,347 @@
-import { Geste } from '../geste';
+import { Cle, Decor, Geste } from '../geste';
 import { Bras, Pose, Triplet } from '../pose';
+import { Repetition, enCharniere, jalonner, melanger, repeter, selon } from './appuis';
+import { DECLINE, Dossier, INCLINE, PETITS_DISQUES, PLAT, dessiner, installer } from './bancs';
 import {
-  FENDU,
-  MAIN_LIBRE,
-  assis,
-  bancIncline,
-  bancVentral,
-  couche,
-  debout,
-  entre,
-} from './postures';
-import { BANC_DECLINE, DESCENDRE, decline, elever } from './poussee';
+  Charniere,
+  POUCES_DEVANT,
+  PRONATION,
+  SUPINATION,
+  melangerLesAxes,
+  pencherAvec,
+  plierLeCoude,
+  replier,
+} from './membres';
+import { FENDU, MAIN_LIBRE, TABOURET, assis, bancVentral, debout } from './postures';
+import { ASSISE_DROITE, ASSIS_ADOSSE, DEBOUT_GAINE, DERRIERE_LA_BARRE, fendu } from './poussee';
 
-const SUPINATION: Triplet = [1, 0, 0];
-const PRONATION: Triplet = [-1, 0, 0];
-const COUDE_AU_CORPS: Triplet = [0.16, -1, 0];
-const FLEXION = { aller: 1.1, retour: 1.7 };
+const FLECHIR: Repetition = { aller: 1.1, retour: 1.9, enHaut: 0.3, enBas: 0.2 };
+const ETENDRE: Repetition = { aller: 1.1, retour: 1.7, enHaut: 0.4, enBas: 0.2 };
+const COUDE_TENDU = 7;
+const COUDE_PLIE = 138;
+const EN_ARRIERE: Triplet = [0, 0, -1];
 
-const avantBras = (avant: Triplet, prise: Triplet, bras = COUDE_AU_CORPS): Bras => ({
-  bras,
-  avant,
-  prise,
-});
-const BAS = avantBras([0.06, -1, 0.2], SUPINATION);
-const HAUT = avantBras([0.05, 0.8, 0.62], SUPINATION, [0.16, -1, 0.15]);
-const OUVERT_BAS = avantBras([0.5, -1, 0.16], [0.6, 0, -1], [0.2, -1, -0.02]);
-const OUVERT_HAUT = avantBras([0.72, 0.62, 0.34], [0.5, 0, -1], [0.2, -1, 0.06]);
-const MARTEAU_BAS = avantBras([0.05, -1, 0.2], [0, 0, 1]);
-const MARTEAU_HAUT = avantBras([0, 0.8, 0.62], [0, 1, -0.4], [0.16, -1, 0.14]);
-const MARTEAU_CROISE = avantBras([-0.85, 0.6, 0.5], [0.2, 1, -0.4], [0.1, -1, 0.2]);
+type Appui = Omit<Pose, 'bras'>;
+type Prises = (part: number) => Triplet;
+
+const flexionA = (part: number) => melanger(COUDE_TENDU, COUDE_PLIE, part);
+const coudeAuCorps = (part: number): Triplet => [0.15, -1, 0.015 + 0.13 * part ** 3];
+
+const EN_SUPINATION: Prises = () => SUPINATION;
+const EN_PRONATION: Prises = () => PRONATION;
+const EN_MARTEAU: Prises = (part) => melangerLesAxes(POUCES_DEVANT, [0, 1, -0.5], part);
+const EN_TOURNANT: Prises = (part) => [
+  selon(part, 0, 0.6, 1, 1, 1),
+  0,
+  selon(part, 1, 0.8, 0.15, 0, 0),
+];
+
+const devantLesCuisses = (part: number): Triplet => [0.15, -1, 0.2 - 0.04 * part];
+
+const tenirUneBarre = (
+  appui: Appui,
+  ecart: number,
+  prises: Prises,
+  reste: Partial<Charniere> = {},
+  plieA?: number,
+): Cle[] =>
+  repeter(
+    (part) => ({
+      ...appui,
+      bras: plierLeCoude(appui, {
+        bras: devantLesCuisses(part),
+        flexion: melanger(14, COUDE_PLIE, part),
+        ecart,
+        prise: prises(part),
+        ...reste,
+        ...(plieA && { flexion: melanger(COUDE_TENDU, plieA, part) }),
+      }),
+    }),
+    FLECHIR,
+  );
+
+const flechirLibre = (
+  appui: Appui,
+  prises: Prises,
+  haut: (part: number) => Triplet = coudeAuCorps,
+  autre?: Bras,
+): Cle[] =>
+  repeter(
+    (part) => ({
+      ...appui,
+      bras: replier(haut(part), flexionA(part), prises(part)),
+      ...(autre && { brasDroit: autre }),
+    }),
+    FLECHIR,
+  );
+
+const ouvertVersLExterieur = (part: number): Bras =>
+  replier([0.22, -1, 0.02 + 0.08 * part], flexionA(part), [0.7, 0, -0.7], [0.85, 0, 1]);
+
+const CURL_INCLINE: Dossier = { penche: 42, pied: [0, 0.42, -0.13], longueur: 0.9 };
 
 const VENTRAL: Triplet = [0, 0.8, -0.2];
-const surLeVentre = (bras: Bras): Pose => ({
+const SUR_LE_VENTRE: Appui = {
   bassin: VENTRAL,
   penche: 48,
-  tete: -14,
-  bras,
+  tete: -24,
   jambe: { pied: [0.18, 0, -0.56], talon: 40, genou: [0.1, 0, 1] },
+};
+const PUPITRE: Decor[] = [
+  TABOURET,
+  { type: 'banc', de: [0, 1.0, 0.18], a: [0, 0.74, 0.5], largeur: 0.56 },
+];
+const AU_PUPITRE: Appui = {
+  ...assis(),
+  penche: 14,
+  tete: -6,
+  haussement: 4,
+  jambe: { pied: [0.32, 0, 0.3], ouverture: 20, genou: [0.7, 0.6, 0.6] },
+};
+const SUR_LE_PUPITRE: Triplet = [-0.06, -0.76, 0.72];
+
+const COUDE_SUR_LA_CUISSE: Appui = {
+  ...assis(),
+  penche: 40,
+  dos: 10,
+  tete: -6,
+  torsion: 8,
+  jambe: { pied: [0.36, 0, 0.32], ouverture: 30, genou: [0.9, 0.6, 0.6] },
+};
+const MAIN_SUR_LA_CUISSE: Bras = {
+  main: [0.29, 0.64, 0.29],
+  coude: [1, 0.3, 0],
+  paume: [-0.2, -0.45, 0.9],
+};
+
+function zottman(): Cle[] {
+  const lever =
+    (prise: Triplet) =>
+    (part: number): Pose =>
+      debout({ bras: replier(coudeAuCorps(part), flexionA(part), prise) });
+  const [paumeDessus, paumeDessous] = [lever(SUPINATION), lever(PRONATION)];
+  return [
+    { duree: 0.45, pause: 0.1, effort: 'passage', pose: paumeDessus(0) },
+    {
+      duree: 1.1,
+      pause: 0.1,
+      effort: 'concentrique',
+      par: jalonner(paumeDessus),
+      pose: paumeDessus(1),
+    },
+    {
+      duree: 0.5,
+      effort: 'passage',
+      par: [{ part: 0.5, pose: lever([0, 1, -0.5])(1) }],
+      pose: paumeDessous(1),
+    },
+    {
+      duree: 2.2,
+      pause: 0.1,
+      effort: 'excentrique',
+      par: jalonner((part) => paumeDessous(1 - part)),
+      pose: paumeDessous(0),
+    },
+  ];
+}
+
+function marteauCroise(): Cle[] {
+  const bas = replier(coudeAuCorps(0), COUDE_TENDU, POUCES_DEVANT);
+  const enTravers = (part: number): Bras =>
+    replier(
+      [0.13, -1, 0.04 + 0.12 * part],
+      melanger(COUDE_TENDU, 122, part),
+      melangerLesAxes(POUCES_DEVANT, [0.2, 1, -0.4], part),
+      [-0.75, 0, 1],
+    );
+  const gauche = (part: number) => debout({ bras: enTravers(part), brasDroit: bas });
+  const droite = (part: number) => debout({ bras: bas, brasDroit: enTravers(part) });
+  return [gauche, droite].flatMap<Cle>((cote) => [
+    { duree: 1.1, pause: 0.2, effort: 'concentrique', par: jalonner(cote), pose: cote(1) },
+    {
+      duree: 1.6,
+      pause: 0.15,
+      effort: 'excentrique',
+      par: jalonner((part) => cote(1 - part)),
+      pose: cote(0),
+    },
+  ]);
+}
+
+const curlTraine = (part: number): Pose => ({
+  ...DEBOUT_GAINE,
+  bras: {
+    main: [0.27, melanger(0.86, 1.24, part), selon(part, 0.13, 0.19, 0.205, 0.2)],
+    coude: [0.25, -0.35 + 0.2 * part, -1],
+    prise: SUPINATION,
+  },
 });
 
-const NUQUE_BAS: Bras = { bras: [0.2, 1, 0.16], avant: [-0.5, -0.7, -0.62], prise: [0, 0, -1] };
-const NUQUE_HAUT: Bras = { bras: [0.12, 1, 0.05], avant: [-0.5, 1, 0], prise: [0, 0, -1] };
+interface Extension extends Partial<Charniere> {
+  ferme: number;
+  ouvert?: number;
+}
 
-const assisCoudeSurCuisse = (avant: Triplet): Pose =>
-  assis({
-    penche: 40,
-    dos: 10,
-    tete: -6,
-    torsion: 8,
-    bras: avantBras(avant, SUPINATION, [0.02, -1, 0.22]),
-    brasDroit: { main: [0.29, 0.64, 0.29], coude: [1, 0.3, 0], paume: [-0.2, -0.45, 0.9] },
-    jambe: { pied: [0.36, 0, 0.32], ouverture: 30, genou: [0.9, 0.6, 0.6] },
-  });
+const etendre = (
+  appui: Appui,
+  { ferme, ouvert = 3, bras = [0, -1, 0], ...reste }: Extension,
+  autre?: Bras,
+  tempo: Repetition = ETENDRE,
+): Cle[] =>
+  repeter(
+    (part) => ({
+      ...appui,
+      bras: plierLeCoude(appui, { bras, flexion: melanger(ferme, ouvert, part), ...reste }),
+      ...(autre && { brasDroit: autre }),
+    }),
+    tempo,
+  );
+
+const FACE_A_LA_POULIE: Appui = { ...enCharniere(14, { tibia: 5 }), dos: -3, tete: -8 };
+const LE_LONG_DES_COTES: Triplet = [0.05, -1, 0.02];
+const A_COTE_DE_LA_TETE: Triplet = [-0.04, 1, 0.12];
+const COUDES_SERRES: Triplet = [-0.2, 1, 0.12];
+const DOS_A_LA_POULIE: Appui = fendu(24, { bassin: [0, 0.862, 0.02], dos: -4 });
+
+const auFront = (dossier: Dossier, ecart: number, prise: Triplet = PRONATION): Cle[] => {
+  const pose = installer(dossier, { pont: dossier === DECLINE ? 6 : 12, omoplates: 2 });
+  return etendre(
+    pose,
+    {
+      ferme: 104,
+      ouvert: 4,
+      bras: [-0.04, 1, -0.24],
+      vers: [0, -0.24, -1],
+      ecart,
+      prise,
+    },
+    undefined,
+    { ...ETENDRE, retour: 1.9 },
+  );
+};
+
+const PENCHE_EN_AVANT: Appui = { ...enCharniere(66, { tibia: 8 }), dos: -4, tete: -16 };
 
 export const BRAS = {
+  curl: { porte: 'mains', azimut: 38, cles: flechirLibre(DEBOUT_GAINE, EN_TOURNANT) },
+  curlBarre: {
+    porte: 'mains',
+    azimut: 50,
+    disques: PETITS_DISQUES,
+    cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.29, EN_SUPINATION),
+  },
+  curlSerre: {
+    porte: 'mains',
+    azimut: 50,
+    disques: PETITS_DISQUES,
+    cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.16, EN_SUPINATION),
+  },
+  curlMarteau: {
+    porte: 'mains',
+    ancre: [0, 0.12, 0.62],
+    azimut: 38,
+    cles: flechirLibre(DEBOUT_GAINE, EN_MARTEAU),
+  },
+  curlMarteauCorde: {
+    porte: 'jointes',
+    ancre: [0, 0.12, 0.62],
+    azimut: 50,
+    cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.1, EN_MARTEAU),
+  },
+  curlInverse: {
+    porte: 'mains',
+    ancre: [0, 0.12, 0.62],
+    azimut: 50,
+    disques: PETITS_DISQUES,
+    cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.27, EN_PRONATION),
+  },
+  curlPoulie: {
+    porte: 'mains',
+    azimut: 54,
+    ancre: [0, 0.12, 0.62],
+    cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.23, EN_SUPINATION),
+  },
+  curlIncline: {
+    porte: 'mains',
+    azimut: 56,
+    decor: dessiner(CURL_INCLINE),
+    cles: flechirLibre(installer(CURL_INCLINE, { pont: 6, omoplates: 8 }), EN_TOURNANT, (part) => [
+      0.13,
+      -1,
+      0.02 + 0.06 * part,
+    ]),
+  },
+  curlInclineMarteau: {
+    porte: 'mains',
+    azimut: 56,
+    decor: dessiner(CURL_INCLINE),
+    cles: flechirLibre(installer(CURL_INCLINE, { pont: 6, omoplates: 8 }), EN_MARTEAU, (part) => [
+      0.13,
+      -1,
+      0.02 + 0.06 * part,
+    ]),
+  },
+  curlPupitre: {
+    porte: 'mains',
+    ancre: [0, 0.15, 1.2],
+    pivot: [0.37, 0.82, 0.36],
+    azimut: 60,
+    disques: 0.13,
+    decor: PUPITRE,
+    cles: tenirUneBarre(AU_PUPITRE, 0.2, EN_SUPINATION, { bras: SUR_LE_PUPITRE }, 112),
+  },
   curlAssis: {
     porte: 'mains',
     azimut: 40,
-    decor: bancIncline(8),
-    cles: entre(couche(8, BAS), couche(8, HAUT), FLEXION),
+    decor: dessiner(ASSISE_DROITE),
+    cles: flechirLibre(ASSIS_ADOSSE, EN_TOURNANT),
   },
   curlInterieurAssis: {
     porte: 'mains',
     azimut: 25,
-    decor: bancIncline(8),
-    cles: entre(couche(8, OUVERT_BAS), couche(8, OUVERT_HAUT), FLEXION),
+    decor: dessiner(ASSISE_DROITE),
+    cles: repeter((part) => ({ ...ASSIS_ADOSSE, bras: ouvertVersLExterieur(part) }), FLECHIR),
   },
   curlInterieur: {
     porte: 'mains',
     azimut: 25,
-    cles: elever(OUVERT_BAS, OUVERT_HAUT),
+    cles: repeter((part) => ({ ...DEBOUT_GAINE, bras: ouvertVersLExterieur(part) }), FLECHIR),
   },
   curlConcentration: {
     porte: 'mains',
     azimut: 30,
     decor: [{ type: 'banc', de: [0, 0.4, 0.2], a: [0, 0.4, -0.5] }],
-    cles: entre(
-      assisCoudeSurCuisse([-0.05, -1, 0.12]),
-      assisCoudeSurCuisse([-0.12, 0.62, 0.72]),
-      FLEXION,
+    cles: flechirLibre(
+      COUDE_SUR_LA_CUISSE,
+      EN_SUPINATION,
+      () => [0.02, -1, 0.2],
+      MAIN_SUR_LA_CUISSE,
     ),
   },
-  curlZottman: {
-    porte: 'mains',
-    azimut: 38,
-    cles: [
-      { duree: 0.3, pause: 0.1, pose: debout({ bras: BAS }) },
-      { duree: 1.1, pause: 0.1, pose: debout({ bras: HAUT }) },
-      { duree: 0.3, pose: debout({ bras: { ...HAUT, prise: [0, 1, -0.4] } }) },
-      { duree: 0.3, pose: debout({ bras: { ...HAUT, prise: PRONATION } }) },
-      { duree: 1.6, pause: 0.1, pose: debout({ bras: { ...BAS, prise: PRONATION } }) },
-      { duree: 0.3, pose: debout({ bras: { ...BAS, prise: [0, 0, 1] } }) },
-    ],
-  },
+  curlZottman: { porte: 'mains', azimut: 38, cles: zottman() },
   curlUnBras: {
     porte: 'mains',
     azimut: 38,
     ancre: [0.24, 0.12, 0.62],
     ancreUnique: true,
-    cles: entre(
-      debout({ bras: BAS, brasDroit: MAIN_LIBRE }),
-      debout({ bras: HAUT, brasDroit: MAIN_LIBRE }),
-      FLEXION,
-    ),
+    cles: flechirLibre(DEBOUT_GAINE, EN_SUPINATION, coudeAuCorps, MAIN_LIBRE),
   },
   curlMarteauUnBras: {
     porte: 'mains',
     azimut: 38,
-    cles: entre(
-      debout({ bras: MARTEAU_BAS, brasDroit: MAIN_LIBRE }),
-      debout({ bras: MARTEAU_HAUT, brasDroit: MAIN_LIBRE }),
-      FLEXION,
-    ),
+    cles: flechirLibre(DEBOUT_GAINE, EN_MARTEAU, coudeAuCorps, MAIN_LIBRE),
   },
-  curlMarteauCroise: {
-    porte: 'mains',
-    azimut: 28,
-    cles: [
-      { duree: 1.2, pause: 0.15, pose: debout({ bras: MARTEAU_BAS, brasDroit: MARTEAU_BAS }) },
-      { duree: 1, pause: 0.2, pose: debout({ bras: MARTEAU_CROISE, brasDroit: MARTEAU_BAS }) },
-      { duree: 1.2, pause: 0.15, pose: debout({ bras: MARTEAU_BAS, brasDroit: MARTEAU_BAS }) },
-      { duree: 1, pause: 0.2, pose: debout({ bras: MARTEAU_BAS, brasDroit: MARTEAU_CROISE }) },
-    ],
-  },
+  curlMarteauCroise: { porte: 'mains', azimut: 28, cles: marteauCroise() },
   curlPouliesHautes: {
     porte: 'jointes',
     azimut: 18,
     ancre: [1.25, 1.75, 0],
-    cles: elever(
-      { bras: [1, 0.04, 0.06], avant: [1, 0.1, 0.12], prise: [0, 0.1, -1] },
-      { bras: [1, 0.06, 0.06], avant: [-0.62, 0.75, 0.12], prise: [0, 0.1, -1] },
+    cles: repeter(
+      (part) => ({
+        ...DEBOUT_GAINE,
+        bras: replier([1, 0.03, 0.08], melanger(6, 132, part), EN_ARRIERE, [0, 1, 0.12]),
+      }),
+      FLECHIR,
     ),
   },
   curlBayesien: {
@@ -137,159 +349,170 @@ export const BRAS = {
     azimut: 66,
     ancre: [0.24, 0.12, -0.95],
     ancreUnique: true,
-    cles: entre(
-      debout({
-        ...FENDU,
-        bassin: [0, 0.89, -0.05],
-        bras: avantBras([0.05, -1, -0.32], SUPINATION, [0.12, -1, -0.42]),
-        brasDroit: MAIN_LIBRE,
-      }),
-      debout({
-        ...FENDU,
-        bassin: [0, 0.89, -0.05],
-        bras: avantBras([0.05, 0.62, 0.75], SUPINATION, [0.12, -1, -0.3]),
-        brasDroit: MAIN_LIBRE,
-      }),
-      FLEXION,
+    cles: flechirLibre(
+      { ...FENDU, bassin: [0, 0.885, -0.04], penche: 6, tete: -4 },
+      EN_SUPINATION,
+      (part) => [0.11, -1, -0.44 + 0.1 * part],
+      MAIN_LIBRE,
     ),
   },
   curlTraine: {
     porte: 'mains',
-    azimut: 60,
-    cles: elever(
-      avantBras([0.05, -1, 0.24], SUPINATION),
-      avantBras([0.02, 0.08, 1], SUPINATION, [0.3, -0.72, -0.72]),
-    ),
+    azimut: 66,
+    disques: PETITS_DISQUES,
+    cles: repeter(curlTraine, FLECHIR),
   },
   curlAraignee: {
     porte: 'mains',
-    azimut: 60,
+    azimut: 66,
+    disques: 0.13,
     decor: [bancVentral(VENTRAL, 48)],
-    cles: entre(
-      surLeVentre(avantBras([0, -1, 0.08], SUPINATION, [0.02, -1, 0.1])),
-      surLeVentre(avantBras([0, 0.62, 0.76], SUPINATION, [0.02, -1, 0.14])),
-      FLEXION,
-    ),
+    cles: tenirUneBarre(SUR_LE_VENTRE, 0.24, EN_SUPINATION, { bras: [0, -1, 0.06] }, 122),
   },
   curlInclineVentral: {
     porte: 'mains',
-    azimut: 60,
+    azimut: 66,
     decor: [bancVentral(VENTRAL, 48)],
-    cles: entre(
-      surLeVentre(avantBras([0, -1, 0.08], [0, 0, 1], [0.02, -1, 0.1])),
-      surLeVentre(avantBras([0, 0.62, 0.76], [0, 1, -0.6], [0.02, -1, 0.14])),
-      FLEXION,
+    cles: flechirLibre(SUR_LE_VENTRE, EN_MARTEAU, () => [0.02, -1, 0.06]),
+  },
+  extensionPoulie: {
+    porte: 'mains',
+    azimut: 56,
+    ancre: [0, 2.1, 0.5],
+    cles: etendre(FACE_A_LA_POULIE, {
+      ferme: 112,
+      bras: LE_LONG_DES_COTES,
+      ecart: 0.17,
+      prise: PRONATION,
+    }),
+  },
+  extensionPoulieInversee: {
+    porte: 'mains',
+    azimut: 56,
+    ancre: [0, 2.1, 0.5],
+    cles: etendre(FACE_A_LA_POULIE, {
+      ferme: 108,
+      bras: LE_LONG_DES_COTES,
+      ecart: 0.17,
+      prise: SUPINATION,
+    }),
+  },
+  extensionPoulieUnBras: {
+    porte: 'mains',
+    azimut: 56,
+    ancre: [0.18, 2.1, 0.5],
+    ancreUnique: true,
+    cles: etendre(
+      FACE_A_LA_POULIE,
+      { ferme: 112, bras: LE_LONG_DES_COTES, prise: [0, 0.8, 0.6] },
+      MAIN_LIBRE,
+    ),
+  },
+  extensionNuque: {
+    porte: 'jointes',
+    azimut: 62,
+    cles: etendre(DEBOUT_GAINE, {
+      ferme: 122,
+      bras: COUDES_SERRES,
+      vers: EN_ARRIERE,
+      ecart: 0.05,
+      prise: EN_ARRIERE,
+    }),
+  },
+  extensionNuqueAssise: {
+    porte: 'jointes',
+    azimut: 60,
+    decor: [TABOURET],
+    cles: etendre(assis({ dos: -3 }), {
+      ferme: 122,
+      bras: COUDES_SERRES,
+      vers: EN_ARRIERE,
+      ecart: 0.05,
+      prise: EN_ARRIERE,
+    }),
+  },
+  extensionNuqueBarre: {
+    porte: 'mains',
+    azimut: 62,
+    disques: 0.13,
+    cles: etendre(DEBOUT_GAINE, {
+      ferme: 118,
+      bras: A_COTE_DE_LA_TETE,
+      vers: EN_ARRIERE,
+      ecart: 0.17,
+      prise: PRONATION,
+    }),
+  },
+  extensionNuqueUnBras: {
+    porte: 'mains',
+    azimut: 56,
+    cles: etendre(
+      DEBOUT_GAINE,
+      {
+        ferme: 124,
+        bras: [0.02, 1, 0.08],
+        vers: [-0.55, 0, -1],
+        prise: [0.3, 0, -1],
+      },
+      MAIN_LIBRE,
     ),
   },
   extensionNuqueCorde: {
     porte: 'jointes',
-    azimut: 66,
+    azimut: 70,
     ancre: [0, 0.14, -0.95],
-    cles: entre(
-      debout({
-        ...FENDU,
-        penche: 14,
-        bassin: [0, 0.89, 0],
-        bras: { bras: [0.12, 1, 0.42], avant: [-0.16, -0.55, -0.85], prise: [0, 0.4, -1] },
-      }),
-      debout({
-        ...FENDU,
-        penche: 14,
-        bassin: [0, 0.89, 0],
-        bras: { bras: [0.1, 1, 0.42], avant: [-0.06, 1, 0.42], prise: [0, 0.4, -1] },
-      }),
-      { enHaut: 0.35 },
-    ),
+    cles: etendre(DOS_A_LA_POULIE, {
+      ferme: 112,
+      bras: pencherAvec([-0.18, 1, 0.12], 20),
+      vers: pencherAvec(EN_ARRIERE, 20),
+      ecart: 0.09,
+      prise: [0, 0.4, -1],
+    }),
   },
-  extensionNuqueAssise: {
-    porte: 'jointes',
-    azimut: 58,
-    decor: bancIncline(6),
-    cles: entre(couche(6, NUQUE_BAS), couche(6, NUQUE_HAUT), { aller: 1.1, retour: 1.6 }),
-  },
-  extensionNuqueUnBras: {
+  barreAuFront: {
     porte: 'mains',
-    azimut: 52,
-    cles: entre(
-      debout({
-        bras: { bras: [0.15, 1, 0.12], avant: [-0.45, -0.7, -0.6], prise: [0, 0.3, -1] },
-        brasDroit: MAIN_LIBRE,
-      }),
-      debout({
-        bras: { bras: [0.1, 1, 0.05], avant: [-0.05, 1, 0], prise: [0, 0, -1] },
-        brasDroit: MAIN_LIBRE,
-      }),
-      { aller: 1.1, retour: 1.6 },
-    ),
+    ancre: [0, 0.5, -1.75],
+    azimut: 66,
+    disques: 0.13,
+    decor: dessiner(PLAT),
+    cles: auFront(PLAT, 0.18),
   },
   barreAuFrontDecline: {
     porte: 'mains',
-    azimut: 62,
-    decor: BANC_DECLINE,
-    cles: entre(
-      decline({ bras: [0, 1, -0.12], avant: [-0.1, 1, -0.08] }),
-      decline({ bras: [0, 1, -0.2], avant: [-0.1, -0.2, -1] }),
-      DESCENDRE,
-    ),
+    azimut: 66,
+    disques: 0.13,
+    decor: dessiner(DECLINE),
+    cles: auFront(DECLINE, 0.18),
   },
   barreAuFrontIncline: {
     porte: 'mains',
-    azimut: 62,
+    azimut: 66,
+    disques: 0.13,
     ancre: [0, 0.2, -1.4],
-    decor: bancIncline(50),
-    cles: entre(
-      couche(50, { bras: [0, 1, 0.12], avant: [-0.1, 1, 0.1] }),
-      couche(50, { bras: [0, 1, 0.05], avant: [-0.1, -0.25, -1] }),
-      DESCENDRE,
-    ),
+    decor: dessiner(INCLINE),
+    cles: auFront(INCLINE, 0.18),
   },
   haltereAuFront: {
     porte: 'mains',
-    azimut: 62,
-    decor: [{ type: 'banc', de: [0, 0.4, 0.2], a: [0, 0.4, -0.98] }],
-    cles: entre(
-      couche(88, { bras: [0.02, 1, -0.15], avant: [-0.02, 1, -0.1], prise: [0, 0, -1] }),
-      couche(88, { bras: [0.02, 1, -0.22], avant: [-0.02, -0.25, -1], prise: [0, -1, 0.2] }),
-      DESCENDRE,
-    ),
+    azimut: 66,
+    decor: dessiner(PLAT),
+    cles: auFront(PLAT, 0.22, [0, 0, -1]),
   },
-  extensionPoulieUnBras: {
+  kickback: {
     porte: 'mains',
-    azimut: 52,
-    ancre: [0.18, 2.1, 0.5],
-    ancreUnique: true,
-    cles: entre(
-      debout({
-        penche: 10,
-        bassin: [0, 0.89, -0.05],
-        bras: { bras: [0.08, -1, 0.05], avant: [-0.05, 0.45, 0.9], prise: [0, 1, -0.4] },
-        brasDroit: MAIN_LIBRE,
+    ancre: [0.12, 0.35, 0.95],
+    azimut: 70,
+    cles: repeter(
+      (part) => ({
+        ...PENCHE_EN_AVANT,
+        bras: replier(
+          [0.06, 0.06, -1],
+          melanger(92, 4, part),
+          melangerLesAxes(POUCES_DEVANT, [0, -1, 0], part),
+          [0, -1, 0],
+        ),
       }),
-      debout({
-        penche: 10,
-        bassin: [0, 0.89, -0.05],
-        bras: { bras: [0.08, -1, 0.02], avant: [0, -1, 0.16], prise: [0, 0.1, 1] },
-        brasDroit: MAIN_LIBRE,
-      }),
-      { enHaut: 0.4 },
-    ),
-  },
-  extensionPoulieInversee: {
-    porte: 'mains',
-    azimut: 52,
-    ancre: [0, 2.1, 0.5],
-    cles: entre(
-      debout({
-        penche: 10,
-        bassin: [0, 0.89, -0.05],
-        bras: { bras: [0.05, -1, 0.05], avant: [-0.05, 0.4, 0.92], prise: SUPINATION },
-      }),
-      debout({
-        penche: 10,
-        bassin: [0, 0.89, -0.05],
-        bras: { bras: [0.05, -1, 0.12], avant: [-0.02, -1, 0.34], prise: SUPINATION },
-      }),
-      { enHaut: 0.4 },
+      ETENDRE,
     ),
   },
 } satisfies Record<string, Geste>;

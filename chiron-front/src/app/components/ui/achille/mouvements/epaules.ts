@@ -1,136 +1,253 @@
-import { Decor, Geste } from '../geste';
+import { Cle, Decor, Geste } from '../geste';
 import { Bras, Pose, Triplet } from '../pose';
+import { Repetition, enCharniere, melanger, repeter, selon, surLeThorax } from './appuis';
+import { PETITS_DISQUES, dessiner } from './bancs';
 import {
-  MAIN_LIBRE,
-  MAIN_SUR_LA_HANCHE,
-  TABOURET,
-  assis,
-  bancIncline,
-  couche,
-  debout,
-  enPlanche,
-  entre,
-  penche,
-  surLeBuste,
-} from './postures';
+  Arc,
+  BRAS_AU_ZENITH,
+  PAUMES_FACE_A_FACE,
+  POUCES_DEVANT,
+  POUCES_EN_HAUT,
+  PRONATION,
+  coudeSous,
+  enArc,
+  hauteurBrasTendus,
+  lEpaule,
+  melangerLesAxes,
+  plierLeCoude,
+} from './membres';
+import { MAIN_LIBRE, MAIN_SUR_LA_HANCHE, TABOURET, assis } from './postures';
 import {
-  BANC_DECLINE,
-  DESCENDRE,
-  NEUTRE,
-  decline,
-  appuiePoulie,
-  developper,
-  elever,
+  ASSISE_DROITE,
+  ASSIS_ADOSSE,
+  DEBOUT_GAINE,
+  FRONTALE,
+  LATERALE,
+  LEVER,
+  OUVRIR,
+  PENCHE_VERS_L_AVANT,
+  POUSSER,
+  auDessusDesEpaules,
+  lateralement,
   surParalleles,
 } from './poussee';
 
-const PAUMES_FACE_A_FACE: Triplet = [0, 0, -1];
-const POUSSER = { enHaut: 0.35 };
-const LEVER = { aller: 1.1, retour: 1.6 };
+const FACE_A_FACE = {
+  plan: 32,
+  bas: 44,
+  prises: [PAUMES_FACE_A_FACE, PAUMES_FACE_A_FACE] as [Triplet, Triplet],
+};
 
-const AU_DESSUS = surLeBuste([0.25, 2.04, 0], [1, 0, 0.1]);
-const A_L_EPAULE = surLeBuste([0.3, 1.46, 0.08], [0.6, -1, 0.2], PAUMES_FACE_A_FACE);
-const NEUTRE_AU_DESSUS = surLeBuste([0.23, 2.04, 0], [1, 0, 0.1], PAUMES_FACE_A_FACE);
-const BRAS_BAS: Bras = { bras: [0.2, -1, 0.05], avant: [0.05, -1, 0.2], prise: [0, 0, 1] };
-const BRAS_EN_CROIX: Bras = { bras: [1, 0, 0.18], avant: [1, -0.05, 0.36], prise: [0, 0, 1] };
+const uneMain = (
+  appui: Omit<Pose, 'bras'>,
+  chemin: (part: number) => Bras,
+  repos: Bras,
+  tempo: Repetition,
+): Cle[] => repeter((part) => ({ ...appui, bras: chemin(part), brasDroit: repos }), tempo);
 
-const arnold = (main: Triplet, coude: Triplet, prise: Triplet): Pose =>
-  couche(8, surLeBuste(main, coude, prise));
-
-const enGenoux = (epaule: number): Pose => {
-  const pente = Math.asin((epaule - 0.05) / 0.944);
-  const [haut, long] = [Math.sin(pente), Math.cos(pente)];
+const enPoussantUnBras = (part: number): Pose => {
+  const pose = { ...DEBOUT_GAINE, haussement: selon(part, 0, 2, 9), flanc: selon(part, 0, -1, -3) };
   return {
-    bassin: [0, 0.06 + 0.414 * haut, -0.28 + 0.414 * long],
-    penche: 90 - (pente * 180) / Math.PI,
-    tete: -18,
-    bras: { main: [0.32, 0.045, 0.48], coude: [0.75, 0.3, -1], paume: [0, 0, 1] },
-    jambe: { cuisse: [0.03, -haut, -long], tibia: [0, 0.4, -1], genou: [0, -1, 0.2] },
+    ...pose,
+    bras: auDessusDesEpaules(pose, part, {
+      plan: 45,
+      bas: 46,
+      prises: [PAUMES_FACE_A_FACE, PRONATION],
+      ecartEnHaut: 0.24,
+    }),
+    brasDroit: MAIN_SUR_LA_HANCHE,
   };
 };
 
-const enPoirier = (hanches: number): Pose => ({
-  bassin: [0, hanches, 0],
-  penche: 180,
-  tete: -24,
-  bras: { main: [0.28, 0.045, -0.06], coude: [0.8, 0.2, 0.6], paume: [0, 0, -1] },
-  jambe: { cuisse: [0.03, 1, 0.05], tibia: [0, 1, 0.05], genou: [0, 0, -1] },
+const balancerLesBras = (part: number): Pose => {
+  const monter = (chemin: number): Bras => {
+    const haussement = melanger(0, 9, chemin);
+    return {
+      ...auDessusDesEpaules({ ...DEBOUT_GAINE, haussement }, chemin, FACE_A_FACE),
+      haussement,
+    };
+  };
+  return { ...DEBOUT_GAINE, bras: monter(part), brasDroit: monter(1 - part) };
+};
+
+// WHY: l'Arnold n'est pas un développé avec une torsion au bout. Les coudes partent devant, paumes
+// vers soi, s'ouvrent pendant que la main tourne, et la poussée ne commence qu'une fois ouverts.
+function arnold(part: number): Pose {
+  const pose = { ...ASSIS_ADOSSE, haussement: selon(part, 0, 0, 3, 9) };
+  const enHaut = auDessusDesEpaules(pose, 1).main!;
+  const [, epauleY, epauleZ] = lEpaule(pose);
+  const etapes: Triplet[] = [
+    [0.19, epauleY + 0.07, epauleZ + 0.3],
+    [0.36, epauleY + 0.13, epauleZ + 0.2],
+    [0.46, epauleY + 0.3, epauleZ + 0.08],
+    [0.36, (epauleY + 0.3 + enHaut[1]) / 2 + 0.04, epauleZ + 0.05],
+    enHaut,
+  ];
+  const main = [0, 1, 2].map((axe) => selon(part, ...etapes.map((e) => e[axe]))) as Triplet;
+  return {
+    ...pose,
+    bras: {
+      main,
+      coude: melangerLesAxes(coudeSous(main, lEpaule(pose), [0, 1, 0]), [1, 0, 0.4], part ** 3),
+      prise: [selon(part, 1, 0.4, -0.7, -1, -1), 0, selon(part, 0, -1, -0.7, 0, 0)],
+    },
+  };
+}
+
+function derriereLaNuque(part: number): Pose {
+  const pose = {
+    ...DEBOUT_GAINE,
+    bassin: [0, 0.912, 0] as Triplet,
+    penche: 2,
+    tete: selon(part, 14, 14, 6, 2),
+    haussement: selon(part, 0, 3, 12),
+    omoplates: melanger(12, 4, part),
+  };
+  const [basY, basZ] = surLeThorax(pose, [0.33, -0.105]);
+  const enHaut = lEpaule({ ...pose, haussement: 12 }, BRAS_AU_ZENITH);
+  const main: Triplet = [
+    0.47,
+    melanger(basY, hauteurBrasTendus(enHaut, 0.47, basZ + 0.03) + 0.004, part),
+    basZ + 0.03 * part,
+  ];
+  return {
+    ...pose,
+    bras: {
+      main,
+      coude: melangerLesAxes(coudeSous(main, lEpaule(pose), [0.05, 1, 0]), [1, 0, 0.1], part ** 2),
+      prise: PRONATION,
+    },
+  };
+}
+
+const BUSTE_A_PLAT: Omit<Pose, 'bras'> = { ...enCharniere(74, { tibia: 9 }), dos: -4, tete: -20 };
+const OISEAU = (part: number): Arc => ({
+  elevation: melanger(4, 90, part),
+  plan: 76,
+  flexion: melanger(18, 16, part),
+  pli: [-0.4 * (1 - part), -part, 0.5],
+  prise: POUCES_DEVANT,
 });
 
-const rotation = (avant: Triplet): Pose =>
-  debout({ bras: { bras: [0.1, -1, 0.02], avant, prise: NEUTRE }, brasDroit: MAIN_LIBRE });
+const ouvrirDansLeDos = (appui: Omit<Pose, 'bras'>, arc = OISEAU): Cle[] =>
+  repeter(
+    (part) => ({ ...appui, omoplates: melanger(-6, 12, part), bras: enArc(arc(part)) }),
+    OUVRIR,
+  );
 
-const BLOCS: Decor[] = [-0.36, 0.36].map((x) => ({
-  type: 'caisson',
-  lieu: [x, 0.09, 0.46],
-  taille: [0.24, 0.18, 0.34],
-}));
+const COUDE_CONTRE_LE_FLANC: Triplet = [0.14, -1, 0.02];
+
+const tournerLeBras =
+  (de: number, a: number) =>
+  (part: number): Bras => {
+    const angle = (melanger(de, a, part) * Math.PI) / 180;
+    return {
+      bras: COUDE_CONTRE_LE_FLANC,
+      avant: [Math.sin(angle), 0.02, Math.cos(angle)],
+      coude: [0, 0, -1],
+      prise: POUCES_EN_HAUT,
+    };
+  };
+
+const SOCLE_DU_LANDMINE: Triplet = [0, 0.03, 1.7];
+const RAYON_DU_LANDMINE = 1.94;
+
+function surLArcDuLandmine(part: number, x: number, prise: Triplet, seul: boolean): Pose {
+  const angle = (melanger(42, 56, part) * Math.PI) / 180;
+  const pose: Omit<Pose, 'bras'> = {
+    bassin: [0, 0.905, melanger(-0.05, -0.02, part)],
+    penche: melanger(6, 15, part),
+    dos: -3,
+    tete: melanger(-4, -10, part),
+    haussement: melanger(0, 8, part),
+    omoplates: melanger(8, -8, part),
+    jambe: { pied: [0.14, 0, -0.02], ouverture: 10, genou: [0.2, 0, 1] },
+  };
+  const main: Triplet = [
+    x,
+    SOCLE_DU_LANDMINE[1] + RAYON_DU_LANDMINE * Math.sin(angle),
+    SOCLE_DU_LANDMINE[2] - RAYON_DU_LANDMINE * Math.cos(angle),
+  ];
+  const sens: Triplet = [0, 0.75, 0.6];
+  return {
+    ...pose,
+    bras: {
+      main,
+      coude: melangerLesAxes(coudeSous(main, lEpaule(pose), sens), [0.8, -0.6, 0], part),
+      prise,
+    },
+    ...(seul && { brasDroit: MAIN_SUR_LA_HANCHE }),
+  };
+}
+
+const ASSIS_AU_SOL: Omit<Pose, 'bras'> = {
+  bassin: [0, 0.115, 0],
+  penche: 2,
+  dos: -2,
+  jambe: { cuisse: [0.4, 0.01, 1], tibia: [0.36, -0.04, 1], pointe: [0.3, 0.9, 0.3] },
+};
+
+const coudesHauts =
+  (devant: (part: number) => number, bas: number) =>
+  (part: number): Pose => ({
+    ...DEBOUT_GAINE,
+    haussement: selon(part, -2, 0, 8),
+    omoplates: 2,
+    bras: {
+      main: [0.24, melanger(bas, 1.29, part), devant(part)],
+      coude: [1, melanger(-0.2, 0.8, part), 0.1],
+      prise: PRONATION,
+    },
+  });
+const LE_LONG_DU_CORPS = (part: number) => selon(part, 0.135, 0.185, 0.17);
+const SUR_LES_RAILS = () => 0.175;
+
+// WHY: la corde vient au front, les mains finissent plus hautes et plus en arrière que les coudes.
+// C'est la rotation externe qui distingue ce tirage d'un rowing haut.
+const auVisage = (part: number): Pose => {
+  const pose = {
+    ...DEBOUT_GAINE,
+    bassin: [0, 0.905, -0.05] as Triplet,
+    penche: melanger(3, -5, part),
+    omoplates: melanger(-10, 14, part),
+  };
+  return {
+    ...pose,
+    bras: {
+      main: [
+        selon(part, 0.06, 0.18, 0.33),
+        selon(part, 1.53, 1.58, 1.64),
+        selon(part, 0.52, 0.26, 0.04),
+      ],
+      coude: [1, melanger(-0.3, -0.5, part), -0.15],
+      avecLeBuste: true,
+      prise: [melanger(0, 0.3, part), 1, 0],
+    },
+  };
+};
+
+const FRONT_SUR_LE_BANC: Decor[] = [
+  { type: 'banc', de: [0, 0.98, 0.62], a: [0, 0.98, 1.05], largeur: 0.32 },
+];
 
 export const EPAULES = {
   developpeArnold: {
     porte: 'mains',
     azimut: 34,
-    decor: bancIncline(8),
-    cles: [
-      { duree: 0.7, pause: 0.25, pose: arnold([0.15, 1.42, 0.24], [0.5, -1, 0.7], [1, 0, 0]) },
-      { duree: 0.6, pose: arnold([0.4, 1.56, 0.1], [1, -0.7, 0], PAUMES_FACE_A_FACE) },
-      { duree: 0.7, pause: 0.35, pose: arnold([0.27, 2.03, 0], [1, 0, 0.1], [-1, 0, 0]) },
-      { duree: 0.8, pose: arnold([0.4, 1.56, 0.1], [1, -0.7, 0], PAUMES_FACE_A_FACE) },
-    ],
+    decor: dessiner(ASSISE_DROITE),
+    cles: repeter(arnold, { ...POUSSER, aller: 1.7, retour: 2.1, paliers: 7 }),
   },
-  developpeNeutre: {
-    porte: 'mains',
-    azimut: 62,
-    decor: [{ type: 'banc', de: [0, 0.4, 0.2], a: [0, 0.4, -0.98] }],
-    cles: developper(88, 0.3, PAUMES_FACE_A_FACE),
-  },
-  developpeInclineNeutre: {
-    porte: 'mains',
-    azimut: 58,
-    decor: bancIncline(50),
-    cles: developper(50, 0.3, PAUMES_FACE_A_FACE),
-  },
-  developpeALaGorge: {
-    porte: 'mains',
-    azimut: 62,
-    decor: [{ type: 'banc', de: [0, 0.4, 0.2], a: [0, 0.4, -0.98] }],
-    cles: entre(
-      couche(88, surLeBuste([0.44, 1.46, 0.54], [1, -0.2, 0])),
-      couche(88, surLeBuste([0.44, 1.47, 0.16], [1, -0.1, -0.7])),
-      DESCENDRE,
-    ),
-  },
-  developpeMilitaireNeutre: {
-    porte: 'mains',
-    azimut: 35,
-    cles: entre(debout({ bras: A_L_EPAULE }), debout({ bras: NEUTRE_AU_DESSUS }), POUSSER),
-  },
-  developpeUnBras: {
-    porte: 'mains',
-    azimut: 32,
-    cles: entre(
-      debout({ bras: A_L_EPAULE, brasDroit: MAIN_SUR_LA_HANCHE }),
-      debout({ bras: AU_DESSUS, brasDroit: MAIN_SUR_LA_HANCHE }),
-      POUSSER,
-    ),
-  },
+  developpeUnBras: { porte: 'mains', azimut: 32, cles: repeter(enPoussantUnBras, POUSSER) },
   developpeAlterne: {
     porte: 'mains',
     azimut: 32,
-    cles: entre(
-      debout({ flanc: 6, bras: A_L_EPAULE, brasDroit: NEUTRE_AU_DESSUS }),
-      debout({ flanc: -6, bras: NEUTRE_AU_DESSUS, brasDroit: A_L_EPAULE }),
-      { aller: 1.3, retour: 1.3 },
-    ),
+    cles: repeter(balancerLesBras, { aller: 1.4, retour: 1.4, enBas: 0.25, enHaut: 0.25 }),
   },
   developpeNuque: {
     porte: 'mains',
-    azimut: 145,
-    cles: entre(
-      debout({ tete: 8, bras: surLeBuste([0.46, 1.55, -0.13], [0.4, -1, -0.2]) }),
-      debout({ bras: surLeBuste([0.42, 1.95, -0.05], [1, 0, 0]) }),
-      POUSSER,
-    ),
+    azimut: 130,
+    disques: PETITS_DISQUES,
+    cles: repeter(derriereLaNuque, POUSSER),
   },
   elevationLateraleAssise: {
     porte: 'mains',
@@ -138,113 +255,129 @@ export const EPAULES = {
     ancre: [-0.9, 0.12, 0.16],
     pivot: [0.24, 1.09, -0.32],
     decor: [TABOURET],
-    cles: entre(assis({ bras: BRAS_BAS }), assis({ bras: BRAS_EN_CROIX }), LEVER),
+    cles: lateralement({ ...assis(), penche: 6, tete: -4 }, LATERALE),
   },
   elevationLateraleUnBras: {
     porte: 'mains',
     azimut: 20,
     ancre: [-0.75, 0.12, 0.12],
     ancreUnique: true,
-    cles: entre(
-      debout({ bras: BRAS_BAS, brasDroit: MAIN_LIBRE }),
-      debout({ bras: BRAS_EN_CROIX, brasDroit: MAIN_LIBRE }),
-      LEVER,
-    ),
+    cles: uneMain(PENCHE_VERS_L_AVANT, (part) => enArc(LATERALE(part)), MAIN_LIBRE, LEVER),
   },
   elevationFrontaleUnBras: {
     porte: 'mains',
     azimut: 62,
     ancre: [0.22, 0.12, -0.8],
     ancreUnique: true,
-    cles: entre(
-      debout({
-        bras: { bras: [0.12, -1, 0.05], avant: [0, -1, 0.18], prise: [-1, 0, 0] },
-        brasDroit: MAIN_LIBRE,
-      }),
-      debout({
-        bras: { bras: [0.05, 0, 1], avant: [-0.02, 0.03, 1], prise: [-1, 0, 0] },
-        brasDroit: MAIN_LIBRE,
-      }),
-      LEVER,
-    ),
+    cles: uneMain(DEBOUT_GAINE, (part) => enArc(FRONTALE(part)), MAIN_LIBRE, LEVER),
   },
   elevationFrontaleADeuxMains: {
     porte: 'jointes',
-    azimut: 48,
-    cles: elever(
-      { bras: [-0.05, -1, 0.42], avant: [-0.2, -1, 0.62], prise: [0, 0.35, 1] },
-      { bras: [-0.05, 0, 1], avant: [-0.2, 0.04, 1], prise: [0, 1, 0] },
+    azimut: 60,
+    cles: repeter(
+      (part) => ({
+        ...DEBOUT_GAINE,
+        bras: plierLeCoude(DEBOUT_GAINE, {
+          bras: [-0.12, -Math.cos(melanger(0.42, 1.6, part)), Math.sin(melanger(0.42, 1.6, part))],
+          flexion: 14,
+          vers: [-1, 0.2, 0.2],
+          ecart: 0.11,
+          prise: melangerLesAxes([0, 0.4, 1], POUCES_EN_HAUT, part),
+        }),
+      }),
+      LEVER,
     ),
   },
   elevationDiagonale: {
     porte: 'mains',
     azimut: 30,
-    cles: elever(
-      { bras: [0.2, -1, 0.1], avant: [0.05, -1, 0.2], prise: [0, 0, 1] },
-      { bras: [0.75, 0.05, 0.7], avant: [0.7, 0.05, 0.75], prise: [0, 1, 0] },
-    ),
+    cles: lateralement(DEBOUT_GAINE, (part) => ({
+      elevation: melanger(8, 92, part),
+      plan: 52,
+      flexion: 8,
+      pli: [0, 1, 0.8],
+      prise: melangerLesAxes(POUCES_DEVANT, POUCES_EN_HAUT, part),
+    })),
   },
+  oiseau: { porte: 'mains', azimut: 36, cles: ouvrirDansLeDos(BUSTE_A_PLAT) },
   oiseauAssis: {
     porte: 'mains',
-    azimut: 30,
+    azimut: 36,
     decor: [{ type: 'banc', de: [0, 0.4, 0.14], a: [0, 0.4, -0.5] }],
-    cles: ([0, 1] as const).map((leve) => ({
-      duree: leve ? 1.1 : 1.6,
-      pause: 0.3,
-      pose: assis({
-        penche: 68,
-        tete: -20,
-        jambe: { pied: [0.12, 0, 0.42], genou: [0.1, 1, 0.5] },
-        bras: leve
-          ? { bras: [1, 0.05, 0.1], avant: [1, -0.05, 0.3], prise: [0, 0, 1] }
-          : { bras: [0.3, -1, 0.1], avant: [-0.1, -1, -0.25], prise: [0, 0, 1] },
-      }),
-    })),
+    cles: ouvrirDansLeDos(
+      {
+        ...assis(),
+        bassin: [0, 0.54, 0],
+        penche: 66,
+        dos: 6,
+        tete: -26,
+        jambe: { pied: [0.1, 0, 0.44], genou: [0.05, 1, 0.5] },
+      },
+      (part) => ({ ...OISEAU(part), elevation: melanger(10, 88, part) }),
+    ),
   },
   oiseauTeteAppuyee: {
     porte: 'mains',
-    azimut: 40,
-    decor: [{ type: 'banc', de: [0, 0.5, 0.62], a: [0, 0.98, 0.76], largeur: 0.3 }],
-    cles: entre(
-      penche({
-        penche: 74,
-        tete: 0,
-        bras: { bras: [0.05, -1, 0.05], avant: [-0.1, -1, 0.12], prise: [0, 0, 1] },
-      }),
-      penche({
-        penche: 74,
-        tete: 0,
-        bras: { bras: [1, 0.05, 0.1], avant: [1, -0.05, 0.3], prise: [0, 0, 1] },
-      }),
-      POUSSER,
-    ),
+    azimut: 36,
+    decor: FRONT_SUR_LE_BANC,
+    cles: ouvrirDansLeDos({ ...BUSTE_A_PLAT, tete: 6 }),
   },
   oiseauPoulie: {
     porte: 'jointes',
     azimut: 24,
     ancre: [-1.1, 1.62, 0.5],
-    cles: elever(
-      { bras: [-0.22, 0, 1], avant: [-0.35, 0.02, 1], prise: NEUTRE },
-      { bras: [1, 0.02, 0.05], avant: [1, 0.02, 0.2], prise: NEUTRE },
+    cles: repeter(
+      (part) => ({
+        ...DEBOUT_GAINE,
+        omoplates: melanger(-10, 12, part),
+        bras: enArc({
+          elevation: 88,
+          plan: melanger(-24, 92, part),
+          flexion: 12,
+          pli: [-1 + part, 0, part],
+          prise: POUCES_EN_HAUT,
+        }),
+      }),
+      OUVRIR,
     ),
   },
   oiseauMachine: {
     porte: 'mains',
     azimut: 140,
     pivot: [0.3, 1.95, 0.2],
-    decor: [TABOURET, { type: 'banc', de: [0, 0.78, 0.2], a: [0, 1.2, 0.2], dossier: true }],
-    cles: entre(
-      assis({ bras: surLeBuste([0.12, 1.42, 0.54], [1, 0, 0], NEUTRE) }),
-      assis({ bras: surLeBuste([0.73, 1.44, 0.06], [0.3, -0.3, -1], NEUTRE) }),
-      POUSSER,
+    decor: [TABOURET, { type: 'banc', de: [0, 0.78, 0.24], a: [0, 1.2, 0.24], dossier: true }],
+    cles: repeter(
+      (part) => ({
+        ...assis(),
+        penche: 3,
+        omoplates: melanger(-8, 12, part),
+        bras: enArc({
+          elevation: 87,
+          plan: melanger(8, 98, part),
+          flexion: 14,
+          pli: [-1 + part, 0, part],
+          prise: POUCES_EN_HAUT,
+        }),
+      }),
+      OUVRIR,
     ),
   },
   ecarteElastique: {
     porte: 'entre',
     azimut: 24,
-    cles: elever(
-      { bras: [0, 0, 1], avant: [0, 0.02, 1], prise: [-1, 0, 0] },
-      { bras: [1, 0, 0.38], avant: [1, 0.02, 0.46], prise: [0, 0, 1] },
+    cles: repeter(
+      (part) => ({
+        ...DEBOUT_GAINE,
+        omoplates: melanger(-10, 14, part),
+        bras: enArc({
+          elevation: 88,
+          plan: melanger(2, 88, part),
+          flexion: 5,
+          pli: [-1 + part, 0, part],
+          prise: melangerLesAxes(PRONATION, POUCES_DEVANT, part),
+        }),
+      }),
+      OUVRIR,
     ),
   },
   rotationExterne: {
@@ -252,117 +385,64 @@ export const EPAULES = {
     azimut: 26,
     ancre: [-0.95, 1.12, 0.25],
     ancreUnique: true,
-    cles: entre(rotation([-0.72, 0, 0.7]), rotation([0.62, 0, 0.78]), LEVER),
+    cles: uneMain(DEBOUT_GAINE, tournerLeBras(-46, 56), MAIN_LIBRE, LEVER),
   },
   rotationInterne: {
     porte: 'mains',
     azimut: 26,
     ancre: [1.1, 1.12, 0.25],
     ancreUnique: true,
-    cles: entre(rotation([0.62, 0, 0.78]), rotation([-0.72, 0, 0.7]), LEVER),
+    cles: uneMain(DEBOUT_GAINE, tournerLeBras(56, -46), MAIN_LIBRE, LEVER),
+  },
+  tirageMenton: {
+    porte: 'mains',
+    sousLesPieds: true,
+    ancre: [0, 0.1, 0.36],
+    azimut: 42,
+    disques: PETITS_DISQUES,
+    cles: repeter(coudesHauts(LE_LONG_DU_CORPS, 0.855), LEVER),
+  },
+  tirageMentonGuide: {
+    porte: 'mains',
+    azimut: 42,
+    cles: repeter(coudesHauts(SUR_LES_RAILS, 0.885), LEVER),
+  },
+  tirageVisage: {
+    porte: 'jointes',
+    azimut: 50,
+    ancre: [0, 1.7, 1.25],
+    cles: repeter(auVisage, OUVRIR),
   },
   developpeLandmine: {
     porte: 'jointes',
-    azimut: 60,
-    ancre: [0, 0.03, 1.7],
-    cles: entre(
-      debout({ penche: 8, bras: surLeBuste([0.05, 1.34, 0.22], [0.7, -1, 0], NEUTRE) }),
-      debout({ penche: 14, bras: surLeBuste([0.05, 1.68, 0.44], [1, -0.4, 0], NEUTRE) }),
-      POUSSER,
-    ),
+    azimut: 66,
+    ancre: SOCLE_DU_LANDMINE,
+    cles: repeter((part) => surLArcDuLandmine(part, 0.05, POUCES_EN_HAUT, false), POUSSER),
   },
   developpeLandmineUnBras: {
     porte: 'mains',
-    azimut: 60,
-    ancre: [0.1, 0.03, 1.7],
-    cles: entre(
-      debout({
-        penche: 8,
-        bras: surLeBuste([0.22, 1.4, 0.18], [0.5, -1, 0], [0, 0.6, -1]),
-        brasDroit: MAIN_SUR_LA_HANCHE,
-      }),
-      debout({
-        penche: 14,
-        bras: surLeBuste([0.16, 1.76, 0.4], [1, -0.4, 0], [0, 0.6, -1]),
-        brasDroit: MAIN_SUR_LA_HANCHE,
-      }),
+    azimut: 66,
+    ancre: [0.12, 0.03, 1.7],
+    cles: repeter(
+      (part) => surLArcDuLandmine(part, melanger(0.25, 0.17, part), [0, 0.6, -1], true),
       POUSSER,
-    ),
-  },
-  ecarteDecline: {
-    porte: 'mains',
-    azimut: 40,
-    decor: BANC_DECLINE,
-    cles: entre(
-      decline(surLeBuste([0.1, 1.38, 0.53], [1, 0, -0.1], [0, 0.4, -1])),
-      decline(surLeBuste([0.76, 1.36, 0.06], [0.5, -0.3, -1], [0, 0.4, -1])),
-      DESCENDRE,
-    ),
-  },
-  developpePoulieAssis: {
-    porte: 'jointes',
-    azimut: 50,
-    ancre: [0.75, 1.25, -0.85],
-    decor: bancIncline(8),
-    cles: entre(
-      couche(8, surLeBuste([0.42, 1.28, 0.1], [1, -0.2, -0.7])),
-      couche(8, surLeBuste([0.16, 1.34, 0.53], [1, -0.4, 0])),
-      { enHaut: 0.3 },
     ),
   },
   developpeAssisAuSol: {
     porte: 'mains',
     azimut: 40,
-    cles: ([A_L_EPAULE, AU_DESSUS] as const).map((bras, rang) => ({
-      duree: rang ? 1.1 : 1.6,
-      pause: 0.35,
-      pose: {
-        bassin: [0, 0.14, 0] as Triplet,
-        penche: 4,
-        bras,
-        brasDroit: { main: [0.42, 0.045, 0.06], coude: [1, 0.2, -0.5], paume: [0.6, 0, 0.8] },
-        jambe: { cuisse: [0.42, 0.02, 1], tibia: [0.4, -0.06, 1] },
-      },
-    })),
-  },
-  ecartePoulieBasse: {
-    porte: 'jointes',
-    azimut: 24,
-    ancre: [1.05, 0.14, -0.25],
-    cles: entre(
-      appuiePoulie(surLeBuste([0.46, 0.98, 0.02], [0.5, 0.2, -1], [0, 0.4, 1])),
-      appuiePoulie(surLeBuste([0.07, 1.48, 0.5], [1, -0.4, 0], [0.6, 1, 0])),
-      { enHaut: 0.4 },
-    ),
-  },
-  pompeLarge: {
-    azimut: 58,
-    cles: entre(enPlanche(0.54, { ecart: 0.47 }), enPlanche(0.26, { ecart: 0.47 }), DESCENDRE),
-  },
-  pompeGenoux: { azimut: 58, cles: entre(enGenoux(0.58), enGenoux(0.27), DESCENDRE) },
-  pompeProfonde: {
-    azimut: 58,
-    decor: BLOCS,
-    cles: entre(
-      enPlanche(0.76, { mains: 0.18, ecart: 0.36 }),
-      enPlanche(0.34, { mains: 0.18, ecart: 0.36 }),
-      DESCENDRE,
-    ),
-  },
-  pompePoirier: {
-    azimut: 150,
-    decor: [{ type: 'caisson', lieu: [0, 1.15, 0.24], taille: [1.2, 2.3, 0.08] }],
-    cles: entre(enPoirier(1.1), enPoirier(0.88), DESCENDRE),
+    cles: repeter((part) => {
+      const pose = { ...ASSIS_AU_SOL, haussement: selon(part, 0, 2, 9) };
+      return {
+        ...pose,
+        bras: auDessusDesEpaules(pose, part, { ...FACE_A_FACE, ecartEnHaut: 0.24 }),
+        brasDroit: { main: [0.23, 0.26, 0.24], coude: [1, 0.2, -0.5], paume: [0.2, -0.3, 1] },
+      };
+    }, POUSSER),
   },
   appuiTendu: {
     azimut: 55,
     decor: [{ type: 'paralleles', hauteur: 1.18, z: 0, ecart: 0.6 }],
-    cles: [{ duree: 1, pose: surParalleles(1.2, 4) }],
-  },
-  dipsAnneaux: {
-    porte: 'jointes',
-    azimut: 50,
-    ancre: [0.31, 2.6, 0.02],
-    cles: entre(surParalleles(1.2, 10), surParalleles(0.93, 26), DESCENDRE),
+    cles: [{ duree: 1, pose: { ...surParalleles(1.23, 2), haussement: -10 } }],
   },
 } satisfies Record<string, Geste>;
