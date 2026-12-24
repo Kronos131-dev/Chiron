@@ -138,6 +138,19 @@ class CarnetDuCoachPersistenceTest {
     }
 
     @Test
+    void lireBilan_putsEveryKindOfDataSideBySide() {
+        assertThat(reussir("lireBilan", "{}").texte()).startsWith("Rien d'enregistré");
+        LocalDate avant = LocalDate.now().minusWeeks(2);
+        semaine(avant, 80);
+        semaine(avant.plusWeeks(1), 90);
+
+        String bilan = reussir("lireBilan", "{\"nbSemaines\": 4}").texte();
+
+        assertThat(bilan).contains("séances | séries").contains("quadriceps").contains("90 kg")
+                .contains("poids kg").contains("Records").doesNotContain("8 à 80 kg");
+    }
+
+    @Test
     void enregistrerRepas_rawFoods_areLoggedThenRemoved() {
         Issue issue = ecrireEtAnnuler("enregistrerRepas",
                 """
@@ -340,6 +353,17 @@ class CarnetDuCoachPersistenceTest {
 
         assertThat(carnet()).as("%s n'est pas entièrement annulé", outil).isEqualTo(avant);
         return issue;
+    }
+
+    private void semaine(LocalDate jour, double poids) {
+        Long seance = jdbc.queryForObject("INSERT INTO seance (titre, historique, week_number, start_time, end_time, "
+                + "utilisateur_id) VALUES ('Jambes', true, 1, ?, ?, ?) RETURNING id", Long.class,
+                jour.atTime(18, 0), jour.atTime(19, 0), athlete);
+        Long exercice = jdbc.queryForObject("INSERT INTO exercice (nom, seance_id, exercice_definition_id, charges, "
+                + "unilateral, display_order) VALUES (?, ?, (SELECT id FROM exercice_definition WHERE nom_fr = ?), 1, "
+                + "false, 0) RETURNING id", Long.class, SQUAT, seance, SQUAT);
+        jdbc.update("INSERT INTO serie (exercice_id, nombre_reps, poids) VALUES (?, 8, ?)", exercice, poids);
+        jdbc.update("INSERT INTO pesee (utilisateur_id, jour, poids_kg) VALUES (?, ?, 80)", athlete, jour);
     }
 
     private Issue reussir(String outil, String arguments) {

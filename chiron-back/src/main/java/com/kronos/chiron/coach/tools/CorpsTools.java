@@ -78,7 +78,7 @@ class CorpsTools implements Outillage {
     }
 
     @Tool("Enregistre une pesée, en kilogrammes.")
-    @Acces(value = Nature.ECRITURE, titre = "Enregistrer une pesée")
+    @Acces(value = Nature.ECRITURE, titre = "Enregistrer une pesée", rejouable = true)
     public Resultat enregistrerPesee(@ToolMemoryId Tour tour, @P("Poids en kg") Double poids,
             @P(value = "AAAA-MM-JJ ; aujourd'hui par défaut", required = false) String date) {
         if (poids == null || poids < POIDS_MIN || poids > POIDS_MAX) throw badRequest("Poids impossible.");

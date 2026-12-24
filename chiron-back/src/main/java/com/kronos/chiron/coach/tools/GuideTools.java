@@ -112,7 +112,7 @@ class GuideTools implements Outillage {
                         La page Assistants, dans les réglages, relie Chiron à un assistant externe plus puissant. Il lit et écrit dans \
                         le même carnet, et convient aux bilans de plusieurs mois, à la construction d'un cycle complet ou à l'analyse d'une \
                         vidéo de mouvement. Tu copies l'adresse de Chiron, tu l'ajoutes dans l'assistant, puis tu autorises l'accès. Tu peux \
-                        le retirer à tout moment.""");
+                        le limiter à la lecture et le retirer à tout moment.""");
     }
 
     @Tool("Explique une partie de l'application. À appeler avant de répondre à une question sur son fonctionnement.")

@@ -70,8 +70,8 @@ public class CatalogueOutils {
             Acces acces = methode.getAnnotation(Acces.class);
             if (acces == null) throw new IllegalStateException("Outil sans @Acces : " + methode.getName());
             ToolSpecification specification = ToolSpecifications.toolSpecificationFrom(methode);
-            Outil outil = new Outil(specification, acces.titre(), acces.value(), Set.of(acces.pour()),
-                    executeur(source, methode));
+            Outil outil = new Outil(specification, acces.titre(), acces.value(),
+                    acces.rejouable() || !acces.value().ecrit(), Set.of(acces.pour()), executeur(source, methode));
             if (outils.putIfAbsent(specification.name(), outil) != null) {
                 throw new IllegalStateException("Deux outils portent le nom " + specification.name());
             }
@@ -196,8 +196,8 @@ public class CatalogueOutils {
         }
     }
 
-    public record Outil(ToolSpecification specification, String titre, Nature nature, Set<Origine> pour,
-            ToolExecutor executeur) {
+    public record Outil(ToolSpecification specification, String titre, Nature nature, boolean rejouable,
+            Set<Origine> pour, ToolExecutor executeur) {
 
         public String nom() {
             return specification.name();

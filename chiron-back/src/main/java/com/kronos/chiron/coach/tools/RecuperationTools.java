@@ -109,7 +109,7 @@ class RecuperationTools implements Outillage {
     }
 
     @Tool("Note le ressenti de l'athlète pour un jour. N'écris que ce qu'il a dit ; les champs vides restent inchangés.")
-    @Acces(value = Nature.ECRITURE, titre = "Noter la forme")
+    @Acces(value = Nature.ECRITURE, titre = "Noter la forme", rejouable = true)
     public Resultat enregistrerEtat(@ToolMemoryId Tour tour,
             @P(value = "Heures de sommeil", required = false) Double sommeilHeures,
             @P(value = "Fatigue, de 1 (aucune) à 5 (épuisé)", required = false) Integer fatigue,

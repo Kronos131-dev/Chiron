@@ -4,6 +4,7 @@ import com.kronos.chiron.mcp.dto.AccesMcpDto;
 import com.kronos.chiron.mcp.dto.AutorisationRequest;
 import com.kronos.chiron.mcp.dto.ClientInscritDto;
 import com.kronos.chiron.mcp.dto.ClientMcpDto;
+import com.kronos.chiron.mcp.dto.CompteOuvert;
 import com.kronos.chiron.mcp.dto.EchangeRequest;
 import com.kronos.chiron.mcp.dto.InscriptionClientRequest;
 import com.kronos.chiron.mcp.dto.JetonsDto;
@@ -23,7 +24,7 @@ public interface AccesMcpService {
 
     void revoquer(String jeton);
 
-    Optional<Long> utilisateurDe(String jeton);
+    Optional<CompteOuvert> ouvrir(String jeton);
 
     List<AccesMcpDto> lister(String username);
 

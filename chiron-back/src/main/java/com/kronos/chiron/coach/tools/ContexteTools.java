@@ -27,7 +27,7 @@ class ContexteTools implements Outillage {
     }
 
     @Tool("Annule une écriture faite par le coach ou un assistant et remet les données d'avant.")
-    @Acces(value = Nature.ECRITURE, titre = "Annuler une action")
+    @Acces(value = Nature.ECRITURE, titre = "Annuler une action", rejouable = true)
     public Resultat annulerAction(@ToolMemoryId Tour tour,
             @P("Identifiant de l'action, donné quand elle a été faite") Long id) {
         if (id == null) throw badRequest("Donne l'identifiant de l'action.");

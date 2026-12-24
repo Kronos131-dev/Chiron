@@ -15,6 +15,8 @@ public @interface Acces {
 
     String titre();
 
+    boolean rejouable() default false;
+
     Origine[] pour() default {Origine.COACH, Origine.ASSISTANT};
 
     enum Nature {

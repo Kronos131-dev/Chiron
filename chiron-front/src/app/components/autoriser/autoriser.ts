@@ -1,6 +1,6 @@
 import { Component, DOCUMENT, Inject, OnInit, computed, input, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { phosphorCheck } from '@ng-icons/phosphor-icons/regular';
+import { phosphorCheck, phosphorProhibit } from '@ng-icons/phosphor-icons/regular';
 import { AuthService } from '../../service/auth.service';
 import { ChironApi, ClientAssistant } from '../../service/chiron-api';
 import { I18nService } from '../../service/i18n.service';
@@ -9,11 +9,25 @@ import { TranslatePipe } from '../../service/translate.pipe';
 import { Chargement, EN_ATTENTE, suivre } from '../../util/chargement';
 import { Bouton } from '../ui/bouton/bouton';
 import { Etat } from '../ui/etat/etat';
+import { OptionSegment, Segments } from '../ui/segments/segments';
+
+type Acces = 'complet' | 'lecture';
+
+const ACCES: OptionSegment[] = [
+  { valeur: 'complet', cle: 'autoriser.complet' },
+  { valeur: 'lecture', cle: 'autoriser.lectureSeule' },
+];
+
+const DROITS = [
+  { cle: 'autoriser.lire', ecrit: false },
+  { cle: 'autoriser.repas', ecrit: true },
+  { cle: 'autoriser.programmes', ecrit: true },
+];
 
 @Component({
   selector: 'app-autoriser',
-  imports: [Bouton, Etat, NgIcon, TranslatePipe],
-  providers: [provideIcons({ phosphorCheck })],
+  imports: [Bouton, Etat, NgIcon, Segments, TranslatePipe],
+  providers: [provideIcons({ phosphorCheck, phosphorProhibit })],
   templateUrl: './autoriser.html',
 })
 export class Autoriser implements OnInit {
@@ -23,7 +37,12 @@ export class Autoriser implements OnInit {
   readonly code_challenge_method = input<string>();
   readonly state = input<string>();
 
-  protected readonly droits = ['autoriser.lire', 'autoriser.repas', 'autoriser.programmes'];
+  protected readonly choix = ACCES;
+  protected readonly acces = signal<Acces>('complet');
+  protected readonly lectureSeule = computed(() => this.acces() === 'lecture');
+  protected readonly droits = computed(() =>
+    DROITS.map(({ cle, ecrit }) => ({ cle, accorde: !ecrit || !this.lectureSeule() })),
+  );
   protected readonly client = signal<Chargement<ClientAssistant>>(EN_ATTENTE);
   protected readonly envoi = signal(false);
   protected readonly compte = computed(() => this.auth.getUsername() ?? '');
@@ -56,6 +75,7 @@ export class Autoriser implements OnInit {
         methode: this.code_challenge_method() ?? 'plain',
         etat: this.state() ?? null,
         accordee,
+        lectureSeule: this.lectureSeule(),
       })
       .subscribe({
         next: ({ url }) => this.document.defaultView?.location.assign(url),

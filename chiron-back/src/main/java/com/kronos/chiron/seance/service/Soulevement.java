@@ -40,7 +40,11 @@ public final class Soulevement {
     }
 
     public static int facteur(Exercice exercice) {
-        return exercice.getCharges() * (exercice.isUnilateral() ? 2 : 1);
+        return facteur(exercice.getCharges(), exercice.isUnilateral());
+    }
+
+    public static int facteur(int charges, boolean unilateral) {
+        return charges * (unilateral ? 2 : 1);
     }
 
     // WHY: d'une séance à l'autre, le même développé peut avoir été noté « 30 par haltère », « 60 au

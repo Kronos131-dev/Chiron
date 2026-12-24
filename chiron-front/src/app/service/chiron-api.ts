@@ -990,6 +990,7 @@ export interface AccesAssistant {
   nom: string;
   creeLe: string;
   utiliseLe: string | null;
+  lectureSeule: boolean;
 }
 
 export interface ClientAssistant {
@@ -1004,6 +1005,7 @@ export interface AutorisationAssistant {
   methode: string;
   etat: string | null;
   accordee: boolean;
+  lectureSeule: boolean;
 }
 
 export interface InfosCompte {

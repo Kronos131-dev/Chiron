@@ -59,6 +59,9 @@
               <li class="py-2 text-encre-douce">{{ 'assistants.aucun' | t }}</li>
             }
           </ul>
+          @if (etat.valeur.length) {
+            <p class="mt-2 text-[0.9375rem] text-encre-douce">{{ 'assistants.actualiser' | t }}</p>
+          }
         }
       }
     </section>

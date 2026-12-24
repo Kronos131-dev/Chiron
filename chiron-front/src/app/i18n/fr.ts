@@ -1588,6 +1588,9 @@ export const fr: Record<string, string> = {
   'assistants.echec': 'Impossible de lire les assistants connectés.',
   'assistants.jamais': 'Pas encore utilisé',
   'assistants.utilise': 'Dernier usage : {{quand}}',
+  'assistants.lectureSeule': 'Lecture seule. {{usage}}',
+  'assistants.actualiser':
+    'Un outil manque ou échoue après une mise à jour de Chiron ? Actualise le connecteur dans les réglages de ton assistant.',
   'assistants.retirer': 'Déconnecter',
   'assistants.retirerTitre': 'Déconnecter {{nom}}',
   'assistants.retirerMessage':
@@ -1597,12 +1600,19 @@ export const fr: Record<string, string> = {
   'assistants.exempleRepas': 'Voici la photo de mon déjeuner, enregistre-le.',
   'assistants.exempleVideo':
     'Regarde ma vidéo de développé couché, compare avec mes dernières séances et propose un ajustement de mon programme.',
-  'assistants.exempleBilan': 'Quels muscles ai-je négligés ce mois-ci ?',
+  'assistants.exempleBilan':
+    'Compare mes douze dernières semaines : qu’est-ce qui explique les moments où je progresse ?',
+  'assistants.exempleSeance':
+    'Prépare ma séance d’aujourd’hui d’après ma récupération et mes dernières charges.',
 
   'autoriser.titre': 'Autoriser un assistant',
   'autoriser.question': 'Donner accès à {{nom}} ?',
   'autoriser.origine':
     'La demande vient de {{hote}}. Elle concerne le compte {{compte}}. N’accepte que si tu viens de la lancer toi-même.',
+  'autoriser.acces': 'Ce que cet assistant pourra faire',
+  'autoriser.complet': 'Lire et écrire',
+  'autoriser.lectureSeule': 'Lecture seule',
+  'autoriser.interdit': 'Interdit :',
   'autoriser.lire': 'Lire tes séances, programmes, repas, mesures et données de santé',
   'autoriser.repas': 'Enregistrer des séances, des repas, des pesées et des notes',
   'autoriser.programmes': 'Créer et modifier tes programmes',

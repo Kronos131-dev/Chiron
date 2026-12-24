@@ -66,7 +66,7 @@ class MemoireTools implements Outillage {
     }
 
     @Tool("Efface une note durable, à la demande de l'athlète. Son identifiant se lit dans le contexte ou avec lireNotes.")
-    @Acces(value = Nature.DESTRUCTION, titre = "Oublier une note")
+    @Acces(value = Nature.DESTRUCTION, titre = "Oublier une note", rejouable = true)
     public Resultat oublierNote(@ToolMemoryId Tour tour, @P("Identifiant de la note") Long id) {
         Utilisateur athlete = athletes.de(tour);
         ChironMemoryNote note = notes.trouver(athlete, id)

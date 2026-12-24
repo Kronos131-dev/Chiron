@@ -151,7 +151,7 @@ class NutritionTools implements Outillage {
     }
 
     @Tool("Retire des lignes du journal alimentaire. Lis d'abord lireNutrition pour leurs identifiants, puis demande l'accord de l'athlète.")
-    @Acces(value = Nature.DESTRUCTION, titre = "Retirer des aliments")
+    @Acces(value = Nature.DESTRUCTION, titre = "Retirer des aliments", rejouable = true)
     public Resultat supprimerConsommations(@ToolMemoryId Tour tour, @P("Jour du repas, AAAA-MM-JJ") String date,
             @P("Identifiants des lignes à retirer") List<Long> ids) {
         if (ids == null || ids.isEmpty()) throw badRequest("Donne les identifiants des lignes à retirer.");

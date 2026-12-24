@@ -1574,6 +1574,9 @@ export const en: Record<string, string> = {
   'assistants.echec': 'Couldn’t load connected assistants.',
   'assistants.jamais': 'Not used yet',
   'assistants.utilise': 'Last used: {{quand}}',
+  'assistants.lectureSeule': 'Read only. {{usage}}',
+  'assistants.actualiser':
+    'Is a tool missing or failing after a Chiron update? Refresh the connector in your assistant’s settings.',
   'assistants.retirer': 'Disconnect',
   'assistants.retirerTitre': 'Disconnect {{nom}}',
   'assistants.retirerMessage':
@@ -1583,12 +1586,18 @@ export const en: Record<string, string> = {
   'assistants.exempleRepas': 'Here’s a photo of my lunch, log it.',
   'assistants.exempleVideo':
     'Watch my bench press video, compare it with my recent sessions and suggest a change to my programme.',
-  'assistants.exempleBilan': 'Which muscles have I neglected this month?',
+  'assistants.exempleBilan':
+    'Compare my last twelve weeks: what explains the times when I make progress?',
+  'assistants.exempleSeance': 'Prepare today’s session from my recovery and my latest loads.',
 
   'autoriser.titre': 'Allow an assistant',
   'autoriser.question': 'Give {{nom}} access?',
   'autoriser.origine':
     'The request comes from {{hote}} and is for the account {{compte}}. Only accept if you just started it yourself.',
+  'autoriser.acces': 'What this assistant will be able to do',
+  'autoriser.complet': 'Read and write',
+  'autoriser.lectureSeule': 'Read only',
+  'autoriser.interdit': 'Not allowed:',
   'autoriser.lire': 'Read your sessions, programmes, meals, measurements and health data',
   'autoriser.repas': 'Record sessions, meals, weigh-ins and notes',
   'autoriser.programmes': 'Create and edit your programmes',

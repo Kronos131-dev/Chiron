@@ -110,7 +110,7 @@ class SeanceTools implements Outillage {
     }
 
     @Tool("Corrige le poids ou les répétitions d'une série déjà enregistrée dans la séance en cours. Par défaut, la dernière série du dernier exercice.")
-    @Acces(value = Nature.ECRITURE, titre = "Corriger une série")
+    @Acces(value = Nature.ECRITURE, titre = "Corriger une série", rejouable = true)
     public Resultat corrigerSerie(@ToolMemoryId Tour tour,
             @P(value = "Nom de l'exercice ; vide pour celui en cours", required = false) String exercice,
             @P(value = "Numéro de la série, 1 = première ; vide pour la dernière", required = false) Integer numero,

@@ -9,6 +9,7 @@ import com.kronos.chiron.mcp.dto.AccesMcpDto;
 import com.kronos.chiron.mcp.dto.AutorisationRequest;
 import com.kronos.chiron.mcp.dto.ClientInscritDto;
 import com.kronos.chiron.mcp.dto.ClientMcpDto;
+import com.kronos.chiron.mcp.dto.CompteOuvert;
 import com.kronos.chiron.mcp.dto.EchangeRequest;
 import com.kronos.chiron.mcp.dto.InscriptionClientRequest;
 import com.kronos.chiron.mcp.dto.JetonsDto;
@@ -20,12 +21,16 @@ import com.kronos.chiron.mcp.persistence.ClientMcpRepository;
 import com.kronos.chiron.mcp.service.AccesMcpService;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
@@ -41,12 +46,15 @@ import java.util.Optional;
 import java.util.Set;
 
 @Service
+@Slf4j
 public class AccesMcpServiceImpl implements AccesMcpService {
 
-    static final String PORTEE = "chiron";
+    private static final String PORTEE = "chiron";
+    private static final String PORTEE_LECTURE = "chiron:lecture";
     private static final Duration DUREE_DU_CODE = Duration.ofMinutes(5);
     private static final Duration DUREE_DE_L_ACCES = Duration.ofHours(1);
     private static final Duration DUREE_DU_RENOUVELLEMENT = Duration.ofDays(90);
+    private static final Duration TOLERANCE_DE_REPRISE = Duration.ofHours(1);
     private static final Duration PATIENCE_SANS_ACCES = Duration.ofDays(1);
     private static final Duration PRECISION_D_USAGE = Duration.ofMinutes(10);
     private static final int REDIRECTIONS_MAX = 10;
@@ -145,6 +153,7 @@ public class AccesMcpServiceImpl implements AccesMcpService {
                 .codeDefi(demande.defi())
                 .codeRedirection(demande.redirection())
                 .codeExpireLe(maintenant.plus(DUREE_DU_CODE))
+                .lectureSeule(demande.enLectureSeule())
                 .creeLe(maintenant)
                 .build());
         return versLeClient(retour.queryParam("code", "{code}"), etat, code);
@@ -180,28 +189,59 @@ public class AccesMcpServiceImpl implements AccesMcpService {
         octroi.setCodeExpireLe(null);
         String renouvellement = nouveauJeton();
         octroi.setRenouvellementHash(empreinte(renouvellement));
-        return delivrer(octroi, renouvellement);
+        return delivrer(octroi, nouveauJeton(), renouvellement);
     }
 
-    // WHY: Google demande de rendre le même jeton de renouvellement en repoussant son échéance. Une
-    // rotation à chaque usage romprait la liaison dès qu'une réponse se perd en route.
     private JetonsDto jetonRenouvele(ClientMcp client, String renouvellement) {
         if (renouvellement == null) return JetonsDto.refus("invalid_request");
-        return acces.findByRenouvellementHash(empreinte(renouvellement))
-                .filter(octroi -> octroi.getClient().getId().equals(client.getId()))
-                .filter(octroi -> octroi.getRenouvellementExpireLe().isAfter(LocalDateTime.now(clock)))
-                .map(octroi -> delivrer(octroi, renouvellement))
-                .orElseGet(() -> JetonsDto.refus("invalid_grant"));
+        String empreinte = empreinte(renouvellement);
+        LocalDateTime maintenant = LocalDateTime.now(clock);
+        AccesMcp octroi = acces.findByRenouvellementHash(empreinte)
+                .or(() -> acces.findByRenouvellementPrecedentHash(empreinte)).orElse(null);
+        if (octroi == null || !octroi.getClient().getId().equals(client.getId())
+                || !octroi.getRenouvellementExpireLe().isAfter(maintenant)) {
+            return JetonsDto.refus("invalid_grant");
+        }
+        if (!client.changeDeJeton()) return delivrer(octroi, nouveauJeton(), renouvellement);
+        if (empreinte.equals(octroi.getRenouvellementHash())) {
+            avancer(octroi, renouvellement, maintenant);
+        } else if (octroi.getRenouveleLe().plus(TOLERANCE_DE_REPRISE).isBefore(maintenant)) {
+            log.warn("MCP_JETON_REJOUE acces={}", octroi.getId());
+            acces.delete(octroi);
+            return JetonsDto.refus("invalid_grant");
+        }
+        return delivrer(octroi, tire(octroi, "acces", renouvellement), tire(octroi, "renouvellement", renouvellement));
     }
 
-    private JetonsDto delivrer(AccesMcp octroi, String renouvellement) {
+    private void avancer(AccesMcp octroi, String renouvellement, LocalDateTime maintenant) {
+        if (octroi.getSelDeRotation() == null) octroi.setSelDeRotation(nouveauJeton());
+        octroi.setRenouvellementPrecedentHash(octroi.getRenouvellementHash());
+        octroi.setRenouvellementHash(empreinte(tire(octroi, "renouvellement", renouvellement)));
+        octroi.setRenouveleLe(maintenant);
+    }
+
+    // WHY: une réponse se perd, ou deux fenêtres renouvellent ensemble. Tirer les jetons suivants du
+    // précédent rend la même paire à chacune au lieu de les faire s'expulser. Le sel ne quitte pas le
+    // serveur : un ancien jeton volé ne permet pas de calculer le suivant.
+    private static String tire(AccesMcp octroi, String usage, String renouvellement) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(octroi.getSelDeRotation().getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            return Base64.getUrlEncoder().withoutPadding()
+                    .encodeToString(mac.doFinal((usage + ":" + renouvellement).getBytes(StandardCharsets.UTF_8)));
+        } catch (GeneralSecurityException e) {
+            throw new ChironTechnicalException("HmacSHA256 est absent de cette JVM", e);
+        }
+    }
+
+    private JetonsDto delivrer(AccesMcp octroi, String jeton, String renouvellement) {
         LocalDateTime maintenant = LocalDateTime.now(clock);
-        String jeton = nouveauJeton();
         octroi.setAccesHash(empreinte(jeton));
         octroi.setAccesExpireLe(maintenant.plus(DUREE_DE_L_ACCES));
         octroi.setRenouvellementExpireLe(maintenant.plus(DUREE_DU_RENOUVELLEMENT));
         acces.save(octroi);
-        return new JetonsDto(jeton, "Bearer", DUREE_DE_L_ACCES.toSeconds(), renouvellement, PORTEE, null);
+        return new JetonsDto(jeton, "Bearer", DUREE_DE_L_ACCES.toSeconds(), renouvellement,
+                octroi.isLectureSeule() ? PORTEE_LECTURE : PORTEE, null);
     }
 
     @Override
@@ -215,21 +255,22 @@ public class AccesMcpServiceImpl implements AccesMcpService {
 
     @Override
     @Transactional
-    public Optional<Long> utilisateurDe(String jeton) {
+    public Optional<CompteOuvert> ouvrir(String jeton) {
         LocalDateTime maintenant = LocalDateTime.now(clock);
         Optional<AccesMcp> octroi = acces.findByAccesHash(empreinte(jeton))
                 .filter(a -> a.getAccesExpireLe().isAfter(maintenant));
         octroi.filter(a -> a.getUtiliseLe() == null
                 || a.getUtiliseLe().isBefore(maintenant.minus(PRECISION_D_USAGE)))
                 .ifPresent(a -> a.setUtiliseLe(maintenant));
-        return octroi.map(a -> a.getUtilisateur().getId());
+        return octroi.map(a -> new CompteOuvert(a.getUtilisateur().getId(), a.isLectureSeule()));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<AccesMcpDto> lister(String username) {
         return acces.findByUtilisateurUsernameAndRenouvellementHashNotNullOrderByCreeLeDesc(username).stream()
-                .map(a -> new AccesMcpDto(a.getId(), a.getClient().getNom(), a.getCreeLe(), a.getUtiliseLe()))
+                .map(a -> new AccesMcpDto(a.getId(), a.getClient().getNom(), a.getCreeLe(), a.getUtiliseLe(),
+                        a.isLectureSeule()))
                 .toList();
     }
 
