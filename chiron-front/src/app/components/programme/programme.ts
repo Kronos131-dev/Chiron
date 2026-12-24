@@ -10,6 +10,7 @@ import {
 import { phosphorPlayFill } from '@ng-icons/phosphor-icons/fill';
 import { ActiveSessionService } from '../../service/active-session.service';
 import { AuthService } from '../../service/auth.service';
+import { CatalogueService } from '../../service/catalogue.service';
 import { ChironApi, PropositionSeance } from '../../service/chiron-api';
 import { DialogueService } from '../../service/dialogue.service';
 import { I18nService } from '../../service/i18n.service';
@@ -17,11 +18,13 @@ import { LancementSeanceService } from '../../service/lancement-seance.service';
 import { NotificationService } from '../../service/notification.service';
 import { TranslatePipe } from '../../service/translate.pipe';
 import { imageDuMuscle } from '../../shared/catalogue';
+import { demonstrationDe } from '../../shared/gestes';
 import { deplacer } from '../../shared/seance-active';
 import { Chargement, EN_ATTENTE, suivre } from '../../util/chargement';
 import { ilYA } from '../../util/dates';
 import { normaliser } from '../../util/recherche';
 import { HeaderComponent } from '../shared/header/header';
+import { PhotoAchille } from '../ui/achille/photo/photo';
 import { Bouton } from '../ui/bouton/bouton';
 import { Saisie } from '../ui/champ/saisie';
 import { Etat } from '../ui/etat/etat';
@@ -38,6 +41,7 @@ const PROGRAMMES_SANS_RECHERCHE = 6;
     Etat,
     HeaderComponent,
     NgIcon,
+    PhotoAchille,
     RouterLink,
     Saisie,
     TranslatePipe,
@@ -63,11 +67,23 @@ export class Programme implements OnInit {
   protected readonly cherchable = computed(
     () => this.programmes().length > PROGRAMMES_SANS_RECHERCHE,
   );
+  protected readonly vedettes = computed(
+    () =>
+      new Map(
+        this.programmes().map(({ id, exercices }) => [
+          id,
+          exercices
+            .map((exercice) => this.catalogue.ficheDe(exercice.exerciceDefinitionId, exercice.nom))
+            .find((fiche) => fiche && demonstrationDe(fiche)) ?? null,
+        ]),
+      ),
+  );
   protected readonly attenteDuToucher = { touch: 280, mouse: 0 };
 
   constructor(
     protected readonly lancement: LancementSeanceService,
     protected readonly seanceEnCours: ActiveSessionService,
+    protected readonly catalogue: CatalogueService,
     private api: ChironApi,
     private auth: AuthService,
     private dialogue: DialogueService,
@@ -77,6 +93,7 @@ export class Programme implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.catalogue.charger();
     this.charger();
   }
 

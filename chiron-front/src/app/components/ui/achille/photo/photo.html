@@ -1,0 +1,11 @@
+@if (source(); as source) {
+  <img
+    [src]="source"
+    alt=""
+    decoding="async"
+    draggable="false"
+    class="size-full object-contain transition-opacity duration-300 starting:opacity-0"
+  />
+} @else if (absente()) {
+  <ng-content />
+}

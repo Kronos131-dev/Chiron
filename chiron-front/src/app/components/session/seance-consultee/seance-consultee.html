@@ -139,10 +139,24 @@
                   {{ 'execution.enchaine' | t }}
                 </p>
               }
-              <h3 class="text-lg leading-snug font-bold">{{ exercice.nom }}</h3>
-              @if (faconDeNoter(exercice); as facon) {
-                <p class="text-[0.9375rem] text-encre-douce">{{ facon }}</p>
-              }
+              <div class="flex items-center gap-3.5">
+                @if (fiche(exercice); as fiche) {
+                  <button
+                    type="button"
+                    class="shrink-0 rounded-2xl transition-[scale] active:scale-95"
+                    [attr.aria-label]="'achille.voirDe' | t: { nom: exercice.nom }"
+                    (click)="examiner(fiche)"
+                  >
+                    <app-vignette-exercice class="size-16" [exercice]="fiche" />
+                  </button>
+                }
+                <div class="min-w-0 flex-1">
+                  <h3 class="text-lg leading-snug font-bold">{{ exercice.nom }}</h3>
+                  @if (faconDeNoter(exercice); as facon) {
+                    <p class="text-[0.9375rem] text-encre-douce">{{ facon }}</p>
+                  }
+                </div>
+              </div>
               <ul class="mt-2 flex flex-wrap gap-x-6 gap-y-1.5">
                 @for (serie of exercice.series; track serie.id) {
                   <li class="chiffres text-2xl font-bold">

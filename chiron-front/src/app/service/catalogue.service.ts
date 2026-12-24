@@ -1,6 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { Chargement, EN_ATTENTE, suivre } from '../util/chargement';
-import { indexer } from '../util/recherche';
+import { indexer, normaliser } from '../util/recherche';
 import { ChironApi, ExerciceCatalogue } from './chiron-api';
 
 @Injectable({ providedIn: 'root' })
@@ -25,9 +25,23 @@ export class CatalogueService {
     );
   });
 
+  private readonly parNom = computed(
+    () =>
+      new Map(
+        [...this.parId().values()].flatMap((fiche) =>
+          [fiche.nomEn, fiche.nomFr].flatMap((nom) =>
+            nom ? [[normaliser(nom), fiche] as const] : [],
+          ),
+        ),
+      ),
+  );
   private demande = false;
 
   constructor(private chironApi: ChironApi) {}
+
+  ficheDe(id: number | null | undefined, nom: string | null): ExerciceCatalogue | null {
+    return this.parId().get(id ?? 0) ?? this.parNom().get(normaliser(nom ?? '')) ?? null;
+  }
 
   charger(): void {
     if (this.demande && this.exercices().etat !== 'echec') return;

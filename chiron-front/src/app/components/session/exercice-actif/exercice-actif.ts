@@ -19,7 +19,9 @@ import {
   phosphorTrendDown,
   phosphorX,
 } from '@ng-icons/phosphor-icons/regular';
+import { CatalogueService } from '../../../service/catalogue.service';
 import { DialogueService } from '../../../service/dialogue.service';
+import { ExamenService } from '../../../service/examen.service';
 import { I18nService } from '../../../service/i18n.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { imageDuMuscle } from '../../../shared/catalogue';
@@ -28,10 +30,12 @@ import {
   BARRE_OLYMPIQUE,
   REPS_DE_DEPART,
   auPoidsDuCorps,
+  disquesParCote,
   pasDeCharge,
   poidsDeDepart,
 } from '../../../shared/charge';
 import { SerieForm } from '../../../shared/exercise-forms';
+import { demonstrationDe } from '../../../shared/gestes';
 import { bloc } from '../../../shared/seance-active';
 import {
   FaconDeNoter,
@@ -44,6 +48,7 @@ import {
 import { wodSpec } from '../../../shared/wod-specs';
 import { ilYA } from '../../../util/dates';
 import { glisserDepuis } from '../../../util/glisser-depuis';
+import { EstradeAchille } from '../../ui/achille/estrade/estrade';
 import { BarreChargee } from '../../ui/barre-chargee/barre-chargee';
 import { Bouton } from '../../ui/bouton/bouton';
 import { Compteur } from '../../ui/compteur/compteur';
@@ -64,7 +69,7 @@ function barresMemorisees(): Record<string, number> {
 
 @Component({
   selector: 'app-exercice-actif',
-  imports: [BarreChargee, Bouton, Compteur, ListeVivante, NgIcon, TranslatePipe],
+  imports: [BarreChargee, Bouton, Compteur, EstradeAchille, ListeVivante, NgIcon, TranslatePipe],
   providers: [
     provideIcons({
       phosphorArrowsDownUp,
@@ -102,6 +107,22 @@ export class ExerciceActif {
   );
   protected readonly image = computed(() =>
     imageDuMuscle(this.seance().fiche()?.musclePrincipal ?? null),
+  );
+  protected readonly chargeALaBarre = computed(
+    () => this.genre() === 'force' && this.materiel() === 'BARRE',
+  );
+  protected readonly enScene = computed(() => {
+    const fiche = this.seance().fiche();
+    return fiche && demonstrationDe(fiche) ? [fiche] : [];
+  });
+  protected readonly disques = computed(() =>
+    this.chargeALaBarre() && this.charge()
+      ? disquesParCote(this.charge(), this.barre()).map(({ poids }) => poids)
+      : null,
+  );
+  protected readonly marges = computed(() => ({ haut: 0, bas: this.chargeALaBarre() ? 44 : 12 }));
+  protected readonly disquesLisibles = computed(() =>
+    (this.disques() ?? []).map((poids) => this.nombre(poids)).join(' + '),
   );
   protected readonly active = computed(() =>
     this.exercice().series.find(({ id }) => id === this.seance().serieActive()),
@@ -162,6 +183,8 @@ export class ExerciceActif {
   constructor(
     private i18n: I18nService,
     private dialogue: DialogueService,
+    private catalogue: CatalogueService,
+    private examen: ExamenService,
     { nativeElement: hote }: ElementRef<HTMLElement>,
   ) {
     let rangPrecedent: number | null = null;
@@ -210,6 +233,14 @@ export class ExerciceActif {
     } catch {
       return;
     }
+  }
+
+  protected examiner(): void {
+    const courante = this.seance().fiche()!;
+    const fiches = this.seance()
+      .exercices()
+      .flatMap(({ definitionId }) => this.catalogue.parId().get(definitionId ?? 0) ?? []);
+    void this.examen.ouvrir(fiches, { rang: fiches.indexOf(courante), disques: this.disques() });
   }
 
   protected ouvrirLeMenu(): void {

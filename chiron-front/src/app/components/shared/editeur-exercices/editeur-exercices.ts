@@ -133,12 +133,16 @@ export class EditeurExercices implements ListeModifiable {
     return `1.5rem repeat(${colonnes.length}, minmax(0, 1fr)) 2.75rem`;
   }
 
-  protected fiche({ definitionId }: ExerciceForm) {
+  protected fiche({ definitionId, nom }: ExerciceForm) {
     return (
       this.catalogue.parId().get(definitionId ?? 0) ?? {
         id: 0,
         photo: false,
+        nomEn: nom,
         musclePrincipal: null,
+        musclesSecondaires: [],
+        typeEquipement: null,
+        mouvement: null,
       }
     );
   }

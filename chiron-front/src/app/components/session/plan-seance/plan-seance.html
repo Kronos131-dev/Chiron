@@ -21,6 +21,9 @@
             <span class="chiffres text-lg font-bold">{{ rang + 1 }}</span>
           }
         </span>
+        @if (fiche(exercice); as fiche) {
+          <app-vignette-exercice class="size-12 shrink-0" [exercice]="fiche" />
+        }
         <span class="min-w-0 flex-1">
           <span class="block leading-snug font-semibold">{{
             exercice.nom || ('execution.exerciceLibre' | t)

@@ -1,0 +1,39 @@
+@if (courante(); as courante) {
+  @defer (on viewport) {
+    <app-scene-achille
+      class="pointer-events-none absolute inset-0 transition-opacity duration-300"
+      [class.opacity-0]="enFondu()"
+      [geste]="courante.geste"
+      [charge]="courante.charge"
+      [chaleurs]="courante.chaleurs"
+      [disques]="disques()"
+      [marges]="marges()"
+      [repetitions]="aMontrer()"
+      [reprise]="reprise()"
+      [enMouvement]="!enFondu()"
+      [libelle]="'achille.voir' | t"
+      (terminee)="enchainer()"
+      (indisponible)="enPanne.set(true)"
+    />
+  } @placeholder {
+    <span class="absolute inset-0"></span>
+  }
+  <span
+    class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-(--bord-de-l-estrade,var(--color-fond)) to-transparent"
+  ></span>
+  <button
+    type="button"
+    class="group absolute inset-0 size-full cursor-zoom-in rounded-[inherit] focus-visible:-outline-offset-2"
+    [attr.aria-label]="'achille.agrandir' | t"
+    (click)="agrandir.emit(courante.rang)"
+  >
+    <span
+      class="verre absolute top-3 right-3 flex size-11 items-center justify-center rounded-full transition-[filter] group-hover:brightness-125"
+      aria-hidden="true"
+    >
+      <ng-icon name="phosphorCornersOut" size="1.25rem" />
+    </span>
+  </button>
+} @else {
+  <ng-content />
+}

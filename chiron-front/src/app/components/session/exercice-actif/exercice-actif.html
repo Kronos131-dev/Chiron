@@ -1,5 +1,35 @@
 <div class="relative paysage:hidden">
-  @if (genre() === 'force' && materiel() === 'BARRE') {
+  @if (enScene().length) {
+    <app-estrade-achille
+      class="-mx-5 h-[min(17rem,31svh)] lg:mx-0 lg:h-104 lg:rounded-panneau [@media(max-height:40rem)]:h-40"
+      [exercices]="enScene()"
+      [disques]="disques()"
+      [marges]="marges()"
+      [reprise]="seance().faites()"
+      (agrandir)="examiner()"
+    >
+      <img [src]="image()" alt="" class="size-full object-cover opacity-70" />
+    </app-estrade-achille>
+    @if (chargeALaBarre()) {
+      <div
+        class="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 lg:px-6 lg:pb-4"
+      >
+        <button
+          type="button"
+          class="pointer-events-auto min-h-11 text-[0.9375rem] font-medium text-encre-douce hover:text-encre"
+          (click)="changerDeBarre()"
+        >
+          {{ 'execution.barre' | t: { poids: nombre(barre()) } }}
+        </button>
+        @if (disques()?.length) {
+          <p class="pb-2.5 text-[0.9375rem] text-encre-douce">
+            <span class="chiffres text-xl font-bold text-encre">{{ disquesLisibles() }}</span>
+            {{ 'execution.parCote' | t }}
+          </p>
+        }
+      </div>
+    }
+  } @else if (chargeALaBarre()) {
     <app-barre-chargee
       class="mx-auto -mt-2 w-full max-w-[min(32rem,48svh)] [@media(max-height:40rem)]:max-w-52"
       [poids]="charge()"

@@ -21,9 +21,11 @@ import {
   phosphorSlidersHorizontal,
   phosphorX,
 } from '@ng-icons/phosphor-icons/regular';
+import { phosphorPlayFill } from '@ng-icons/phosphor-icons/fill';
 import { CatalogueService } from '../../../service/catalogue.service';
 import { ExerciceCatalogue } from '../../../service/chiron-api';
 import { DialogueService } from '../../../service/dialogue.service';
+import { ExamenService } from '../../../service/examen.service';
 import { LocalizePipe, TranslatePipe } from '../../../service/translate.pipe';
 import {
   AUCUN_FILTRE,
@@ -35,6 +37,8 @@ import {
   imageDuMuscle,
   nombreDeFiltres,
 } from '../../../shared/catalogue';
+import { demonstrationDe, mouvementDuJour } from '../../../shared/gestes';
+import { EstradeAchille } from '../../ui/achille/estrade/estrade';
 import { Bouton } from '../../ui/bouton/bouton';
 import { Etat } from '../../ui/etat/etat';
 import { FiltresCatalogue, ReglageFiltres } from '../filtres-catalogue/filtres-catalogue';
@@ -47,6 +51,7 @@ const AVANCE_DE_CHARGEMENT = '600px';
   selector: 'app-catalogue',
   imports: [
     Bouton,
+    EstradeAchille,
     Etat,
     LocalizePipe,
     NgIcon,
@@ -59,6 +64,7 @@ const AVANCE_DE_CHARGEMENT = '600px';
     provideIcons({
       phosphorCheck,
       phosphorMagnifyingGlass,
+      phosphorPlayFill,
       phosphorPlus,
       phosphorSlidersHorizontal,
       phosphorX,
@@ -82,12 +88,19 @@ export class Catalogue implements OnInit {
   protected readonly nombreDeFiltres = computed(() => nombreDeFiltres(this.filtres()));
   protected readonly affiches = computed(() => this.resultats().slice(0, this.limite()));
 
+  protected readonly duJour = computed(() => {
+    const exercices = this.catalogue.exercices();
+    return exercices.etat === 'pret' ? mouvementDuJour(exercices.valeur, new Date()) : null;
+  });
+  protected readonly affiche = computed(() => [this.duJour() ?? []].flat());
+
   private readonly limite = linkedSignal({ source: this.resultats, computation: () => PAR_PALIER });
   private readonly fin = viewChild<ElementRef<HTMLElement>>('fin');
 
   constructor(
     protected readonly catalogue: CatalogueService,
     private dialogue: DialogueService,
+    private examen: ExamenService,
   ) {
     afterRenderEffect((nettoyer) => {
       const fin = this.fin()?.nativeElement;
@@ -124,6 +137,14 @@ export class Catalogue implements OnInit {
       filtres: this.filtres,
       total: this.total,
     });
+  }
+
+  protected estDemontrable(exercice: ExerciceCatalogue): boolean {
+    return !!demonstrationDe(exercice);
+  }
+
+  protected examiner(exercices: ExerciceCatalogue[]): void {
+    void this.examen.ouvrir(exercices);
   }
 
   protected estChoisi(id: number): boolean {

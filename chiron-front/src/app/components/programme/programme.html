@@ -63,14 +63,26 @@
             class="group relative isolate flex h-52 flex-col justify-end overflow-hidden rounded-panneau bg-surface p-5 lg:h-64 lg:p-6"
             [cdkDragStartDelay]="attenteDuToucher"
           >
-            <img
-              [src]="image(programme)"
-              alt=""
-              draggable="false"
-              class="absolute inset-y-0 right-0 -z-10 h-full w-3/4 mask-[linear-gradient(90deg,transparent,#000_65%)] object-cover transition-transform duration-500 ease-sortie group-hover:scale-104"
-            />
             <div
-              class="pointer-events-none absolute inset-0 -z-10 bg-linear-to-t from-surface via-surface/45 to-transparent"
+              class="absolute inset-y-0 right-0 -z-10 w-3/4 bg-[radial-gradient(closest-side_at_62%_46%,var(--color-surface-haute),transparent)] transition-transform duration-500 ease-sortie group-hover:scale-104"
+            >
+              @if (catalogue.exercices().etat !== 'attente') {
+                <app-photo-achille
+                  class="size-full"
+                  [exercice]="vedettes().get(programme.id) ?? null"
+                  [cote]="640"
+                >
+                  <img
+                    [src]="image(programme)"
+                    alt=""
+                    draggable="false"
+                    class="size-full mask-[linear-gradient(90deg,transparent,#000_65%)] object-cover"
+                  />
+                </app-photo-achille>
+              }
+            </div>
+            <div
+              class="pointer-events-none absolute inset-0 -z-10 bg-linear-to-t from-surface via-surface/20 to-transparent"
             ></div>
             <button
               type="button"

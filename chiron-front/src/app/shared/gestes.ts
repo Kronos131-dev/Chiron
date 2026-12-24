@@ -608,3 +608,17 @@ export function demonstrationDe({
   if (precise) return precise;
   return SANS_GESTE_FIDELE.test(nomEn) ? null : chercher(REGLES_GENERALES);
 }
+
+const JOUR_MS = 86_400_000;
+const TETES_D_AFFICHE = 80;
+
+export function mouvementDuJour<T extends ExerciceDemontrable>(
+  exercices: T[],
+  date: Date,
+): T | null {
+  const candidats = exercices
+    .slice(0, TETES_D_AFFICHE)
+    .filter((exercice) => exercice.mouvement !== 'CARDIO' && demonstrationDe(exercice));
+  const jour = Math.floor((date.getTime() - date.getTimezoneOffset() * 60_000) / JOUR_MS);
+  return candidats[jour % candidats.length] ?? null;
+}

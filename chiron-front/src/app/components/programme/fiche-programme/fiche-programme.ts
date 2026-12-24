@@ -7,10 +7,9 @@ import {
   phosphorPencilSimple,
   phosphorTrash,
 } from '@ng-icons/phosphor-icons/regular';
-import { ApercuExercice, PropositionSeance } from '../../../service/chiron-api';
-import { I18nService } from '../../../service/i18n.service';
+import { PropositionSeance } from '../../../service/chiron-api';
 import { TranslatePipe } from '../../../service/translate.pipe';
-import { dosageDe } from '../../../shared/apercu';
+import { ApercuSeance } from '../../shared/apercu-seance/apercu-seance';
 import { Bouton } from '../../ui/bouton/bouton';
 import { Feuille } from '../../ui/feuille/feuille';
 
@@ -24,7 +23,7 @@ export interface DonneesFicheProgramme {
 
 @Component({
   selector: 'app-fiche-programme',
-  imports: [Bouton, Feuille, NgIcon, TranslatePipe],
+  imports: [ApercuSeance, Bouton, Feuille, NgIcon, TranslatePipe],
   providers: [
     provideIcons({ phosphorArrowDown, phosphorArrowUp, phosphorPencilSimple, phosphorTrash }),
   ],
@@ -34,20 +33,9 @@ export class FicheProgramme {
   constructor(
     @Inject(DIALOG_DATA) protected readonly donnees: DonneesFicheProgramme,
     private reference: DialogRef<ActionSurProgramme>,
-    private i18n: I18nService,
   ) {}
 
   protected choisir(action: ActionSurProgramme): void {
     this.reference.close(action);
-  }
-
-  protected dosage(exercice: ApercuExercice): string {
-    return dosageDe(exercice, this.i18n);
-  }
-
-  protected charge({ poidsMax }: ApercuExercice): string {
-    return poidsMax > 0
-      ? poidsMax.toLocaleString(this.i18n.lang(), { maximumFractionDigits: 2 })
-      : '';
   }
 }

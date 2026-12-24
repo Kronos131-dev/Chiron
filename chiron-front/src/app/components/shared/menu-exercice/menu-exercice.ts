@@ -8,10 +8,13 @@ import {
   phosphorBookOpen,
   phosphorLink,
   phosphorLinkBreak,
+  phosphorPlayCircle,
   phosphorSwap,
   phosphorTrash,
 } from '@ng-icons/phosphor-icons/regular';
 import { CatalogueService } from '../../../service/catalogue.service';
+import { ExamenService } from '../../../service/examen.service';
+import { demonstrationDe } from '../../../shared/gestes';
 import { ReposService } from '../../../service/repos.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { ExerciceForm } from '../../../shared/exercise-forms';
@@ -42,6 +45,7 @@ export interface DonneesMenuExercice {
       phosphorBookOpen,
       phosphorLink,
       phosphorLinkBreak,
+      phosphorPlayCircle,
       phosphorSwap,
       phosphorTrash,
     }),
@@ -63,6 +67,10 @@ export class MenuExercice {
   private readonly fiche = computed(
     () => this.catalogue.parId().get(this.exercice()?.definitionId ?? 0) ?? null,
   );
+  protected readonly demontrable = computed(() => {
+    const fiche = this.fiche();
+    return !!fiche && !!demonstrationDe(fiche);
+  });
   protected readonly charges = computed(() => String(chargesDe(this.exercice())));
   protected readonly faconsDeNoter = computed<OptionSegment[]>(() =>
     peutSeNoterDeDeuxFacons(this.exercice(), this.fiche())
@@ -79,6 +87,7 @@ export class MenuExercice {
     private router: Router,
     protected repos: ReposService,
     private catalogue: CatalogueService,
+    private examen: ExamenService,
   ) {
     catalogue.charger();
   }
@@ -114,6 +123,11 @@ export class MenuExercice {
   protected retirer(): void {
     this.reference.close();
     this.donnees.liste.retirer(this.donnees.id);
+  }
+
+  protected voirLeMouvement(): void {
+    void this.examen.ouvrir([this.fiche()!]);
+    this.reference.close();
   }
 
   protected voirLaFiche(): void {

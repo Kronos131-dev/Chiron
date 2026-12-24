@@ -1,21 +1,8 @@
 <app-feuille [titre]="donnees.programme.titre || ('seance.sansTitre' | t)">
-  <ul>
-    @for (exercice of donnees.programme.exercices; track $index) {
-      <li class="flex items-center gap-4 border-b border-trait py-3">
-        <span class="min-w-0 flex-1 leading-snug">{{
-          exercice.nom || ('today.exerciceSansNom' | t)
-        }}</span>
-        <span class="chiffres shrink-0 text-xl text-encre-douce">{{ dosage(exercice) }}</span>
-        @if (charge(exercice); as charge) {
-          <span class="chiffres w-17 shrink-0 text-right text-xl font-bold">
-            {{ charge }} <span class="text-sm font-medium text-encre-douce">kg</span>
-          </span>
-        }
-      </li>
-    } @empty {
-      <li class="py-3 text-encre-douce">{{ 'programme.sansExercice' | t }}</li>
-    }
-  </ul>
+  <app-apercu-seance
+    class="[&_app-estrade-achille]:mb-2 [&_app-estrade-achille]:rounded-3xl"
+    [exercices]="donnees.programme.exercices"
+  />
   <button appBouton type="button" class="mt-5 w-full" (click)="choisir('commencer')">
     {{ 'today.commencer' | t }}
   </button>

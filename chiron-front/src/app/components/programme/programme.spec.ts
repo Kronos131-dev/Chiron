@@ -18,6 +18,7 @@ describe('Programme', () => {
   let reponse: ActionSurProgramme;
   const api = {
     getProfile: () => EMPTY,
+    getCatalogue: () => EMPTY,
     getPropositions: vi.fn(),
     updateProgrammesOrder: vi.fn(),
     deleteProgramme: vi.fn(),

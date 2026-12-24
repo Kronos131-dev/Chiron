@@ -10,8 +10,14 @@ import { CarteSeance } from '../../../partage/carte';
 import { GardeUnBrouillon } from '../../../security/brouillon.guard';
 import { AuthService } from '../../../service/auth.service';
 import { CatalogueService } from '../../../service/catalogue.service';
-import { ChironApi, CourseTraceDto, SanteActiviteDto } from '../../../service/chiron-api';
+import {
+  ChironApi,
+  CourseTraceDto,
+  ExerciceCatalogue,
+  SanteActiviteDto,
+} from '../../../service/chiron-api';
 import { DialogueService } from '../../../service/dialogue.service';
+import { ExamenService } from '../../../service/examen.service';
 import { I18nService } from '../../../service/i18n.service';
 import { NotificationService } from '../../../service/notification.service';
 import { PartageSeance } from '../../../service/partage-seance';
@@ -29,6 +35,7 @@ import { Chargement, EN_ATTENTE, suivre } from '../../../util/chargement';
 import { dureeLisible, durationMinutes } from '../../../util/duration';
 import { EditeurExercices } from '../../shared/editeur-exercices/editeur-exercices';
 import { HeaderComponent } from '../../shared/header/header';
+import { VignetteExercice } from '../../shared/vignette-exercice/vignette-exercice';
 import { Bouton } from '../../ui/bouton/bouton';
 import { Champ } from '../../ui/champ/champ';
 import { Saisie } from '../../ui/champ/saisie';
@@ -68,6 +75,7 @@ const JOURS_D_ACTIVITES = 400;
     Statue,
     TraceCourse,
     TranslatePipe,
+    VignetteExercice,
   ],
   providers: [provideIcons({ phosphorPencilSimple, phosphorShareNetwork, phosphorTrash })],
   templateUrl: './seance-consultee.html',
@@ -113,6 +121,15 @@ export class SeanceConsultee implements OnInit, OnDestroy, GardeUnBrouillon {
     ];
   });
 
+  protected fiche({ definitionId }: ExerciceForm): ExerciceCatalogue | null {
+    return this.catalogue.parId().get(definitionId ?? 0) ?? null;
+  }
+
+  protected examiner(fiche: ExerciceCatalogue): void {
+    const fiches = this.exercices().flatMap((exercice) => this.fiche(exercice) ?? []);
+    void this.examen.ouvrir(fiches, { rang: fiches.indexOf(fiche) });
+  }
+
   protected faconDeNoter(exercice: ExerciceForm): string {
     if (exercice.cardioType || exercice.wodType) return '';
     const fiche = this.catalogue.parId().get(exercice.definitionId ?? 0) ?? null;
@@ -129,6 +146,7 @@ export class SeanceConsultee implements OnInit, OnDestroy, GardeUnBrouillon {
     private auth: AuthService,
     private catalogue: CatalogueService,
     private dialogue: DialogueService,
+    private examen: ExamenService,
     private i18n: I18nService,
     private notifications: NotificationService,
     private partage: PartageSeance,

@@ -151,33 +151,21 @@
     >
       @if (programmeDuJour().length) {
         <section
-          class="carte p-5 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:self-stretch lg:p-6"
+          class="carte relative overflow-hidden pb-2 [--bord-de-l-estrade:var(--color-surface)] [--marge-de-l-apercu:1.25rem] lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:pb-3 lg:[--marge-de-l-apercu:1.5rem]"
           aria-labelledby="titre-programme"
         >
-          <h2 id="titre-programme" class="sous-titre">{{ 'today.auProgramme' | t }}</h2>
-          <ul class="mt-2">
-            @for (exercice of programmeDuJour(); track $index) {
-              <li
-                class="flex items-center gap-4 border-b border-trait py-3 last:border-0 last:pb-0"
-              >
-                <span class="min-w-0 flex-1 leading-snug">{{ exercice.nom }}</span>
-                <span class="chiffres shrink-0 text-xl text-encre-douce">{{
-                  exercice.dosage
-                }}</span>
-                @if (exercice.charge) {
-                  <span class="chiffres w-17 shrink-0 text-right text-xl font-bold">
-                    {{ exercice.charge }}
-                    <span class="text-sm font-medium text-encre-douce">kg</span>
-                  </span>
-                }
-              </li>
-            }
-          </ul>
+          <h2
+            id="titre-programme"
+            class="sous-titre pointer-events-none absolute top-5 left-5 z-10 lg:top-6 lg:left-6"
+          >
+            {{ 'today.auProgramme' | t }}
+          </h2>
+          <app-apercu-seance [exercices]="programmeDuJour()" />
         </section>
       }
 
       <app-carte-semaine
-        class="lg:row-start-1 lg:self-stretch"
+        class="lg:row-start-1"
         [class]="programmeDuJour().length ? 'lg:col-span-7' : 'lg:col-span-12'"
         [semaine]="semaine()"
         (reessayer)="recharger()"

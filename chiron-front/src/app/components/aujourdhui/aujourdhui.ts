@@ -21,9 +21,9 @@ import { LancementSeanceService } from '../../service/lancement-seance.service';
 import { TranslatePipe } from '../../service/translate.pipe';
 import { Chargement, EN_ATTENTE, suivre } from '../../util/chargement';
 import { chaleursDeLaSeance, posePour } from '../../shared/statue';
-import { dosageDe } from '../../shared/apercu';
 import { auCalme } from '../../util/au-calme';
 import { ilYA } from '../../util/dates';
+import { ApercuSeance } from '../shared/apercu-seance/apercu-seance';
 import { MenuCompte } from '../shared/menu-compte/menu-compte';
 import { Avatar } from '../ui/avatar/avatar';
 import { Bouton } from '../ui/bouton/bouton';
@@ -44,6 +44,7 @@ const SEANCES_PREPAREES = 4;
 @Component({
   selector: 'app-aujourdhui',
   imports: [
+    ApercuSeance,
     Avatar,
     Bouton,
     CarteMuscles,
@@ -176,12 +177,7 @@ export class Aujourdhui implements OnInit, OnDestroy {
   });
 
   protected readonly programmeDuJour = computed(() => {
-    if (this.situation() !== 'aFaire') return [];
-    return this.suggestion()!.exercices.map((exercice) => ({
-      nom: exercice.nom || this.i18n.t('today.exerciceSansNom'),
-      dosage: dosageDe(exercice, this.i18n),
-      charge: exercice.poidsMax > 0 ? this.decimal(exercice.poidsMax) : '',
-    }));
+    return this.situation() === 'aFaire' ? this.suggestion()!.exercices : [];
   });
 
   private chargeA = 0;
