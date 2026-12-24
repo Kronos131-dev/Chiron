@@ -509,8 +509,8 @@ const arcAuSol = (part: number): Pose => {
   };
 };
 
-const TRAINEAU_DEVANT: Triplet = [0.14, 0.24, 2.0];
-const TRAINEAU: Decor[] = [
+export const TRAINEAU_DEVANT: Triplet = [0.14, 0.24, 2.0];
+export const TRAINEAU: Decor[] = [
   { type: 'caisson', lieu: [0, 0.05, 2.25], taille: [0.55, 0.05, 0.8] },
   { type: 'tige', de: [0, 0.05, 2.3], a: [0, 0.2, 2.3], rayon: 0.2, matiere: 'fonte' },
   { type: 'tige', de: [0, 0.05, 2.3], a: [0, 0.5, 2.3], rayon: 0.024 },

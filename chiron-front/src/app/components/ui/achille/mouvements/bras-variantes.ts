@@ -211,7 +211,7 @@ const zottmanAuPupitre = (): Geste => {
 };
 
 const DEVANT_SOI: Partial<Charniere> = { bras: [0.12, -1, 0.4] };
-const SAC_A_DOS: Decor[] = [
+export const SAC_A_DOS: Decor[] = [
   {
     type: 'caisson',
     lieu: { os: 'mains', ecart: [0, -0.27, 0.02] },

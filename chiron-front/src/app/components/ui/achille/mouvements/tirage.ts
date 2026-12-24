@@ -1,6 +1,15 @@
 import { Decor, Geste } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
-import { BRAS_TENDU, Repetition, Sagittal, enCharniere, melanger, repeter, selon } from './appuis';
+import {
+  BRAS_TENDU,
+  Repetition,
+  Sagittal,
+  enCharniere,
+  melanger,
+  repeter,
+  selon,
+  surLeThorax,
+} from './appuis';
 import {
   PAUMES_FACE_A_FACE,
   PRONATION,
@@ -23,13 +32,16 @@ import {
 } from './membres';
 import { TABOURET, assis } from './postures';
 
-const JAMBES_GAINEES: Jambe = {
+type Appui = Omit<Pose, 'bras'>;
+
+const EPAULE_EN_HAUT = -0.6;
+export const JAMBES_GAINEES: Jambe = {
   cuisse: [0.04, -1, 0.14],
   tibia: [0, -1, -0.1],
   pointe: [0, -1, 0.35],
 };
 
-const SE_HISSER: Repetition = {
+export const SE_HISSER: Repetition = {
   aller: 1.2,
   retour: 2,
   enBas: 0.45,
@@ -45,42 +57,67 @@ interface Traction {
   buste?: number;
   menton?: number;
   recul?: number;
+  hauteur?: number;
+  contact?: Sagittal;
+  reculSuspendu?: number;
+  corps?: (part: number) => Partial<Appui>;
 }
+
+const suspenduA =
+  (buste: number, corps: (part: number) => Partial<Appui>) =>
+  (part: number): Appui => ({
+    bassin: [0, 0, 0],
+    penche: melanger(-2, buste * 0.6, part),
+    dos: melanger(0, buste * 0.4, part),
+    tete: melanger(4, 6, part),
+    omoplates: selon(part, -4, 6, 10, 12),
+    haussement: selon(part, 8, -4, -6, -6),
+    jambe: JAMBES_GAINEES,
+    ...corps(part),
+  });
+
+// WHY: quand c'est la poitrine ou la nuque qui vient toucher la barre, la place finale de l'épaule se
+// lit sur ce point du buste et non sur la hauteur du menton.
+const epauleAuContact = (tronc: Appui, contact: Sagittal): [number, number] => {
+  const [, haut, devant] = lEpaule(tronc, EPAULE_EN_HAUT);
+  const [touche, avance] = surLeThorax(tronc, contact);
+  return [touche - haut, avance - devant];
+};
 
 // WHY: la barre ne bouge pas, c'est le corps qui se place sous elle. L'épaule part de la suspension
 // bras tendus et finit assez haut pour que le menton passe la barre ; le bassin s'en déduit.
-function seHisser({
+export function seHisser({
   ecart,
   prise = PRONATION,
   buste = -20,
   menton = 0.13,
   recul = 0.2,
+  hauteur = HAUTEUR_DE_LA_BARRE,
+  contact,
+  reculSuspendu = 0.03,
+  corps = () => ({}),
 }: Traction): (part: number) => Pose {
-  const main: Triplet = [ecart, HAUTEUR_DE_LA_BARRE, BARRE_EN_Z];
+  const main: Triplet = [ecart, hauteur, BARRE_EN_Z];
+  const suspendu = suspenduA(buste, corps);
+  const [sousLaBarre, derriereElle] = contact
+    ? epauleAuContact(suspendu(1), contact)
+    : [menton, recul];
   return (part) => {
-    const tronc: Omit<Pose, 'bras'> = {
-      bassin: [0, 0, 0],
-      penche: melanger(-2, buste * 0.6, part),
-      dos: melanger(0, buste * 0.4, part),
-      tete: melanger(4, 6, part),
-      omoplates: selon(part, -4, 6, 10, 12),
-      haussement: selon(part, 8, -4, -6, -6),
-      jambe: JAMBES_GAINEES,
-    };
-    const [large, haut, devant] = lEpaule(tronc, selon(part, 1, 0.7, 0.2, -0.3, -0.6));
-    const suspension = Math.sqrt(BRAS_TENDU ** 2 - (ecart - large) ** 2 - 0.03 ** 2);
+    const tronc = suspendu(part);
+    const [large, haut, devant] = lEpaule(tronc, selon(part, 1, 0.7, 0.2, -0.3, EPAULE_EN_HAUT));
+    const suspension = Math.sqrt(BRAS_TENDU ** 2 - (ecart - large) ** 2 - reculSuspendu ** 2);
     const epaule: Triplet = [
       large,
-      HAUTEUR_DE_LA_BARRE - melanger(suspension, menton, part),
-      BARRE_EN_Z - melanger(0.03, recul, part),
+      hauteur - melanger(suspension, sousLaBarre, part),
+      BARRE_EN_Z - melanger(reculSuspendu, derriereElle, part),
     ];
-    const sousLaBarre = coudeSous(main, epaule, [0, 1, 0.12]);
+    const versLaBarre = coudeSous(main, epaule, [0, 1, 0.12]);
     return {
       ...tronc,
       bassin: [0, epaule[1] - haut, epaule[2] - devant],
       bras: {
         main,
-        coude: melangerLesAxes(COUDES_VERS_L_EXTERIEUR, sousLaBarre, Math.min(1, part * 2)),
+        coude: melangerLesAxes(COUDES_VERS_L_EXTERIEUR, versLaBarre, Math.min(1, part * 2)),
         prise,
       },
     };
@@ -89,7 +126,7 @@ function seHisser({
 
 // WHY: une traction commence ici. Coudes tendus, seules les omoplates s'abaissent : le corps monte de
 // quelques centimètres sans qu'aucun bras ne plie.
-const abaisserLesOmoplates = (part: number): Pose =>
+export const abaisserLesOmoplates = (part: number): Pose =>
   pendreA(
     {
       penche: melanger(-2, -8, part),
@@ -103,11 +140,11 @@ const abaisserLesOmoplates = (part: number): Pose =>
     melanger(0.03, 0.09, part),
   );
 
-const SIEGE_A_BOUDIN: Decor[] = [
+export const SIEGE_A_BOUDIN: Decor[] = [
   { type: 'banc', de: [0, 0.4, 0.2], a: [0, 0.4, -0.22] },
   { type: 'boudin', membre: 'cuisses', devant: 0.15 },
 ];
-const TIRER: Repetition = {
+export const TIRER: Repetition = {
   aller: 1.2,
   retour: 1.9,
   enHaut: 0.35,
@@ -116,10 +153,10 @@ const TIRER: Repetition = {
   effortAller: 'concentrique',
   effortRetour: 'excentrique',
 };
-const POULIE_HAUTE: Triplet = [0, 2.35, 0.24];
+export const POULIE_HAUTE: Triplet = [0, 2.35, 0.24];
 const HAUT_DU_STERNUM: Sagittal = [0.12, 0.2];
 
-const assisSousLaPoulie = (part: number): Omit<Pose, 'bras'> => ({
+export const assisSousLaPoulie = (part: number): Appui => ({
   ...assis(),
   penche: melanger(-5, -13, part),
   dos: melanger(0, -8, part),
@@ -130,7 +167,7 @@ interface TirageHaut extends Partial<Tirage> {
   ecart: number | [number, number];
 }
 
-const tirerSousLaPoulie = ({ ecart, ...reste }: TirageHaut): ((part: number) => Pose) =>
+export const tirerSousLaPoulie = ({ ecart, ...reste }: TirageHaut): ((part: number) => Pose) =>
   tirerVers({
     tronc: assisSousLaPoulie,
     depart: (pose) => brasVersLAncre(pose, Array.isArray(ecart) ? ecart[0] : ecart, POULIE_HAUTE),
@@ -144,7 +181,7 @@ const tirerSousLaPoulie = ({ ecart, ...reste }: TirageHaut): ((part: number) => 
     ...reste,
   });
 
-const tirageHaut = (tirage: TirageHaut): Geste => ({
+export const tirageHaut = (tirage: TirageHaut): Geste => ({
   porte: 'mains',
   azimut: 145,
   ancre: POULIE_HAUTE,
@@ -152,7 +189,7 @@ const tirageHaut = (tirage: TirageHaut): Geste => ({
   cles: repeter(tirerSousLaPoulie(tirage), TIRER),
 });
 
-const MAIN_SUR_LE_BOUDIN: Bras = {
+export const MAIN_SUR_LE_BOUDIN: Bras = {
   main: [0.2, 0.705, 0.165],
   coude: [1, 0, -0.6],
   paume: [0, -0.3, 1],
@@ -171,7 +208,7 @@ const tirerDUnBras = dUnBras(
   MAIN_SUR_LE_BOUDIN,
 );
 
-const NUQUE: Sagittal = [0.27, -0.12];
+export const NUQUE: Sagittal = [0.27, -0.12];
 const POULIE_AU_DESSUS_DE_LA_NUQUE: Triplet = [0, 2.35, -0.02];
 
 const tirerDerriereLaNuque = tirerVers({
@@ -195,7 +232,7 @@ const POULIE_DU_PULLOVER: Triplet = [0, 2.1, 0.95];
 const COUDES_DEVERROUILLES = 0.578;
 
 const ramenerBrasTendus = (part: number): Pose => {
-  const appui: Omit<Pose, 'bras'> = {
+  const appui: Appui = {
     ...enCharniere(melanger(28, 15, part), { tibia: 6, ecart: 0.13 }),
     dos: melanger(0, -4, part),
     omoplates: melanger(-4, 8, part),

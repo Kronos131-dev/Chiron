@@ -16,7 +16,9 @@ import { JAMBES_VARIANTES } from './jambes-variantes';
 import { JAMBES } from './jambes';
 import { POUSSEE } from './poussee';
 import { SANGLES } from './sangles';
+import { CHARGES_LOURDES } from './charges-lourdes';
 import { TIRAGE } from './tirage';
+import { TIRAGES_VARIANTES } from './tirages-variantes';
 import { TRONC } from './tronc';
 
 const depuisLeHaut = <Gestes extends Record<string, Geste>>(
@@ -52,6 +54,8 @@ const DECRITS = {
   ...BRAS_VARIANTES,
   ...ISOLATIONS,
   ...JAMBES_VARIANTES,
+  ...TIRAGES_VARIANTES,
+  ...CHARGES_LOURDES,
 };
 
 // WHY: au couché, aux pompes ou aux dips, une répétition commence bras tendus et par la descente.

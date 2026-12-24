@@ -113,7 +113,12 @@ export class Agres {
       return lieux
         .filter((lieu) => !Array.isArray(lieu))
         .map((lieu) => this.lieuDe(lieu, corps))
-        .flatMap((point) => [-debord, debord].map((y) => point.clone().add(new Vector3(0, y, 0))))
+        .flatMap((point) =>
+          [-debord, debord].flatMap((marge) => [
+            point.clone().setY(point.y + marge),
+            point.clone().setZ(point.z + marge),
+          ]),
+        )
         .map((point) => point.setX(MathUtils.clamp(point.x, -DEMI_IMAGE, DEMI_IMAGE)));
     });
   }
@@ -217,6 +222,7 @@ export class Agres {
     );
     let pose = false;
     this.suivis.push(() => {
+      barre.position.x = 0;
       const { z } = barre.position;
       COTES.forEach((_, rang) => {
         const x = (rang ? -1 : 1) * DEMI_LARGEUR_DES_RAILS;
@@ -629,8 +635,9 @@ export class Agres {
     });
   }
 
-  private lieuDe(lieu: Lieu, { os, mains, chevilles, objet }: CorpsPose): Vector3 {
+  private lieuDe(lieu: Lieu, corps: CorpsPose): Vector3 {
     if (Array.isArray(lieu)) return new Vector3(...lieu);
+    const { os, mains, chevilles, objet } = corps;
     const milieu = (a: Vector3, b: Vector3) => a.clone().add(b).multiplyScalar(0.5);
     const { os: nom, ecart = [0, 0, 0], tourne, auSol } = lieu;
     const reperes: Record<string, () => Vector3> = {
@@ -642,12 +649,13 @@ export class Agres {
     };
     const point = reperes[nom]?.() ?? os.get(nom)!.position.clone();
     const decalage = new Vector3(...ecart);
-    if (tourne) decalage.applyQuaternion(this.orientationDe(lieu, os));
+    if (tourne) decalage.applyQuaternion(this.orientationDe(lieu, corps));
     point.add(decalage);
     return auSol ? point.setY(0) : point;
   }
 
-  private orientationDe({ os: nom }: Attache, os: CorpsPose['os']): Quaternion {
+  private orientationDe({ os: nom }: Attache, { os, bascule }: CorpsPose): Quaternion {
+    if (nom === 'objet') return bascule;
     return os.get(nom === 'chevilles' ? 'piedG' : nom)?.rotation ?? new Quaternion();
   }
 
@@ -709,7 +717,7 @@ export class Agres {
           caisson.position.copy(this.lieuDe(lieu, corps));
           caisson.quaternion.copy(penche);
           if (!Array.isArray(lieu) && lieu.tourne) {
-            caisson.quaternion.premultiply(this.orientationDe(lieu, corps.os));
+            caisson.quaternion.premultiply(this.orientationDe(lieu, corps));
           }
         });
         break;

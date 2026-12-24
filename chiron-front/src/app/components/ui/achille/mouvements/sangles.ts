@@ -65,7 +65,7 @@ export const incline = (degres: number): Appui => {
 
 const eloignement = (a: Triplet, b: Triplet) => Math.hypot(...a.map((axe, rang) => axe - b[rang]));
 
-type Tenue = (pose: Appui, part: number) => { bras: Bras } & Partial<Appui>;
+export type Tenue = (pose: Appui, part: number) => { bras: Bras } & Partial<Appui>;
 
 // WHY: une sangle ne s'étire pas. Quand les mains se rapprochent du corps, c'est donc le corps tout
 // entier qui pivote autour des pieds ; son angle est le seul qui garde la longueur de la sangle.
@@ -91,19 +91,23 @@ export function tenirLaSangle(
   };
 }
 
-const VERS_L_ACCROCHE = versLaPoulie(ACCROCHE_DEVANT);
-
 export const ramener =
-  (arrivee: Sagittal, ecart: [number, number], prise: Triplet, coudes: Triplet): Tenue =>
+  (
+    arrivee: Sagittal,
+    ecart: [number, number],
+    prise: Triplet,
+    coudes: Triplet,
+    accroche = ACCROCHE_DEVANT,
+  ): Tenue =>
   (appui, part) => {
     const corps = {
       ...appui,
       omoplates: melanger(-9, 13, Math.min(1, part * 1.4)),
       dos: melanger(0, -4, part),
     };
-    const depart = brasVersLAncre({ ...appui, omoplates: -9 }, ecart[0], ACCROCHE_DEVANT);
+    const depart = brasVersLAncre({ ...appui, omoplates: -9 }, ecart[0], accroche);
     const main = melangerLesAxes(depart, [ecart[1], ...surLeThorax(corps, arrivee)], part);
-    const sousLaSangle = coudeSous(main, lEpaule(corps), VERS_L_ACCROCHE(main));
+    const sousLaSangle = coudeSous(main, lEpaule(corps), versLaPoulie(accroche)(main));
     return {
       omoplates: corps.omoplates,
       dos: corps.dos,
@@ -309,10 +313,14 @@ export const enFenteArriere = (part: number): Appui => ({
   },
 });
 
-const PIEDS_EN_L_AIR = { pieds: 0.32 };
+export const PIEDS_EN_L_AIR = { pieds: 0.32 };
 export const PLANCHE = enPlanche(0.53, PIEDS_EN_L_AIR);
 const EPAULES_AU_DESSUS_DES_MAINS: Sagittal = [0.6, 0.45];
-const AUX_PIEDS = { porte: 'chevilles', azimut: 66, ancre: [0.1, 2.3, -0.6] as Triplet } as const;
+export const AUX_PIEDS = {
+  porte: 'chevilles',
+  azimut: 66,
+  ancre: [0.1, 2.3, -0.6] as Triplet,
+} as const;
 const POINTE_VERS_LE_SOL: Triplet = [0, -1, -0.1];
 export const TENDUE: Jambe = {
   cuisse: [0.03, -0.06, -1],
@@ -351,7 +359,7 @@ export const enPlancheSuspendue = (
 };
 
 const PLANCHE_A_PLAT = 88;
-const genouxRamenes = (part: number) =>
+export const genouxRamenes = (part: number) =>
   enPlancheSuspendue(
     melanger(PLANCHE_A_PLAT, 100, part),
     melanger(-2, 16, part),

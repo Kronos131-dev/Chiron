@@ -54,7 +54,7 @@ export const TIRER: Repetition = {
 };
 const LOMBAIRES_NEUTRES = -4;
 
-const buste =
+export const buste =
   (penche: number, reste: Charniere = {}, tete = -0.28) =>
   (): Appui => ({
     ...enCharniere(penche, { tibia: 9, ecart: 0.15, ouverture: 10, ...reste }),
@@ -75,7 +75,7 @@ export const rowing = (tirage: Partial<Tirage> & { ecart: number }): ((part: num
 
 // WHY: mains réunies devant le nombril, des avant-bras parallèles feraient entrer les coudes dans le
 // ventre. Ils s'ouvrent depuis les mains, juste assez pour frôler les côtes.
-const MAINS_JOINTES_COUDES_AU_LARGE: Triplet = [-0.8, -1, 0.12];
+export const MAINS_JOINTES_COUDES_AU_LARGE: Triplet = [-0.8, -1, 0.12];
 const LE_LONG_DES_COTES: Triplet = [0.12, -1, -0.42];
 
 export const auxHalteres = (
@@ -100,7 +100,7 @@ const surLeRail =
     return [ecart, surLeThorax(pose, [haut, devant])[0], rail];
   };
 
-const DEPUIS_LE_SOL: Triplet = [0.36, 0.225, 0.14];
+export const DEPUIS_LE_SOL: Triplet = [0.36, 0.225, 0.14];
 export const plierJusquAuSol = (): Appui =>
   saisirLaBarre(
     {
@@ -147,8 +147,8 @@ export const rowingAuBanc = (part: number): Pose => {
   return { ...tronc, torsion: -torsion, bras: brasDroit!, brasDroit: bras };
 };
 
-const FENDU_A_DROITE = { jambe: FENDU.jambeDroite!, jambeDroite: FENDU.jambe };
-const MAIN_SUR_LA_CUISSE: Bras = {
+export const FENDU_A_DROITE = { jambe: FENDU.jambeDroite!, jambeDroite: FENDU.jambe };
+export const MAIN_SUR_LA_CUISSE_AVANT: Bras = {
   main: [0.13, 0.66, 0.14],
   coude: [1, 0.2, -0.4],
   paume: [0, -0.9, 0.4],
@@ -162,8 +162,8 @@ export const fenduPenche = (): Appui => ({
 });
 
 const SIEGE_DU_ROWING = 0.385;
-const POULIE_BASSE: Triplet = [0, 0.62, 1.4];
-const ROWING_ASSIS: Decor[] = [
+export const POULIE_BASSE: Triplet = [0, 0.62, 1.4];
+export const ROWING_ASSIS: Decor[] = [
   { type: 'banc', de: [0, 0.35, 0.12], a: [0, 0.35, -0.55] },
   { type: 'caisson', lieu: [0, 0.24, 0.78], taille: [0.56, 0.48, 0.05] },
 ];
@@ -172,7 +172,7 @@ const JAMBES_SUR_LA_PLATEFORME: Jambe = {
   talon: -34,
   genou: [0.12, 1, 0.1],
 };
-const assisFaceALaPoulie =
+export const assisFaceALaPoulie =
   (de: number, a: number) =>
   (part: number): Appui => {
     const penche = melanger(de, a, part);
@@ -185,7 +185,7 @@ const assisFaceALaPoulie =
     };
   };
 const POIGNEE_D_UN_COTE: Triplet = [0.12, 0.62, 1.4];
-const MAIN_SUR_LA_POIGNEE_LIBRE: Bras = {
+export const MAIN_SUR_LA_POIGNEE_LIBRE: Bras = {
   main: [0.27, 0.97, 0.53],
   coude: [0.6, -0.8, 0],
   prise: POUCES_EN_HAUT,
@@ -196,7 +196,7 @@ const MAIN_SUR_LE_GENOU: Bras = {
   paume: [0, -0.6, 0.8],
 };
 
-const POITRINE_CALEE: Decor[] = [
+export const POITRINE_CALEE: Decor[] = [
   TABOURET,
   { type: 'banc', de: [0, 0.76, 0.235], a: [0, 1.12, 0.235], dossier: true },
 ];
@@ -233,8 +233,8 @@ export const surBancHaut = (): Appui => ({
   jambe: { cuisse: [0.05, -0.02, -1], tibia: [0, 0.02, -1], genou: [0, -1, 0] },
 });
 
-const POULIE_AU_VENTRE: Triplet = [0, 0.95, 1.45];
-const POULIE_AU_VENTRE_A_GAUCHE: Triplet = [0.2, 0.95, 1.45];
+export const POULIE_AU_VENTRE: Triplet = [0, 0.95, 1.45];
+export const POULIE_AU_VENTRE_A_GAUCHE: Triplet = [0.2, 0.95, 1.45];
 export const faceALaPoulie = (): Appui => ({
   ...surLesPieds({ tibia: 12, cuisse: 26, ecart: 0.17, ouverture: 12 }),
   penche: 14,
@@ -382,7 +382,10 @@ export const DOS = {
     porte: 'mains',
     azimut: 60,
     cles: repeter(
-      dUnBras(auxHalteres(enTournant(fenduPenche, -4, 5), [0.1, -1, -0.5]), MAIN_SUR_LA_CUISSE),
+      dUnBras(
+        auxHalteres(enTournant(fenduPenche, -4, 5), [0.1, -1, -0.5]),
+        MAIN_SUR_LA_CUISSE_AVANT,
+      ),
       TIRER,
     ),
   },

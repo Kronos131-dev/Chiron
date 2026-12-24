@@ -455,7 +455,7 @@ export const balancerLesBras = (cote: 1 | -1, enDouble: boolean): Partial<Pose> 
     : { bras: BRAS_AVANT, brasDroit: BRAS_ARRIERE };
 };
 
-const CHARGES_LE_LONG_DU_CORPS: Bras = {
+export const CHARGES_LE_LONG_DU_CORPS: Bras = {
   bras: [0.2, -1, 0],
   avant: [0.06, -1, 0.05],
   prise: POUCES_DEVANT,
@@ -477,11 +477,16 @@ const MAIN_EN_VOL: Bras = { main: [0.22, 0.11, 0.48], coude: [0.7, 0, -1], paume
 const PIED_AVANCE: Jambe = { pied: [0.14, 0, -0.28], talon: 62, genou: [0.3, 0, 1] };
 const PIED_RECULE: Jambe = { pied: [0.14, 0, -0.54], talon: 62, genou: [0.2, 0, 1] };
 const PIED_EN_VOL: Jambe = { pied: [0.14, 0.06, -0.41], talon: 62, genou: [0.25, 0, 1] };
-const A_QUATRE_PATTES = { bassin: [0, 0.585, -0.02] as Triplet, penche: 99, dos: -2, tete: -16 };
+export const A_QUATRE_PATTES = {
+  bassin: [0, 0.585, -0.02] as Triplet,
+  penche: 99,
+  dos: -2,
+  tete: -16,
+};
 
 // WHY: main et pied opposés avancent ensemble, genoux à quelques centimètres du sol. Le dos reste une
 // table : si les hanches se balancent, le gainage a lâché.
-const marcherCommeUnOurs = (): Cle[] =>
+export const marcherCommeUnOurs = (): Cle[] =>
   ([1, -1] as const).flatMap<Cle>((cote) => {
     const pose = (a: Partial<Pose>, b: Partial<Pose>) => ({
       ...A_QUATRE_PATTES,

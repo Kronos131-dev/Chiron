@@ -113,25 +113,22 @@ export const bandeAutourDes = (membres: 'genoux' | 'chevilles'): Decor[] => [
 ];
 
 export const surEleve = (geste: Geste, hauteur: number, reste: Partial<Geste> = {}): Geste =>
-  surChaquePose(geste, (pose) => monterDe(pose, hauteur), reste);
+  surChaquePose(geste, (pose) => deplacer(pose, hauteur), reste);
 
-const monterDe = (pose: Pose, hauteur: number): Pose => {
-  const [x, y, z] = pose.bassin;
+export const deplacer = (pose: Pose, haut: number, devant = 0): Pose => {
+  const ailleurs = ([x, y, z]: Triplet): Triplet => [x, y + haut, z + devant];
   const pied = (jambe: Pose['jambe']): Pose['jambe'] =>
-    jambe.pied
-      ? { ...jambe, pied: [jambe.pied[0], jambe.pied[1] + hauteur, jambe.pied[2]] }
-      : jambe;
+    jambe.pied ? { ...jambe, pied: ailleurs(jambe.pied) } : jambe;
   const main = (bras: Bras): Bras =>
-    bras.main && !bras.avecLeBuste
-      ? { ...bras, main: [bras.main[0], bras.main[1] + hauteur, bras.main[2]] }
-      : bras;
+    bras.main && !bras.avecLeBuste ? { ...bras, main: ailleurs(bras.main) } : bras;
   return {
     ...pose,
-    bassin: [x, y + hauteur, z],
+    bassin: ailleurs(pose.bassin),
     bras: main(pose.bras),
     jambe: pied(pose.jambe),
     ...(pose.brasDroit && { brasDroit: main(pose.brasDroit) }),
     ...(pose.jambeDroite && { jambeDroite: pied(pose.jambeDroite) }),
+    ...(pose.objet && { objet: ailleurs(pose.objet) }),
   };
 };
 

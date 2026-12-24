@@ -50,6 +50,7 @@ export interface Pose {
   objet?: Triplet;
   vol?: number;
   cloche?: number;
+  bascule?: number;
 }
 
 export interface Repos {
@@ -75,6 +76,7 @@ export interface CorpsPose {
   chevilles: Record<Cote, Vector3>;
   articulations: Vector3[];
   objet: Vector3;
+  bascule: Quaternion;
 }
 
 export const DU_POIGNET_A_LA_PRISE = 0.0815;
@@ -235,7 +237,14 @@ export class Squelette {
         os.get(`orteils${cote}`)!.position,
       );
     }
-    return { os, mains, chevilles, articulations, objet: this.objetEnMains(mains, pose) };
+    return {
+      os,
+      mains,
+      chevilles,
+      articulations,
+      objet: this.objetEnMains(mains, pose),
+      bascule: tourner(DROITE, pose.bascule),
+    };
   }
 
   // WHY: une balle lancée quitte les mains d'où qu'elles soient. Son vol se compte donc de la main au
