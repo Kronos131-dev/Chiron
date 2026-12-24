@@ -2,6 +2,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorFlameFill } from '@ng-icons/phosphor-icons/fill';
+import { phosphorCaretRight } from '@ng-icons/phosphor-icons/regular';
 import { JourSemaine, Semaine } from '../../../service/chiron-api';
 import { I18nService } from '../../../service/i18n.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
@@ -31,7 +32,7 @@ function dateLocale(iso: string): Date {
 @Component({
   selector: 'app-carte-semaine',
   imports: [Bouton, NgIcon, RouterLink, TranslatePipe],
-  providers: [provideIcons({ phosphorFlameFill })],
+  providers: [provideIcons({ phosphorCaretRight, phosphorFlameFill })],
   templateUrl: './carte-semaine.html',
   styleUrl: './carte-semaine.css',
   host: { class: 'block carte p-5 lg:p-6' },

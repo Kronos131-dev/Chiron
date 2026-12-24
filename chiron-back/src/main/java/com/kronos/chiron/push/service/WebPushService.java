@@ -1,8 +1,10 @@
 package com.kronos.chiron.push.service;
 
-import com.kronos.chiron.utilisateur.model.Utilisateur;
+import com.kronos.chiron.push.model.PushSubscription;
+
+import java.util.List;
 
 public interface WebPushService {
 
-    void envoyerAuxAbonnements(Utilisateur utilisateur, String titre, String corps, String url);
+    void envoyer(List<PushSubscription> abonnements, String titre, String corps, String url);
 }

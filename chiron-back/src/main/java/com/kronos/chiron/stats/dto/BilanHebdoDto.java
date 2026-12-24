@@ -17,7 +17,7 @@ public record BilanHebdoDto(LocalDate lundi, LocalDate dernierJour, Entrainement
             Map<MuscleGroup, Double> seriesParMuscle, List<Record> records) {
     }
 
-    public record Record(String exercice, String serie) {
+    public record Record(String exercice, int reps, double poids) {
     }
 
     public record Nutrition(int joursNotes, Double kcal, Double proteines, Double cibleKcal, Double cibleProteines) {

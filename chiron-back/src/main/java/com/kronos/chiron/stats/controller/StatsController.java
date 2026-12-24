@@ -1,7 +1,9 @@
 package com.kronos.chiron.stats.controller;
 
+import com.kronos.chiron.core.security.AuthenticatedUserService;
 import com.kronos.chiron.stats.dto.BodyCompositionStatsDto;
 import com.kronos.chiron.stats.dto.BodyweightStatsDto;
+import com.kronos.chiron.stats.dto.ComparaisonHebdoDto;
 import com.kronos.chiron.stats.dto.ExerciseListItemDto;
 import com.kronos.chiron.stats.dto.ExerciseProgressPointDto;
 import com.kronos.chiron.stats.dto.MuscleRecuperationDto;
@@ -10,6 +12,7 @@ import com.kronos.chiron.stats.dto.NutritionStatsDto;
 import com.kronos.chiron.stats.dto.SemaineDto;
 import com.kronos.chiron.stats.dto.StatsOverviewDto;
 import com.kronos.chiron.stats.dto.WeeklyVolumePointDto;
+import com.kronos.chiron.stats.service.BilanHebdoService;
 import com.kronos.chiron.stats.service.RecuperationService;
 import com.kronos.chiron.stats.service.StatsService;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -29,6 +33,8 @@ public class StatsController {
 
     private final StatsService statsService;
     private final RecuperationService recuperationService;
+    private final BilanHebdoService bilanHebdoService;
+    private final AuthenticatedUserService authenticatedUserService;
 
     @GetMapping("/overview")
     public ResponseEntity<StatsOverviewDto> overview(Authentication auth) {
@@ -38,6 +44,11 @@ public class StatsController {
     @GetMapping("/semaine")
     public ResponseEntity<SemaineDto> semaine(Authentication auth) {
         return ResponseEntity.ok(statsService.getSemaine(auth.getName()));
+    }
+
+    @GetMapping("/bilan-hebdo")
+    public ComparaisonHebdoDto bilanHebdo(@RequestParam(required = false) LocalDate semaine) {
+        return bilanHebdoService.comparer(authenticatedUserService.getAuthenticatedUser(), semaine);
     }
 
     @GetMapping("/recuperation")

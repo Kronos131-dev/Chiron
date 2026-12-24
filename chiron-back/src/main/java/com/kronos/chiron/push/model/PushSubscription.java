@@ -34,6 +34,13 @@ public class PushSubscription {
     @Column(name = "cle_auth", nullable = false)
     private String cleAuth;
 
+    @Column(name = "bilan_hebdo", nullable = false)
+    private boolean bilanHebdo;
+
+    @Column(name = "langue", nullable = false, length = 2)
+    @Builder.Default
+    private String langue = "fr";
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 

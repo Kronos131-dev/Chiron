@@ -91,6 +91,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'bilan',
+    title: titre('bilan.titre'),
+    loadComponent: () => import('./components/bilan/bilan').then((m) => m.Bilan),
+    canActivate: [authGuard],
+  },
+  {
     path: 'programme',
     title: titre('nav.programmes'),
     loadComponent: () => import('./components/programme/programme').then((m) => m.Programme),

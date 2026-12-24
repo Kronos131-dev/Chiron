@@ -20,6 +20,7 @@ import com.kronos.chiron.seance.persistence.MeilleureSerie;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.stats.dto.BilanHebdoDto;
 import com.kronos.chiron.stats.dto.BilanHebdoDto.Record;
+import com.kronos.chiron.stats.dto.ComparaisonHebdoDto;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -98,7 +99,7 @@ class BilanHebdoServiceTest {
         List<BilanHebdoDto> semaines = deuxSemaines();
 
         assertThat(semaines.getFirst().entrainement().records()).isEmpty();
-        assertThat(semaines.getLast().entrainement().records()).containsExactly(new Record("Squat", "8 à 90 kg"));
+        assertThat(semaines.getLast().entrainement().records()).containsExactly(new Record("Squat", 8, 90));
     }
 
     @Test
@@ -145,6 +146,25 @@ class BilanHebdoServiceTest {
         assertThat(forme.fatigue()).isEqualTo(3);
         assertThat(forme.energie()).isEqualTo(2);
         assertThat(deuxSemaines().getLast().estVide()).isTrue();
+    }
+
+    @Test
+    void comparer_withoutAWeek_takesTheLastFinishedOne() {
+        faites(seance(LUNDI, squat(8, 80)));
+
+        ComparaisonHebdoDto comparaison = bilans.comparer(athlete, null);
+
+        assertThat(comparaison.semaine().lundi()).isEqualTo(LUNDI);
+        assertThat(comparaison.semaine().entrainement().seances()).isEqualTo(1);
+        assertThat(comparaison.precedente().lundi()).isEqualTo(LUNDI.minusWeeks(1));
+    }
+
+    @Test
+    void comparer_unfinishedWeek_fallsBackAndAnyDayFindsItsWeek() {
+        faites();
+
+        assertThat(bilans.comparer(athlete, JEUDI_SUIVANT).semaine().lundi()).isEqualTo(LUNDI);
+        assertThat(bilans.comparer(athlete, LUNDI.minusDays(3)).semaine().lundi()).isEqualTo(LUNDI.minusWeeks(1));
     }
 
     private List<BilanHebdoDto> deuxSemaines() {

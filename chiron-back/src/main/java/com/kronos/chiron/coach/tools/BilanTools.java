@@ -2,6 +2,7 @@ package com.kronos.chiron.coach.tools;
 
 import com.kronos.chiron.coach.tools.Acces.Nature;
 import com.kronos.chiron.exercice.model.MuscleGroup;
+import com.kronos.chiron.seance.service.EcritureSeance;
 import com.kronos.chiron.stats.dto.BilanHebdoDto;
 import com.kronos.chiron.stats.dto.BilanHebdoDto.Record;
 import com.kronos.chiron.stats.service.BilanHebdoService;
@@ -69,7 +70,7 @@ class BilanTools implements Outillage {
         BilanHebdoDto derniere = semaines.getLast();
         String inachevee = derniere.dernierJour().equals(derniere.lundi().plusDays(6))
                 ? ""
-                : "\nLa dernière semaine s'arrête au " + Ecrits.jour(derniere.dernierJour())
+                : "\nLa dernière semaine s'arrête au " + derniere.dernierJour()
                         + " : ne compare pas ses totaux à ceux d'une semaine entière.";
         return Resultat.lu(Stream.of(tableau("Par semaine, « - » si rien n'est noté", COLONNES, semaines),
                 tableau("Séries par muscle, un muscle secondaire comptant pour moitié", muscles(entrainees),
@@ -112,7 +113,7 @@ class BilanTools implements Outillage {
     }
 
     private static String record(Record battu) {
-        return battu.exercice() + ", " + battu.serie();
+        return battu.exercice() + ", " + EcritureSeance.charge(battu.reps(), battu.poids());
     }
 
     private static String positif(double valeur) {

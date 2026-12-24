@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpEvent, HttpEventType, HttpHeaders } from '@angular/common/http';
 import { Observable, mergeMap } from 'rxjs';
+import { ComparaisonHebdo } from '../shared/bilan-hebdo';
 import { ActionCoach, DemandeAuCoach, EvenementCoach, LecteurDeFlux } from '../shared/discussion';
 import {
   AjoutRepas,
@@ -929,6 +930,28 @@ export class ChironApi {
 
   getSemaine(): Observable<Semaine> {
     return this.http.get<Semaine>(`${this.apiUrl}/stats/semaine`, deMemoireDabord());
+  }
+
+  getBilanHebdo(semaine: string): Observable<ComparaisonHebdo> {
+    return this.http.get<ComparaisonHebdo>(`${this.apiUrl}/stats/bilan-hebdo`, {
+      params: { semaine },
+    });
+  }
+
+  getClePush(): Observable<{ clePublique: string }> {
+    return this.http.get<{ clePublique: string }>(`${this.apiUrl}/push/cle-publique`);
+  }
+
+  getAppareilsPrevenus(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.apiUrl}/push/abonnement`);
+  }
+
+  prevenirCetAppareil(abonnement: PushSubscriptionJSON & { langue: string }): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/push/abonnement`, abonnement);
+  }
+
+  nePlusPrevenirCetAppareil(endpoint: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/push/abonnement`, { body: { endpoint } });
   }
 
   getStatsVolume(weeks: number = 12): Observable<WeeklyVolumePoint[]> {

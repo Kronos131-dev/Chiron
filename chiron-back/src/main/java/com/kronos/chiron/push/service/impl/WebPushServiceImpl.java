@@ -3,13 +3,13 @@ package com.kronos.chiron.push.service.impl;
 import com.kronos.chiron.push.model.PushSubscription;
 import com.kronos.chiron.push.persistence.PushSubscriptionRepository;
 import com.kronos.chiron.push.service.WebPushService;
-import com.kronos.chiron.utilisateur.model.Utilisateur;
 import io.jsonwebtoken.Jwts;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
@@ -34,6 +34,7 @@ public class WebPushServiceImpl implements WebPushService {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String TTL_SECONDES = String.valueOf(Duration.ofHours(24).toSeconds());
     private static final Duration JWT_EXPIRATION = Duration.ofHours(12);
+    private static final Duration DELAI = Duration.ofSeconds(10);
     private static final int SALT_LENGTH_BYTES = 16;
 
     private final PushSubscriptionRepository pushSubscriptionRepository;
@@ -44,28 +45,29 @@ public class WebPushServiceImpl implements WebPushService {
     private final SecureRandom random = new SecureRandom();
 
     public WebPushServiceImpl(PushSubscriptionRepository pushSubscriptionRepository,
-            VapidKeyProvider vapidKeyProvider, RestClient.Builder restClientBuilder, Clock clock,
+            VapidKeyProvider vapidKeyProvider, Clock clock,
             @Value("${vapid.subject:mailto:contact.chiron.sanctuaire@gmail.com}") String vapidSubject) {
         this.pushSubscriptionRepository = pushSubscriptionRepository;
         this.vapidKeyProvider = vapidKeyProvider;
-        this.restClient = restClientBuilder.build();
+        SimpleClientHttpRequestFactory delais = new SimpleClientHttpRequestFactory();
+        delais.setConnectTimeout(DELAI);
+        delais.setReadTimeout(DELAI);
+        this.restClient = RestClient.builder().requestFactory(delais).build();
         this.clock = clock;
         this.vapidSubject = vapidSubject;
     }
 
     @Override
-    public void envoyerAuxAbonnements(Utilisateur utilisateur, String titre, String corps, String url) {
-        List<PushSubscription> abonnements = pushSubscriptionRepository.findByUtilisateur(utilisateur);
+    public void envoyer(List<PushSubscription> abonnements, String titre, String corps, String url) {
         byte[] plaintext = payload(titre, corps, url);
         for (PushSubscription abonnement : abonnements) {
             try {
                 envoyer(abonnement, plaintext);
             } catch (PushSubscriptionExpiredException e) {
                 pushSubscriptionRepository.delete(abonnement);
-                log.info("PUSH_ABONNEMENT_EXPIRE user={} id={}", utilisateur.getUsername(), abonnement.getId());
+                log.info("PUSH_ABONNEMENT_EXPIRE id={}", abonnement.getId());
             } catch (RuntimeException e) {
-                log.warn("PUSH_ECHEC user={} id={} : {}", utilisateur.getUsername(), abonnement.getId(),
-                        e.getMessage());
+                log.warn("PUSH_ECHEC id={} : {}", abonnement.getId(), e.getMessage());
             }
         }
     }
@@ -105,7 +107,7 @@ public class WebPushServiceImpl implements WebPushService {
             }
             throw e;
         } catch (ResourceAccessException e) {
-            log.warn("Service de push injoignable ({}) : {}", abonnement.getEndpoint(), e.getMessage());
+            log.warn("PUSH_INJOIGNABLE id={} : {}", abonnement.getId(), e.getClass().getSimpleName());
         }
     }
 

@@ -26,6 +26,7 @@ import com.kronos.chiron.stats.dto.BilanHebdoDto.Entrainement;
 import com.kronos.chiron.stats.dto.BilanHebdoDto.Forme;
 import com.kronos.chiron.stats.dto.BilanHebdoDto.Nutrition;
 import com.kronos.chiron.stats.dto.BilanHebdoDto.Record;
+import com.kronos.chiron.stats.dto.ComparaisonHebdoDto;
 import com.kronos.chiron.stats.service.BilanHebdoService;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import lombok.RequiredArgsConstructor;
@@ -100,6 +101,16 @@ public class BilanHebdoServiceImpl implements BilanHebdoService {
                 .toList();
     }
 
+    // WHY: seule une semaine finie se compare à la précédente. Celle en cours paraîtrait toujours en baisse.
+    @Transactional(readOnly = true)
+    @Override
+    public ComparaisonHebdoDto comparer(Utilisateur athlete, LocalDate semaine) {
+        LocalDate derniereFinie = lundi(LocalDate.now(clock)).minusWeeks(1);
+        LocalDate lundi = semaine == null || semaine.isAfter(derniereFinie) ? derniereFinie : lundi(semaine);
+        List<BilanHebdoDto> deux = semaines(athlete, lundi.plusDays(6), 2);
+        return new ComparaisonHebdoDto(deux.getLast(), deux.getFirst());
+    }
+
     // WHY: la journée en cours n'a pas encore tous ses repas. La compter ferait baisser la moyenne chaque
     // matin.
     private List<BilanDuJourDto> joursNotes(String username, LocalDate debut, LocalDate fin) {
@@ -143,8 +154,8 @@ public class BilanHebdoServiceImpl implements BilanHebdoService {
                 sommets.put(id, effort);
                 if (ancien == null) continue;
                 battus.computeIfAbsent(lundi(seance.getStartTime().toLocalDate()), l -> new LinkedHashMap<>())
-                        .put(id, new Record(EcritureSeance.nom(exercice), EcritureSeance.charge(
-                                sommet.serie().getNombreReps(), sommet.serie().getPoids())));
+                        .put(id, new Record(EcritureSeance.nom(exercice), sommet.serie().getNombreReps(),
+                                sommet.serie().getPoids()));
             }
         }
         return battus.entrySet().stream()
