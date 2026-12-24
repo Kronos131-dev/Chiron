@@ -1,6 +1,7 @@
 package com.kronos.chiron.nutrition.service.impl;
 
 import static com.kronos.chiron.core.exceptions.ErrorFactory.badRequest;
+import static com.kronos.chiron.core.exceptions.ErrorFactory.conflict;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
 
 import lombok.RequiredArgsConstructor;
@@ -43,6 +44,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -78,7 +80,36 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
         Utilisateur u = utilisateur(username);
         List<Consommation> deja = dejaAjoutees(u, demande.cle());
         if (!deja.isEmpty()) return resultat(u, demande.jour(), deja);
-        return enregistrer(u, demande.jour(), demande.cle(), aAjouter(u, demande));
+        List<Consommation> nouvelles = aAjouter(u, demande);
+        if (demande.avec() != null) rejoindre(u, demande.avec(), nouvelles);
+        return enregistrer(u, demande.jour(), demande.cle(), nouvelles);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Optional<AjoutDto> dejaAjoute(String username, LocalDate jour, String cle) {
+        Utilisateur u = utilisateur(username);
+        List<Consommation> deja = dejaAjoutees(u, cle);
+        return deja.isEmpty() ? Optional.empty() : Optional.of(resultat(u, jour, deja));
+    }
+
+    @Transactional
+    @Override
+    public AjoutDto remplacer(String username, List<Long> ids, AjoutRepasRequest demande) {
+        Utilisateur u = utilisateur(username);
+        List<Consommation> deja = dejaAjoutees(u, demande.cle());
+        if (!deja.isEmpty()) return resultat(u, demande.jour(), deja);
+        List<Consommation> remplacees = consommations.findByUtilisateurIdAndIdIn(u.getId(), ids);
+        if (remplacees.isEmpty() || remplacees.size() != Set.copyOf(ids).size()) {
+            throw conflict("Ce repas a changé depuis. Relis-le avant de le corriger.");
+        }
+        List<Consommation> nouvelles = aAjouter(u, demande);
+        if (remplacees.stream().map(Consommation::getLot).distinct().count() == 1) {
+            reprendreLeRepas(remplacees.getFirst(), nouvelles);
+        }
+        consommations.deleteAll(remplacees);
+        consommations.flush();
+        return enregistrer(u, demande.jour(), demande.cle(), nouvelles);
     }
 
     @Transactional
@@ -179,6 +210,22 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
         }).toList();
     }
 
+    private void rejoindre(Utilisateur u, Long id, List<Consommation> nouvelles) {
+        consommations.findByUtilisateurIdAndIdIn(u.getId(), List.of(id)).stream().findFirst().ifPresent(voisine -> {
+            if (voisine.getLot() == null) voisine.setLot(nouveauLot());
+            reprendreLeRepas(voisine, nouvelles);
+        });
+    }
+
+    private static void reprendreLeRepas(Consommation ancienne, List<Consommation> nouvelles) {
+        nouvelles.forEach(c -> {
+            c.setRepasPrevuId(ancienne.getRepasPrevuId());
+            if (ancienne.getLot() == null) return;
+            c.setLot(ancienne.getLot());
+            c.setLotNom(ancienne.getLotNom());
+        });
+    }
+
     private List<Consommation> aAjouter(Utilisateur u, AjoutRepasRequest demande) {
         if (demande.repasPrevuId() != null) {
             RepasPrevu prevu = repasPrevus.findByIdAndUtilisateurId(demande.repasPrevuId(), u.getId())
@@ -200,9 +247,11 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
         if (lignes.isEmpty()) throw badRequest("Il n'y a rien à ajouter");
         Map<Long, Aliment> parId = aliments.charger(u.getId(),
                 lignes.stream().map(LigneRequest::alimentId).distinct().toList());
+        String lot = lignes.size() > 1 ? nouveauLot() : null;
         return lignes.stream()
                 .map(l -> Consommation.builder().moment(demande.moment()).aliment(parId.get(l.alimentId()))
-                        .quantiteG(l.quantiteG()).unite(l.uniteOuGrammes()).quantite(l.quantiteSaisie()).build())
+                        .quantiteG(l.quantiteG()).unite(l.uniteOuGrammes()).quantite(l.quantiteSaisie()).lot(lot)
+                        .build())
                 .toList();
     }
 

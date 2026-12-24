@@ -3,7 +3,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorBarcode, phosphorTrash } from '@ng-icons/phosphor-icons/regular';
 import { I18nService } from '../../../service/i18n.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
-import { LigneSaisie, Quantite, macrosDeLaLigne } from '../../../shared/nutrition';
+import { LigneSaisie, Quantite, macrosDeLaLigne, poidsServi } from '../../../shared/nutrition';
 import { nombreLisible } from '../../../util/nombre';
 import { Bouton } from '../../ui/bouton/bouton';
 import { ListeVivante } from '../../ui/liste-vivante/liste-vivante';
@@ -25,6 +25,11 @@ export class LignesRepas {
 
   protected kcal(ligne: LigneSaisie): string {
     return nombreLisible(macrosDeLaLigne(ligne).kcal, this.i18n.lang());
+  }
+
+  protected cuits(ligne: LigneSaisie): string | null {
+    const grammes = poidsServi(ligne);
+    return grammes ? nombreLisible(grammes, this.i18n.lang()) : null;
   }
 
   protected peser(cle: string, quantite: Quantite): void {

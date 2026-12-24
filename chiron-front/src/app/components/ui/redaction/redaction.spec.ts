@@ -2,14 +2,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../service/i18n.service';
 import { EcouteurVocal } from '../../../service/reconnaissance-vocale';
-import { Redaction } from './redaction';
+import { Redaction, Redige } from './redaction';
 
 const micro = { disponible: vi.fn(), demarrer: vi.fn(), arreter: vi.fn() };
 
 describe('Redaction', () => {
   let fixture: ComponentFixture<Redaction>;
   let ecouteur: EcouteurVocal;
-  let envois: string[];
+  let envois: Redige[];
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -20,7 +20,8 @@ describe('Redaction', () => {
     fixture = TestBed.createComponent(Redaction);
     Object.assign(fixture.componentInstance, { reconnaissance: micro });
     envois = [];
-    fixture.componentInstance.envoi.subscribe((texte) => envois.push(texte));
+    fixture.componentRef.setInput('invite', 'Parle à Chiron…');
+    fixture.componentInstance.envoi.subscribe((redige) => envois.push(redige));
     fixture.detectChanges();
   });
 
@@ -45,7 +46,7 @@ describe('Redaction', () => {
     entree();
     fixture.detectChanges();
 
-    expect(envois).toEqual(['8 à 80']);
+    expect(envois).toEqual([{ texte: '8 à 80', photos: [] }]);
     expect(saisie().value).toBe('');
   });
 
@@ -64,7 +65,7 @@ describe('Redaction', () => {
 
     expect(envois).toEqual([]);
     expect(saisie().value).toBe('8 à 80');
-    expect(bouton('Arrêter la réponse')).not.toBeNull();
+    expect(bouton('Arrêter')).not.toBeNull();
   });
 
   it('leaves the dictated text to be read before sending', async () => {
@@ -76,6 +77,38 @@ describe('Redaction', () => {
     expect(saisie().value).toBe('Squat dix répétitions à 80');
     expect(envois).toEqual([]);
     expect(bouton('Envoyer')).not.toBeNull();
+  });
+
+  it('sends a dictated meal at once, unless something was already written', async () => {
+    fixture.componentRef.setInput('directe', true);
+    await dicter();
+    ecouteur.final('deux œufs');
+    ecrire('Du riz');
+    await dicter();
+    ecouteur.final('et une banane');
+
+    expect(envois).toEqual([{ texte: 'deux œufs', photos: [] }]);
+    fixture.detectChanges();
+    expect(saisie().value).toBe('Du riz et une banane');
+  });
+
+  it('sends photos without a word, and lets one be taken back', () => {
+    fixture.componentRef.setInput('photos', ['data:1', 'data:2']);
+    fixture.detectChanges();
+    bouton('Retirer la photo')!.click();
+    entree();
+    fixture.detectChanges();
+
+    expect(envois).toEqual([{ texte: '', photos: ['data:2'] }]);
+    expect(fixture.nativeElement.querySelector('img')).toBeNull();
+  });
+
+  it('stops offering the camera at three photos', () => {
+    expect(bouton('Photographier un repas')).not.toBeNull();
+    fixture.componentRef.setInput('photos', ['data:1', 'data:2', 'data:3']);
+    fixture.detectChanges();
+
+    expect(bouton('Photographier un repas')).toBeNull();
   });
 
   it('does not open the microphone when dictation is unavailable', async () => {

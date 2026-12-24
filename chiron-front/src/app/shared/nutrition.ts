@@ -94,6 +94,7 @@ export interface AjoutRepas {
   recetteId?: number;
   portions?: number;
   repasPrevuId?: number;
+  avec?: number;
 }
 
 export interface RepasAjoute {
@@ -101,13 +102,65 @@ export interface RepasAjoute {
   ajoutees: number[];
 }
 
+export interface Fourchette {
+  minG: number;
+  maxG: number;
+}
+
 export interface LigneAnalysee {
   nom: string;
   quantiteG: number;
+  unite: UniteMenagere | null;
+  quantite: number | null;
   quantiteEstimee: boolean;
+  fourchette: Fourchette | null;
+  cuitG: number | null;
   aScanner: boolean;
+  valeursLues: boolean;
   aliment: Aliment | null;
   estimation: Macros | null;
+}
+
+export interface RepasDecrit {
+  cle: string;
+  jour: string;
+  moment: MomentRepas;
+  texte: string;
+  photos: string[];
+  remplace: number[];
+  langue: string;
+}
+
+export interface LigneNotee {
+  consommation: Consommation;
+  quantiteEstimee: boolean;
+  fourchette: Fourchette | null;
+  cuitG: number | null;
+  aScanner: boolean;
+  normaleG?: number;
+}
+
+export type EffetReponse = 'AUCUN' | 'PESER' | 'AJOUTER' | 'DIRE';
+
+export interface ReponseRepas {
+  libelle: string;
+  effet: EffetReponse;
+  ligne: number | null;
+  aliment: Aliment | null;
+  quantiteG: number | null;
+  cuitG: number | null;
+}
+
+export interface QuestionRepas {
+  texte: string;
+  reponses: ReponseRepas[];
+}
+
+export interface RepasNote {
+  journee: Journee;
+  moment: MomentRepas | null;
+  lignes: LigneNotee[];
+  question: QuestionRepas | null;
 }
 
 export interface NouvelAliment extends Macros {
@@ -188,6 +241,8 @@ export interface LigneSaisie {
   quantite: Quantite;
   quantiteEstimee: boolean;
   aScanner: boolean;
+  valeursLues?: boolean;
+  cuisson?: number | null;
 }
 
 export const JOURS_SEMAINE: JourSemaine[] = [
@@ -212,6 +267,7 @@ export const TEINTES_DES_MACROS: Record<MacroAffichee, string> = {
 
 const QUANTITE_PAR_DEFAUT_G = 100;
 const POIDS_D_UN_OEUF_G = 50;
+const PAS_HORS_FOURCHETTE = 0.25;
 
 // WHY: \b ne connaît que les lettres ASCII. « œuf », écrit avec la ligature par Open Food Facts,
 // n'y serait jamais reconnu.
@@ -311,9 +367,63 @@ export function ligneDepuisAnalyse(analysee: LigneAnalysee): LigneSaisie {
     nom: analysee.aliment?.nom ?? analysee.nom,
     aliment: analysee.aliment,
     estimation: analysee.estimation,
-    quantite: enGrammes(analysee.quantiteG),
+    quantite:
+      analysee.unite && analysee.quantite
+        ? {
+            quantiteG: analysee.quantiteG,
+            unite: analysee.unite,
+            quantite: analysee.quantite,
+          }
+        : enGrammes(analysee.quantiteG),
     quantiteEstimee: analysee.quantiteEstimee,
     aScanner: analysee.aScanner,
+    valeursLues: analysee.valeursLues,
+    cuisson: analysee.cuitG && analysee.cuitG / analysee.quantiteG,
+  };
+}
+
+export function poidsServi({ quantite, cuisson }: LigneSaisie): number | null {
+  return cuisson ? Math.round(quantite.quantiteG * cuisson) : null;
+}
+
+export function kcalPossibles(lignes: LigneNotee[]): Fourchette | null {
+  if (!lignes.some(({ quantiteEstimee, fourchette }) => quantiteEstimee && fourchette)) return null;
+  const kcal = (borne: keyof Fourchette) =>
+    lignes.reduce((total, { consommation, quantiteEstimee, fourchette }) => {
+      const grammes = quantiteEstimee && fourchette ? fourchette[borne] : consommation.quantiteG;
+      return total + macrosPour(consommation.aliment, grammes).kcal;
+    }, 0);
+  return { minG: kcal('minG'), maxG: kcal('maxG') };
+}
+
+export function portionVoisine(notee: LigneNotee, sens: 1 | -1): number {
+  const { consommation, fourchette } = notee;
+  const grammes = consommation.quantiteG;
+  const paliers = fourchette ? [fourchette.minG, notee.normaleG ?? grammes, fourchette.maxG] : [];
+  const voisine =
+    sens > 0
+      ? paliers.find((palier) => palier > grammes)
+      : paliers.reverse().find((palier) => palier < grammes);
+  return voisine ?? Math.max(1, Math.round(grammes * (1 + sens * PAS_HORS_FOURCHETTE)));
+}
+
+export function suivreLaJournee(repas: RepasNote, journee: Journee): RepasNote {
+  const lignes = repas.lignes.flatMap((ligne) => {
+    const consommation = journee.consommations.find(({ id }) => id === ligne.consommation.id);
+    return consommation ? [ligneActualisee(ligne, consommation)] : [];
+  });
+  return { ...repas, journee, lignes };
+}
+
+function ligneActualisee(ligne: LigneNotee, consommation: Consommation): LigneNotee {
+  const { quantiteG, aliment } = ligne.consommation;
+  return {
+    ...ligne,
+    consommation,
+    normaleG: ligne.normaleG ?? quantiteG,
+    quantiteEstimee: ligne.quantiteEstimee && consommation.quantiteG === quantiteG,
+    cuitG: ligne.cuitG && Math.round((ligne.cuitG * consommation.quantiteG) / quantiteG),
+    aScanner: ligne.aScanner && consommation.aliment.id === aliment.id,
   };
 }
 

@@ -28,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Slf4j
 public class ModeleStructure {
 
-    private static final int JETONS_MAX = 2000;
+    private static final int JETONS_MAX = 3000;
 
     private final JsonMapper json;
     private final MesureIa mesure;

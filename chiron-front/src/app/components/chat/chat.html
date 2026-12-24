@@ -43,7 +43,7 @@
                 <button
                   type="button"
                   class="min-h-12 w-full rounded-champ bg-surface px-4 py-3 text-left hover:bg-surface-haute"
-                  (click)="envoyer(phrase)"
+                  (click)="demander(phrase)"
                 >
                   {{ phrase }}
                 </button>
@@ -110,10 +110,10 @@
         </button>
       }
       <app-redaction
+        [invite]="'chat.placeholder' | t"
         [enCours]="discussion.enCours()"
         (envoi)="envoyer($event)"
         (arret)="discussion.arreter()"
-        (photo)="analyserLeRepas($event)"
       />
     </div>
   </div>

@@ -22,8 +22,11 @@ import com.kronos.chiron.nutrition.dto.RepasPrevuDto;
 import com.kronos.chiron.nutrition.dto.RepasPrevuRequest;
 import com.kronos.chiron.nutrition.dto.AnalyseRepasRequest;
 import com.kronos.chiron.nutrition.dto.LigneAnalyseeDto;
+import com.kronos.chiron.nutrition.dto.OracleRequest;
+import com.kronos.chiron.nutrition.dto.RepasNoteDto;
 import com.kronos.chiron.nutrition.service.AlimentService;
 import com.kronos.chiron.nutrition.service.AnalyseRepasService;
+import com.kronos.chiron.nutrition.service.OracleService;
 import com.kronos.chiron.nutrition.service.ImportOlympusService;
 import com.kronos.chiron.nutrition.service.JournalAlimentaireService;
 import com.kronos.chiron.nutrition.service.ObjectifNutritionService;
@@ -52,6 +55,7 @@ public class NutritionController {
     private final PeseeService pesees;
     private final ImportOlympusService importOlympus;
     private final AnalyseRepasService analyseRepas;
+    private final OracleService oracle;
 
     @GetMapping("/journees/{jour}")
     public JourneeDto journee(@AuthenticationPrincipal UserDetails moi, @PathVariable LocalDate jour) {
@@ -95,6 +99,11 @@ public class NutritionController {
     public List<LigneAnalyseeDto> analyser(@AuthenticationPrincipal UserDetails moi,
             @Valid @RequestBody AnalyseRepasRequest demande) {
         return analyseRepas.analyser(moi.getUsername(), demande);
+    }
+
+    @PostMapping("/oracle")
+    public RepasNoteDto oracle(@AuthenticationPrincipal UserDetails moi, @Valid @RequestBody OracleRequest demande) {
+        return oracle.noter(moi.getUsername(), demande);
     }
 
     @GetMapping("/aliments")

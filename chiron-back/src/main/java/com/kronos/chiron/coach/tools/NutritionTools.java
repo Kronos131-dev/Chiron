@@ -16,12 +16,15 @@ import com.kronos.chiron.nutrition.dto.NouvelAlimentRequest;
 import com.kronos.chiron.nutrition.dto.ObjectifNutritionDto;
 import com.kronos.chiron.nutrition.dto.RecetteDto;
 import com.kronos.chiron.nutrition.dto.RepasPrevuDto;
+import com.kronos.chiron.nutrition.model.Aliment;
 import com.kronos.chiron.nutrition.model.MomentRepas;
 import com.kronos.chiron.nutrition.service.AlimentService;
+import com.kronos.chiron.nutrition.service.Cuisson;
 import com.kronos.chiron.nutrition.service.JournalAlimentaireService;
 import com.kronos.chiron.nutrition.service.ObjectifNutritionService;
 import com.kronos.chiron.nutrition.service.RecetteService;
 import com.kronos.chiron.nutrition.service.SemaineTypeService;
+import com.kronos.chiron.utilisateur.model.Utilisateur;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolMemoryId;
@@ -41,6 +44,7 @@ import java.util.Objects;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 import static com.kronos.chiron.coach.tools.Ecrits.enClair;
 import static com.kronos.chiron.coach.tools.Ecrits.entier;
@@ -57,8 +61,6 @@ class NutritionTools implements Outillage {
 
     private static final Pattern CUIT = Pattern.compile(
             "\\b(cuite?s?|grillée?s?|bouillie?s?|rôtie?s?|poêlée?s?|frite?s?|sautée?s?|vapeur|dure?s?)\\b",
-            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
-    private static final Pattern CRU = Pattern.compile("\\b(crue?s?|sèches?|secs?)\\b",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
     private static final String EN_CENT_GRAMMES = "%s kcal, P %s g, G %s g, L %s g";
     private static final double GRAMMES_MAX = 10_000;
@@ -120,7 +122,7 @@ class NutritionTools implements Outillage {
         return Resultat.lu(cherches.stream().map(nom -> chercher(username, nom.strip())).collect(joining("\n\n")));
     }
 
-    @Tool("Enregistre un repas entier en un seul appel. La table ne contient que des aliments bruts, crus ou secs : donne la masse avant cuisson (200 g de riz cuit = environ 70 g cru). Pour un plat préparé ou transformé, ajoute kcal, protéines, glucides et lipides de la portion.")
+    @Tool("Enregistre un repas entier en un seul appel. Donne les masses telles que servies, avec cuit=true si l'aliment a été pesé cuit : la conversion en cru se fait ici. Pour un plat préparé ou transformé, ajoute kcal, protéines, glucides et lipides de la portion.")
     @Acces(value = Nature.ECRITURE, titre = "Enregistrer un repas")
     public Resultat enregistrerRepas(@ToolMemoryId Tour tour, @P("Tous les aliments mangés") List<AlimentMange> mange,
             @P(value = "Moment du repas ; déduit de l'heure par défaut", required = false) MomentRepas moment,
@@ -131,21 +133,15 @@ class NutritionTools implements Outillage {
         MomentRepas quand = moment == null ? momentPresent(jour) : moment;
         List<String> refus = mange.stream().map(NutritionTools::defaut).filter(Objects::nonNull).toList();
         if (!refus.isEmpty()) throw badRequest("Rien n'a été enregistré. " + String.join(" ", refus));
-        String username = username(tour);
-        List<Long> connus = reconnaitre(username, mange);
-        List<LigneRequest> lignes = new ArrayList<>();
-        for (int i = 0; i < mange.size(); i++) {
-            Long id = connus.get(i) == null
-                    ? aliments.creer(username, pourCentGrammes(mange.get(i))).id()
-                    : connus.get(i);
-            lignes.add(new LigneRequest(id, mange.get(i).grammes(), null, null));
-        }
-        AjoutDto ajout = journal.ajouter(username, new AjoutRepasRequest("coach-" + UUID.randomUUID(), jour, quand,
-                lignes, null, null, null));
+        Utilisateur athlete = athletes.de(tour);
+        List<Pesee> pesees = peser(athlete, mange);
+        AjoutDto ajout = journal.ajouter(athlete.getUsername(), new AjoutRepasRequest("coach-" + UUID.randomUUID(),
+                jour, quand, pesees.stream().map(Pesee::ligne).toList(), null, null, null));
         List<ConsommationDto> ajoutees = ajout.journee().consommations().stream()
                 .filter(c -> ajout.ajoutees().contains(c.id())).toList();
         MacrosDto total = ajoutees.stream().map(ConsommationDto::macros).reduce(MacrosDto.AUCUN, MacrosDto::plus);
-        List<String> detail = ajoutees.stream().map(NutritionTools::enUneLigne).toList();
+        List<String> detail = IntStream.range(0, ajoutees.size())
+                .mapToObj(i -> enUneLigne(ajoutees.get(i), pesees.get(i).cuits())).toList();
         return Resultat.ecrit(
                 "Repas enregistré : " + macros(total) + ".\n" + String.join("\n", detail) + "\n"
                         + bilan(ajout.journee()),
@@ -183,35 +179,49 @@ class NutritionTools implements Outillage {
         if (trouves.isEmpty()) {
             return nom + " : introuvable. Donne toi-même kcal et macros de la portion à enregistrerRepas.";
         }
-        String rappel = CUIT.matcher(nom).find() ? " (valeurs crues ou sèches : convertis la masse cuite)" : "";
+        String rappel = CUIT.matcher(nom).find()
+                ? " (valeurs crues ou sèches : donne la masse cuite avec cuit=true)"
+                : "";
         return nom + rappel + " :\n" + trouves.stream().limit(PROPOSITIONS)
                 .map(a -> "#" + a.id() + " " + a.nom() + " : " + EN_CENT_GRAMMES.formatted(entier(a.kcal()),
                         Ecrits.dixieme(a.proteines()), Ecrits.dixieme(a.glucides()), Ecrits.dixieme(a.lipides())))
                 .collect(joining("\n"));
     }
 
-    private List<Long> reconnaitre(String username, List<AlimentMange> mange) {
-        List<Long> connus = new ArrayList<>();
+    private List<Pesee> peser(Utilisateur athlete, List<AlimentMange> mange) {
+        List<Long> cites = mange.stream().map(AlimentMange::alimentId).filter(Objects::nonNull).distinct().toList();
+        Map<Long, Aliment> connus = aliments.charger(athlete.getId(), cites);
+        List<AlimentDto> reconnus = new ArrayList<>();
         List<String> aCompleter = new ArrayList<>();
         for (AlimentMange aliment : mange) {
-            Long id = aliment.alimentId();
-            if (id == null && !aliment.porteSesValeurs()) {
-                AlimentDto trouve = aliments.chercher(username, aliment.nom()).stream().findFirst().orElse(null);
-                if (trouve == null) aCompleter.add(aliment.nom() + " (absent de la table)");
-                else if (CUIT.matcher(aliment.nom()).find() && CRU.matcher(trouve.nom()).find()) {
-                    aCompleter.add(aliment.nom() + " (la table n'a que « " + trouve.nom() + " », #" + trouve.id()
-                            + ")");
-                } else
-                    id = trouve.id();
-            }
-            connus.add(id);
+            AlimentDto trouve = aliment.alimentId() != null
+                    ? AlimentDto.de(connus.get(aliment.alimentId()))
+                    : aliment.porteSesValeurs() ? null : premier(athlete, aliment.nom());
+            if (trouve == null && !aliment.porteSesValeurs()) aCompleter.add(aliment.nom());
+            reconnus.add(trouve);
         }
         if (!aCompleter.isEmpty()) {
-            throw badRequest("Rien n'a été enregistré. À préciser : " + String.join(", ", aCompleter)
-                    + ". Renvoie tout le repas : soit avec alimentId et la masse crue équivalente, soit avec kcal, "
-                    + "protéines, glucides et lipides de la portion.");
+            throw badRequest("Rien n'a été enregistré. Absent de la table : " + String.join(", ", aCompleter)
+                    + ". Renvoie tout le repas, avec kcal, protéines, glucides et lipides de la portion pour eux.");
         }
-        return connus;
+        return IntStream.range(0, mange.size()).mapToObj(i -> peser(athlete, mange.get(i), reconnus.get(i))).toList();
+    }
+
+    private AlimentDto premier(Utilisateur athlete, String nom) {
+        return aliments.chercher(athlete.getUsername(), nom).stream().findFirst().orElse(null);
+    }
+
+    private Pesee peser(Utilisateur athlete, AlimentMange aliment, AlimentDto reconnu) {
+        if (reconnu == null) {
+            Long cree = aliments.creer(athlete.getUsername(), pourCentGrammes(aliment)).id();
+            return new Pesee(new LigneRequest(cree, aliment.grammes(), null, null), null);
+        }
+        boolean cuit = aliment.cuit() == null ? CUIT.matcher(aliment.nom()).find() : aliment.cuit();
+        if (!cuit || !Cuisson.change(reconnu)) {
+            return new Pesee(new LigneRequest(reconnu.id(), aliment.grammes(), null, null), null);
+        }
+        return new Pesee(new LigneRequest(reconnu.id(), Cuisson.masseCrue(reconnu, aliment.grammes()), null, null),
+                aliment.grammes());
     }
 
     private static String defaut(AlimentMange aliment) {
@@ -289,8 +299,13 @@ class NutritionTools implements Outillage {
     }
 
     private static String enUneLigne(ConsommationDto c) {
-        return c.aliment().nom() + ", " + entier(c.quantiteG()) + " g, " + entier(c.macros().kcal()) + " kcal, P "
-                + entier(c.macros().proteines()) + " g";
+        return enUneLigne(c, null);
+    }
+
+    private static String enUneLigne(ConsommationDto c, Double cuits) {
+        return c.aliment().nom() + ", " + entier(c.quantiteG()) + " g"
+                + (cuits == null ? "" : " (" + entier(cuits) + " g cuits)") + ", " + entier(c.macros().kcal())
+                + " kcal, P " + entier(c.macros().proteines()) + " g";
     }
 
     private static String noms(List<RepasPrevuDto> prevus) {
@@ -301,5 +316,8 @@ class NutritionTools implements Outillage {
 
     private String username(Tour tour) {
         return athletes.de(tour).getUsername();
+    }
+
+    private record Pesee(LigneRequest ligne, Double cuits) {
     }
 }

@@ -24,6 +24,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -46,7 +47,7 @@ class AlimentServiceTest {
 
     @BeforeEach
     void setUp() {
-        when(utilisateurs.findByUsername("danae"))
+        lenient().when(utilisateurs.findByUsername("danae"))
                 .thenReturn(Optional.of(Utilisateur.builder().id(7L).username("danae").build()));
     }
 
@@ -76,6 +77,32 @@ class AlimentServiceTest {
 
         assertThat(service.recents("danae", MomentRepas.COLLATION)).singleElement()
                 .satisfies(recent -> assertThat(recent.aliment().id()).isEqualTo(12L));
+    }
+
+    @Test
+    void produitDeMarque_severalVariants_takesTheOneWithTheExpectedEnergy() {
+        when(openFoodFacts.parNom("Snickers")).thenReturn(List.of(produit("Snickers glacé", 330),
+                produit("Barre chocolatée, Snickers", 488), produit("Mars", 480)));
+        when(repository.findBySourceAndCodeExterneAndProprietaireIsNull(any(), any())).thenReturn(Optional.empty());
+        when(repository.save(any())).thenAnswer(i -> i.getArgument(0));
+
+        assertThat(service.produitDeMarque("Snickers", 480)).get()
+                .satisfies(trouve -> assertThat(trouve.getNom()).isEqualTo("Barre chocolatée, Snickers"));
+
+        verify(repository).save(any());
+    }
+
+    @Test
+    void produitDeMarque_nothingCloseEnough_savesNothing() {
+        when(openFoodFacts.parNom("Snickers")).thenReturn(List.of(produit("Snickers glacé", 330)));
+
+        assertThat(service.produitDeMarque("Snickers", 480)).isEmpty();
+
+        verify(repository, never()).save(any());
+    }
+
+    private static Aliment produit(String nom, double kcal) {
+        return Aliment.builder().nom(nom).codeExterne(nom).source(SourceAliment.OPEN_FOOD_FACTS).kcal(kcal).build();
     }
 
     private static NouvelAlimentRequest estimation(double kcal) {

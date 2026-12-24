@@ -21,6 +21,7 @@ import {
   ligneDepuisAliment,
 } from '../../../shared/nutrition';
 import { nombreLisible } from '../../../util/nombre';
+import { quantiteLisible } from '../../../util/quantite';
 import { Bouton } from '../../ui/bouton/bouton';
 
 const PAUSE_DE_FRAPPE_MS = 220;
@@ -104,9 +105,8 @@ export class RechercheAliment {
     return nombreLisible(valeur, this.i18n.lang());
   }
 
-  protected quantite({ quantite, unite }: AlimentRecent): string {
-    const nombre = nombreLisible(quantite, this.i18n.lang(), 2);
-    return `${nombre}\u00a0${this.i18n.t(`nutrition.unite.${unite}`)}`;
+  protected quantite(quantite: AlimentRecent): string {
+    return quantiteLisible(quantite, this.i18n);
   }
 
   private lireLesRecents(moment: MomentRepas): void {

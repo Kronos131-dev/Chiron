@@ -4,6 +4,8 @@ import { Observable, mergeMap } from 'rxjs';
 import { ActionCoach, DemandeAuCoach, EvenementCoach, LecteurDeFlux } from '../shared/discussion';
 import {
   AjoutRepas,
+  RepasDecrit,
+  RepasNote,
   Aliment,
   AlimentRecent,
   BilanDuJour,
@@ -703,8 +705,12 @@ export class ChironApi {
     });
   }
 
-  analyserRepas(texte: string, photo: string | null): Observable<LigneAnalysee[]> {
-    return this.http.post<LigneAnalysee[]>(`${this.nutrition}/analyse`, { texte, photo });
+  analyserRepas(texte: string, photos: string[], langue: string): Observable<LigneAnalysee[]> {
+    return this.http.post<LigneAnalysee[]>(`${this.nutrition}/analyse`, { texte, photos, langue });
+  }
+
+  noterRepas(repas: RepasDecrit): Observable<RepasNote> {
+    return this.http.post<RepasNote>(`${this.nutrition}/oracle`, repas);
   }
 
   comprendreLaCommande(demande: SeanceDictee): Observable<CommandeComprise> {

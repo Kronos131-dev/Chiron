@@ -18,9 +18,9 @@ import { AjoutRepas, DonneesAjoutRepas } from '../nutrition/ajout-repas/ajout-re
 import { Guide } from '../shared/guide/guide';
 import { HeaderComponent } from '../shared/header/header';
 import { Bouton } from '../ui/bouton/bouton';
+import { Redaction, Redige } from '../ui/redaction/redaction';
 import { Conversations } from './conversations/conversations';
 import { Message } from './message/message';
-import { Redaction } from './redaction/redaction';
 
 const PRES_DU_BAS_PX = 80;
 
@@ -71,7 +71,15 @@ export class Chat implements OnInit {
     });
   }
 
-  protected envoyer(message: string): void {
+  protected envoyer(redige: Redige): void {
+    if (redige.photos.length) {
+      this.noterLeRepas(redige);
+      return;
+    }
+    this.demander(redige.texte);
+  }
+
+  protected demander(message: string): void {
     this.enBas.set(true);
     this.discussion.envoyer(message);
   }
@@ -94,8 +102,8 @@ export class Chat implements OnInit {
     this.dialogue.ouvrirFeuille(Guide);
   }
 
-  protected analyserLeRepas(photo: string): void {
-    const donnees: DonneesAjoutRepas = { jour: jourIso(new Date()), photo };
+  private noterLeRepas(description: Redige): void {
+    const donnees: DonneesAjoutRepas = { jour: jourIso(new Date()), description };
     this.dialogue.ouvrirFeuille<RepasAjoute>(AjoutRepas, donnees).closed.subscribe((ajoute) => {
       if (ajoute) this.journee.annoncer(ajoute);
     });

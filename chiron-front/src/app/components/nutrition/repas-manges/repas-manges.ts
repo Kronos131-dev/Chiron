@@ -17,6 +17,7 @@ import {
 } from '../../../shared/nutrition';
 import { decalerLeJour } from '../../../util/dates';
 import { nombreLisible } from '../../../util/nombre';
+import { quantiteLisible } from '../../../util/quantite';
 import { Bouton } from '../../ui/bouton/bouton';
 import { Etat } from '../../ui/etat/etat';
 import { ListeVivante } from '../../ui/liste-vivante/liste-vivante';
@@ -70,8 +71,7 @@ export class RepasManges {
     return nombreLisible(valeur, this.i18n.lang());
   }
 
-  protected quantite({ quantite, unite }: Quantite): string {
-    const nombre = nombreLisible(quantite, this.i18n.lang(), 2);
-    return `${nombre}\u00a0${this.i18n.t(`nutrition.unite.${unite}`)}`;
+  protected quantite(quantite: Quantite): string {
+    return quantiteLisible(quantite, this.i18n);
   }
 }

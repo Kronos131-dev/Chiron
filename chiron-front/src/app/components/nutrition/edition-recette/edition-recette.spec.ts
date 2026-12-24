@@ -23,16 +23,26 @@ const ANALYSE: LigneAnalysee[] = [
   {
     nom: 'Riz',
     quantiteG: 80,
+    unite: null,
+    quantite: null,
     quantiteEstimee: true,
+    fourchette: { minG: 60, maxG: 110 },
+    cuitG: 200,
     aScanner: false,
+    valeursLues: false,
     aliment: RIZ,
     estimation: null,
   },
   {
     nom: 'Yaourt grec',
     quantiteG: 150,
+    unite: null,
+    quantite: null,
     quantiteEstimee: false,
+    fourchette: null,
+    cuitG: null,
     aScanner: true,
+    valeursLues: false,
     aliment: null,
     estimation: { kcal: 97, proteines: 9, glucides: 4, lipides: 5 },
   },
@@ -64,7 +74,8 @@ describe('EditionRecette', () => {
   const analyser = () => {
     toucher(/Décrire à l'IA/);
     ecrire(page().querySelector('textarea')!, 'du riz et un yaourt grec de 150 g');
-    toucher(/Reconnaître/);
+    page().querySelector<HTMLButtonElement>('button[aria-label="Envoyer"]')!.click();
+    fixture.detectChanges();
   };
 
   beforeEach(() => {

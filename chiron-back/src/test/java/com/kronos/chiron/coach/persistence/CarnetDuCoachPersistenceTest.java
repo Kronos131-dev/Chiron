@@ -148,6 +148,16 @@ class CarnetDuCoachPersistenceTest {
     }
 
     @Test
+    void enregistrerRepas_cookedWeights_areConvertedToRaw() {
+        Issue issue = ecrireEtAnnuler("enregistrerRepas", """
+                {"moment": "DEJEUNER", "mange": [{"nom": "Riz blanc", "grammes": 200, "cuit": true},
+                {"nom": "Poulet filet grillé", "grammes": 150}, {"nom": "Riz blanc", "grammes": 50, "cuit": false}]}
+                """);
+
+        assertThat(issue.texte()).contains("80 g (200 g cuits)").contains("200 g (150 g cuits)").contains("50 g,");
+    }
+
+    @Test
     void enregistrerRepas_preparedDish_keepsTheGivenValues() {
         Issue issue = reussir("enregistrerRepas", """
                 {"moment": "DINER", "mange": [{"nom": "Lasagnes maison", "grammes": 300, "kcal": 450,

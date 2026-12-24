@@ -5,7 +5,15 @@
 >
   <div class="lg:sticky lg:top-24">
     <app-choix-jour />
-    <div class="mt-4 grid grid-cols-[4fr_3fr] gap-2">
+    <app-redaction
+      class="mt-4"
+      directe
+      [invite]="'repas.decrire' | t"
+      [exemple]="'repas.decrireExemple' | t"
+      [longueurMax]="DESCRIPTION_MAX"
+      (envoi)="noter($event)"
+    />
+    <div class="mt-3 grid grid-cols-[4fr_3fr] gap-2">
       <button
         appBouton
         type="button"

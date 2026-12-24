@@ -38,8 +38,8 @@ public class McpController {
             attends son accord.
             Repas (photo, voix ou texte) : identifie chaque aliment et estime sa masse telle que servie, huile et \
             sauces comprises, puis appelle enregistrerRepas une seule fois. La table ne contient que des aliments \
-            bruts, crus ou secs : convertis la masse cuite en masse crue. Pour un plat préparé, fournis toi-même \
-            kcal et macros de la portion.
+            bruts, crus ou secs : pour un aliment pesé cuit, passe cuit=true et l'outil convertit. Pour un plat \
+            préparé, fournis toi-même kcal et macros de la portion.
             Vidéo d'un mouvement : ne décris que ce qui est visible (amplitude, trajectoire, tempo, symétrie, \
             gainage) et dis ce que l'angle ne montre pas. Compare avec chercherExercices, lireExercice et lireNotes, \
             conserve le bilan avec enregistrerBilanMouvement, puis propose un ajustement.

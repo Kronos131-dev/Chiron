@@ -20,6 +20,9 @@
           (valeurChange)="peser(ligne.cle, $event)"
         />
         <p class="chiffres text-lg font-bold">{{ kcal(ligne) }} kcal</p>
+        @if (cuits(ligne); as g) {
+          <p class="text-[0.9375rem] text-encre-douce">{{ 'nutrition.soitCuits' | t: { g } }}</p>
+        }
         @if (ligne.quantiteEstimee) {
           <p class="text-sm text-effort">{{ 'nutrition.quantiteEstimee' | t }}</p>
         }
