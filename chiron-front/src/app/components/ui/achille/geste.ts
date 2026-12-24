@@ -90,5 +90,6 @@ export interface Geste {
   azimut?: number;
   disques?: number;
   gabarit?: number;
+  bouleEnLAir?: boolean;
   cadre?: string[];
 }

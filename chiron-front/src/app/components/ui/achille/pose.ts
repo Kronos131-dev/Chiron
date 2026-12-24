@@ -51,6 +51,7 @@ export interface Pose {
   vol?: number;
   cloche?: number;
   bascule?: number;
+  epaulee?: number;
 }
 
 export interface Repos {
@@ -77,6 +78,7 @@ export interface CorpsPose {
   articulations: Vector3[];
   objet: Vector3;
   bascule: Quaternion;
+  epaulee: number;
 }
 
 export const DU_POIGNET_A_LA_PRISE = 0.0815;
@@ -244,6 +246,7 @@ export class Squelette {
       articulations,
       objet: this.objetEnMains(mains, pose),
       bascule: tourner(DROITE, pose.bascule),
+      epaulee: MathUtils.clamp(pose.epaulee ?? 0, 0, 1),
     };
   }
 
@@ -273,7 +276,11 @@ export class Squelette {
     const jambe = (cote: Cote) => (pose: Pose) =>
       cote === 'D' ? (pose.jambeDroite ?? pose.jambe) : pose.jambe;
     const [brasG, brasD] = (['G', 'D'] as const).map((cote) =>
-      melange(poses.map(bras(cote)).map(({ main, avecLeBuste }) => `${!!main} ${!!avecLeBuste}`)),
+      melange(
+        poses
+          .map(bras(cote))
+          .map(({ main, avecLeBuste, auPoignet }) => `${!!main} ${!!avecLeBuste} ${!!auPoignet}`),
+      ),
     );
     const [jambeG, jambeD] = (['G', 'D'] as const).map((cote) =>
       melange(

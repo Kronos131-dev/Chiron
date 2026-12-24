@@ -48,15 +48,25 @@ type Suivi = (corps: CorpsPose) => void;
 
 // WHY: une barre tenue d'une seule main n'a pas de seconde prise pour lui donner sa direction : elle
 // suit alors l'axe du poing, remis à l'horizontale puisque la charge s'équilibre de part et d'autre.
-export function ligneDeLaBarre({ G, D }: CorpsPose['mains']): { milieu: Vector3; axe: Vector3 } {
+const CREUX_DES_CLAVICULES = new Vector3(0, 0.2128, 0.1319);
+
+// WHY: barre reçue sur les épaules, ce ne sont plus les mains qui la portent. Les doigts s'ouvrent, les
+// coudes passent devant, et elle repose dans le creux des clavicules où qu'aillent les poignets.
+export function ligneDeLaBarre({
+  mains: { G, D },
+  os,
+  epaulee,
+}: Pick<CorpsPose, 'mains' | 'os' | 'epaulee'>): { milieu: Vector3; axe: Vector3 } {
   if (G.tient !== D.tient) {
     const main = G.tient ? G : D;
     return { milieu: main.prise.clone(), axe: main.axe.clone().setY(0).normalize() };
   }
-  return {
-    milieu: G.prise.clone().add(D.prise).multiplyScalar(0.5),
-    axe: G.prise.clone().sub(D.prise).normalize(),
-  };
+  const milieu = G.prise.clone().add(D.prise).multiplyScalar(0.5);
+  const axe = G.prise.clone().sub(D.prise).normalize();
+  if (!epaulee) return { milieu, axe };
+  const { position, rotation } = os.get('thorax')!;
+  const creux = CREUX_DES_CLAVICULES.clone().applyQuaternion(rotation).add(position);
+  return { milieu: milieu.lerp(creux, epaulee), axe };
 }
 
 function corpsDuDisque(rayon: number, epaisseur: number): LatheGeometry {
@@ -457,7 +467,7 @@ export class Agres {
     if (charge === 'halteres' || charge === 'haltere')
       this.dansChaqueMain(() => this.haltere(), false);
     else if (charge === 'kettlebells' || charge === 'kettlebell') {
-      this.dansChaqueMain(() => this.kettlebell(), true);
+      this.dansChaqueMain(() => this.kettlebell(), true, geste.bouleEnLAir);
     } else if (charge === 'disque' || charge === 'ballon') this.tenirAuMilieu(charge);
   }
 
@@ -540,15 +550,15 @@ export class Agres {
   }
 
   private tenirADeuxMains(objet: Object3D, recul: number): void {
-    this.suivis.push(({ mains }) => {
-      const { milieu, axe } = ligneDeLaBarre(mains);
+    this.suivis.push((corps) => {
+      const { milieu, axe } = ligneDeLaBarre(corps);
       objet.position.copy(milieu);
       objet.position.z += recul;
       objet.quaternion.setFromUnitVectors(DROITE, axe);
     });
   }
 
-  private dansChaqueMain(fabriquer: () => Object3D, pendant: boolean): void {
+  private dansChaqueMain(fabriquer: () => Object3D, pendant: boolean, bouleEnLAir = false): void {
     for (const cote of COTES) {
       const objet = fabriquer();
       objet.scale.setScalar(this.gabarit);
@@ -561,23 +571,29 @@ export class Agres {
           return;
         }
         const coude = os.get(`avantHaut${cote}`)!.position;
-        this.laisserPendre(objet, axe, poignet.clone().sub(coude).normalize(), cote);
+        const avantBras = poignet.clone().sub(coude).normalize();
+        this.laisserPendre(objet, axe, avantBras, cote, bouleEnLAir);
       });
     }
   }
 
   // WHY: main basse, une kettlebell pend sous la poignée ; avant-bras levé, sa boule bascule et se
-  // pose sur le dos de l'avant-bras. Entre les deux, le passage est progressif.
-  private laisserPendre(objet: Object3D, axe: Vector3, avantBras: Vector3, cote: Cote): void {
-    const leve = MathUtils.smoothstep(avantBras.y, 0.15, 0.6);
+  // pose sur le dos de l'avant-bras. Entre les deux, le passage est progressif. Tenue boule en l'air, la
+  // poignée est serrée si fort que la boule reste dans l'axe de l'avant-bras du début à la fin.
+  private laisserPendre(
+    objet: Object3D,
+    axe: Vector3,
+    avantBras: Vector3,
+    cote: Cote,
+    bouleEnLAir: boolean,
+  ): void {
+    const leve = bouleEnLAir ? 0 : MathUtils.smoothstep(avantBras.y, 0.15, 0.6);
     const dos = axe
       .clone()
       .cross(avantBras)
       .multiplyScalar(cote === 'G' ? 1 : -1);
-    const boule = new Vector3(0, -1, 0).lerp(
-      dos.multiplyScalar(0.8).addScaledVector(avantBras, -0.6),
-      leve,
-    );
+    const pendue = bouleEnLAir ? avantBras.clone() : new Vector3(0, -1, 0);
+    const boule = pendue.lerp(dos.multiplyScalar(0.8).addScaledVector(avantBras, -0.6), leve);
     const haut = boule.normalize().negate();
     const travers = axe.clone().addScaledVector(haut, -axe.dot(haut)).normalize();
     objet.quaternion.setFromRotationMatrix(
@@ -599,7 +615,11 @@ export class Agres {
       objet = this.kettlebell();
     }
     objet.scale.setScalar(this.gabarit);
-    this.suivis.push((corps) => objet.position.copy(corps.objet));
+    const debout = objet.quaternion.clone();
+    this.suivis.push((corps) => {
+      objet.position.copy(corps.objet);
+      objet.quaternion.copy(corps.bascule).multiply(debout);
+    });
   }
 
   private poserSurLeCorps(charge: Charge, porte: Porte): void {

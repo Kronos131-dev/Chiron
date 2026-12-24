@@ -582,9 +582,9 @@ export class Atelier {
     });
   }
 
-  private pointsPortes({ mains }: CorpsPose): Vector3[] {
-    if (!this.enBarre) return [mains.G.prise, mains.D.prise];
-    const { milieu, axe } = ligneDeLaBarre(mains);
+  private pointsPortes(corps: CorpsPose): Vector3[] {
+    if (!this.enBarre) return [corps.mains.G.prise, corps.mains.D.prise];
+    const { milieu, axe } = ligneDeLaBarre(corps);
     axe.setLength(DEMI_BARRE + 0.01);
     return [milieu.clone().add(axe), milieu.clone().sub(axe)];
   }
@@ -618,8 +618,8 @@ export class Atelier {
     );
   }
 
-  private boutsDeLaBarre(mains: CorpsPose['mains']): Vector3[] {
-    const { milieu, axe } = ligneDeLaBarre(mains);
+  private boutsDeLaBarre(corps: CorpsPose): Vector3[] {
+    const { milieu, axe } = ligneDeLaBarre(corps);
     axe.setLength(BARRE_A_L_IMAGE);
     return [axe, axe.clone().negate()].flatMap((bout) =>
       [RAYON_DU_DISQUE, -RAYON_DU_DISQUE].map((ecart) =>
@@ -668,7 +668,7 @@ export class Atelier {
         ...(['G', 'D'] as const)
           .filter((cote) => mains[cote].aPlat)
           .map((cote) => mains[cote].poignet.clone().add(new Vector3(0, LONGUEUR_DE_MAIN, 0))),
-        ...(this.enBarre ? this.boutsDeLaBarre(mains) : []),
+        ...(this.enBarre ? this.boutsDeLaBarre(corps) : []),
         ...(surPlateau ? this.bordsDuPlateau(os) : []),
         ...(debord && !mains.G.aPlat
           ? [-debord, debord].map((ecart) => mains.G.prise.clone().add(new Vector3(0, ecart, 0)))

@@ -1,9 +1,9 @@
 import { Cle, Geste, Passage } from '../geste';
-import { Bras, Jambe, Pose, Triplet } from '../pose';
+import { Bras, Pose, Triplet } from '../pose';
 import {
-  BARRE_SUR_LES_CLAVICULES,
   Repetition,
   Sagittal,
+  BARRE_SUR_LES_CLAVICULES,
   equilibrer,
   jalonner,
   melanger,
@@ -12,8 +12,18 @@ import {
   surLeThorax,
   surLesPieds,
 } from './appuis';
-import { CONVENTIONNEL, Souleve, soulever } from './charnieres';
 import { PETITS_DISQUES } from './bancs';
+import { surLeBuste } from './postures';
+import { Souleve, CONVENTIONNEL, soulever } from './charnieres';
+import {
+  Appui,
+  Jete,
+  FENTE_DU_JETE,
+  PIEDS_DE_RECEPTION,
+  PIEDS_RASSEMBLES,
+  jeter,
+  rassembler,
+} from './elan';
 import {
   PRONATION,
   brasPendants,
@@ -22,20 +32,16 @@ import {
   hauteurBrasTendus,
   lEpaule,
   melangerLesAxes,
-  pencherAvec,
 } from './membres';
 
-type Appui = Omit<Pose, 'bras'>;
 type Chemin = (part: number) => Pose;
 
-const PRISE_D_EPAULE = 0.3;
-const PRISE_D_ARRACHE = 0.52;
-const PRISE_DU_JETE = PRISE_D_EPAULE;
-const SUR_LES_DELTOIDES: Sagittal = [0.222, 0.138];
-const COUDES_HAUTS: Triplet = [0.35, -0.4, 1];
-const DERRIERE_LE_COU: Sagittal = [0.62, -0.02];
+export const PRISE_D_EPAULE = 0.34;
+export const PRISE_D_ARRACHE = 0.52;
+export const PRISE_DU_JETE = 0.38;
+export const DERRIERE_LE_COU: Sagittal = [0.62, -0.02];
 
-const ARRACHE_DU_SOL: Souleve = {
+export const ARRACHE_DU_SOL: Souleve = {
   ...CONVENTIONNEL,
   tibia: [17, 12, 5, 3, 2, 1],
   cuisse: [89, 73, 55, 37, 19, 2],
@@ -43,17 +49,17 @@ const ARRACHE_DU_SOL: Souleve = {
   devant: [0.1, 0.098, 0.1, 0.122, 0.14, 0.14],
   ecart: PRISE_D_ARRACHE,
 };
-const EPAULE_DU_SOL: Souleve = {
+export const EPAULE_DU_SOL: Souleve = {
   ...CONVENTIONNEL,
   tibia: [18, 11, 4, 2, 2, 1],
   cuisse: [86, 67, 48, 32, 16, 2],
   ecart: PRISE_D_EPAULE,
 };
-const MI_CUISSE = 0.72;
+export const MI_CUISSE = 0.72;
 
 // WHY: les deux pieds quittent presque le sol, les hanches s'ouvrent d'un coup, les trapèzes suivent.
 // Les bras ne tirent qu'après : tant que les hanches n'ont pas fini, ce sont des câbles.
-function tripleExtension(ecart: number, tirage: number): Chemin {
+export function tripleExtension(ecart: number, tirage: number): Chemin {
   const [tibia, cuisse] = ecart === PRISE_D_ARRACHE ? [9, 27] : [9, 25];
   return (part) => {
     const talon = melanger(0, 34, part ** 2);
@@ -84,19 +90,24 @@ function tripleExtension(ecart: number, tirage: number): Chemin {
   };
 }
 
-const PIEDS_DE_RECEPTION = { ecart: 0.19, ouverture: 20 };
-
+// WHY: à la réception, les coudes passent devant et montent. La barre repose sur les deltoïdes, les
+// doigts la retiennent seulement ; coudes bas, ce sont les poignets qui la porteraient.
+const COUDES_DEVANT: Bras = {
+  ...surLeBuste([0.34, 1.43, 0.115], [-0.2, -0.5, 0.8], [-1, 0.2, 0]),
+  auPoignet: true,
+};
 export const surLesEpaules = (appui: Appui): Pose => ({
   ...appui,
-  bras: {
-    main: [PRISE_D_EPAULE, ...surLeThorax(appui, SUR_LES_DELTOIDES)],
-    coude: pencherAvec(COUDES_HAUTS, (appui.penche ?? 0) + (appui.dos ?? 0)),
-    prise: PRONATION,
-  },
+  bras: COUDES_DEVANT,
+  epaulee: 1,
 });
+export const barreSurLesEpaules = (appui: Appui): Triplet => [
+  PRISE_DU_JETE,
+  ...surLeThorax(appui, BARRE_SUR_LES_CLAVICULES),
+];
 const BRAS_EN_ATTENTE: Bras = { bras: [0, -1, 0], avant: [0, -1, 0] };
 
-const enSquatAvant = (cuisse: number): Pose => {
+export const enSquatAvant = (cuisse: number): Pose => {
   const part = Math.min(1, cuisse / 100);
   const flexion = surLesPieds({
     ...PIEDS_DE_RECEPTION,
@@ -111,7 +122,7 @@ const enSquatAvant = (cuisse: number): Pose => {
   return surLesEpaules({ ...pose, haussement: 4, tete: -(pose.penche ?? 0) * 0.45 });
 };
 
-const barreAuDessusDeLaTete = (appui: Appui, ecart: number): Bras => {
+export const barreAuDessusDeLaTete = (appui: Appui, ecart: number): Bras => {
   const [, devant] = surLeThorax(appui, DERRIERE_LE_COU);
   const epaule = lEpaule(appui, 1);
   return {
@@ -121,7 +132,7 @@ const barreAuDessusDeLaTete = (appui: Appui, ecart: number): Bras => {
   };
 };
 
-const enSquatBrasTendus = (cuisse: number): Pose => {
+export const enSquatBrasTendus = (cuisse: number, ecart = PRISE_D_ARRACHE): Pose => {
   const part = Math.min(1, cuisse / 100);
   const flexion = surLesPieds({
     ...PIEDS_DE_RECEPTION,
@@ -130,10 +141,10 @@ const enSquatBrasTendus = (cuisse: number): Pose => {
   });
   const pose = equilibrer({ ...flexion, dos: -5, bras: BRAS_EN_ATTENTE }, DERRIERE_LE_COU, 0.035);
   const appui = { ...pose, haussement: 6, omoplates: 6, tete: -(pose.penche ?? 0) * 0.4 };
-  return { ...appui, bras: barreAuDessusDeLaTete(appui, PRISE_D_ARRACHE) };
+  return { ...appui, bras: barreAuDessusDeLaTete(appui, ecart) };
 };
 
-const enTransition = (de: Pose, a: Pose, detour: Triplet): Passage[] =>
+export const enTransition = (de: Pose, a: Pose, detour: Triplet): Passage[] =>
   [0.3, 0.6].map((part) => ({
     part,
     pose: {
@@ -142,6 +153,7 @@ const enTransition = (de: Pose, a: Pose, detour: Triplet): Passage[] =>
       penche: melanger(de.penche ?? 0, a.penche ?? 0, part),
       dos: melanger(de.dos ?? 0, a.dos ?? 0, part),
       haussement: melanger(de.haussement ?? 0, a.haussement ?? 0, part),
+      epaulee: 0,
       bras: {
         main: detour.map((axe, rang) => axe + (rang === 1 ? 0.05 * (0.6 - part) : 0)) as Triplet,
         coude: melangerLesAxes([1, 0.6, 0], [0.4, -0.3, 1], part),
@@ -151,7 +163,7 @@ const enTransition = (de: Pose, a: Pose, detour: Triplet): Passage[] =>
     },
   }));
 
-const suite = (chemin: Chemin, reste: Omit<Cle, 'pose'>, paliers = 5): Cle => ({
+export const suite = (chemin: Chemin, reste: Omit<Cle, 'pose'>, paliers = 5): Cle => ({
   ...reste,
   par: jalonner(chemin, paliers),
   pose: chemin(1),
@@ -159,7 +171,12 @@ const suite = (chemin: Chemin, reste: Omit<Cle, 'pose'>, paliers = 5): Cle => ({
 
 // WHY: la barre redescend devant soi, coudes d'abord, jusqu'aux cuisses, puis par le même chemin qu'à
 // l'aller. Fondre l'épaulé dans la position de départ la ferait passer dans le ventre.
-function redescendre(chemin: Chemin, ecart: number, jusqua: number, cle: Omit<Cle, 'pose'>): Cle {
+export function redescendre(
+  chemin: Chemin,
+  ecart: number,
+  jusqua: number,
+  cle: Omit<Cle, 'pose'>,
+): Cle {
   const debout = chemin(1);
   const devantSoi = (haut: number): Pose => ({
     ...debout,
@@ -183,7 +200,7 @@ function redescendre(chemin: Chemin, ecart: number, jusqua: number, cle: Omit<Cl
 
 // WHY: la barre quitte le sol lentement, passe le genou, puis tout s'accélère. Les trois temps du
 // tirage forment une seule étape à l'écran : on ne les sépare pas en vrai.
-function tirerDuSol(souleve: Souleve): Cle[] {
+export function tirerDuSol(souleve: Souleve): Cle[] {
   const chemin = soulever(souleve);
   const jusquAMiCuisse = (part: number) => chemin(part * MI_CUISSE);
   const ecart = souleve.ecart ?? PRISE_D_EPAULE;
@@ -196,7 +213,7 @@ function tirerDuSol(souleve: Souleve): Cle[] {
 }
 
 const DEPUIS_LES_GENOUX = 0.42;
-function tirerDesHanches(souleve: Souleve): Cle[] {
+export function tirerDesHanches(souleve: Souleve): Cle[] {
   const chemin = soulever(souleve);
   const ecart = souleve.ecart ?? PRISE_D_EPAULE;
   const extension = tripleExtension(ecart, ecart === PRISE_D_ARRACHE ? 0.1 : 0.06);
@@ -212,7 +229,12 @@ function tirerDesHanches(souleve: Souleve): Cle[] {
   ];
 }
 
-const passerSous = (extension: Pose, reception: Pose, devant: Triplet, duree: number): Cle => ({
+export const passerSous = (
+  extension: Pose,
+  reception: Pose,
+  devant: Triplet,
+  duree: number,
+): Cle => ({
   duree,
   pause: 0.18,
   effort: 'explosif',
@@ -220,11 +242,11 @@ const passerSous = (extension: Pose, reception: Pose, devant: Triplet, duree: nu
   pose: reception,
 });
 
-const AU_CONTACT_DU_BUSTE: Triplet = [PRISE_D_EPAULE, 1.2, 0.2];
-const DEVANT_LE_VISAGE: Triplet = [PRISE_D_ARRACHE, 1.5, 0.21];
+export const AU_CONTACT_DU_BUSTE: Triplet = [PRISE_D_EPAULE, 1.2, 0.2];
+export const DEVANT_LE_VISAGE: Triplet = [PRISE_D_ARRACHE, 1.5, 0.21];
 const BAS_DE_LA_RECEPTION = 98;
 
-const receptionner = (tirage: Cle[], profondeur = BAS_DE_LA_RECEPTION): Cle[] => [
+export const receptionner = (tirage: Cle[], profondeur = BAS_DE_LA_RECEPTION): Cle[] => [
   ...tirage,
   passerSous(tirage.at(-1)!.pose, enSquatAvant(profondeur), AU_CONTACT_DU_BUSTE, 0.42),
   suite((part) => enSquatAvant(melanger(profondeur, 3, part)), {
@@ -234,7 +256,7 @@ const receptionner = (tirage: Cle[], profondeur = BAS_DE_LA_RECEPTION): Cle[] =>
   }),
 ];
 
-const receptionnerBrasTendus = (tirage: Cle[], profondeur = BAS_DE_LA_RECEPTION): Cle[] => [
+export const receptionnerBrasTendus = (tirage: Cle[], profondeur = BAS_DE_LA_RECEPTION): Cle[] => [
   ...tirage,
   passerSous(tirage.at(-1)!.pose, enSquatBrasTendus(profondeur), DEVANT_LE_VISAGE, 0.46),
   suite((part) => enSquatBrasTendus(melanger(profondeur, 3, part)), {
@@ -247,45 +269,19 @@ const receptionnerBrasTendus = (tirage: Cle[], profondeur = BAS_DE_LA_RECEPTION)
 const reposer = (chemin: Chemin, duree: number): Cle =>
   suite((part) => chemin(1 - part), { duree, pause: 0.5, effort: 'excentrique' });
 
-const tenueDuJete = (appui: Appui): Pose => {
+export const tenueDuJete = (appui: Appui): Pose => {
   const pose = { ...appui, haussement: 8, omoplates: 4 };
   return { ...pose, bras: barreAuDessusDeLaTete(pose, PRISE_DU_JETE) };
 };
 
-const appel = (part: number): Pose => {
-  const flexion = surLesPieds({
-    ...PIEDS_DE_RECEPTION,
-    tibia: 24 * part + 2,
-    cuisse: 34 * part + 2,
-  });
-  return surLesEpaules({ ...flexion, penche: 0, dos: -3, haussement: 4 });
-};
-
-const PIED_ARRIERE_DU_JETE: Jambe = {
-  pied: [0.14, 0, -0.5],
-  talon: 46,
-  genou: [0.05, -0.25, 1],
-};
-const FENTE_DU_JETE: Appui = {
-  bassin: [0, 0.715, -0.07],
-  penche: 0,
-  tete: 0,
-  jambe: { pied: [0.14, 0, 0.33], ouverture: 4, genou: [0.08, 0, 1] },
-  jambeDroite: PIED_ARRIERE_DU_JETE,
-};
-const PIEDS_RASSEMBLES: Appui = {
-  ...surLesPieds({ ...PIEDS_DE_RECEPTION, tibia: 1, cuisse: 2 }),
-  penche: 0,
-};
-
-const pousserAuDessus = (depart: Pose, arrivee: Pose): Passage[] =>
+export const pousserAuDessus = (depart: Pose, arrivee: Pose): Passage[] =>
   [0.25, 0.5, 0.75].map((part) => {
     const de = surLeThorax(depart, BARRE_SUR_LES_CLAVICULES);
     const a = arrivee.bras.main!;
     const main: Triplet = [
       PRISE_DU_JETE,
       melanger(de[0], a[1], part),
-      selon(part, de[1], de[1] + 0.095, de[1] + 0.07, a[2]),
+      selon(part, de[1], de[1] + 0.12, de[1] + 0.11, a[2]),
     ];
     const pose = {
       ...arrivee,
@@ -301,22 +297,27 @@ const pousserAuDessus = (depart: Pose, arrivee: Pose): Passage[] =>
     };
   });
 
-const jeter = (arrivee: Appui): Cle[] => {
-  const verrouille = tenueDuJete(arrivee);
-  return [
-    suite(appel, { duree: 0.45, effort: 'excentrique' }, 2),
-    {
-      duree: 0.42,
-      pause: 0.45,
-      effort: 'explosif',
-      suite: true,
-      par: pousserAuDessus(appel(1), verrouille),
-      pose: verrouille,
-    },
-  ];
+const JETER_LA_BARRE = {
+  enBas: (appui: Appui) => surLesEpaules({ haussement: 4, ...appui }),
+  enHaut: tenueDuJete,
+  charge: barreSurLesEpaules,
 };
+export const jeterLaBarre = (reception: Appui, reste: Partial<Jete> = {}): Cle[] =>
+  jeter({ ...JETER_LA_BARRE, reception, ...reste });
 
-const barreAuxEpaules = enSquatAvant(3);
+export const barreAuxEpaules = enSquatAvant(3);
+
+// WHY: la barre redescend comme elle est montée, devant le visage, et les genoux amortissent l'arrivée
+// sur les épaules.
+export const ramenerAuxEpaules = (debout = PIEDS_RASSEMBLES): Cle => ({
+  duree: 1.4,
+  pause: 0.5,
+  effort: 'passage',
+  par: pousserAuDessus(barreAuxEpaules, tenueDuJete(debout))
+    .map(({ part, pose }) => ({ part: 1 - part, pose }))
+    .reverse(),
+  pose: barreAuxEpaules,
+});
 
 const enThruster = (part: number): Pose => enSquatAvant(melanger(100, 3, Math.min(1, part / 0.72)));
 const DEBUT_DE_LA_POUSSEE = 0.6;
@@ -324,7 +325,12 @@ const thruster = (part: number): Pose => {
   const jambes = enThruster(part);
   if (part <= DEBUT_DE_LA_POUSSEE) return jambes;
   const pousse = (part - DEBUT_DE_LA_POUSSEE) / (1 - DEBUT_DE_LA_POUSSEE);
-  const appui = { ...jambes, haussement: 8 * pousse, tete: melanger(-8, 0, pousse) };
+  const appui = {
+    ...jambes,
+    epaulee: Math.max(0, 1 - 4 * pousse),
+    haussement: 8 * pousse,
+    tete: melanger(-8, 0, pousse),
+  };
   const [haut, devant] = surLeThorax(appui, BARRE_SUR_LES_CLAVICULES);
   const { main: sommet } = barreAuDessusDeLaTete(appui, PRISE_DU_JETE);
   const main: Triplet = [
@@ -348,7 +354,7 @@ const TEMPO_DU_THRUSTER: Repetition = {
   effortRetour: 'excentrique',
 };
 
-const EN_RECEPTION_HAUTE = 48;
+export const EN_RECEPTION_HAUTE = 48;
 
 export const HALTEROPHILIE = {
   epaule: { porte: 'mains', azimut: 56, cles: receptionner(tirerDuSol(EPAULE_DU_SOL)) },
@@ -375,7 +381,11 @@ export const HALTEROPHILIE = {
   epauleJete: {
     porte: 'mains',
     azimut: 56,
-    cles: [...receptionner(tirerDuSol(EPAULE_DU_SOL)), ...jeter(FENTE_DU_JETE)],
+    cles: [
+      ...receptionner(tirerDuSol(EPAULE_DU_SOL)),
+      ...jeterLaBarre(FENTE_DU_JETE),
+      rassembler(FENTE_DU_JETE, tenueDuJete),
+    ],
   },
   epauleDeveloppeBarre: {
     porte: 'mains',
@@ -383,29 +393,16 @@ export const HALTEROPHILIE = {
     disques: PETITS_DISQUES,
     cles: [
       ...receptionner(tirerDuSol(EPAULE_DU_SOL), EN_RECEPTION_HAUTE),
-      ...jeter(PIEDS_RASSEMBLES),
+      ...jeterLaBarre(PIEDS_RASSEMBLES),
     ],
   },
   jeteFendu: {
     porte: 'mains',
     azimut: 60,
     cles: [
-      {
-        duree: 1.4,
-        pause: 0.5,
-        effort: 'passage',
-        par: pousserAuDessus(barreAuxEpaules, tenueDuJete(PIEDS_RASSEMBLES))
-          .map(({ part, pose }) => ({ part: 1 - part, pose }))
-          .reverse(),
-        pose: barreAuxEpaules,
-      },
-      ...jeter(FENTE_DU_JETE),
-      {
-        duree: 0.9,
-        pause: 0.5,
-        effort: 'passage',
-        pose: tenueDuJete(PIEDS_RASSEMBLES),
-      },
+      ramenerAuxEpaules(),
+      ...jeterLaBarre(FENTE_DU_JETE),
+      rassembler(FENTE_DU_JETE, tenueDuJete),
     ],
   },
   arrache: {
