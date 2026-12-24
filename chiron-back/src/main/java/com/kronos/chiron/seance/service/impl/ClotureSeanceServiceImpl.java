@@ -6,6 +6,7 @@ import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.seance.service.ClotureSeanceService;
+import com.kronos.chiron.seance.service.DureeSeance;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,7 +43,7 @@ public class ClotureSeanceServiceImpl implements ClotureSeanceService {
         if (dernier.getEndTime() == null) dernier.setEndTime(maintenant);
         seances.save(seance);
         enrichissement.planifierEnrichissement(seance);
-        pousserApresCommit(seance.getId());
+        if (DureeSeance.de(seance).isPresent()) pousserApresCommit(seance.getId());
     }
 
     // WHY: une séance oubliée ouverte ne dure pas jusqu'à la suivante. Elle s'arrête peu après son

@@ -17,6 +17,7 @@ import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.model.Serie;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
+import com.kronos.chiron.seance.service.DureeSeance;
 import com.kronos.chiron.seance.service.EcritureSeance;
 import com.kronos.chiron.seance.service.ProgressionExercice;
 import com.kronos.chiron.seance.service.ProgressionExercice.Sommet;
@@ -58,7 +59,6 @@ import static java.util.stream.Collectors.toSet;
 public class BilanHebdoServiceImpl implements BilanHebdoService {
 
     private static final int SEMAINES_MAX = 52;
-    private static final Duration SEANCE_OUBLIEE = Duration.ofHours(5);
 
     private final SeanceRepository seances;
     private final ExerciceRepository passages;
@@ -130,9 +130,7 @@ public class BilanHebdoServiceImpl implements BilanHebdoService {
     }
 
     private static long minutes(Seance seance) {
-        if (seance.getEndTime() == null) return 0;
-        Duration duree = Duration.between(seance.getStartTime(), seance.getEndTime());
-        return duree.isNegative() || duree.compareTo(SEANCE_OUBLIEE) > 0 ? 0 : duree.toMinutes();
+        return DureeSeance.de(seance).map(Duration::toMinutes).orElse(0L);
     }
 
     // WHY: la toute première fois sur un exercice n'est pas un record, sinon chaque nouveauté en serait un.

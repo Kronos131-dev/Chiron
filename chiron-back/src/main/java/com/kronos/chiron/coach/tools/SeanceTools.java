@@ -13,6 +13,7 @@ import com.kronos.chiron.seance.model.Serie;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.seance.service.ClotureSeanceService;
+import com.kronos.chiron.seance.service.DureeSeance;
 import com.kronos.chiron.seance.service.EcritureSeance;
 import com.kronos.chiron.seance.service.ProgressionExercice;
 import com.kronos.chiron.seance.service.Soulevement;
@@ -310,7 +311,7 @@ class SeanceTools implements Outillage {
         int series = seance.getExercices().stream().mapToInt(e -> e.getSeries().size()).sum();
         String duree = seance.getEndTime() == null
                 ? "en cours"
-                : Duration.between(seance.getStartTime(), seance.getEndTime()).toMinutes() + " min";
+                : DureeSeance.de(seance).map(d -> d.toMinutes() + " min").orElse("durée inconnue");
         return Ecrits.jour(seance.getStartTime().toLocalDate()) + " « "
                 + (seance.getTitre() == null ? "Sans nom" : seance.getTitre()) + " » : " + duree + ", " + series
                 + " séries" + (tonnage > 0 ? ", " + Ecrits.entier(tonnage) + " kg soulevés" : "") + ".";

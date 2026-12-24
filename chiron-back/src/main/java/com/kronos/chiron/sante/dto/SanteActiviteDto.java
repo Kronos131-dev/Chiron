@@ -11,6 +11,7 @@ public record SanteActiviteDto(
         TypeActivite typeActivite,
         LocalDateTime startTime,
         LocalDateTime endTime,
+        Integer dureeMin,
         Integer calories,
         boolean caloriesEstimees,
         Double fcMoyenne,

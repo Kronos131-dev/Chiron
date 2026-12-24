@@ -21,6 +21,7 @@ import com.kronos.chiron.sante.persistence.SanteSommeilRepository;
 import com.kronos.chiron.sante.persistence.SanteSyncStateRepository;
 import com.kronos.chiron.sante.service.ActiviteFusionService;
 import com.kronos.chiron.sante.service.ChargeCardioService;
+import com.kronos.chiron.sante.service.DureeActivite;
 import com.kronos.chiron.sante.service.MesureMontreService;
 import com.kronos.chiron.sante.service.ScoreSommeilService;
 import com.kronos.chiron.sante.service.SanteSyncService;
@@ -459,9 +460,12 @@ public class SanteSyncServiceImpl implements SanteSyncService {
         LocalDateTime toleranceDebut = debut.minusMinutes(TOLERANCE_CHEVAUCHEMENT_MINUTES);
         LocalDateTime toleranceFin = fin.plusMinutes(TOLERANCE_CHEVAUCHEMENT_MINUTES);
 
+        // WHY: une séance oubliée ouverte chevauche tout ce qui la suit. La marche du lendemain s'y
+        // fondrait sans jamais être enregistrée.
         Optional<SanteActivite> chironCorrespondante = santeActiviteRepository
                 .findFirstByUtilisateurAndSourceAndStartTimeLessThanAndEndTimeGreaterThan(user,
-                        SourceActivite.CHIRON_MUSCU, toleranceFin, toleranceDebut);
+                        SourceActivite.CHIRON_MUSCU, toleranceFin, toleranceDebut)
+                .filter(activite -> DureeActivite.de(activite).isPresent());
         if (chironCorrespondante.isPresent()) {
             // WHY: la fenêtre de l'exercice détecté par Google est presque toujours plus
             // courte que la vraie séance Chiron (le capteur ne s'active qu'une fois

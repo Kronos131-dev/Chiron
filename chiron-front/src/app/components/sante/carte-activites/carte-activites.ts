@@ -11,7 +11,6 @@ import {
 import { TypeActivite } from '../../../service/chiron-api';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { JourDeSante } from '../../../shared/sante';
-import { durationMinutes } from '../../../util/duration';
 import { LectureSante } from '../lecture-sante';
 
 const NOMBRE_AFFICHE = 4;
@@ -55,10 +54,7 @@ export class CarteActivites {
         cle: `sante.activite.${activite.typeActivite}`,
         icone: ICONES[activite.typeActivite],
         quand: `${this.lire.jourBref(jour)}, ${this.lire.heure(activite.startTime)}`,
-        duree: this.lire.valeur(
-          'dureeActivites',
-          durationMinutes(activite.startTime, activite.endTime),
-        ),
+        duree: this.lire.valeur('dureeActivites', activite.dureeMin),
         details: [
           activite.calories
             ? `${activite.caloriesEstimees ? '≈ ' : ''}${this.lire.nombre(activite.calories)} kcal`

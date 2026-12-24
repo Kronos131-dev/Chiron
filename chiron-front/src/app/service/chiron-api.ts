@@ -1440,6 +1440,7 @@ export interface SanteActiviteDto {
   typeActivite: TypeActivite;
   startTime: string;
   endTime: string;
+  dureeMin: number | null;
   calories: number | null;
   caloriesEstimees: boolean;
   fcMoyenne: number | null;

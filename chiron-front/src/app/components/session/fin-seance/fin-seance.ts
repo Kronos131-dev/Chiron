@@ -3,10 +3,10 @@ import { I18nService } from '../../../service/i18n.service';
 import { NotificationService } from '../../../service/notification.service';
 import { vibrerDeReussite } from '../../../service/haptique';
 import { TranslatePipe } from '../../../service/translate.pipe';
+import { minutesDeSeance } from '../../../shared/duree-seance';
 import { SerieForm } from '../../../shared/exercise-forms';
 import { chaleursDeLaSeance, posePour } from '../../../shared/statue';
 import { tonnage, unRepMax } from '../../../shared/soulevement';
-import { durationMinutes } from '../../../util/duration';
 import { Bouton } from '../../ui/bouton/bouton';
 import { ChiffreVivant } from '../../ui/chiffre-vivant/chiffre-vivant';
 import { Champ } from '../../ui/champ/champ';
@@ -59,7 +59,7 @@ export class FinSeance {
     return [
       { cle: 'execution.kilos', valeur: Math.round(tonnage(bilan.exercices)) },
       { cle: 'execution.series', valeur: series },
-      { cle: 'execution.minutes', valeur: durationMinutes(bilan.startTime, bilan.endTime) ?? 1 },
+      { cle: 'execution.minutes', valeur: minutesDeSeance(bilan) ?? 0 },
     ].filter(({ valeur }) => valeur > 0);
   });
   protected readonly sansCharge = computed(() =>

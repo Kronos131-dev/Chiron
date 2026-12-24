@@ -5,6 +5,7 @@ import org.mockito.Spy;
 import java.time.ZoneId;
 
 import java.time.Clock;
+import java.time.Duration;
 
 import org.springframework.web.ErrorResponseException;
 
@@ -284,12 +285,25 @@ class ProgrammeServiceTest {
     void sauvegarderProgramme_newFinishedHistoriqueSession_triggersActiviteEnrichissement() {
         when(utilisateurRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
 
-        SeanceDto dto = new SeanceDto(null, "Muscu", null, LocalDateTime.now(clock), LocalDateTime.now(clock), 1,
-                true, null, List.of());
-
-        programmeService.sauvegarderProgramme("owner", dto);
+        programmeService.sauvegarderProgramme("owner", seanceDeMuscuDe(Duration.ofHours(1)));
 
         verify(activiteEnrichissementService).planifierEnrichissement(any());
+        verify(fitbitPushService).pousserSeance(any());
+    }
+
+    @Test
+    void sauvegarderProgramme_sessionLeftOpenOvernight_isNotSentToTheWatch() {
+        when(utilisateurRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
+
+        programmeService.sauvegarderProgramme("owner", seanceDeMuscuDe(Duration.ofHours(11)));
+
+        verify(activiteEnrichissementService).planifierEnrichissement(any());
+        verifyNoInteractions(fitbitPushService);
+    }
+
+    private SeanceDto seanceDeMuscuDe(Duration duree) {
+        LocalDateTime debut = LocalDateTime.now(clock).minus(duree);
+        return new SeanceDto(null, "Muscu", null, debut, debut.plus(duree), 1, true, null, List.of());
     }
 
     @Test

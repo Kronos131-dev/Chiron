@@ -17,6 +17,7 @@ import { NotificationService } from '../../../service/notification.service';
 import { PartageSeance } from '../../../service/partage-seance';
 import { intercepterRetourNatif } from '../../../service/plateforme';
 import { TranslatePipe } from '../../../service/translate.pipe';
+import { minutesDeSeance } from '../../../shared/duree-seance';
 import {
   ExerciceForm,
   exerciceFormFromDto,
@@ -26,7 +27,7 @@ import { musclesSollicites, suitLePrecedent } from '../../../shared/seance-activ
 import { clesDeLaFaconDeNoter, tonnage } from '../../../shared/soulevement';
 import { chaleursDeLaSeance, posePour } from '../../../shared/statue';
 import { Chargement, EN_ATTENTE, suivre } from '../../../util/chargement';
-import { dureeLisible, durationMinutes } from '../../../util/duration';
+import { dureeLisible } from '../../../util/duration';
 import { EditeurExercices } from '../../shared/editeur-exercices/editeur-exercices';
 import { HeaderComponent } from '../../shared/header/header';
 import { Bouton } from '../../ui/bouton/bouton';
@@ -104,7 +105,7 @@ export class SeanceConsultee implements OnInit, OnDestroy, GardeUnBrouillon {
   protected readonly chiffres = computed(() => {
     const lue = this.lue();
     const series = this.exercices().reduce((total, exercice) => total + exercice.series.length, 0);
-    const minutes = durationMinutes(lue?.startTime ?? null, lue?.endTime);
+    const minutes = minutesDeSeance({ ...lue, exercices: this.exercices() });
     const kilos = Math.round(tonnage(this.exercices()));
     return [
       ...(kilos ? [{ cle: 'execution.kilos', valeur: this.nombre(kilos) }] : []),

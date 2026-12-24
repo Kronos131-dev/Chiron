@@ -5,6 +5,7 @@ import com.kronos.chiron.sante.service.CaloriesSeanceService;
 import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.model.Serie;
+import com.kronos.chiron.seance.service.DureeSeance;
 import com.kronos.chiron.utilisateur.model.Sexe;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import lombok.RequiredArgsConstructor;
@@ -29,13 +30,13 @@ public class CaloriesSeanceServiceImpl implements CaloriesSeanceService {
     // et non la série elle-même — c'est ce qui la rend comparable à une durée de séance.
     private static final double MET_MUSCULATION = 3.5;
 
-    // WHY: bornes de vraisemblance, pas de réglage. Une séance dont la durée enregistrée dépasse
-    // cinq heures n'est pas une séance : c'est une séance qu'on a oublié de fermer, et sa durée ne
+    // WHY: bornes de vraisemblance, pas de réglage. Au-delà de quatre heures, la musculation
+    // enregistrée n'est pas une séance : c'est une séance qu'on a oublié de fermer, et sa durée ne
     // dit plus rien du temps passé sous la barre. Le premier rattrapage en production a rendu
     // 29 153 kcal sur une activité — environ quatre jours et demi de musculation continue. Le
     // plafond en calories est la même méfiance, un cran plus loin : il attrape aussi le cas où ce
     // sont les calories d'une série qui sont fausses, que la borne de durée ne verrait pas.
-    private static final double DUREE_MAX_MINUTES = 300;
+    private static final double DUREE_MAX_MINUTES = DureeSeance.MUSCULATION_MAX.toMinutes();
     private static final double KCAL_MAX = 5000;
 
     private static final double MINUTES_PAR_JOUR = 1440.0;

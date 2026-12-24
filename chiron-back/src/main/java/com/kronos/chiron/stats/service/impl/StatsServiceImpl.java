@@ -1,6 +1,7 @@
 package com.kronos.chiron.stats.service.impl;
 
 import java.time.Clock;
+import java.time.Duration;
 
 import com.kronos.chiron.stats.dto.BodyCompositionPointDto;
 import com.kronos.chiron.stats.dto.BodyCompositionStatsDto;
@@ -29,6 +30,7 @@ import com.kronos.chiron.nutrition.dto.MacrosDto;
 import com.kronos.chiron.nutrition.service.JournalAlimentaireService;
 import com.kronos.chiron.nutrition.service.PeseeService;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
+import com.kronos.chiron.seance.service.DureeSeance;
 import com.kronos.chiron.seance.service.Soulevement;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import com.kronos.chiron.performance.service.PerformanceService;
@@ -62,7 +64,6 @@ public class StatsServiceImpl implements StatsService {
 
     private static final DateTimeFormatter LABEL = DateTimeFormatter.ofPattern("dd/MM");
     private static final WeekFields ISO = WeekFields.ISO;
-    private static final int SEANCE_OUBLIEE_MIN = 300;
 
     private final SeanceRepository seanceRepository;
     private final PerformanceService performanceService;
@@ -408,9 +409,7 @@ public class StatsServiceImpl implements StatsService {
     }
 
     private Double sessionDurationMin(Seance s) {
-        if (s.getStartTime() == null || s.getEndTime() == null) return null;
-        long min = java.time.Duration.between(s.getStartTime(), s.getEndTime()).toMinutes();
-        return min > 0 && min <= SEANCE_OUBLIEE_MIN ? (double) min : null;
+        return DureeSeance.de(s).map(Duration::toMinutes).filter(min -> min > 0).map(Long::doubleValue).orElse(null);
     }
 
     private int computeWeekStreak(List<Seance> sessions, LocalDate today) {

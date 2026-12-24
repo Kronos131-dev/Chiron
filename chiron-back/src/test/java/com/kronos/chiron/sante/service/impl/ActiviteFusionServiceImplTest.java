@@ -71,6 +71,18 @@ class ActiviteFusionServiceImplTest {
                 .statutEnrichissement(StatutEnrichissement.EN_ATTENTE).build();
     }
 
+    @Test
+    void fusionnerActivite_sessionLeftOpenOvernight_isLeftWithoutFigures() {
+        LocalDateTime debut = LocalDateTime.of(2026, 8, 19, 18, 0);
+        SanteActivite oubliee = chironActivite(debut, debut.plusHours(14));
+
+        service.fusionnerActivite(oubliee);
+
+        assertThat(oubliee.getCalories()).isNull();
+        verify(santeActiviteRepository, never()).save(any());
+        verify(santeActiviteRepository, never()).deleteAll(any());
+    }
+
     private SanteFrequenceCardiaque bucket(int fc, int echantillons) {
         return SanteFrequenceCardiaque.builder().fcMin(fc - 5).fcMoyenne((double) fc).fcMax(fc + 5)
                 .nbEchantillons(echantillons).build();

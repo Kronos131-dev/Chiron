@@ -10,6 +10,7 @@ import com.kronos.chiron.sante.persistence.SanteActiviteRepository;
 import com.kronos.chiron.sante.persistence.SanteFrequenceCardiaqueRepository;
 import com.kronos.chiron.sante.service.ActiviteFusionService;
 import com.kronos.chiron.sante.service.CaloriesEffortService;
+import com.kronos.chiron.sante.service.DureeActivite;
 import com.kronos.chiron.sante.service.SeuilsCardiaquesService;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import lombok.RequiredArgsConstructor;
@@ -56,10 +57,12 @@ public class ActiviteFusionServiceImpl implements ActiviteFusionService {
     // GOOGLE_DETECTE contenue dans la fenêtre Chiron ne doit jamais survivre en doublon, et
     // les agrégats de la ligne Chiron doivent toujours être calculés sur SA fenêtre à elle,
     // jamais recopiés depuis la fenêtre, plus courte, de l'exercice détecté par Google.
+    // Une séance oubliée ouverte n'a pas de fenêtre à elle : la sienne compterait comme effort
+    // une nuit entière de pouls.
     @Override
     @Transactional
     public void fusionnerActivite(SanteActivite chiron) {
-        if (chiron.getEndTime() == null) return;
+        if (DureeActivite.de(chiron).isEmpty()) return;
         LocalDateTime debut = chiron.getStartTime().minusMinutes(TOLERANCE_CHEVAUCHEMENT_MINUTES);
         LocalDateTime fin = chiron.getEndTime().plusMinutes(TOLERANCE_CHEVAUCHEMENT_MINUTES);
 

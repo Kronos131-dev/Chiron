@@ -23,6 +23,7 @@ import com.kronos.chiron.sante.persistence.SanteFrequenceCardiaqueRepository;
 import com.kronos.chiron.sante.persistence.SanteJourRepository;
 import com.kronos.chiron.sante.persistence.SanteSommeilRepository;
 import com.kronos.chiron.sante.persistence.SanteSyncStateRepository;
+import com.kronos.chiron.sante.service.DureeActivite;
 import com.kronos.chiron.sante.service.PreparationService;
 import com.kronos.chiron.sante.service.SanteQueryService;
 import com.kronos.chiron.sante.service.SeuilsCardiaquesService;
@@ -199,7 +200,8 @@ public class SanteQueryServiceImpl implements SanteQueryService {
 
     private SanteActiviteDto versDto(SanteActivite a) {
         return new SanteActiviteDto(a.getId(), a.getSource(), a.getTypeActivite(), a.getStartTime(),
-                a.getEndTime(), a.getCalories(), a.isCaloriesEstimees(), a.getFcMoyenne(), a.getFcMin(),
+                a.getEndTime(), DureeActivite.de(a).map(d -> (int) d.toMinutes()).orElse(null), a.getCalories(),
+                a.isCaloriesEstimees(), a.getFcMoyenne(), a.getFcMin(),
                 a.getFcMax(),
                 a.getMinutesZoneBasse(), a.getMinutesZoneBruleuse(), a.getMinutesZoneCardio(),
                 a.getMinutesZonePic(), a.getMinutesZoneActive(), a.getChargeCardio(),

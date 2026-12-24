@@ -30,7 +30,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -222,7 +221,7 @@ class RecuperationTools implements Outillage {
 
     private static String enUneLigne(SanteActiviteDto a) {
         List<String> mesures = new ArrayList<>();
-        mesures.add(Duration.between(a.startTime(), a.endTime()).toMinutes() + " min");
+        mesures.add(a.dureeMin() == null ? "durée inconnue" : a.dureeMin() + " min");
         if (a.fcMoyenne() != null) mesures.add("FC moyenne " + Ecrits.entier(a.fcMoyenne()));
         if (a.fcMax() != null) mesures.add("FC max " + a.fcMax());
         if (a.calories() != null) mesures.add(a.calories() + " kcal" + (a.caloriesEstimees() ? " (estimées)" : ""));
