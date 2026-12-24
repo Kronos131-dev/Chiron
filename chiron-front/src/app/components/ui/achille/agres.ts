@@ -950,13 +950,12 @@ export class Agres {
     assise.position.copy(debut).addScaledVector(axe, 0.5);
     assise.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), axe.clone().normalize());
     if (dossier) return;
+    const travers = new Vector3(axe.z, 0, -axe.x).setLength(largeur / 1.6);
     for (const part of [0.12, 0.88]) {
       const haut = debut.clone().addScaledVector(axe, part);
       this.tige(0.026, this.fonte)(haut, haut.clone().setY(0));
-      this.tige(0.022, this.fonte)(
-        new Vector3(-largeur / 1.6, 0.022, haut.z),
-        new Vector3(largeur / 1.6, 0.022, haut.z),
-      );
+      const pied = haut.clone().setY(0.022);
+      this.tige(0.022, this.fonte)(pied.clone().sub(travers), pied.clone().add(travers));
     }
   }
 }

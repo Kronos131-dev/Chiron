@@ -1034,7 +1034,7 @@ export const PRESSIONS = {
           objet: [0.12, 1.32 + 0.06 * sac, 0.72 + 0.42 * sac],
           vol: 1,
           bras: {
-            main: [melanger(0.2, 0.14, part), 1.32, Math.min(0.52, melanger(0.5, z + 0.5, part))],
+            main: [melanger(0.2, 0.14, part), 1.32, Math.min(0.52, z + 0.5)],
             coude: coudeSous([x, y, z], [x, y - 0.3, z], [0, 0, 1]),
             paume: [0, 1, 0.25],
           },

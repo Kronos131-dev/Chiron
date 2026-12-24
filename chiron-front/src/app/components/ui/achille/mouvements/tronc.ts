@@ -39,7 +39,7 @@ export const MAINS_LE_LONG_DU_CORPS: Bras = {
   coude: [1, 0, 0],
   paume: [0, 0, 1],
 };
-const DOS_PLAQUE = installer(AU_SOL, { pont: 2, omoplates: 0 });
+export const DOS_PLAQUE = installer(AU_SOL, { pont: 2, omoplates: 0 });
 
 // WHY: allongé, le bas du dos ne quitte jamais le sol. C'est la règle de presque tous les exercices
 // d'abdominaux ; le bassin est donc posé une fois pour toutes, seul le reste bouge.
@@ -398,7 +398,7 @@ const sauterBrasEnCercle = (part: number): Pose => {
 };
 
 const PRISE_SUSPENDUE = 0.42;
-const pendu = (tronc: Omit<Appui, 'bassin'>, recul: number): Pose =>
+export const pendu = (tronc: Omit<Appui, 'bassin'>, recul: number): Pose =>
   pendreA(tronc, PRISE_SUSPENDUE, recul);
 
 const releverLesJambes = (part: number): Pose =>
@@ -419,7 +419,7 @@ const releverLesJambes = (part: number): Pose =>
     melanger(0.03, 0.12, part),
   );
 
-const releverLesGenoux = (part: number): Pose =>
+export const releverLesGenoux = (part: number): Pose =>
   pendu(
     {
       penche: selon(part, 2, -8, -20, -32),
@@ -438,7 +438,7 @@ const releverLesGenoux = (part: number): Pose =>
 
 // WHY: les hanches ne bougent pas, sinon ce sont les fessiers qui tirent la charge en s'asseyant.
 // Seule la colonne s'enroule : les coudes descendent vers les cuisses, mains collées à la tête.
-const enroulerSousLaPoulie = (part: number): Pose => ({
+export const enroulerSousLaPoulie = (part: number): Pose => ({
   ...aGenoux(-9),
   penche: melanger(16, 34, part),
   dos: selon(part, 0, 24, 46, 62),
@@ -499,7 +499,7 @@ const fendreEnDiagonale = (part: number): Pose => {
   };
 };
 
-const BARRE_DE_TRACTION: Decor[] = [BARRE_FIXE];
+export const BARRE_DE_TRACTION: Decor[] = [BARRE_FIXE];
 
 export const TRONC = {
   crunch: {

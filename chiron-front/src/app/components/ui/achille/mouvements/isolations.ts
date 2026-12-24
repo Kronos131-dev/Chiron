@@ -1044,7 +1044,7 @@ function replierSurLeFlanc(part: number): Pick<Bras, 'bras' | 'avant'> {
   return { bras: axe, avant: axe };
 }
 
-function haltereEntreLesPieds(): Decor[] {
+export function haltereEntreLesPieds(): Decor[] {
   const entre = (haut: number): Triplet => [0, haut, 0.09];
   const lieu = (haut: number) => ({ os: 'chevilles', ecart: entre(haut), tourne: true });
   return [

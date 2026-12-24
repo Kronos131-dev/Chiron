@@ -266,27 +266,31 @@ export class Squelette {
   // n'importe où ; un geste qui les mélange est donc réécrit dans une seule avant d'être joué.
   harmoniser(poses: Pose[]): Pose[] {
     const melange = (ecritures: string[]) => new Set(ecritures).size > 1;
-    const membresHauts = poses.flatMap(({ bras, brasDroit }) => [bras, brasDroit ?? bras]);
-    const membresBas = poses.flatMap(({ jambe, jambeDroite }) => [jambe, jambeDroite ?? jambe]);
-    const reecrireLesBras = melange(
-      membresHauts.map(({ main, avecLeBuste }) => `${!!main} ${!!avecLeBuste}`),
+    const unSeulBras = poses.every(({ brasDroit }) => !brasDroit);
+    const uneSeuleJambe = poses.every(({ jambeDroite }) => !jambeDroite);
+    const bras = (cote: Cote) => (pose: Pose) =>
+      cote === 'D' ? (pose.brasDroit ?? pose.bras) : pose.bras;
+    const jambe = (cote: Cote) => (pose: Pose) =>
+      cote === 'D' ? (pose.jambeDroite ?? pose.jambe) : pose.jambe;
+    const [brasG, brasD] = (['G', 'D'] as const).map((cote) =>
+      melange(poses.map(bras(cote)).map(({ main, avecLeBuste }) => `${!!main} ${!!avecLeBuste}`)),
     );
-    const reecrireLesJambes = melange(
-      membresBas.map(({ pied, avecLeBassin }) => `${!!pied} ${!!avecLeBassin}`),
+    const [jambeG, jambeD] = (['G', 'D'] as const).map((cote) =>
+      melange(
+        poses.map(jambe(cote)).map(({ pied, avecLeBassin }) => `${!!pied} ${!!avecLeBassin}`),
+      ),
     );
-    if (!reecrireLesBras && !reecrireLesJambes) return poses;
+    if (!brasG && !brasD && !jambeG && !jambeD) return poses;
     return poses.map((pose) => {
       const posee = this.poser(pose);
       return {
         ...pose,
-        ...(reecrireLesBras && {
-          bras: this.brasVuDuBuste(posee, pose.bras, 'G'),
-          brasDroit: this.brasVuDuBuste(posee, pose.brasDroit ?? pose.bras, 'D'),
-        }),
-        ...(reecrireLesJambes && {
-          jambe: this.jambeEnDirections(posee, pose.jambe, 'G'),
-          jambeDroite: this.jambeEnDirections(posee, pose.jambeDroite ?? pose.jambe, 'D'),
-        }),
+        ...(!unSeulBras && { brasDroit: bras('D')(pose) }),
+        ...(!uneSeuleJambe && { jambeDroite: jambe('D')(pose) }),
+        ...(brasG && { bras: this.brasVuDuBuste(posee, pose.bras, 'G') }),
+        ...(brasD && { brasDroit: this.brasVuDuBuste(posee, bras('D')(pose), 'D') }),
+        ...(jambeG && { jambe: this.jambeEnDirections(posee, pose.jambe, 'G') }),
+        ...(jambeD && { jambeDroite: this.jambeEnDirections(posee, jambe('D')(pose), 'D') }),
       };
     });
   }

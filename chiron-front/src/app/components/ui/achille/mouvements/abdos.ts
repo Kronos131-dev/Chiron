@@ -13,6 +13,7 @@ import {
 import { DECLINE, assisA, dessiner, installer } from './bancs';
 import { BARRE_SUR_LE_DOS } from './jambes';
 import {
+  BRAS_JUSQU_A_LA_PAUME,
   POUCES_DEVANT,
   PRONATION,
   coudeSous,
@@ -36,13 +37,13 @@ import {
 
 const MONTER: Repetition = { aller: 1.3, retour: 1.9, enHaut: 0.3, enBas: 0.25 };
 
-const tendues = (degres: number): Jambe => {
+export const tendues = (degres: number): Jambe => {
   const [haut, devant] = [Math.sin(degres / EN_DEGRES), Math.cos(degres / EN_DEGRES)];
   const axe: Triplet = [0.04, haut, devant];
   return { cuisse: axe, tibia: axe, genou: [0, devant, -haut], pointe: [0, haut + 0.7, devant] };
 };
 
-const brasLances = (degres: number): Bras => {
+export const brasLances = (degres: number): Bras => {
   const [haut, devant] = [Math.sin(degres / EN_DEGRES), Math.cos(degres / EN_DEGRES)];
   const axe: Triplet = [0.12, haut, devant];
   return { bras: axe, avant: [0, haut, devant], paume: [0, haut, devant] };
@@ -53,19 +54,20 @@ const BRAS_SEUL = 0.254;
 const JAMBE_ENTIERE = 0.83;
 const DEMI_BASSIN = 0.0937;
 const COUDE_AU_SOL = 0.04;
+const PAUME_AU_SOL = 0.045;
 const BORD_DU_PIED = 0.055;
 const HANCHE_EPAULE = 0.53;
 
 // WHY: de la cheville à l'épaule, une seule droite. Le coude d'un côté et la tranche du pied de
 // l'autre touchent le sol : cette double contrainte donne l'inclinaison du corps et la hauteur du
 // bassin.
-export const surLeFlanc = (): Pose => {
-  const epauleBasse = COUDE_AU_SOL + BRAS_SEUL;
+export const surLeFlanc = ({ mainAuSol = false, pieds = 0 } = {}): Pose => {
+  const epauleBasse = mainAuSol ? PAUME_AU_SOL + BRAS_JUSQU_A_LA_PAUME : COUDE_AU_SOL + BRAS_SEUL;
+  const bord = BORD_DU_PIED + pieds;
   const long = HANCHE_EPAULE + JAMBE_ENTIERE;
   const large = LARGEUR_D_EPAULE - DEMI_BASSIN;
-  const pente =
-    Math.asin((epauleBasse - BORD_DU_PIED) / Math.hypot(long, large)) + Math.atan2(large, long);
-  const bassin = BORD_DU_PIED + JAMBE_ENTIERE * Math.sin(pente) + DEMI_BASSIN * Math.cos(pente);
+  const pente = Math.asin((epauleBasse - bord) / Math.hypot(long, large)) + Math.atan2(large, long);
+  const bassin = bord + JAMBE_ENTIERE * Math.sin(pente) + DEMI_BASSIN * Math.cos(pente);
   const axe: Triplet = [Math.cos(pente), -Math.sin(pente), 0];
   const jambe = (sens: 1 | -1, leger: number): Jambe => ({
     cuisse: [sens * axe[0], axe[1] - leger, 0],
@@ -78,15 +80,21 @@ export const surLeFlanc = (): Pose => {
     roulis: 90 - pente * EN_DEGRES,
     tete: 0,
     bras: { bras: [0.1, 1, 0.02], avant: [0, 1, 0], paume: [0, 1, 0] },
-    brasDroit: { bras: [0, -1, 0], avant: [0, -0.02, 1], paume: [0, 0, 1] },
+    brasDroit: mainAuSol
+      ? { bras: [0, -1, 0], avant: [0, -1, 0], paume: [0.3, 0, 1] }
+      : { bras: [0, -1, 0], avant: [0, -0.02, 1], paume: [0, 0, 1] },
     jambe: jambe(1, 0.1),
     jambeDroite: jambe(-1, 0),
   };
 };
 
 const SUR_LE_DECLINE = installer(DECLINE, { pont: 2, omoplates: 0 });
-const PIEDS_CALES: Decor[] = dessiner(DECLINE);
-const enSeRelevantDuBanc = (part: number, buste: number, dos: number): Omit<Pose, 'bras'> => ({
+export const PIEDS_CALES: Decor[] = dessiner(DECLINE);
+export const enSeRelevantDuBanc = (
+  part: number,
+  buste: number,
+  dos: number,
+): Omit<Pose, 'bras'> => ({
   ...SUR_LE_DECLINE,
   haussement: 0,
   penche: melanger(SUR_LE_DECLINE.penche!, buste, Math.max(0, (part - 0.25) / 0.75)),
@@ -116,8 +124,10 @@ const releverEtDevelopper = (part: number): Pose => {
 };
 
 const BARRES_PARALLELES = 1.18;
-const PARALLELES: Decor[] = [{ type: 'paralleles', hauteur: BARRES_PARALLELES, z: 0, ecart: 0.6 }];
-const enAppui = (tronc: Omit<Pose, 'bras' | 'bassin'>): Pose => {
+export const PARALLELES: Decor[] = [
+  { type: 'paralleles', hauteur: BARRES_PARALLELES, z: 0, ecart: 0.6 },
+];
+export const enAppui = (tronc: Omit<Pose, 'bras' | 'bassin'>): Pose => {
   const corps = { ...tronc, haussement: -8, bassin: [0, 0, 0] as Triplet };
   const [large, haut, devant] = lEpaule(corps);
   const monte = hauteurBrasTendus([large, 0, 0], 0.31, 0);
@@ -159,7 +169,7 @@ const assisEnEquilibre = (part: number): Pose => {
 };
 
 const COTE_CHARGE: Bras = { bras: [0.12, -1, 0.02], avant: [0.05, -1, 0.06], prise: [0, 0, 1] };
-const MAIN_A_LA_TEMPE: Bras = {
+export const MAIN_A_LA_TEMPE: Bras = {
   main: [0.18, 1.58, 0.06],
   coude: [1, 0.3, -0.1],
   avecLeBuste: true,

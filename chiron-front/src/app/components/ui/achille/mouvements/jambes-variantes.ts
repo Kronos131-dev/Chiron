@@ -94,7 +94,7 @@ type Chemin = (part: number) => Pose;
 
 const SERRER_LES_FESSIERS: Repetition = { ...TENIR_LE_PONT, effortAller: 'concentrique' };
 const DESCENDRE_D_ABORD = LENT_A_LA_DESCENTE;
-const BRAS_CROISES = surLeBuste([-0.1, 1.3, 0.19], [1, -0.5, 0.2], [0.6, 0.5, 0.3]);
+export const BRAS_CROISES = surLeBuste([-0.1, 1.3, 0.19], [1, -0.5, 0.2], [0.6, 0.5, 0.3]);
 
 interface Arete {
   appui?: [haut: number, devant: number];
@@ -370,10 +370,10 @@ const BRAS_DE_BALANCIER: Bras = {
 
 // WHY: au moulin, ce n'est pas le dos qui se plie sur le côté. Les pieds tournent, la hanche sort sous
 // la charge et le buste s'incline d'un bloc autour d'elle, le bras chargé restant à l'aplomb.
-const moulin: Chemin = (part) => {
+export const moulin: Chemin = (part) => {
   const appui: Appui = {
-    bassin: [melanger(0, 0.13, part), melanger(0.875, 0.835, part), melanger(0, -0.09, part)],
-    roulis: melanger(0, 48, part),
+    bassin: [melanger(0, 0.17, part), melanger(0.875, 0.81, part), melanger(0, -0.09, part)],
+    roulis: melanger(0, 66, part),
     lacet: melanger(-6, -26, part),
     penche: melanger(0, 24, part),
     flanc: melanger(0, 6, part),
@@ -387,7 +387,7 @@ const moulin: Chemin = (part) => {
     ...appui,
     bras: { bras: [0.02, 1, 0], avant: [0, 1, 0], prise: [0.2, 0, 1], coude: [1, 0, -0.3] },
     brasDroit: {
-      main: [melanger(0.26, 0.36, part), melanger(0.86, 0.3, part), melanger(0.1, 0.17, part)],
+      main: [melanger(0.26, 0.34, part), melanger(0.86, 0.3, part), melanger(0.1, 0.09, part)],
       coude: [0.6, 0.2, -0.6],
       paume: [0.1, -1, 0.15],
     },
