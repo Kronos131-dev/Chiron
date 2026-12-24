@@ -1,100 +1,83 @@
 ---
 name: debug-ai-conversation
-description: Diagnoses the Chiron AI coach when it answers wrongly, forgets the conversation, ignores a tool, or returns 503. Use for any complaint about the chat itself rather than about a screen. Walks ChatController, ChironAgentRouter, ConversationMemoryManager and ConversationService, and covers the retry path, the single OpenRouter model behind every agent, memory keyed by conversation id, and why replay reinjects text without tool calls. Do not use for adding a capability the coach lacks (see add-ai-tool), for a backend build or test failure (see verify-backend-change), or for a frontend rendering problem in the chat component (see add-angular-feature).
+description: Diagnoses the Chiron AI coach when it answers wrongly, forgets the conversation, ignores a tool, writes twice, stops mid-sentence, or returns 429 or 503. Use for any complaint about the chat, the coach during a session or an assistant connected through MCP, rather than about a screen. Walks ChatController, DiscussionService, PreparationDuTour, MoteurCoach and CatalogueOutils, and covers the streaming path, the retry rule, the message key that prevents double writes, memory rebuilt from the database, the daily quota and the appel_ia measurements. Do not use for adding a capability the coach lacks (see add-ai-tool), for a backend build or test failure (see verify-backend-change), or for a frontend rendering problem in the chat component (see add-angular-feature).
 ---
 
 # Debug the coach
 
-Almost every "the coach is broken" report resolves to one of four things, and they are
-distinguishable before reading any code: it was never told the tool exists, its memory was reset by
-a retry, the model refused the prompt, or OpenRouter itself failed and the router exhausted its two
-attempts. Establish which before forming a hypothesis — the layers look
-similar from the outside and cost a lot to explore blind.
+Most reports resolve to one of five things, and they are distinguishable before reading any code: the
+tool was not called, the tool refused, the information was not in what the model received, the network
+dropped, or OpenRouter failed. Establish which before forming a hypothesis.
 
 ## Procedures
 
 **Step 1: Get the exact exchange**
-1. Ask for the literal message the user sent and the literal reply, not a summary. The trigger
-   phrasing is what the model matched on.
-2. Establish which conversation it happened in and whether it reproduces in a fresh one. Memory is
-   keyed by conversation, so "it forgot" often means "different conversation".
-3. Establish which provider the user is on — `Utilisateur.aiProvider`, changed in the settings screen.
+1. Ask for the literal message and the literal reply. The words are what the model matched on.
+2. Establish the surface: the chat, a phrase spoken during a session, a meal description, or an
+   external assistant. They do not share the same code path — see `references/symptom-map.md`.
+3. Establish whether it reproduces in a new conversation.
 
-**Step 2: Classify the symptom**
-1. Read `references/symptom-map.md` and match the report to a layer before opening a file.
-2. The four layers, in the order a message traverses them: `ChatController` builds the prompt
-   context, `ChironAgentRouter` picks the model and retries, `ConversationMemoryManager` supplies the
-   history, the `coach/tools/*Tools` components do the work.
+**Step 2: Read the traces**
+1. `OUTIL nom=… origine=… erreur=… ms=…`, one line per tool call. No line means the model did not call
+   anything; `erreur=true` means it was refused, and `OUTIL_ARGUMENTS` or `OUTIL_ECHEC` just above says
+   why.
+2. Table `appel_ia`: one row per request, with model, tokens, cache, cost, duration, first word,
+   number of tools and outcome. It never contains what was said.
+3. Table `action_coach`: what was written, by whom, and whether it was undone.
+4. In production, read them with `inspect-production`.
 
-**Step 3: Read the backend log for the exchange**
-1. The model logs requests and responses — `logRequests(true)` and `logResponses(true)` in
-   `ModeleIaConfig`.
-2. Confirm from the log whether a tool was called at all. "Answered without calling the tool" and
-   "called the tool and misreported it" are different bugs with different fixes.
-3. In production, read it with the `inspect-production` skill.
+**Step 3: If a tool should have been called and was not**
+1. Its `@Tool` description does not use the athlete's words, or the `<contexte>` block already carried
+   an answer that was stale or incomplete. Check `ContexteAthleteService` first: the coach is told
+   not to call a tool when the context answers.
+2. Fix it through `add-ai-tool`.
 
-**Step 4: If the coach did not call the tool**
-1. Confirm the tool is named in brackets in the matching block of the `ChironAgent`
-   `@SystemMessage`. A registered tool that the prompt never mentions is never called, and nothing
-   reports it.
-2. Confirm the trigger clause uses the words the user actually used.
-3. Fix it through the `add-ai-tool` skill, which owns the prompt rules.
+**Step 4: If the coach lost the thread**
+1. There is no memory in the process. `PreparationDuTour` rebuilds each request from the database:
+   the running summary, the last exchanges, and for each reply what was written during it.
+2. Beyond that window only `Conversation.resume` survives, produced by
+   `ResumeConversationService` after the reply. A fact lost there belongs in a durable note.
+3. What a tool **read** in an earlier turn is not kept. The coach reads it again; that is deliberate.
 
-**Step 5: If the coach lost the thread**
-1. Read `coach/agent/ConversationMemoryManager`. Memory is a `MessageWindowChatMemory.withMaxMessages(20)`
-   held in a `ConcurrentHashMap` keyed by **conversation id**, not by user.
-2. Twenty messages is ten exchanges. Losing context beyond that is the design, not a defect.
-3. On a cold start the window is seeded from the database by replaying **USER and AI text only** —
-   never tool calls. A coach that "forgets what it just looked up" after a restart is this, and it is
-   deliberate: replaying an orphaned tool request breaks the next call.
-4. `reset` purges and replays before each retry, so the second attempt loses whatever the failed one
-   had accumulated.
+**Step 5: If something was written twice, or not at all**
+1. The frontend sends one key per message and keeps it for a retry. The same key returns the reply
+   already stored, or reconnects to the turn still running. Two different keys mean the athlete sent
+   two messages.
+2. Within a turn, the same tool with the same arguments is written once
+   (`ActionCoachService.dejaFaite`).
+3. A session open on the phone is never written from the server: the answer says to use the session
+   screen. This is `Tour.seanceSurTelephone`.
 
-**Step 6: If the reply is a 503**
-1. `AiUnavailableException` reaching the client means the router exhausted everything:
-   `MAX_ATTEMPTS = 2` with a 400 ms backoff per attempt. There is one model, so there is nothing to
-   fall back to.
-2. It only retries **transient** errors — the message must contain `503`, `unavailable`,
-   `overloaded`, `timeout`, `deadline`, `429` or `rate limit`. Any other error fails on the first
-   attempt by design.
-3. Read OpenRouter's own error in the lines above the exception. A 401 is a bad
-   `OPENROUTER_API_KEY` and a 404 on the model id is a renamed or withdrawn model, neither of which
-   is an outage — apply `manage-env-and-secrets`.
+**Step 6: If the reply is an error**
+1. 429: the account reached its daily quota, `chiron.ia.quota.*`. Read `appel_ia` for the cause.
+2. 503: OpenRouter failed twice on the same step, or once after a word was already shown. Read its
+   error in the lines above. A 401 is a bad `OPENROUTER_API_KEY`, a 404 a withdrawn model: apply
+   `manage-env-and-secrets`.
+3. The retry covers **one step**, never the whole turn: tools that ran are not run again.
+4. A stream that arrives in one block instead of word by word is a proxy buffering it. The endpoint
+   sends `X-Accel-Buffering: no`; look at what sits in front of it.
 
 **Step 7: If the model itself is the suspect**
-1. `CHIRON_AI_MODEL` pins a dated version on OpenRouter. Confirm the id still exists and still
-   advertises `tools` in its `supported_parameters` — the whole coach is function calling, and a
-   model without tool support answers plausibly while writing nothing to the database.
-2. A model swap changes behaviour with no code change and no log line saying so. Check the deployed
-   value before blaming a prompt.
+1. Compare on the evaluation set rather than on one sentence:
+   `CHIRON_AI_MODEL=… mvn -Pevaluation test`.
+2. Confirm the id still exists on OpenRouter and still advertises `tools`.
 
 **Step 8: Reproduce and fix under test**
-1. A tool that returns the wrong thing is ordinary Java — write a unit test against the tool class,
-   as `coach/tools/WorkoutToolsTest` does. No model required.
-2. A routing or memory bug is testable the same way against `ChironAgentRouter` and
-   `ConversationMemoryManager` with mocked agents.
-3. A prompt bug has no unit test. Verify it by conversation, on both providers, and confirm a
-   neighbouring question does not now trigger the tool.
-4. Confirm every item in `references/checklist.md`.
+1. A tool: `CarnetDuCoachPersistenceTest`. The loop, retry and stop: `MoteurCoachTest`. What the model
+   receives: `PreparationDuTourTest`. Resuming with the same key: `DiscussionServiceTest`. None needs
+   a model.
+2. A misunderstanding: add the sentence to `src/test/resources/evaluation/`, watch it fail, then fix.
+3. Confirm every item in `references/checklist.md`.
 
 ## Error Handling
 
-* If the chat returns 503 immediately with no retry in the log, the provider error was not classified
-  as transient. Read the message text against the list in Step 6.
-* If the chat returns 500 rather than 503, something other than `AiUnavailableException` escaped —
-  most likely a tool throwing.
-* If the coach invents numbers, it answered without calling a tool. That is a prompt failure, not a
-  model failure.
-* If the coach repeats a tool call in a loop, two prompt clauses point at the same trigger, or the
-  tool's return text reads like an instruction to call it again.
-* If the coach answers in the wrong language, the `language` field from the frontend did not reach
-  `ChatController`, which prepends the directive to the user message.
-* If long-term notes are ignored, `ChatController` prepends only the ten most recent
-  `ChironMemoryNote`s; an older note is simply not in the context.
-* If a tool throws, the model receives the exception text and improvises around it. Return a sentence
-  instead — see `add-ai-tool`.
-* If a `LazyInitializationException` appears in a tool, it touched a lazy association outside a
-  transaction.
-* If the conversation history is missing from the sidebar but the coach still remembers, persistence
-  in `ConversationService` failed while the in-memory window survived. Check
-  `/api/conversations`.
+* If the coach invents a number, no tool was called and the context did not carry it.
+* If the coach says it wrote something and no `action_coach` row exists, the model lied: check that the
+  tool answer started with `ÉCHEC` and that `Consigne` still forbids announcing it.
+* If an undo answers 409, the data changed after the write. That refusal is the feature.
+* If an assistant says a tool does not exist, its connector still holds the previous list. It must be
+  refreshed there.
+* If an assistant can read but not write, its access was granted « lecture seule »: `lecture_seule` in
+  `acces_mcp`.
+* If the cost jumps, compare `jetons_cache` with `jetons_entree` in `appel_ia`. A cache near zero means
+  something variable slipped before the last message — see `add-ai-tool`, `prompt-rules.md`.

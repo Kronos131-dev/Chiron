@@ -145,34 +145,21 @@ Persist the parent before the child, or Hibernate reports `detached entity passe
 
 ## AI tool test
 
-An `coach/tools/*Tools` method is ordinary Java. Assert on the **sentence**, since the model relays it.
+A `coach/tools/*Tools` method is tested through the catalogue, on a real PostgreSQL, in
+`coach/persistence/CarnetDuCoachPersistenceTest`: that covers the JSON arguments, the transaction, the
+trace and the undo at once. Assert on the **sentence**, since the model relays it.
 
 ```java
-@ExtendWith(MockitoExtension.class)
-class RecoveryToolsTest {
-
-    @Mock private UtilisateurRepository utilisateurRepository;
-    @Mock private EtatJournalierRepository etatJournalierRepository;
-    @InjectMocks private RecoveryTools recoveryTools;
-
     @Test
-    void getEtatDuJour_noEntryToday_returnsExplanatorySentence() {
-        // Given
-        Utilisateur user = Utilisateur.builder().id(1L).username("kronos").build();
-        when(utilisateurRepository.findById(1L)).thenReturn(Optional.of(user));
-        when(etatJournalierRepository.findByUtilisateurAndDate(user, LocalDate.now()))
-                .thenReturn(Optional.empty());
+    void enregistrerPesee_thenUndone_restoresThePreviousOne() {
+        reussir("enregistrerPesee", "{\"poids\": 82}");
 
-        // When
-        String answer = recoveryTools.getEtatDuJour("1");
+        Issue seconde = reussir("enregistrerPesee", "{\"poids\": 81.5}");
 
-        // Then
-        assertThat(answer).isEqualTo("Aucun état journalier renseigné aujourd'hui.");
+        actions.annuler(athlete, seconde.action().id());
+        assertThat(reussir("lireCorps", "{}").texte()).contains("82 kg");
     }
-}
 ```
-
-The `@ToolMemoryId` argument is the user's numeric id **as a string**.
 
 ## Migration
 

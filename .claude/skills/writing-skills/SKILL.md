@@ -22,7 +22,7 @@ opens live in `~/.claude/skills/` instead. Scope is conveyed through the `name` 
 **Step 1: Confirm the skill is warranted and pick its home**
 1. Confirm the procedure is Chiron-specific or Chiron-flavoured. A generic explanation of git or
    Angular belongs nowhere.
-2. Place it in `.claude/skills/<name>/` when it names Chiron things — `ChironAgent`, `SeanceMapper`,
+2. Place it in `.claude/skills/<name>/` when it names Chiron things — `CatalogueOutils`, `SeanceMapper`,
    `chiron-api.ts`, a Flyway version, the deploy workflow.
 3. Place it in `~/.claude/skills/<name>/` only when it carries no project vocabulary at all.
 4. Search the existing skills for an overlap before creating a new one. Extending a skill beats
@@ -124,7 +124,7 @@ from a shell.
    by concatenation.
 3. Inspect only what the current edit added, using `git diff --unified=0 HEAD -- <path>`. A hook that
    judges the whole file fires on legacy code and gets ignored.
-4. Strip string literals before looking for syntax. `ChironAgent` holds a very large French prompt in
+4. Strip string literals before looking for syntax. `Consigne` holds a very large French prompt in
    a literal; a naive scan finds "comments" inside it.
 5. End every refusal by handing the decision back to the user. A guard that only says "no" invites a
    workaround.

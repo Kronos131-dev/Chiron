@@ -11,7 +11,7 @@ Seams that almost always deserve their own commit in Chiron:
 |------|--------|--------------|
 | A Spotless reformat of a file the change barely touched | `style:` | It swamps the real diff on first contact with a file |
 | A Flyway migration plus the entity field it backs | with the feature | They are meaningless apart, and `ddl-auto: validate` fails if either ships alone |
-| A change to the `ChironAgent` `@SystemMessage` | with the tool it describes | The prompt and the tool registration are one capability |
+| A change to `coach/agent/Consigne` | with the tools it relies on | The rule and the tool are one behaviour |
 | A prettier pass over `chiron-front` | `style:` | Same reason as Spotless |
 | A translation added to `fr.ts` and `en.ts` | with the screen using it | Split apart, one side renders raw keys |
 | An unrelated fix noticed in passing | its own `fix:` | It has its own reason to exist and its own revert |

@@ -18,7 +18,13 @@ Everything else has a default, which is why the rest fail silently.
 |----------|---------|----------|
 | `OPENROUTER_API_KEY` | **none** | the application refuses to start — every AI call goes through OpenRouter |
 | `CHIRON_AI_MODEL` | `deepseek/deepseek-v4-flash-0731` | the pinned default is used; the model must advertise `tools` |
-| `CHIRON_AI_BASE_URL` | `https://openrouter.ai/api/v1` | the default gateway is used |
+| `CHIRON_AI_BASE_URL` | `https://openrouter.ai/api/v1` | the default gateway is used; provider-specific fields are only sent to OpenRouter |
+| `CHIRON_AI_REASONING` | `false` | the coach answers without a thinking phase: faster and cheaper |
+| `CHIRON_AI_STRUCTURE_MODEL` | `openai/gpt-6-luna` | model for session phrases and meal descriptions |
+| `CHIRON_AI_VISION_MODEL` | `google/gemini-3.1-flash-lite` | model for meal photos |
+| `CHIRON_AI_STRUCTURE_ZDR` | `false` | hosts may keep the request for a while. Turn on after checking that both models above are listed on `openrouter.ai/api/v1/endpoints/zdr` |
+| `CHIRON_AI_QUOTA_APPELS` | `300` | calls per account and per day |
+| `CHIRON_AI_QUOTA_USD` | `0.30` | dollars per account and per day; the first ceiling reached answers 429 until the next day |
 
 ## Security
 

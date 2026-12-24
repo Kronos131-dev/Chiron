@@ -17,8 +17,9 @@ annotation catches — the build already handles the rest.
 | Look for | Why |
 |----------|-----|
 | An i18n key added to `fr.ts` but not `en.ts`, or the reverse | The screen renders the raw key for half the users |
-| An `coach/tools/*Tools` method added without a bracketed mention in the `ChironAgent` `@SystemMessage` | The coach never calls it, and nothing reports an error |
-| A new `@Tool` returning JSON, an entity, or `null` | The model paraphrases it badly to the user |
+| A writing `@Tool` that returns `Resultat.lu`, or a `Carte` without a `Retour` | The athlete sees no card, or a write that cannot be undone |
+| Something variable (date, name, language) added to `coach/agent/Consigne` | It empties the provider's cache on every call: slower and dearer, with no error |
+| A new `@Tool` close to an existing one | A small model picks the wrong one |
 | A new environment variable read in `application.yml` but absent from the workflow `printf` block | Works locally, degrades silently in production |
 | A backend DTO field added without updating the `chiron-api.ts` interface | The frontend silently drops it |
 | A `getIsPublic()` dereferenced without a null check | It is a nullable `Boolean` |
@@ -64,6 +65,6 @@ annotation catches — the build already handles the rest.
 
 ## Worth calling out in the report even when correct
 
-A diff touching `security/SecurityConfig.java`, the `ChironAgent` `@SystemMessage`, or a Flyway
+A diff touching `security/SecurityConfig.java`, `coach/agent/Consigne`, or a Flyway
 migration reaches production with consequences no test covers. Name them explicitly so the user reads
 those hunks before pushing.

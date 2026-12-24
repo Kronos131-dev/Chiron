@@ -24,7 +24,7 @@ doing before writing code is agreeing what "done" means.
    deploy.
 2. Does it need a new environment variable? Then it needs three entries before it works in
    production — apply the `manage-env-and-secrets` skill.
-3. Does it change `security/SecurityConfig.java` or the `ChironAgent` system prompt? Both reach
+3. Does it change `security/SecurityConfig.java` or `coach/agent/Consigne.java`? Both reach
    production with consequences no test covers.
 4. Naming these now avoids discovering them at push time.
 

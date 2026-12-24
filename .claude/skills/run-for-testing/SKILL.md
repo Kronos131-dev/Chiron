@@ -73,8 +73,8 @@ thing. `ng serve` does rebuild on save, but only if it is running at all.
    so that a single answer covers both. The announcement lists, in one short block: the commit
    subjects about to be created, any new file under `chiron-back/src/main/resources/db/migration/`
    (`git status --porcelain -- chiron-back/src/main/resources/db/migration/`), any new
-   environment variable the code reads, and any change to `security/SecurityConfig.java` or to the
-   `ChironAgent` `@SystemMessage`.
+   environment variable the code reads, and any change to `security/SecurityConfig.java` or to
+   `coach/agent/Consigne.java`.
 4. Wait. Do not stage, commit or push until the owner answers.
    - If they say go (« go », « oui », « commit et push »), apply `commit-changes`, then
      `push-and-watch-pipeline` without asking again, provided the commits created are the ones

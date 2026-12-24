@@ -10,7 +10,7 @@
 ## Cross-file obligations
 * [ ] An entity field added has its `V<n>` migration in the same diff.
 * [ ] An i18n key exists in both `fr.ts` and `en.ts`; `i18n-diff.py` was run if either was touched.
-* [ ] A new `@Tool` is named in the `ChironAgent` `@SystemMessage`.
+* [ ] A new `@Tool` has `@Acces`, and a `Retour` with its undo test when it writes.
 * [ ] A backend DTO change is mirrored in `chiron-api.ts`.
 * [ ] A DTO's new required field was added to every test fixture building it.
 * [ ] A new endpoint has a `chiron-api.ts` method.
@@ -35,6 +35,6 @@
 * [ ] No already-applied migration was modified.
 
 ## Closing
-* [ ] A diff touching `SecurityConfig`, the `ChironAgent` prompt or a migration was flagged
+* [ ] A diff touching `SecurityConfig`, `Consigne` or a migration was flagged
       explicitly.
 * [ ] The work was handed to `commit-changes` once nothing blocks.

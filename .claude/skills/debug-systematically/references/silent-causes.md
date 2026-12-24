@@ -19,7 +19,7 @@ Full inventory in `.claude/skills/manage-env-and-secrets/references/variables.md
 
 | Symptom | Cause |
 |---------|-------|
-| The coach never uses a tool that exists | It is not named in brackets in the `ChironAgent` `@SystemMessage` |
+| The coach never uses a tool that exists | Its `@Tool` description does not use the athlete's words, or its `@Acces(pour = …)` excludes the coach |
 | A screen shows a raw key like `journal.titre` | The key is missing from one of the two dictionaries |
 | An endpoint answers 403 for everyone | Its path is not in `SecurityConfig` and the caller is anonymous |
 | A route renders nothing | The component is not registered in `app.routes.ts` |

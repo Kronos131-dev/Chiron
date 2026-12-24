@@ -12,21 +12,28 @@ writes to the database while you train. Everything else in the app — the journ
 builder, the statistics, the social layer — is built around that log.
 
 The coach is not a chat bubble bolted onto a CRUD app. It reads and writes the domain through
-LangChain4j function calling, so it can answer *"what was my bench PR?"* or *"what should I train
+function calling, so it can answer *"what was my bench PR?"* or *"what should I train
 today?"* from your actual history.
 
 ---
 
 ## What it does
 
-**The coach.** Text or voice. It opens sessions, records sets, reads your history, and adapts
-advice to your recent state. It runs on a single model — DeepSeek V4 Flash, reached through
-OpenRouter — with two retries on a transient failure. Conversations are persisted and replayed, so
-context survives a page reload.
+**The coach.** Text or voice. It opens sessions, records sets and meals, reads your history, and adapts
+advice to your recent state. The reply streams in, each write shows as a card you can undo, and a
+dropped connection resumes without writing twice. It runs on one inexpensive model, DeepSeek V4 Flash
+through OpenRouter.
+
+**Your own assistant.** The same tools are served over the Model Context Protocol, so a larger model
+you already pay for can read months of training or build a programme, with read-only access if you
+prefer.
+
+**The weekly review.** Computed, not generated: sessions, records, sets per muscle, meals and
+recovery against the week before, with an optional notification on Monday morning.
 
 **Voice logging.** The microphone uses the Web Speech API in French. An internal dictionary fixes
 the mis-hearings that matter in a gym (*crêpe* → *reps*), because you are out of breath and holding
-a barbell.
+a barbell. During a session, « 8 à 80 » or « pareil » is understood on the phone, without network.
 
 **Les Annales.** The journal, week by week, with training volume tracked per session.
 
@@ -82,16 +89,15 @@ with `controller/ dto/ model/ persistence/ service/ service/impl/` inside each.
 
 ### The AI subsystem
 
-- `coach/agent/` — `ChironAgent` (a single LangChain4j interface carrying a long French system
-  prompt), `ChironAgentRouter` (provider choice, retries, fallback), `ConversationMemoryManager`
-  (memory keyed by conversation, replayed from the database).
-- `coach/tools/` — the tool beans the model may call: `WorkoutTools` (the writes), plus nutrition,
-  recovery, Fitbit, memory, adaptive and in-app guide tools.
-- `coach/configuration/ChironConfig` — builds one `AiServices` proxy per provider over the same
-  tools.
-
-A tool only exists for the coach if it is **both** registered in `ChironConfig` **and** named in the
-`ChironAgent` system prompt.
+- `coach/agent/` — `MoteurCoach`, the loop that talks to the model and runs the tools while streaming
+  the reply, and `Consigne`, the instructions.
+- `coach/tools/` — about thirty tools, one component per domain. `CatalogueOutils` discovers them and
+  adds the transaction, the duplicate guard, the trace and the undo.
+- `coach/service/` — what each request carries: context of the day, last exchanges, running summary.
+- `mcp/` — the same tools for an external assistant, over the Model Context Protocol, with OAuth and an
+  optional read-only access.
+- `core/ia/` — structured single calls (meals, session phrases) and the measurement of every call:
+  tokens, cost, duration, never the content.
 
 ---
 

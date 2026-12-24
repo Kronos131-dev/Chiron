@@ -1,39 +1,30 @@
 # AI tool checklist
 
+## The need
+* [ ] No existing tool could carry it with one more optional parameter.
+* [ ] The method lives in the component that owns the domain.
+
 ## The method
-* [ ] Lives in the component that already owns the domain.
-* [ ] Annotated `@Tool("…")` with a French description naming the trigger, the parameters and the
-      units.
-* [ ] First parameter is `@ToolMemoryId String userId`; the caller is never passed as a username
-      parameter.
-* [ ] Parameters are flat scalars, with optional ones documented as such in the description.
-* [ ] Returns a `String` — a short French sentence carrying the numbers. Never JSON, never an entity,
-      never `null`.
-* [ ] "Nothing found" returns a sentence, not an exception.
-* [ ] No `@Transactional` on the tool; a multi-step write goes through a service.
+* [ ] `@Tool` in French says what comes back or what is written, and when to prefer it.
+* [ ] `@Acces` states the nature and a title of a few words.
+* [ ] First parameter `@ToolMemoryId Tour tour`; no parameter designates the caller.
+* [ ] Every other parameter has `@P` with unit and default; closed lists are `enum`s.
+* [ ] No `@Transactional`: the catalogue opens the transaction.
+
+## The answer
+* [ ] A read returns dense text with units, over a bounded period.
+* [ ] A write returns a `Carte` and a `Retour`, and undoing it is tested.
+* [ ] "Nothing found" is a sentence; a refusal goes through `ErrorFactory`.
 
 ## Access
-* [ ] A tool accepting `targetUsername` reproduces the ownership block from
-      `WorkoutTools.getUserProgrammes`: self, or `Role.ADMIN`, or a public profile.
-* [ ] Refusal returns a French sentence rather than throwing.
-* [ ] No lazy association is touched outside a transaction.
+* [ ] Another athlete's data goes through `Athletes.consultable`.
 
-## Registration
-* [ ] A new component is a constructor parameter of `chironAgentRouter` **and** in the
-      `Object[] tools` array in `ChironConfig`.
-* [ ] Both agents receive it — the array is shared and must stay shared.
-
-## The prompt
-* [ ] The tool name appears in brackets in the matching `ChironAgent` block, spelled exactly as the
-      Java method.
-* [ ] The trigger is phrased the way a user would say it, in French.
-* [ ] The addition is one clause; no block was restructured.
-* [ ] No prompt rule was weakened to accommodate the new capability.
+## The instructions
+* [ ] `Consigne` is unchanged, or the change is a rule that spans several tools.
+* [ ] Nothing variable (date, name, language) entered `Consigne`: it would empty the provider's cache.
 
 ## Verification
-* [ ] A unit test covers the happy path, the empty path and the refusal path.
-* [ ] `mvn test` passes.
+* [ ] A case in `CarnetDuCoachPersistenceTest`, empty account included.
 * [ ] `mvn verify` passes.
-* [ ] The coach was asked the real question in the chat and called the tool.
-* [ ] A neighbouring question did **not** trigger it.
+* [ ] The real question was asked in the chat, and a neighbouring one did not trigger the tool.
 * [ ] If an entity field was added, the Flyway migration ships with it.

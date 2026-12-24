@@ -104,8 +104,10 @@ state what would need to happen and hand it back to the user.
 - A new endpoint is unreachable until its path matches a rule in `security/SecurityConfig.java`;
   everything not listed there requires authentication and answers 403.
 - A new page needs an entry in `app.routes.ts` with `canActivate: [authGuard]`.
-- The AI coach only knows a tool exists if it is registered in `ChironConfig` **and** named in the
-  `ChironAgent` `@SystemMessage`. Adding the method alone does nothing.
+- A `@Tool` method of a `coach/tools/*Tools` component reaches the coach **and** the assistants
+  connected through MCP, by its description alone: there is no registration and no prompt line. Give
+  it `@Acces`, and a `Retour` when it writes.
+- Nothing variable goes in `coach/agent/Consigne`: it is the cached prefix of every AI call.
 
 ## Skills
 

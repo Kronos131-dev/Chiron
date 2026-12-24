@@ -61,7 +61,7 @@ comportement.
 ## A formatting-only commit
 
 ```
-style: apply the eclipse formatter to WorkoutTools
+style: apply the eclipse formatter to SeanceTools
 
 Reformatage seul, produit par le hook au premier passage sur le
 fichier. Aucun changement de comportement.
