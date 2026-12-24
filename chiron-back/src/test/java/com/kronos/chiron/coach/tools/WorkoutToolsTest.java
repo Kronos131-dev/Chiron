@@ -214,6 +214,74 @@ class WorkoutToolsTest {
         assertThat(exercice.getSeries().get(0).getNombreReps()).isEqualTo(5);
     }
 
+    // WHY: un nom introuvable retombait en silence sur le dernier exercice, et la série partait dans
+    // le mauvais historique sans que personne ne le voie.
+    @Test
+    void addSet_exerciseAbsentFromTheSession_writesNothingAndListsTheNames() {
+        Seance seance = seanceAvec("Développé couché", "Squat");
+
+        String result = workoutTools.addSet(MEMORY_ID, 40.0, 10, null, "Curl marteau");
+
+        assertThat(result).contains("Rien n'a été écrit").contains("Développé couché, Squat");
+        assertThat(seance.getExercices()).allMatch(e -> e.getSeries().isEmpty());
+        verify(seanceRepository, never()).save(any());
+    }
+
+    @Test
+    void addSet_misspelledName_reachesTheRightExercise() {
+        Seance seance = seanceAvec("Développé couché", "Squat");
+
+        workoutTools.addSet(MEMORY_ID, 80.0, 8, null, "developpe couche");
+
+        assertThat(seance.getExercices().get(0).getSeries()).hasSize(1);
+        assertThat(seance.getExercices().get(1).getSeries()).isEmpty();
+    }
+
+    @Test
+    void addSet_exactName_winsOverALongerOne() {
+        Seance seance = seanceAvec("Curl", "Curl marteau");
+
+        workoutTools.addSet(MEMORY_ID, 14.0, 12, null, "curl");
+
+        assertThat(seance.getExercices().get(0).getSeries()).hasSize(1);
+    }
+
+    @Test
+    void addSet_libraryAlias_reachesTheExercise() {
+        Seance seance = seanceAvec("Développé couché", "Squat");
+        seance.getExercices().get(0).setDefinition(ExerciceDefinition.builder().id(3L).nomFr("Développé couché")
+                .nomEn("Barbell Bench Press").alias(List.of("DC")).build());
+
+        workoutTools.addSet(MEMORY_ID, 80.0, 8, null, "bench press");
+
+        assertThat(seance.getExercices().get(0).getSeries()).hasSize(1);
+    }
+
+    @Test
+    void modifySet_exerciseAbsentFromTheSession_changesNothing() {
+        Seance seance = seanceAvec("Squat");
+        Serie serie = new Serie();
+        serie.setPoids(100.0);
+        seance.getExercices().get(0).getSeries().add(serie);
+
+        String result = workoutTools.modifySet(MEMORY_ID, 1, 60.0, 8, "Rowing");
+
+        assertThat(result).contains("Rien n'a été écrit");
+        assertThat(serie.getPoids()).isEqualTo(100.0);
+    }
+
+    private Seance seanceAvec(String... noms) {
+        Seance seance = new Seance();
+        for (String nom : noms) {
+            Exercice exercice = new Exercice();
+            exercice.setNom(nom);
+            seance.addExercice(exercice);
+        }
+        when(seanceRepository.findFirstByUtilisateurIdAndEndTimeIsNullOrderByStartTimeDesc(1L))
+                .thenReturn(Optional.of(seance));
+        return seance;
+    }
+
     @Test
     void addSet_noActiveSeance_returnsError() {
         when(seanceRepository.findFirstByUtilisateurIdAndEndTimeIsNullOrderByStartTimeDesc(1L))

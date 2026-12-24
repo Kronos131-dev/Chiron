@@ -32,6 +32,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class SanteTools {
 
+    private static final String DATE_INVALIDE = "Date invalide : utilise le format AAAA-MM-JJ.";
     private static final int HISTORIQUE_JOURS_DEFAUT = 30;
     private static final int HISTORIQUE_ACTIVITES_JOURS = 90;
     private static final int MIN_ACTIVITES_COMPARABLES = 3;
@@ -50,6 +51,7 @@ public class SanteTools {
             @P(value = "AAAA-MM-JJ, aujourd'hui par défaut", required = false) String date) {
         Utilisateur user = toolUserResolver.load(memoryId);
         LocalDate target = parseDateOuAujourdhui(date);
+        if (target == null) return DATE_INVALIDE;
         if (target.equals(LocalDate.now(clock))) {
             SanteResumeDto r = santeQueryService.getResume(user);
             if (!r.linked()) return "Le compte n'est pas lié à Google Health.";
@@ -72,6 +74,7 @@ public class SanteTools {
             @P(value = "AAAA-MM-JJ, aujourd'hui par défaut", required = false) String date) {
         Utilisateur user = toolUserResolver.load(memoryId);
         LocalDate target = parseDateOuAujourdhui(date);
+        if (target == null) return DATE_INVALIDE;
         Optional<SanteSommeil> nuitOpt = santeSommeilRepository
                 .findFirstByUtilisateurAndDateAndSiesteFalseOrderByMinutesEndormiDesc(user, target);
         if (nuitOpt.isEmpty()) return "Aucune nuit enregistrée pour le " + target + ".";
@@ -168,6 +171,7 @@ public class SanteTools {
             @P(value = "AAAA-MM-JJ, aujourd'hui par défaut", required = false) String date) {
         Utilisateur user = toolUserResolver.load(memoryId);
         LocalDate target = parseDateOuAujourdhui(date);
+        if (target == null) return DATE_INVALIDE;
         Optional<SanteJour> jourOpt = santeJourRepository.findByUtilisateurAndDate(user, target);
         if (jourOpt.isEmpty()) return "Aucune donnée de fréquence cardiaque pour le " + target + ".";
         SanteJour jour = jourOpt.get();
@@ -274,7 +278,7 @@ public class SanteTools {
         try {
             return LocalDate.parse(date.trim());
         } catch (DateTimeParseException e) {
-            return LocalDate.now(clock);
+            return null;
         }
     }
 

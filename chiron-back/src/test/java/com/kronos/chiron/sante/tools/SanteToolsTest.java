@@ -77,6 +77,16 @@ class SanteToolsTest {
         when(toolUserResolver.load(MEMORY_ID)).thenReturn(user);
     }
 
+    // WHY: une date illisible devenait « aujourd'hui », et le coach commentait la mauvaise journée.
+    @Test
+    void getNuit_unreadableDate_isRefusedInsteadOfReadingToday() {
+        assertThat(santeTools.getNuit(MEMORY_ID, "hier")).contains("AAAA-MM-JJ");
+        assertThat(santeTools.getResumeDuJour(MEMORY_ID, "20/08/2026")).contains("AAAA-MM-JJ");
+        assertThat(santeTools.getFrequenceCardiaqueDuJour(MEMORY_ID, "lundi")).contains("AAAA-MM-JJ");
+
+        verify(santeQueryService, never()).getResume(user);
+    }
+
     @Test
     void getResumeDuJour_aujourdhui_returnsResumeSentence() {
         SanteResumeDto resume = new SanteResumeDto(true, false, TODAY, 8000, 6000.0, 2200, 500, 45, 52, 62, 380.0, 71);

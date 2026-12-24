@@ -1,5 +1,9 @@
 package com.kronos.chiron.coach.tools;
 
+import static com.kronos.chiron.core.recherche.Rapprochement.fautes;
+import static com.kronos.chiron.core.recherche.Rapprochement.motsUtiles;
+import static com.kronos.chiron.core.recherche.Rapprochement.normaliser;
+
 import java.time.Clock;
 
 import com.kronos.chiron.coach.context.VoiceSessionContext;
@@ -46,9 +50,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Component
 @RequiredArgsConstructor
@@ -261,8 +268,11 @@ public class WorkoutTools {
 
         activeSeance.addExercice(exercice);
         seanceRepository.save(activeSeance);
-        return "Exercice '" + exoLabel(exercice)
-                + "' ajouté à la séance. Tu peux maintenant utiliser [addSet] pour cet exercice.";
+        String fiche = definition == null || definition.nomAffiche().equalsIgnoreCase(nomExercice.strip())
+                ? ""
+                : " Fiche rattachée : « " + definition.nomAffiche() + " ».";
+        return "Exercice '" + exoLabel(exercice) + "' ajouté à la séance." + fiche
+                + " Tu peux maintenant utiliser [addSet] pour cet exercice.";
     }
 
     @Tool("Enregistre une série (poids, répétitions, commentaire) pour l'exercice en cours. Le poids suit la façon de noter indiquée par [startExercise] : par haltère, par côté, ou au total sinon.")
@@ -280,7 +290,9 @@ public class WorkoutTools {
             return "ERREUR SYSTEME : Aucun exercice n'est en cours. Tu dois appeler l'outil [startExercise] d'abord !";
         }
 
-        Exercice activeExercice = resolveExercice(activeSeance, nomExercice);
+        Optional<Exercice> vise = resolveExercice(activeSeance, nomExercice);
+        if (vise.isEmpty()) return absentDeLaSeance(activeSeance, nomExercice);
+        Exercice activeExercice = vise.get();
 
         Serie serie = Serie.builder()
                 .poids(poids)
@@ -313,7 +325,9 @@ public class WorkoutTools {
             return "ERREUR SYSTEME : Aucun exercice n'est en cours. Tu dois appeler l'outil [startExercise] d'abord !";
         }
 
-        Exercice activeExercice = resolveExercice(activeSeance, nomExercice);
+        Optional<Exercice> vise = resolveExercice(activeSeance, nomExercice);
+        if (vise.isEmpty()) return absentDeLaSeance(activeSeance, nomExercice);
+        Exercice activeExercice = vise.get();
 
         if (activeExercice.getSeries() == null || activeExercice.getSeries().isEmpty()) {
             return "ERREUR SYSTEME : Aucune série enregistrée. Tu dois appeler [addSet] d'abord !";
@@ -1003,17 +1017,32 @@ public class WorkoutTools {
         return d.name().toLowerCase();
     }
 
-    private Exercice resolveExercice(Seance seance, String nomExercice) {
-        if (nomExercice == null || nomExercice.isBlank()) {
-            return seance.getExercices().get(seance.getExercices().size() - 1);
-        }
-        String lower = nomExercice.toLowerCase();
-        for (int i = seance.getExercices().size() - 1; i >= 0; i--) {
-            if (seance.getExercices().get(i).getNom().toLowerCase().contains(lower)) {
-                return seance.getExercices().get(i);
-            }
-        }
-        return seance.getExercices().get(seance.getExercices().size() - 1);
+    private Optional<Exercice> resolveExercice(Seance seance, String nomExercice) {
+        List<Exercice> duDernierAuPremier = seance.getExercices().reversed();
+        if (nomExercice == null || nomExercice.isBlank()) return Optional.of(duDernierAuPremier.getFirst());
+        List<String> cherches = motsUtiles(normaliser(nomExercice));
+        if (cherches.isEmpty()) return Optional.empty();
+        return trouver(duDernierAuPremier, mots -> mots.equals(cherches))
+                .or(() -> trouver(duDernierAuPremier, mots -> fautes(cherches, mots) >= 0));
+    }
+
+    private static Optional<Exercice> trouver(List<Exercice> exercices, Predicate<List<String>> correspond) {
+        return exercices.stream()
+                .filter(e -> nomsConnus(e).anyMatch(nom -> correspond.test(motsUtiles(normaliser(nom)))))
+                .findFirst();
+    }
+
+    private static Stream<String> nomsConnus(Exercice exercice) {
+        ExerciceDefinition fiche = exercice.getDefinition();
+        if (fiche == null) return Stream.of(exercice.getNom());
+        return Stream.concat(Stream.of(exercice.getNom(), fiche.getNomFr(), fiche.getNomEn()),
+                fiche.getAlias().stream()).filter(Objects::nonNull);
+    }
+
+    private static String absentDeLaSeance(Seance seance, String nomExercice) {
+        return "Rien n'a été écrit : « " + nomExercice + " » n'est pas dans la séance en cours, qui contient : "
+                + seance.getExercices().stream().map(Exercice::getNom).collect(Collectors.joining(", "))
+                + ". Ajoute-le avec [startExercise], ou reprends un de ces noms.";
     }
 
     private Seance getActiveSeance(String memoryId) {
