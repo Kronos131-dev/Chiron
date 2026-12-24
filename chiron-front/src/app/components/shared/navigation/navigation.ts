@@ -9,6 +9,7 @@ import {
   phosphorChartLineUp,
   phosphorChatCircleText,
   phosphorForkKnife,
+  phosphorHeartbeat,
   phosphorHouse,
   phosphorTarget,
 } from '@ng-icons/phosphor-icons/regular';
@@ -19,6 +20,7 @@ import {
   phosphorChartLineUpFill,
   phosphorChatCircleTextFill,
   phosphorForkKnifeFill,
+  phosphorHeartbeatFill,
   phosphorHouseFill,
   phosphorTargetFill,
 } from '@ng-icons/phosphor-icons/fill';
@@ -49,6 +51,8 @@ import { MenuCompte } from '../menu-compte/menu-compte';
       phosphorChatCircleTextFill,
       phosphorForkKnife,
       phosphorForkKnifeFill,
+      phosphorHeartbeat,
+      phosphorHeartbeatFill,
       phosphorHouse,
       phosphorHouseFill,
     }),

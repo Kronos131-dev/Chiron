@@ -42,6 +42,25 @@ export const ONGLETS_NAV: OngletNav[] = [
     prefixes: ['/chat'],
   },
   {
+    chemin: '/fitbit',
+    cle: 'nav.sante',
+    icone: 'phosphorHeartbeat',
+    iconeActive: 'phosphorHeartbeatFill',
+    sections: [],
+    prefixes: ['/fitbit'],
+  },
+  {
+    chemin: '/statistics',
+    cle: 'nav.progres',
+    icone: 'phosphorChartLineUp',
+    iconeActive: 'phosphorChartLineUpFill',
+    sections: [
+      { chemin: '/statistics', cle: 'nav.statistiques' },
+      { chemin: '/tresor', cle: 'nav.rangs' },
+    ],
+    prefixes: ['/statistics', '/tresor'],
+  },
+  {
     chemin: '/nutrition',
     cle: 'nav.nutrition',
     icone: 'phosphorForkKnife',
@@ -53,18 +72,6 @@ export const ONGLETS_NAV: OngletNav[] = [
       { chemin: '/nutrition/objectifs', cle: 'nav.objectifs' },
     ],
     prefixes: ['/nutrition'],
-  },
-  {
-    chemin: '/statistics',
-    cle: 'nav.progres',
-    icone: 'phosphorChartLineUp',
-    iconeActive: 'phosphorChartLineUpFill',
-    sections: [
-      { chemin: '/statistics', cle: 'nav.statistiques' },
-      { chemin: '/tresor', cle: 'nav.rangs' },
-      { chemin: '/fitbit', cle: 'nav.sante' },
-    ],
-    prefixes: ['/statistics', '/tresor', '/fitbit'],
   },
 ];
 
