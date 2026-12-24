@@ -66,8 +66,18 @@ public class ChironReposPlugin extends Plugin {
         minuteur.montrerLeDecompte();
     }
 
+    // WHY: Capacitor relance toute exception d'un plugin sur son propre fil, ce qui ferme l'application.
+    // Un minuteur que le téléphone refuse ne doit pas emporter la séance : la page garde le sien.
     @PluginMethod
     public void demarrer(PluginCall appel) {
+        try {
+            lancerLeRepos(appel);
+        } catch (RuntimeException refus) {
+            appel.reject("Minuteur natif refusé", refus);
+        }
+    }
+
+    private void lancerLeRepos(PluginCall appel) {
         minuteur.retenirLesTextes(
             new MinuteurRepos.Textes(
                 appel.getString("titre", ""),

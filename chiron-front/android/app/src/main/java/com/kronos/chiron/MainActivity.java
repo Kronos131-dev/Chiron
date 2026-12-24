@@ -6,6 +6,7 @@ import android.os.Bundle;
 import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 import com.kronos.chiron.coquille.ChironCoquillePlugin;
+import com.kronos.chiron.coquille.ReveilDeLaPage;
 import com.kronos.chiron.course.ChironCoursePlugin;
 import com.kronos.chiron.maj.ChironMajPlugin;
 import com.kronos.chiron.repos.ChironReposPlugin;
@@ -28,6 +29,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ChironReposPlugin.class);
         registerPlugin(ChironCoquillePlugin.class);
         registerPlugin(ChironMajPlugin.class);
+        bridgeBuilder.addWebViewListener(new ReveilDeLaPage(this));
         super.onCreate(savedInstanceState);
     }
 
