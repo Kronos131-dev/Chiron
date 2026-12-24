@@ -1127,7 +1127,7 @@ export const fr: Record<string, string> = {
   'semaine.echec': "Ta semaine n'a pas pu être chargée.",
   'semaine.derniere': 'Semaine dernière : {{resume}}',
   'semaine.aide':
-    "Prévois ici tes repas habituels. Chaque jour, ils t'attendent dans ta journée et tu les valides en un geste.",
+    "Prévois ici tes repas habituels. Chaque jour, ils t'attendent dans ta journée et tu les valides en un geste. Si tu ne notes rien ce jour-là, ils comptent comme mangés.",
   'semaine.prevoirLe': 'Prévoir un repas : {{jour}}',
   'semaine.prevoir': 'Prévoir un repas',
   'semaine.recette': 'Un de tes repas',

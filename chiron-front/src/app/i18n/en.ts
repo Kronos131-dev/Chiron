@@ -1118,7 +1118,7 @@ export const en: Record<string, string> = {
   'semaine.echec': 'Your week could not be loaded.',
   'semaine.derniere': 'Last week: {{resume}}',
   'semaine.aide':
-    'Plan your usual meals here. Each day they wait in your day view, ready to confirm in one tap.',
+    'Plan your usual meals here. Each day they wait in your day view, ready to confirm in one tap. If you log nothing that day, they count as eaten.',
   'semaine.prevoirLe': 'Plan a meal: {{jour}}',
   'semaine.prevoir': 'Plan a meal',
   'semaine.recette': 'One of your meals',

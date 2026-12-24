@@ -130,6 +130,21 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
         return enregistrer(u, demande.vers(), demande.cle(), copies);
     }
 
+    // WHY: un seul aliment noté suffit à dire que l'athlète a tenu son journal ce jour-là. Compléter avec
+    // le planning compterait deux fois un repas mangé autrement que prévu.
+    @Transactional
+    @Override
+    public boolean noterCeQuiEtaitPrevu(String username, LocalDate jour) {
+        Utilisateur u = utilisateur(username);
+        if (!consommations.duJour(u.getId(), jour).isEmpty()) return false;
+        List<Consommation> prevues = repasPrevus.deLUtilisateur(u.getId()).stream()
+                .filter(p -> p.getJourSemaine() == jour.getDayOfWeek())
+                .flatMap(p -> lignes(p, p.getMoment()).stream()).toList();
+        if (prevues.isEmpty()) return false;
+        enregistrer(u, jour, "semaine-" + jour, prevues);
+        return true;
+    }
+
     @Transactional
     @Override
     public JourneeDto modifier(String username, Long id, ModificationConsommationRequest demande) {
@@ -230,13 +245,7 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
         if (demande.repasPrevuId() != null) {
             RepasPrevu prevu = repasPrevus.findByIdAndUtilisateurId(demande.repasPrevuId(), u.getId())
                     .orElseThrow(() -> notFound("repas prévu", demande.repasPrevuId()));
-            List<Consommation> lignes = prevu.getRecette() != null
-                    ? recette(prevu.getRecette(), demande.moment(), prevu.getQuantite())
-                    : List.of(Consommation.builder().moment(demande.moment()).aliment(prevu.getAliment())
-                            .quantiteG(prevu.getQuantiteG()).unite(prevu.getUnite()).quantite(prevu.getQuantite())
-                            .build());
-            lignes.forEach(c -> c.setRepasPrevuId(prevu.getId()));
-            return lignes;
+            return lignes(prevu, demande.moment());
         }
         if (demande.recetteId() != null) {
             Recette recette = recettes.findByIdAndUtilisateurId(demande.recetteId(), u.getId())
@@ -253,6 +262,16 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
                         .quantiteG(l.quantiteG()).unite(l.uniteOuGrammes()).quantite(l.quantiteSaisie()).lot(lot)
                         .build())
                 .toList();
+    }
+
+    private List<Consommation> lignes(RepasPrevu prevu, MomentRepas moment) {
+        List<Consommation> lignes = prevu.getRecette() != null
+                ? recette(prevu.getRecette(), moment, prevu.getQuantite())
+                : List.of(Consommation.builder().moment(moment).aliment(prevu.getAliment())
+                        .quantiteG(prevu.getQuantiteG()).unite(prevu.getUnite()).quantite(prevu.getQuantite())
+                        .build());
+        lignes.forEach(c -> c.setRepasPrevuId(prevu.getId()));
+        return lignes;
     }
 
     private List<Consommation> recette(Recette recette, MomentRepas moment, double portions) {
