@@ -22,6 +22,7 @@ import com.kronos.chiron.fitbit.service.FitbitPushService;
 import com.kronos.chiron.seance.dto.ExerciceDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.dto.SerieDto;
+import com.kronos.chiron.exercice.model.ExerciceDefinition;
 import com.kronos.chiron.programme.dto.ApercuExerciceDto;
 import com.kronos.chiron.programme.dto.PropositionSeanceDto;
 import com.kronos.chiron.seance.persistence.SeanceFaite;
@@ -794,9 +795,11 @@ class ProgrammeServiceTest {
 
     @Test
     void getPropositions_describesTheSetsOfEachExercise() {
-        Exercice developpe = Exercice.builder().nom("Développé couché").series(List.of(
-                Serie.builder().poids(70).nombreReps(8).build(),
-                Serie.builder().poids(72.5).nombreReps(6).build())).build();
+        Exercice developpe = Exercice.builder().nom("Développé couché")
+                .definition(ExerciceDefinition.builder().id(44L).build()).series(List.of(
+                        Serie.builder().poids(70).nombreReps(8).build(),
+                        Serie.builder().poids(72.5).nombreReps(6).build()))
+                .build();
         Exercice course = Exercice.builder().nom("Course").series(List.of(
                 Serie.builder().dureeMin(10.0).build(),
                 Serie.builder().dureeMin(20.0).build())).build();
@@ -806,7 +809,7 @@ class ProgrammeServiceTest {
         titreSuggere(List.of(push), List.of());
 
         assertThat(programmeService.getPropositions("owner").getFirst().exercices()).containsExactly(
-                new ApercuExerciceDto("Développé couché", 2, 6, 8, 72.5, 0),
-                new ApercuExerciceDto("Course", 2, 0, 0, 0, 30));
+                new ApercuExerciceDto(44L, "Développé couché", 2, 6, 8, 72.5, 0),
+                new ApercuExerciceDto(null, "Course", 2, 0, 0, 0, 30));
     }
 }

@@ -31,6 +31,7 @@ function proposition(surcharge: Partial<PropositionSeance> = {}): PropositionSea
     nbSeries: 18,
     exercices: [
       {
+        exerciceDefinitionId: 1,
         nom: 'Développé couché',
         nbSeries: 4,
         repsMin: 6,
@@ -60,6 +61,7 @@ describe('Aujourdhui', () => {
     );
     chironApi = {
       getProfile: vi.fn().mockReturnValue(EMPTY),
+      getCatalogue: vi.fn().mockReturnValue(EMPTY),
       getProfileSetup: vi.fn().mockReturnValue(of({ isOnboarded: true })),
       getSemaine: vi.fn().mockReturnValue(of(semaine())),
       getPropositions: vi.fn().mockReturnValue(of([proposition()])),

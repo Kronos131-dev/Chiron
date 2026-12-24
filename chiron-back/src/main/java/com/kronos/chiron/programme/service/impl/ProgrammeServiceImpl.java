@@ -350,7 +350,9 @@ public class ProgrammeServiceImpl implements ProgrammeService {
 
     private ApercuExerciceDto apercu(Exercice exercice) {
         List<Serie> series = exercice.getSeries();
+        ExerciceDefinition definition = exercice.getDefinition();
         return new ApercuExerciceDto(
+                definition == null ? null : definition.getId(),
                 exercice.getNom(),
                 series.size(),
                 series.stream().mapToInt(Serie::getNombreReps).min().orElse(0),

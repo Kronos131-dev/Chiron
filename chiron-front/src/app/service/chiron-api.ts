@@ -1179,6 +1179,7 @@ export interface Semaine {
 }
 
 export interface ApercuExercice {
+  exerciceDefinitionId: number | null;
   nom: string | null;
   nbSeries: number;
   repsMin: number;

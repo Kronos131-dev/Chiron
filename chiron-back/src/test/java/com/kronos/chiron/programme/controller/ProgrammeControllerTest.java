@@ -82,7 +82,8 @@ class ProgrammeControllerTest {
     void getPropositions_readsTheAuthenticatedAthlete() throws Exception {
         when(authenticatedUserService.getAuthenticatedUsername()).thenReturn("alice");
         when(programmeService.getPropositions("alice")).thenReturn(List.of(
-                new PropositionSeanceDto(3L, "Pull", 18, List.of(new ApercuExerciceDto("Tractions", 4, 6, 8, 0, 0)),
+                new PropositionSeanceDto(3L, "Pull", 18,
+                        List.of(new ApercuExerciceDto(560L, "Tractions", 4, 6, 8, 0, 0)),
                         List.of(new MuscleSolliciteDto("DOS", 4)),
                         null,
                         true)));
@@ -91,6 +92,7 @@ class ProgrammeControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].titre").value("Pull"))
                 .andExpect(jsonPath("$[0].exercices[0].nom").value("Tractions"))
+                .andExpect(jsonPath("$[0].exercices[0].exerciceDefinitionId").value(560))
                 .andExpect(jsonPath("$[0].muscles[0].muscle").value("DOS"))
                 .andExpect(jsonPath("$[0].suggeree").value(true));
     }
