@@ -43,6 +43,12 @@ public class MemoryNoteServiceImpl implements MemoryNoteService {
         return repository.findByUtilisateurAndTypeOrderByCreatedAtDesc(user, type);
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public Optional<ChironMemoryNote> trouver(Utilisateur user, Long id) {
+        return id == null ? Optional.empty() : repository.findByIdAndUtilisateur(id, user);
+    }
+
     @Transactional
     @Override
     public boolean delete(Utilisateur user, Long id) {
@@ -50,19 +56,5 @@ public class MemoryNoteServiceImpl implements MemoryNoteService {
         if (note.isEmpty()) return false;
         repository.delete(note.get());
         return true;
-    }
-
-    @Transactional(readOnly = true)
-    @Override
-    public String formatForPrompt(Utilisateur user, int limit) {
-        List<ChironMemoryNote> notes = getRecent(user, limit);
-        if (notes.isEmpty()) return "";
-        StringBuilder sb = new StringBuilder("[MÉMOIRE LONG-TERME — notes durables, à utiliser sans les répéter] :\n");
-        for (ChironMemoryNote n : notes) {
-            sb.append("- #").append(n.getId()).append(" [").append(n.getType().name()).append("] ")
-                    .append(n.getContent()).append("\n");
-        }
-        sb.append("\n");
-        return sb.toString();
     }
 }

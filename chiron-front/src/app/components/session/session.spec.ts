@@ -1,12 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { EMPTY, of, throwError } from 'rxjs';
+import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActiveSessionService } from '../../service/active-session.service';
 import { AuthService } from '../../service/auth.service';
 import { ChironApi, ExerciceDefinitionDto, PassagePrecedent } from '../../service/chiron-api';
 import { NotificationService } from '../../service/notification.service';
 import { ReposService } from '../../service/repos.service';
+import { EvenementCoach } from '../../shared/discussion';
 import { SeanceEnCours } from './seance-en-cours';
 import { Session } from './session';
 
@@ -42,7 +43,7 @@ describe('Session', () => {
     getActivites: () => of([]),
     getExerciceImageUrl: () => '',
     comprendreLaCommande: vi.fn(),
-    sendMessage: vi.fn(),
+    parlerAuCoach: vi.fn(),
   };
 
   beforeEach(() => {
@@ -52,7 +53,7 @@ describe('Session', () => {
     api.sauvegarderProgramme.mockReset().mockReturnValue(of(''));
     api.getPassagePrecedent.mockReset().mockReturnValue(of(null));
     api.comprendreLaCommande.mockReset();
-    api.sendMessage.mockReset();
+    api.parlerAuCoach.mockReset();
     api.getCatalogue.mockReset().mockReturnValue(of([]));
     TestBed.configureTestingModule({
       imports: [Session],
@@ -282,10 +283,10 @@ describe('Session', () => {
     let moteur: { onresult(evenement: unknown): void };
     const action = (type: string, reste = {}) => ({
       ...{ type, cible: null, avec: null, lien: null, definitionId: null, nom: '' },
-      ...{ serie: null, nombre: null, poids: null, reps: null, faite: false },
+      ...{ serie: null, nombre: null, poids: null, reps: null, faite: false, douteux: false },
       ...reste,
     });
-    const comprise = (...actions: unknown[]) => of({ question: false, actions });
+    const comprise = (...actions: unknown[]) => of({ question: false, reponse: null, actions });
     const feuille = () => document.querySelector<HTMLElement>('app-commande-vocale');
     const dansLaFeuille = (texte: string) =>
       [...feuille()!.querySelectorAll('button')].find((b) => b.textContent?.includes(texte))!;
@@ -330,7 +331,7 @@ describe('Session', () => {
 
     it.each([
       ['une phrase non comprise', () => comprise()],
-      ['une question', () => of({ question: true, actions: [] })],
+      ['une question', () => of({ question: true, reponse: null, actions: [] })],
       ['une erreur du serveur', () => throwError(() => ({ status: 503 }))],
       ['une coupure du réseau', () => throwError(() => ({ status: 0 }))],
       [
@@ -339,7 +340,12 @@ describe('Session', () => {
       ],
     ])('ne touche à aucune série après %s', async (_, reponse) => {
       api.comprendreLaCommande.mockImplementation(reponse);
-      api.sendMessage.mockReturnValue(of({ conversationId: 1, reply: 'Tu as fait **8 à 100**.' }));
+      api.parlerAuCoach.mockReturnValue(
+        of({
+          nature: 'fin',
+          reponse: { conversationId: 1, reply: 'Tu as fait **8 à 100**.', actions: [] },
+        }),
+      );
       const avant = await troisSeriesALaMain();
 
       await dicter('ajoute un pushdown');
@@ -383,7 +389,7 @@ describe('Session', () => {
       );
       await troisSeriesALaMain();
       await dicter('9 dips');
-      dansLaFeuille('Appliquer').click();
+      expect(feuille()).toBeNull();
       seance.ajouter(POMPES);
 
       TestBed.inject(NotificationService).visibles()[0].action!.executer();
@@ -401,15 +407,112 @@ describe('Session', () => {
           meilleur1Rm: 126.67,
         }),
       );
-      api.comprendreLaCommande.mockImplementation(() =>
-        comprise(action('AJOUTER_SERIES', { cible: 1, reps: 8, poids: 110, faite: true })),
-      );
       ouvrir();
       await dicter('8 à 110');
-      dansLaFeuille('Appliquer').click();
+
+      expect(api.comprendreLaCommande).not.toHaveBeenCalled();
+      expect(feuille()).toBeNull();
 
       expect(seance.courant()!.series[0]).toMatchObject({ poids: 110, faite: true, record: true });
       expect(TestBed.inject(ReposService).enCours()).toBe(true);
+    });
+
+    it('revient en arrière à la voix, même sans réseau', async () => {
+      await troisSeriesALaMain();
+      await dicter('pareil');
+      await dicter('pareil');
+      expect(seance.faites()).toBe(5);
+      const annulables = () =>
+        TestBed.inject(NotificationService)
+          .visibles()
+          .filter(({ action }) => action);
+      expect(annulables()).toHaveLength(1);
+
+      await dicter('annule');
+      expect(seance.faites()).toBe(4);
+      expect(annulables()).toHaveLength(0);
+
+      expect(api.comprendreLaCommande).not.toHaveBeenCalled();
+    });
+
+    it('applique tout de suite un exercice reconnu, mais fait vérifier un exercice douteux', async () => {
+      api.getCatalogue.mockReturnValue(of([POMPES]));
+      const pompes = (douteux: boolean) => () =>
+        comprise(action('AJOUTER_EXERCICE', { nom: 'Pompes', definitionId: POMPES.id, douteux }));
+      ouvrir();
+      api.comprendreLaCommande.mockImplementation(pompes(false));
+      await dicter('ajoute des pompes');
+      expect(seance.exercices()).toHaveLength(3);
+      expect(feuille()).toBeNull();
+
+      api.comprendreLaCommande.mockImplementation(pompes(true));
+      await dicter('ajoute des trompes');
+
+      expect(seance.exercices()).toHaveLength(3);
+      expect(dansLaFeuille('Appliquer')).toBeDefined();
+    });
+
+    it('répond en un seul appel quand la séance suffit', async () => {
+      api.comprendreLaCommande.mockReturnValue(
+        of({ question: true, reponse: '**Trois minutes**, la charge est lourde.', actions: [] }),
+      );
+      ouvrir();
+
+      await dicter('je me repose combien ?');
+
+      expect(feuille()!.textContent).toContain('Trois minutes, la charge est lourde.');
+      expect(api.parlerAuCoach).not.toHaveBeenCalled();
+    });
+
+    it('lit la réponse du coach phrase par phrase, avant qu’elle soit finie', async () => {
+      const dites: string[] = [];
+      vi.stubGlobal(
+        'SpeechSynthesisUtterance',
+        class {
+          constructor(readonly text: string) {}
+        },
+      );
+      vi.stubGlobal('speechSynthesis', {
+        getVoices: () => [],
+        cancel: () => undefined,
+        speak: ({ text }: { text: string }) => dites.push(text),
+      });
+      const flux = new Subject<EvenementCoach>();
+      api.comprendreLaCommande.mockReturnValue(of({ question: true, reponse: null, actions: [] }));
+      api.parlerAuCoach.mockReturnValue(flux);
+      ouvrir();
+      await dicter('où en est mon dos ?');
+
+      flux.next({ nature: 'texte', morceau: 'Ton **dos** progresse. Conti' });
+      await fixture.whenStable();
+      expect(dites).toEqual(['Ton dos progresse.']);
+      expect(feuille()!.textContent).toContain('Conti');
+
+      flux.next({ nature: 'texte', morceau: 'nue.' });
+      const reply = 'Ton **dos** progresse. Continue.';
+      flux.next({ nature: 'fin', reponse: { conversationId: 1, reply, actions: [] } });
+      expect(dites).toEqual(['Ton dos progresse.', 'Continue.']);
+    });
+
+    it('envoie avec la phrase le conseil affiché à l’écran', async () => {
+      api.getPassagePrecedent.mockReturnValue(
+        of({
+          quand: '2026-12-01T10:00:00',
+          exercice: { series: [serie(100, 8), serie(100, 8)], unilateral: false, charges: 1 },
+          chargeMax: 100,
+          meilleur1Rm: 126.67,
+        }),
+      );
+      api.comprendreLaCommande.mockImplementation(() => comprise());
+      ouvrir();
+      expect(element.textContent).toMatch(/8\sreps partout la dernière fois/);
+
+      await dicter('je mets combien ?');
+      expect(api.comprendreLaCommande.mock.calls[0][0].conseil).toMatch(/102,5\skg/);
+
+      toucher('Passer à');
+      expect(seance.courant()!.series.map(({ poids }) => poids)).toEqual([102.5, 102.5]);
+      expect(element.textContent).not.toContain('Passer à');
     });
 
     it("laisse choisir un autre exercice que celui qu'il a compris", async () => {

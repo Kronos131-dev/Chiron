@@ -5,6 +5,7 @@ import com.kronos.chiron.programme.dto.PropositionSeanceDto;
 import com.kronos.chiron.programme.service.ProgrammeService;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
+import com.kronos.chiron.seance.service.DureeCompteeService;
 import com.kronos.chiron.seance.model.Seance;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +21,7 @@ public class ProgrammeController {
     private final ProgrammeService programmeService;
     private final SeanceMapper seanceMapper;
     private final AuthenticatedUserService authenticatedUserService;
+    private final DureeCompteeService dureeCompteeService;
 
     @GetMapping
     public ResponseEntity<List<SeanceDto>> getProgrammes(@RequestParam String username) {
@@ -45,7 +47,11 @@ public class ProgrammeController {
 
     @GetMapping("/{id}")
     public ResponseEntity<SeanceDto> getProgrammeById(@PathVariable Long id, @RequestParam String username) {
-        return ResponseEntity.ok(seanceMapper.toDto(programmeService.getProgrammeById(id, username)));
+        Seance seance = programmeService.getProgrammeById(id, username);
+        SeanceDto dto = seanceMapper.toDto(seance);
+        if (!seance.isHistorique()) return ResponseEntity.ok(dto);
+        String athlete = seance.getUtilisateur().getUsername();
+        return ResponseEntity.ok(dto.avecDuree(dureeCompteeService.parSeance(athlete, List.of(seance)).get(id)));
     }
 
     @PostMapping("/{id}/copy")

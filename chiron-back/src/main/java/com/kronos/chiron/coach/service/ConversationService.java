@@ -1,11 +1,13 @@
 package com.kronos.chiron.coach.service;
 
+import com.kronos.chiron.coach.dto.ChatResponse;
+import com.kronos.chiron.coach.dto.ConversationMessageDto;
 import com.kronos.chiron.coach.model.AgentType;
 import com.kronos.chiron.coach.model.Conversation;
-import com.kronos.chiron.coach.model.ConversationMessage;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ConversationService {
 
@@ -13,11 +15,11 @@ public interface ConversationService {
 
     Conversation getOrCreate(Utilisateur user, Long conversationId, AgentType agent);
 
-    List<ConversationMessage> getMessages(Conversation conversation);
+    List<ConversationMessageDto> getMessages(Utilisateur user, Long conversationId, AgentType agent);
 
-    List<ConversationMessage> getMessages(Utilisateur user, Long conversationId, AgentType agent);
+    Optional<ChatResponse> reponseDejaDonnee(Utilisateur user, String cle);
 
-    void recordExchange(Conversation conversation, String userMessage, String aiReply);
+    void recordExchange(Long conversationId, String userMessage, String aiReply, String cle);
 
     void delete(Utilisateur user, Long conversationId, AgentType agent);
 }

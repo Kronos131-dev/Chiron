@@ -28,7 +28,7 @@ nobody wrote. Everything else the build already catches.
 1. These are the ones a single-file reading always misses:
    - an entity field added ⇒ a `V<n>` migration in the same diff;
    - an i18n key added ⇒ present in **both** `fr.ts` and `en.ts`;
-   - an `coach/tools/*Tools` method added ⇒ named in the `ChironAgent` `@SystemMessage`;
+   - a writing `coach/tools/*Tools` method added ⇒ a `Retour` and its undo, tested;
    - a backend DTO field added ⇒ the interface in `chiron-api.ts` updated;
    - a required DTO field added ⇒ every test fixture building it updated;
    - a new endpoint ⇒ a `chiron-api.ts` method, and a `SecurityConfig` entry only if it is public.
@@ -63,5 +63,5 @@ nobody wrote. Everything else the build already catches.
   whole change.
 * If a defect is pre-existing and merely moved by the diff, say so and leave it — a review is not a
   cleanup mandate.
-* If the diff touches `SecurityConfig`, `ChironAgent` or a migration, say so explicitly in the report.
+* If the diff touches `SecurityConfig`, `Consigne` or a migration, say so explicitly in the report.
   Those three reach production with consequences no test covers.

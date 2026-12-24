@@ -1,5 +1,6 @@
 package com.kronos.chiron.security;
 
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -59,6 +60,9 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
+                        // WHY: une réponse au fil de l'eau repasse par les filtres quand elle se termine,
+                        // sans le jeton. La demande a déjà été autorisée à l'aller.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(
                                 // WHY: Spring forwarde toute erreur (404/500/…) vers /error ;

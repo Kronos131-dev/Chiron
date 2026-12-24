@@ -150,7 +150,13 @@ describe('ChironApi', () => {
   });
 
   it('envoie la phrase dictée et la séance affichée, sans rien enregistrer', () => {
-    const demande = { phrase: '8 à 80', courant: null, exercices: [] };
+    const demande = {
+      phrase: '8 à 80',
+      courant: null,
+      exercices: [],
+      conseil: null,
+      langue: 'fr',
+    };
     service.comprendreLaCommande(demande).subscribe();
 
     const requete = httpMock.expectOne((r) => r.url.endsWith('/seances/commande'));

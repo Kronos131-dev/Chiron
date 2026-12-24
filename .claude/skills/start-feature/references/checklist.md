@@ -10,7 +10,7 @@
 ## Operational consequences named up front
 * [ ] Whether a Flyway migration is needed.
 * [ ] Whether a new environment variable is needed, and that it requires three entries.
-* [ ] Whether `SecurityConfig` or the `ChironAgent` prompt changes.
+* [ ] Whether `SecurityConfig` or `coach/agent/Consigne` changes.
 
 ## Tree
 * [ ] The working tree was clean before starting.

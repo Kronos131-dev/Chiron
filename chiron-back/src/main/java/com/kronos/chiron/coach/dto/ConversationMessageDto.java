@@ -1,4 +1,6 @@
 package com.kronos.chiron.coach.dto;
 
-public record ConversationMessageDto(String role, String content) {
+import java.util.List;
+
+public record ConversationMessageDto(String role, String content, List<ActionDto> actions) {
 }

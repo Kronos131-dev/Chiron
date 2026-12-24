@@ -33,12 +33,12 @@ describe('Navigation', () => {
     return fixture.nativeElement.querySelector('nav');
   }
 
-  it('propose les cinq onglets dans l ordre', () => {
+  it('propose les onglets dans l ordre, la nutrition en dernier', () => {
     const noms = Array.from(barre('/').querySelectorAll('a')).map((lien) =>
       lien.textContent?.trim(),
     );
 
-    expect(noms).toEqual(["Aujourd'hui", 'Séances', 'Coach', 'Nutrition', 'Progrès']);
+    expect(noms).toEqual(["Aujourd'hui", 'Séances', 'Coach', 'Santé', 'Progrès', 'Nutrition']);
   });
 
   it('annonce l onglet courant, y compris depuis un écran intérieur', () => {
@@ -46,6 +46,14 @@ describe('Navigation', () => {
 
     expect(courants).toHaveLength(1);
     expect(courants[0].textContent).toContain('Séances');
+  });
+
+  it('taille le repère de l onglet courant sur le nombre d onglets affichés', () => {
+    const repere = (url: string) => barre(url).querySelector<HTMLElement>('li[aria-hidden]')!;
+
+    expect(repere('/fitbit').style.getPropertyValue('--onglets')).toBe('6');
+    expect(repere('/fitbit').style.getPropertyValue('--onglet')).toBe('3');
+    expect(repere('/nutrition').style.getPropertyValue('--onglets')).toBe('5');
   });
 
   it('devient la barre d Olympus dans la nutrition', () => {

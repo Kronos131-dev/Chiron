@@ -1,0 +1,64 @@
+@let recu = message();
+@if (recu.auteur === 'athlete') {
+  <p
+    class="ml-auto w-fit max-w-[85%] rounded-3xl rounded-br-lg bg-surface-haute px-4 py-2.5 wrap-anywhere whitespace-pre-line"
+  >
+    {{ recu.texte }}
+  </p>
+} @else {
+  <div [attr.aria-busy]="recu.enCours">
+    @if (recu.texte) {
+      <div
+        class="leading-relaxed wrap-anywhere [&_a]:underline [&_a]:underline-offset-4 [&_h1]:sous-titre [&_h2]:sous-titre [&_h3]:font-bold [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-bold [&_ul]:list-disc [&_ul]:pl-5 [&>*+*]:mt-3"
+        [innerHTML]="texte() | markdown"
+      ></div>
+    }
+    @if (etape(); as etape) {
+      <p class="motion-safe:animate-pouls text-encre-douce" [class.mt-3]="recu.texte">
+        {{ etape }}
+      </p>
+    }
+    @if (recu.actions.length) {
+      <ul class="mt-3 space-y-2">
+        @for (action of recu.actions; track action.id) {
+          <li animate.enter="monte">
+            <app-carte-action [action]="action" (annuler)="annuler.emit(action)" />
+          </li>
+        }
+      </ul>
+    }
+    @if (relais(); as demande) {
+      <section class="carte mt-4 p-5" aria-labelledby="titre-relais">
+        <h3 id="titre-relais" class="font-bold">{{ 'chat.relaisTitre' | t }}</h3>
+        <p class="mt-1 text-encre-douce">{{ 'chat.relaisAide' | t }}</p>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button
+            appBouton
+            type="button"
+            ton="contour"
+            taille="moyen"
+            (click)="copierPourUnAssistant(demande)"
+          >
+            {{ 'chat.relaisCopier' | t }}
+          </button>
+          <a appBouton ton="discret" taille="moyen" routerLink="/assistants">
+            {{ 'chat.relaisRelier' | t }}
+          </a>
+        </div>
+      </section>
+    }
+    @if (!recu.enCours && recu.texte) {
+      <button
+        appBouton
+        type="button"
+        ton="discret"
+        taille="icone"
+        class="mt-1 -ml-3 text-encre-douce"
+        [attr.aria-label]="'chat.copier' | t"
+        (click)="copier(recu.texte)"
+      >
+        <ng-icon name="phosphorCopy" size="1.125rem" />
+      </button>
+    }
+  </div>
+}

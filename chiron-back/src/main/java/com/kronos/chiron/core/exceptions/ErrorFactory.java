@@ -50,6 +50,10 @@ public final class ErrorFactory {
         return buildError(HttpStatus.UNPROCESSABLE_ENTITY, detail, null);
     }
 
+    public static ErrorResponseException tooManyRequests(String detail) {
+        return buildError(HttpStatus.TOO_MANY_REQUESTS, detail, null);
+    }
+
     public static ErrorResponseException serviceUnavailable(String detail) {
         return serviceUnavailable(detail, null);
     }

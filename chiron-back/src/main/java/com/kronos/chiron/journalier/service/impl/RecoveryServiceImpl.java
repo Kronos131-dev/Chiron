@@ -4,6 +4,7 @@ import com.kronos.chiron.journalier.service.RecoveryService;
 
 import java.time.Clock;
 
+import com.kronos.chiron.journalier.dto.EtatDuJourDto;
 import com.kronos.chiron.journalier.model.EtatJournalier;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.journalier.persistence.EtatJournalierRepository;
@@ -42,6 +43,38 @@ public class RecoveryServiceImpl implements RecoveryService {
         if (notes != null && !notes.isBlank()) etat.setNotes(notes.trim());
 
         return repository.save(etat);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public EtatDuJourDto lire(Utilisateur user, LocalDate date) {
+        return repository.findByUtilisateurAndDate(user, date).map(EtatDuJourDto::de)
+                .orElseGet(() -> EtatDuJourDto.vide(date));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<EtatDuJourDto> entre(Utilisateur user, LocalDate debut, LocalDate fin) {
+        return repository.findByUtilisateurAndDateBetweenOrderByDateAsc(user, debut, fin).stream()
+                .map(EtatDuJourDto::de).toList();
+    }
+
+    @Transactional
+    @Override
+    public void remettre(Utilisateur user, EtatDuJourDto voulu) {
+        repository.findByUtilisateurAndDate(user, voulu.date()).ifPresent(etat -> {
+            if (voulu.estVide()) {
+                repository.delete(etat);
+                return;
+            }
+            etat.setSommeilHeures(voulu.sommeilHeures());
+            etat.setFatigue(voulu.fatigue());
+            etat.setCourbatures(voulu.courbatures());
+            etat.setStress(voulu.stress());
+            etat.setEnergie(voulu.energie());
+            etat.setNotes(voulu.notes());
+            repository.save(etat);
+        });
     }
 
     @Transactional

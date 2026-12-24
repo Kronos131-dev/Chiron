@@ -15,6 +15,9 @@ public interface AccesMcpRepository extends JpaRepository<AccesMcp, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<AccesMcp> findByRenouvellementHash(String renouvellementHash);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<AccesMcp> findByRenouvellementPrecedentHash(String renouvellementPrecedentHash);
+
     Optional<AccesMcp> findByAccesHash(String accesHash);
 
     List<AccesMcp> findByUtilisateurUsernameAndRenouvellementHashNotNullOrderByCreeLeDesc(String username);

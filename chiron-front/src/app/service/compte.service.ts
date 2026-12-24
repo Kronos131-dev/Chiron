@@ -1,6 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { AuthService } from './auth.service';
 import { ChironApi } from './chiron-api';
+import { RappelHebdoService } from './rappel-hebdo.service';
 
 export interface ProfilCompte {
   username: string;
@@ -27,6 +28,7 @@ export class CompteService {
   constructor(
     private authService: AuthService,
     private chironApi: ChironApi,
+    private rappel: RappelHebdoService,
   ) {}
 
   charger(): void {
@@ -55,6 +57,7 @@ export class CompteService {
     this.demande = null;
     this.nom.set('');
     this.profil.set(null);
+    this.rappel.oublier().catch(() => undefined);
     this.authService.logout();
   }
 }

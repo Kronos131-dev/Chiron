@@ -32,8 +32,8 @@ context without answering the question. Enter through a known door and follow th
    names the repository; each step is one file read.
 2. Frontend: component → `service/chiron-api.ts` → the backend controller. Every call goes through the
    facade, so it is the single index of the whole API surface.
-3. Coach: `ChironAgent` `@SystemMessage` names the tool in brackets → the `coach/tools/*Tools` component holding
-   that method → the repository it calls.
+3. Coach: the `OUTIL nom=` log line names the tool → the `coach/tools/*Tools` component holding that
+   method → the service it calls.
 4. Stored value: `entity/` for the field → `db/migration/` for the column → the DTO exposing it.
 
 **Step 4: Read tests as compressed specifications**
@@ -62,6 +62,6 @@ context without answering the question. Enter through a known door and follow th
 * If a column exists in the database but nowhere in `entity/`, it is a leftover from a deleted
   migration — V34 to V36 were removed after being applied.
 * If two implementations of the same thing exist, the one wired into `SecurityConfig`,
-  `app.routes.ts` or the `ChironAgent` prompt is the live one.
+  `app.routes.ts` or `CatalogueOutils` is the live one.
 * If `README.md` seems to answer the question, distrust it. It documents Angular 17, Java 17 and a
   Mistral-only setup, none of which is still true.

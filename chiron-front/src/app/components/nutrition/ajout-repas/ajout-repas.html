@@ -1,25 +1,58 @@
-<app-feuille [titre]="'nutrition.ajouterTitre' | t">
-  <app-saisie-aliments
-    [libelle]="'nutrition.queManges' | t"
-    [titreLignes]="'nutrition.aEnregistrer' | t"
-    [moment]="moment"
-    [(lignes)]="lignes"
-  />
-  @if (echec()) {
-    <p role="alert" class="mt-4 text-erreur">{{ 'nutrition.enregistrementImpossible' | t }}</p>
-  }
+<app-feuille [titre]="titre() | t">
+  @if (repas(); as note) {
+    <app-recap-repas [repas]="note" (repasChange)="repas.set($event)" (termine)="fermer()" />
+  } @else if (lecture(); as lue) {
+    <div role="status">
+      @if (lue.photos.length) {
+        <ul class="mb-4 flex gap-2">
+          @for (photo of lue.photos; track $index) {
+            <li class="min-w-0 flex-1 last:max-w-1/2">
+              <img
+                [src]="photo"
+                [alt]="'nutrition.taPhoto' | t"
+                class="aspect-square w-full rounded-[1.25rem] object-cover"
+              />
+            </li>
+          }
+        </ul>
+      }
+      @if (lue.texte) {
+        <p class="text-lg leading-snug wrap-anywhere">{{ lue.texte }}</p>
+      }
+      <p class="mt-4 text-encre-douce">{{ 'oracle.fermable' | t }}</p>
+      <div class="mt-4 space-y-2" aria-hidden="true">
+        <div class="h-12 animate-attente rounded-champ bg-surface-haute"></div>
+        <div class="h-12 w-4/5 animate-attente rounded-champ bg-surface-haute"></div>
+      </div>
+    </div>
+  } @else {
+    <app-saisie-aliments
+      directe
+      [libelle]="'nutrition.queManges' | t"
+      [titreLignes]="'nutrition.aEnregistrer' | t"
+      [moment]="moment"
+      [(probleme)]="probleme"
+      [(texte)]="texte"
+      [(photos)]="photos"
+      [(lignes)]="lignes"
+      (description)="noter($event)"
+    />
+    @if (echec()) {
+      <p role="alert" class="mt-4 text-erreur">{{ 'nutrition.enregistrementImpossible' | t }}</p>
+    }
 
-  @if (lignes().length) {
-    <app-total-macros class="mt-3 border-t border-trait pt-4" [macros]="macros()" />
-    <button
-      appBouton
-      type="button"
-      taille="geant"
-      class="mt-3 w-full"
-      [occupe]="envoi()"
-      (click)="enregistrer()"
-    >
-      {{ 'nutrition.enregistrerRepas' | t: { kcal: total() } }}
-    </button>
+    @if (lignes().length) {
+      <app-total-macros class="mt-3 border-t border-trait pt-4" [macros]="macros()" />
+      <button
+        appBouton
+        type="button"
+        taille="geant"
+        class="mt-3 w-full"
+        [occupe]="envoi()"
+        (click)="enregistrer()"
+      >
+        {{ 'nutrition.enregistrerRepas' | t: { kcal: total() } }}
+      </button>
+    }
   }
 </app-feuille>

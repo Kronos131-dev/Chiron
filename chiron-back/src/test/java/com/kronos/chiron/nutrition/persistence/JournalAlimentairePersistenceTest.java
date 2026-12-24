@@ -72,6 +72,8 @@ class JournalAlimentairePersistenceTest {
     @Autowired
     private SemaineTypeServiceImpl semaine;
     @Autowired
+    private RepasPrevuRepository repasPrevus;
+    @Autowired
     private PeseeServiceImpl pesees;
     @Autowired
     private ImportOlympusServiceImpl importOlympus;
@@ -146,12 +148,93 @@ class JournalAlimentairePersistenceTest {
     }
 
     @Test
+    void noterCeQuiEtaitPrevu_dayWithNothingNoted_countsThePlanAsEaten() {
+        RecetteDto recette = recettes.creer("athlete",
+                new RecetteRequest("Riz sauté", 2.0, List.of(ligne(riz, 200), ligne(oeuf, 100))));
+        prevoir(DayOfWeek.WEDNESDAY, MomentRepas.DEJEUNER, null, riz.getId(), 80.0);
+        prevoir(DayOfWeek.WEDNESDAY, MomentRepas.DINER, recette.id(), null, null);
+        prevoir(DayOfWeek.THURSDAY, MomentRepas.DINER, null, oeuf.getId(), 100.0);
+
+        assertThat(repasPrevus.athletesSansRienDeNote(DayOfWeek.WEDNESDAY, MERCREDI)).containsExactly("athlete");
+        assertThat(journal.noterCeQuiEtaitPrevu("athlete", MERCREDI)).isTrue();
+
+        JourneeDto jour = journal.journee("athlete", MERCREDI);
+        assertThat(jour.total().kcal()).isCloseTo(280 + 350 + 70, within(0.5));
+        assertThat(jour.consommations()).extracting(c -> c.moment()).containsExactly(MomentRepas.DEJEUNER,
+                MomentRepas.DINER, MomentRepas.DINER);
+        assertThat(jour.prevus()).isEmpty();
+        assertThat(repasPrevus.athletesSansRienDeNote(DayOfWeek.WEDNESDAY, MERCREDI)).isEmpty();
+        assertThat(journal.noterCeQuiEtaitPrevu("athlete", MERCREDI)).isFalse();
+    }
+
+    @Test
+    void noterCeQuiEtaitPrevu_somethingNotedByHand_leavesTheDayAlone() {
+        prevoir(DayOfWeek.WEDNESDAY, MomentRepas.DINER, null, riz.getId(), 80.0);
+        journal.ajouter("athlete", lignes("main", ligne(oeuf, 100)));
+
+        assertThat(repasPrevus.athletesSansRienDeNote(DayOfWeek.WEDNESDAY, MERCREDI)).isEmpty();
+        assertThat(journal.noterCeQuiEtaitPrevu("athlete", MERCREDI)).isFalse();
+        assertThat(journal.journee("athlete", MERCREDI).total().kcal()).isEqualTo(140);
+    }
+
+    @Test
     void supprimer_someoneElsesFood_leavesItInPlace() {
         AjoutDto ajout = journal.ajouter("athlete", lignes("x", ligne(riz, 100)));
 
         journal.supprimer("autre", MERCREDI, ajout.ajoutees());
 
         assertThat(journal.journee("athlete", MERCREDI).consommations()).hasSize(1);
+    }
+
+    @Test
+    void ajouter_severalFoodsAtOnce_formOneMeal() {
+        journal.ajouter("athlete", lignes("m1", ligne(riz, 100), ligne(oeuf, 100)));
+        JourneeDto jour = journal.ajouter("athlete", lignes("m2", ligne(oeuf, 50))).journee();
+
+        assertThat(jour.consommations().subList(0, 2)).extracting(c -> c.lot()).doesNotContainNull();
+        assertThat(jour.consommations().get(0).lot()).isEqualTo(jour.consommations().get(1).lot());
+        assertThat(jour.consommations().get(2).lot()).isNull();
+    }
+
+    @Test
+    void ajouter_foodJoiningAMeal_sharesItsLot() {
+        Long id = journal.ajouter("athlete", lignes("m1", ligne(riz, 100))).ajoutees().getFirst();
+        AjoutRepasRequest huile = new AjoutRepasRequest("m2", MERCREDI, MomentRepas.DEJEUNER, List.of(ligne(oeuf, 50)),
+                null, null, null, id);
+
+        JourneeDto jour = journal.ajouter("athlete", huile).journee();
+
+        assertThat(jour.consommations()).extracting(c -> c.lot()).doesNotContainNull().hasSize(2)
+                .containsOnly(jour.consommations().getFirst().lot());
+    }
+
+    @Test
+    void remplacer_plannedMeal_swapsTheLinesAndStaysEaten() {
+        RepasPrevuDto prevu = semaine.ajouter("athlete", new RepasPrevuRequest(DayOfWeek.WEDNESDAY,
+                MomentRepas.DEJEUNER, null, riz.getId(), 80.0, UniteMenagere.G, 80.0));
+        AjoutDto mange = journal.ajouter("athlete",
+                new AjoutRepasRequest("p1", MERCREDI, MomentRepas.DEJEUNER, null, null, null, prevu.id()));
+        AjoutRepasRequest correction = lignes("c1", ligne(riz, 100), ligne(oeuf, 100));
+
+        AjoutDto corrige = journal.remplacer("athlete", mange.ajoutees(), correction);
+        AjoutDto rejoue = journal.remplacer("athlete", mange.ajoutees(), correction);
+
+        assertThat(corrige.journee().total().kcal()).isEqualTo(490);
+        assertThat(corrige.journee().prevus()).isEmpty();
+        assertThat(rejoue.ajoutees()).isEqualTo(corrige.ajoutees());
+        assertThat(rejoue.journee().consommations()).hasSize(2);
+    }
+
+    @Test
+    void remplacer_mealRemovedMeanwhile_changesNothing() {
+        AjoutDto mange = journal.ajouter("athlete", lignes("x", ligne(riz, 100)));
+        journal.supprimer("athlete", MERCREDI, mange.ajoutees());
+
+        assertThatThrownBy(() -> journal.remplacer("athlete", mange.ajoutees(), lignes("c1", ligne(oeuf, 100))))
+                .hasMessageContaining("changé");
+        assertThatThrownBy(() -> journal.remplacer("autre", mange.ajoutees(), lignes("c2", ligne(oeuf, 100))))
+                .hasMessageContaining("changé");
+        assertThat(journal.journee("athlete", MERCREDI).consommations()).isEmpty();
     }
 
     @Test
@@ -205,6 +288,12 @@ class JournalAlimentairePersistenceTest {
         assertThat(recettes.lister("athlete")).hasSize(1);
         assertThat(semaine.lister("athlete")).hasSize(2);
         assertThat(pesees.entre("athlete", MERCREDI.minusDays(9), MERCREDI)).hasSize(1);
+    }
+
+    private void prevoir(DayOfWeek jour, MomentRepas moment, Long recetteId, Long alimentId, Double grammes) {
+        semaine.ajouter("athlete", new RepasPrevuRequest(jour, moment, recetteId, alimentId, grammes,
+                alimentId == null ? null : UniteMenagere.G, alimentId == null ? 1.0 : grammes));
+        em.flush();
     }
 
     private static AjoutRepasRequest lignes(String cle, LigneRequest... lignes) {

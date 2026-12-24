@@ -5,6 +5,8 @@ describe('passageEntre', () => {
   it('suit l ordre des onglets', () => {
     expect(passageEntre('/', '/nutrition', false)).toBe('suivant');
     expect(passageEntre('/statistics', '/programme', false)).toBe('precedent');
+    expect(passageEntre('/fitbit', '/statistics', false)).toBe('suivant');
+    expect(passageEntre('/nutrition', '/fitbit', false)).toBe('precedent');
   });
 
   it('suit l ordre des sections dans un onglet', () => {

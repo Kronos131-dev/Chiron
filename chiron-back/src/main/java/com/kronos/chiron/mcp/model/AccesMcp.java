@@ -50,6 +50,18 @@ public class AccesMcp {
     @Column(name = "renouvellement_expire_le")
     private LocalDateTime renouvellementExpireLe;
 
+    @Column(name = "renouvellement_precedent_hash", length = 64)
+    private String renouvellementPrecedentHash;
+
+    @Column(name = "renouvele_le")
+    private LocalDateTime renouveleLe;
+
+    @Column(name = "sel_de_rotation", length = 64)
+    private String selDeRotation;
+
+    @Column(name = "lecture_seule", nullable = false)
+    private boolean lectureSeule;
+
     @Column(name = "cree_le", nullable = false)
     private LocalDateTime creeLe;
 

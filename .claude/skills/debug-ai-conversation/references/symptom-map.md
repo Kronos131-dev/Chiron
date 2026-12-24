@@ -3,60 +3,55 @@
 ## The path a message takes
 
 ```
-chat.ts (front)
-  → POST /api/chat  { message, language, conversationId }
-     → ChatController
-          resolves or creates the Conversation
-          seeds memory from the database if cold
-          prepends: language directive
-                    SYSTEM CONTEXT line (username, role)
-                    [MÉMOIRE LONG-TERME …] — the 10 most recent ChironMemoryNote
-       → ChironAgentRouter
-            retries transient failures twice, resetting memory each time
-            throws AiUnavailableException → 503
-         → ChironAgent (LangChain4j proxy over the single OpenRouter model)
-              @SystemMessage — the whole coach personality and tool routing
-              MessageWindowChatMemory(20), keyed by conversation id
-            → coach/tools/*Tools — the only database access the coach has
-       → ConversationService.recordExchange — persists both messages
+chat.ts → DiscussionService (front)              one key per message
+  → POST /api/chat/flux { message, conversationId, language, seance, cle }
+     → ChatController → FluxChat                 SSE: conversation, outil, texte, action, fin, erreur
+       → DiscussionService                       same key: stored reply, or the running turn
+         → PreparationDuTour                     Consigne, summary, last exchanges, <contexte>
+           → MoteurCoach                         up to 12 steps, streaming, one retry per step
+             → CatalogueOutils                   transaction, lock, duplicate guard, trace, undo
+               → coach/tools/*Tools              the only access to the data
+         → MesureIa                              appel_ia, daily quota
+         → ResumeConversationService             after the reply
 ```
+
+`POST /api/chat` is the same thing in one block, for applications already installed.
+
+## The other surfaces
+
+| Surface | Path |
+|---------|------|
+| « 8 à 80 » during a session | `util/commande-serie.ts`, on the phone, no network and no model |
+| Any other phrase during a session | `CommandeSeanceServiceImpl`, one structured call; the coach only when data is missing |
+| A meal in words or photos | `OracleService` → `LectureRepas` without a model when it can → `AnalyseRepasServiceImpl` |
+| An external assistant | `McpController` → `ServeurMcp` → `CatalogueOutils`; no model on our side |
 
 ## Matching the report
 
 | What the user says | Layer | First thing to check |
 |--------------------|-------|----------------------|
-| "It made up a number" | Prompt | Was any tool called in the log? If not, the prompt clause is missing or too vague |
-| "It says it can't do that" but the tool exists | Prompt | Is the tool named in brackets in the matching `@SystemMessage` block? |
-| "It ignores what I said two minutes ago" | Memory | Same conversation? The window is 20 messages, i.e. 10 exchanges |
-| "It forgot everything after the deploy" | Memory | Cold start replays USER/AI text only, never tool results — by design |
-| "It answers as a different personality" | Config | `CHIRON_AI_MODEL` was changed; a model swap leaves no log line saying so |
-| "It answers but writes nothing" | Config | The pinned model lost tool support, or the id no longer exists on OpenRouter |
-| "Error 503" | Router | OpenRouter failed after two attempts; read its error above the exception |
-| "Error 500" | Tools | Something other than `AiUnavailableException` escaped, usually a throwing tool |
-| "It answers in English" | Controller | The `language` field did not reach `ChatController` |
-| "It doesn't remember my injury" | Controller | Only the 10 most recent memory notes are prepended |
-| "It calls the same tool over and over" | Prompt | Two clauses share a trigger, or the tool's return text reads as an instruction |
-| "The reply is badly formatted" | Prompt or front | The prompt forbids tables and code blocks; the front renders through `marked` |
-| "History panel is empty" | Persistence | `ConversationService` / `/api/conversations`, independent of the in-memory window |
-
-## The retry classification
-
-`ChironAgentRouter` retries only when the error message contains one of:
-
-`503` · `unavailable` · `overloaded` · `timeout` · `deadline` · `429` · `rate limit`
-
-`MAX_ATTEMPTS = 2`, backoff 400 ms × attempt, memory reset before each retry, then
-`AiUnavailableException`. One model, so no fallback to another provider.
-
-Anything else — a 401 from a bad key, a 400 from a malformed tool schema — fails on the first attempt.
-That is deliberate: retrying a bad key just wastes 90 seconds of timeout.
+| "It made up a number" | Model | Any `OUTIL` line? Was the figure in the context? |
+| "It says it can't" but the tool exists | Tool description | Words of `@Tool`; `pour` of `@Acces` |
+| "It forgot what I said" | Memory | Same conversation? Older than the window, hence only in `resume`? |
+| "It doesn't remember my injury" | Context | Is the note among those `ContexteAthleteService` includes? |
+| "It logged the set twice" | Key | Two rows in `action_coach`: same `tour` or not? |
+| "It says it logged it, and it's not there" | Tool | `OUTIL_ECHEC` or an open session on the phone |
+| "The set went to the wrong exercise" | `Bibliotheque` | An unknown name must be refused with close names, never replaced |
+| "It stops in the middle" | Network or stop | `issue = ARRETE` in `appel_ia`, or a cut stream resumed with the same key |
+| "Error 429" | Quota | `chiron.ia.quota.*` against today's `appel_ia` rows |
+| "Error 503" | OpenRouter | Its error above `AiUnavailableException` |
+| "It answers in English" | Front | `language` in the request |
+| "The calories are off" | Oracle | Raw or cooked: `Cuisson` converts, the model only observes |
+| "The assistant doesn't see the new tool" | Client | Its connector must be refreshed |
 
 ## What is deliberate and should not be "fixed"
 
 | Behaviour | Why |
 |-----------|-----|
-| Memory keyed by conversation, not by user | Opening a second conversation must not inherit the first |
-| Replay omits tool calls | An orphaned tool request breaks the following call |
-| Memory reset before each retry | The failed attempt's partial state would corrupt the retry |
-| The window is 20 messages | Every message in it is re-sent on every call |
-| Tools return prose, not JSON | The model paraphrases the answer to the user |
+| No memory between two requests in the process | Nothing to corrupt after a failure, nothing lost at a deploy |
+| Tool readings are not replayed in later turns | They are stale and expensive |
+| No retry once a word was shown | The answer would change under the reader's eyes |
+| Tools in alphabetical order, nothing variable in `Consigne` | The provider's cache |
+| Several reads in parallel, writes one by one | Order matters only when writing |
+| Undo refuses when the data changed | It would erase what the athlete did since |
+| Provider-specific fields only sent when the base URL is OpenRouter | Other servers reject them |

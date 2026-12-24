@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SanteJour, SanteSommeil } from '../service/chiron-api';
+import type { SanteActiviteDto, SanteJour, SanteSommeil } from '../service/chiron-api';
 import {
   CARTES,
   DISPOSITION_DORIGINE,
@@ -13,6 +13,7 @@ import {
   moyenneDeReference,
   placerLesCartes,
   regularite,
+  serie,
 } from './sante';
 import { decalerLeJour } from '../util/dates';
 
@@ -100,6 +101,17 @@ describe('santé', () => {
     const [a, b, c, d] = cartes.map(({ cle }) => cle);
 
     expect(deplacerCarte(cartes, [a, c, d], 2, 0).map(({ cle }) => cle)).toEqual([d, b, a, c]);
+  });
+
+  it('laisse de côté une séance oubliée ouverte, sans compter zéro minute pour autant', () => {
+    const seance = (dureeMin: number | null) =>
+      ({ startTime: `${JOUR}T18:00:00`, dureeMin }) as SanteActiviteDto;
+    const entrainement = (...activites: SanteActiviteDto[]) =>
+      serie(assemblerLesJours({ ...VIDE, activites }, JOUR, 1), 'dureeActivites', JOUR, 1)[0]
+        .valeur;
+
+    expect(entrainement(seance(60), seance(null))).toBe(60);
+    expect(entrainement(seance(null))).toBeNull();
   });
 
   it('ne propose pas de carte pour une mesure jamais reçue', () => {

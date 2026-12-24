@@ -1,0 +1,40 @@
+@let faite = action();
+<div class="flex items-start gap-3 rounded-2xl bg-surface p-3 pl-4">
+  <span
+    class="mt-2.5 shrink-0"
+    [class.text-reussite]="!faite.annulee"
+    [class.text-encre-douce]="faite.annulee"
+    aria-hidden="true"
+  >
+    <ng-icon
+      class="block"
+      [name]="faite.annulee ? 'phosphorArrowUUpLeft' : 'phosphorCheckCircle'"
+      size="1.375rem"
+    />
+  </span>
+  <div class="min-w-0 flex-1 py-2" [class.text-encre-douce]="faite.annulee">
+    <p class="leading-snug font-semibold wrap-anywhere" [class.line-through]="faite.annulee">
+      {{ faite.titre }}
+    </p>
+    @for (ligne of faite.lignes; track $index) {
+      <p class="chiffres text-[1.0625rem] leading-snug" [class.line-through]="faite.annulee">
+        {{ ligne }}
+      </p>
+    }
+    @if (faite.annulee) {
+      <p class="mt-0.5 text-[0.9375rem]">{{ 'action.annulee' | t }}</p>
+    }
+  </div>
+  @if (faite.annulable && !faite.annulee) {
+    <button
+      appBouton
+      type="button"
+      ton="contour"
+      taille="moyen"
+      [attr.aria-label]="'action.annulerLe' | t: { titre: faite.titre }"
+      (click)="annuler.emit()"
+    >
+      {{ 'common.undo' | t }}
+    </button>
+  }
+</div>

@@ -104,8 +104,10 @@ state what would need to happen and hand it back to the user.
 - A new endpoint is unreachable until its path matches a rule in `security/SecurityConfig.java`;
   everything not listed there requires authentication and answers 403.
 - A new page needs an entry in `app.routes.ts` with `canActivate: [authGuard]`.
-- The AI coach only knows a tool exists if it is registered in `ChironConfig` **and** named in the
-  `ChironAgent` `@SystemMessage`. Adding the method alone does nothing.
+- A `@Tool` method of a `coach/tools/*Tools` component reaches the coach **and** the assistants
+  connected through MCP, by its description alone: there is no registration and no prompt line. Give
+  it `@Acces`, and a `Retour` when it writes.
+- Nothing variable goes in `coach/agent/Consigne`: it is the cached prefix of every AI call.
 
 ## Skills
 
@@ -175,8 +177,6 @@ a red pipeline may point at a repository this working tree does not contain.
   because V34–V36 were deleted after having run in production.
 - Spotless uses the Eclipse formatter, not google-java-format: the latter reaches into javac
   internals and breaks on any JDK newer than the one it was built against. CI compiles on 25.
-- `application.yml` currently ships `DEBUG` logging for Spring Security, left over from a 403
-  investigation.
 - `JWT_SECRET` has no default. It is mandatory in every environment, including a local
   `chiron-back/.env`, and the application refuses to start without it — `JwtService` rejects an
   absent, blank, non-base64 or under-32-byte key, and the deploy workflow fails before touching

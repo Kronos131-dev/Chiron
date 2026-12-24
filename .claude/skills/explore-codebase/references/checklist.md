@@ -8,7 +8,7 @@
 
 ## Confirming
 * [ ] The file found is the one actually wired: reachable through `SecurityConfig`, `app.routes.ts`,
-      or named in the `ChironAgent` prompt.
+      or served by `CatalogueOutils`.
 * [ ] Where two implementations exist, the live one was identified.
 * [ ] A test was read where it states the rules more compactly than the code.
 * [ ] `README.md` was not trusted — it documents a stack the project has outgrown.

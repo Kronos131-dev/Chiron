@@ -1,0 +1,185 @@
+<app-header [title]="'bilan.titre' | t" showBack />
+
+<main
+  class="sous-entete mx-auto max-w-6xl px-5 pb-[calc(var(--hauteur-barre-onglets)+2rem)] lg:px-12"
+>
+  <div class="flex items-center justify-between gap-2 lg:justify-start">
+    <button
+      appBouton
+      type="button"
+      ton="discret"
+      taille="icone"
+      class="-ml-3"
+      [attr.aria-label]="'bilan.precedente' | t"
+      (click)="decaler(-1)"
+    >
+      <ng-icon name="phosphorCaretLeft" size="1.5rem" aria-hidden="true" />
+    </button>
+    <h2 class="sous-titre text-center" aria-live="polite">{{ periode() }}</h2>
+    <button
+      appBouton
+      type="button"
+      ton="discret"
+      taille="icone"
+      class="-mr-3"
+      [attr.aria-label]="'bilan.suivante' | t"
+      [disabled]="lundi() >= derniereFinie"
+      (click)="decaler(1)"
+    >
+      <ng-icon name="phosphorCaretRight" size="1.5rem" aria-hidden="true" />
+    </button>
+  </div>
+
+  @switch (bilan().etat) {
+    @case ('attente') {
+      <div class="mt-5 space-y-3" aria-hidden="true">
+        <div class="h-24 animate-attente rounded-panneau bg-surface"></div>
+        <div class="h-64 animate-attente rounded-panneau bg-surface"></div>
+      </div>
+    }
+    @case ('echec') {
+      <app-etat alerte class="mt-5 block" [titre]="'bilan.echec' | t">
+        <button appBouton type="button" ton="contour" taille="moyen" (click)="charger()">
+          {{ 'common.retry' | t }}
+        </button>
+      </app-etat>
+    }
+    @case ('pret') {
+      @let resume = detail()!;
+      @if (resume.vide) {
+        <app-etat class="mt-5 block" [titre]="'bilan.vide' | t" [message]="'bilan.videAide' | t" />
+      } @else {
+        <dl class="mt-5 grid grid-cols-3 gap-4 lg:max-w-xl">
+          @for (chiffre of resume.chiffres; track chiffre.cle) {
+            <div class="flex flex-col-reverse justify-end">
+              <dt class="text-sm text-encre-douce">{{ chiffre.cle | t }}</dt>
+              <dd class="chiffres text-5xl leading-none font-extrabold tracking-[-0.02em]">
+                {{ chiffre.valeur }}
+                @if (chiffre.ecart) {
+                  <span class="block text-lg font-semibold tracking-normal text-encre-douce">
+                    <span class="sr-only">{{ 'bilan.ecart' | t }}</span>
+                    {{ chiffre.ecart }}
+                  </span>
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+
+        <div class="mt-6 lg:columns-2 lg:gap-5">
+          @if (resume.records.length) {
+            <section
+              class="carte mb-3 break-inside-avoid p-5 lg:mb-5"
+              aria-labelledby="titre-records"
+            >
+              <h3 id="titre-records" class="sous-titre">{{ 'bilan.records' | t }}</h3>
+              <ul class="mt-2 divide-y divide-trait">
+                @for (record of resume.records; track record.exercice) {
+                  <li class="flex items-center gap-3 py-3 last:pb-0">
+                    <span class="flex shrink-0 text-action" aria-hidden="true"
+                      ><ng-icon name="phosphorTrophyFill" size="1.25rem"
+                    /></span>
+                    <span class="min-w-0 flex-1 leading-snug">{{ record.exercice }}</span>
+                    <span class="chiffres shrink-0 text-xl font-bold">{{
+                      charge(record.reps, record.poids)
+                    }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @if (resume.muscles.length) {
+            <section
+              class="carte mb-3 break-inside-avoid p-5 lg:mb-5"
+              aria-labelledby="titre-muscles"
+            >
+              <h3 id="titre-muscles" class="sous-titre">{{ 'bilan.muscles' | t }}</h3>
+              <p class="mt-1 text-[0.9375rem] text-encre-douce">{{ 'bilan.musclesAide' | t }}</p>
+              <ul class="mt-4 space-y-3">
+                @for (muscle of resume.muscles; track muscle.muscle) {
+                  <li>
+                    <div class="flex items-baseline justify-between gap-3">
+                      <span>{{ 'muscle.' + muscle.muscle | t }}</span>
+                      <span class="chiffres text-lg font-bold">
+                        {{ nombre(muscle.series, 1) }}
+                        <span class="sr-only">{{
+                          'bilan.avant' | t: { n: nombre(muscle.avant, 1) }
+                        }}</span>
+                      </span>
+                    </div>
+                    <div class="relative mt-1 h-2 rounded-full bg-surface-haute" aria-hidden="true">
+                      <span
+                        class="cuivre absolute inset-y-0 left-0 rounded-full"
+                        [style.width.%]="muscle.part"
+                      ></span>
+                      @if (muscle.partAvant) {
+                        <span
+                          class="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-encre"
+                          [style.left.%]="muscle.partAvant"
+                        ></span>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          @for (tableau of resume.tableaux; track tableau.titre) {
+            <section
+              class="carte mb-3 break-inside-avoid p-5 lg:mb-5"
+              [attr.aria-label]="tableau.titre | t"
+            >
+              <h3 class="sous-titre">{{ tableau.titre | t }}</h3>
+              <dl class="mt-2 divide-y divide-trait">
+                @for (mesure of tableau.mesures; track mesure.cle) {
+                  <div class="flex items-center justify-between gap-4 py-3 last:pb-0">
+                    <dt>{{ mesure.cle | t }}</dt>
+                    <dd class="text-right">
+                      <span class="chiffres text-xl font-bold">{{
+                        nombre(mesure.valeur, mesure.decimales)
+                      }}</span>
+                      @let precision = complement(mesure);
+                      @if (precision) {
+                        <span class="block text-sm text-encre-douce">{{ precision }}</span>
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            </section>
+          }
+        </div>
+
+        <button
+          appBouton
+          type="button"
+          taille="geant"
+          class="mt-3 w-full lg:max-w-md"
+          (click)="enParler()"
+        >
+          {{ 'bilan.enParler' | t }}
+        </button>
+      }
+    }
+  }
+
+  @if (rappel.possible) {
+    <label class="mt-6 flex cursor-pointer items-center justify-between gap-4 py-2 lg:max-w-md">
+      <span>
+        <span class="block font-semibold">{{ 'bilan.rappel' | t }}</span>
+        <span class="block text-[0.9375rem] text-encre-douce">{{ 'bilan.rappelAide' | t }}</span>
+      </span>
+      <input
+        #rappelVoulu
+        type="checkbox"
+        role="switch"
+        class="interrupteur"
+        [checked]="rappel.actif()"
+        [disabled]="rappel.occupe()"
+        (change)="basculerLeRappel(rappelVoulu)"
+      />
+    </label>
+  }
+</main>

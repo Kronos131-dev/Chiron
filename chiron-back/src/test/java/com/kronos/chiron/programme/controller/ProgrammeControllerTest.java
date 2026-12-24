@@ -5,9 +5,12 @@ import com.kronos.chiron.core.security.AuthenticatedUserService;
 import com.kronos.chiron.exercice.dto.MuscleSolliciteDto;
 import com.kronos.chiron.programme.dto.ApercuExerciceDto;
 import com.kronos.chiron.programme.dto.PropositionSeanceDto;
+import com.kronos.chiron.seance.dto.DureeSeanceDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.model.Seance;
+import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
+import com.kronos.chiron.seance.service.DureeCompteeService;
 import com.kronos.chiron.core.exceptions.GlobalExceptionHandler;
 import com.kronos.chiron.security.JwtService;
 import com.kronos.chiron.programme.service.ProgrammeService;
@@ -23,6 +26,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
+import java.util.Map;
 
 import static com.kronos.chiron.core.exceptions.ErrorFactory.badRequest;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.forbidden;
@@ -47,6 +51,8 @@ class ProgrammeControllerTest {
     private SeanceMapper seanceMapper;
     @MockitoBean
     private AuthenticatedUserService authenticatedUserService;
+    @MockitoBean
+    private DureeCompteeService dureeCompteeService;
     @MockitoBean
     private JwtService jwtService;
     @MockitoBean
@@ -132,6 +138,21 @@ class ProgrammeControllerTest {
 
         mockMvc.perform(get("/api/programmes/1").param("username", "alice"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void getProgrammeById_sessionLeftOpen_carriesItsOwnersUsualDuration() throws Exception {
+        Seance seance = Seance.builder().id(1L).historique(true)
+                .utilisateur(Utilisateur.builder().username("bob").build()).build();
+        when(programmeService.getProgrammeById(1L, "alice")).thenReturn(seance);
+        when(seanceMapper.toDto(seance)).thenReturn(buildSeanceDto());
+        when(dureeCompteeService.parSeance("bob", List.of(seance)))
+                .thenReturn(Map.of(1L, new DureeSeanceDto(68, true)));
+
+        mockMvc.perform(get("/api/programmes/1").param("username", "alice"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.duree.minutes").value(68))
+                .andExpect(jsonPath("$.duree.estimee").value(true));
     }
 
     @Test

@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/push")
 @RequiredArgsConstructor
@@ -28,6 +30,11 @@ public class PushController {
     @GetMapping("/cle-publique")
     public VapidPublicKeyDto clePublique() {
         return new VapidPublicKeyDto(vapidKeyProvider.getPublicKeyBase64Url());
+    }
+
+    @GetMapping("/abonnement")
+    public List<String> adresses() {
+        return pushSubscriptionService.adresses(authenticatedUserService.getAuthenticatedUser());
     }
 
     @PostMapping("/abonnement")

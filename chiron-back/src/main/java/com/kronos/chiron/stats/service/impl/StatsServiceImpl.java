@@ -1,6 +1,7 @@
 package com.kronos.chiron.stats.service.impl;
 
 import java.time.Clock;
+import java.time.Duration;
 
 import com.kronos.chiron.stats.dto.BodyCompositionPointDto;
 import com.kronos.chiron.stats.dto.BodyCompositionStatsDto;
@@ -29,6 +30,9 @@ import com.kronos.chiron.nutrition.dto.MacrosDto;
 import com.kronos.chiron.nutrition.service.JournalAlimentaireService;
 import com.kronos.chiron.nutrition.service.PeseeService;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
+import com.kronos.chiron.seance.dto.DureeSeanceDto;
+import com.kronos.chiron.seance.service.DureeCompteeService;
+import com.kronos.chiron.seance.service.DureeSeance;
 import com.kronos.chiron.seance.service.Soulevement;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import com.kronos.chiron.performance.service.PerformanceService;
@@ -62,7 +66,6 @@ public class StatsServiceImpl implements StatsService {
 
     private static final DateTimeFormatter LABEL = DateTimeFormatter.ofPattern("dd/MM");
     private static final WeekFields ISO = WeekFields.ISO;
-    private static final int SEANCE_OUBLIEE_MIN = 300;
 
     private final SeanceRepository seanceRepository;
     private final PerformanceService performanceService;
@@ -70,6 +73,7 @@ public class StatsServiceImpl implements StatsService {
     private final PeseeService peseeService;
     private final BodyCompositionRecordRepository bodyCompositionRepo;
     private final UtilisateurRepository utilisateurRepository;
+    private final DureeCompteeService dureeCompteeService;
 
     private final Clock clock;
     @Transactional(readOnly = true)
@@ -125,7 +129,8 @@ public class StatsServiceImpl implements StatsService {
         LocalDate aujourdHui = LocalDate.now(clock);
         LocalDate lundi = aujourdHui.with(ISO.dayOfWeek(), 1);
 
-        List<JourSemaineDto> jours = joursDepuis(lundi, sessions);
+        Map<Long, DureeSeanceDto> durees = dureeCompteeService.parSeance(username, sessions);
+        List<JourSemaineDto> jours = joursDepuis(lundi, sessions, durees);
 
         return new SemaineDto(
                 aujourdHui,
@@ -134,35 +139,36 @@ public class StatsServiceImpl implements StatsService {
                 round1(jours.stream().mapToDouble(JourSemaineDto::tonnage).sum()),
                 computeWeekStreak(sessions, aujourdHui),
                 jours,
-                joursDepuis(lundi.minusWeeks(1), sessions));
+                joursDepuis(lundi.minusWeeks(1), sessions, durees));
     }
 
-    private List<JourSemaineDto> joursDepuis(LocalDate lundi, List<Seance> sessions) {
+    private List<JourSemaineDto> joursDepuis(LocalDate lundi, List<Seance> sessions,
+            Map<Long, DureeSeanceDto> durees) {
         return IntStream.range(0, 7)
                 .mapToObj(lundi::plusDays)
-                .map(jour -> jourSemaine(jour, sessions))
+                .map(jour -> jourSemaine(jour, sessions, durees))
                 .toList();
     }
 
-    private JourSemaineDto jourSemaine(LocalDate jour, List<Seance> sessions) {
+    private JourSemaineDto jourSemaine(LocalDate jour, List<Seance> sessions,
+            Map<Long, DureeSeanceDto> durees) {
         List<SeanceDuJourDto> seances = sessions.stream()
                 .filter(s -> s.getStartTime() != null && s.getStartTime().toLocalDate().equals(jour))
                 .filter(s -> !s.getExercices().isEmpty())
                 .sorted(Comparator.comparing(Seance::getStartTime))
-                .map(s -> seanceDuJour(s))
+                .map(s -> seanceDuJour(s, durees.get(s.getId())))
                 .toList();
         double tonnage = seances.stream().mapToDouble(SeanceDuJourDto::tonnage).sum();
         return new JourSemaineDto(jour, round1(tonnage), seances);
     }
 
-    private SeanceDuJourDto seanceDuJour(Seance seance) {
-        Double duree = sessionDurationMin(seance);
+    private SeanceDuJourDto seanceDuJour(Seance seance, DureeSeanceDto duree) {
         return new SeanceDuJourDto(
                 seance.getId(),
                 seance.getTitre(),
                 round1(sessionTonnage(seance)),
                 sessionSeriesCount(seance),
-                duree == null ? null : duree.intValue(),
+                duree == null ? null : duree.minutes(),
                 EffortMusculaire.musclesSollicites(seance.getExercices()));
     }
 
@@ -408,9 +414,7 @@ public class StatsServiceImpl implements StatsService {
     }
 
     private Double sessionDurationMin(Seance s) {
-        if (s.getStartTime() == null || s.getEndTime() == null) return null;
-        long min = java.time.Duration.between(s.getStartTime(), s.getEndTime()).toMinutes();
-        return min > 0 && min <= SEANCE_OUBLIEE_MIN ? (double) min : null;
+        return DureeSeance.de(s).map(Duration::toMinutes).filter(min -> min > 0).map(Long::doubleValue).orElse(null);
     }
 
     private int computeWeekStreak(List<Seance> sessions, LocalDate today) {

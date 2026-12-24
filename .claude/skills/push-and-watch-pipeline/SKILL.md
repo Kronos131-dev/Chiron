@@ -21,7 +21,7 @@ for a go-ahead, every time.
 **Step 2: Announce what is about to reach production, then wait**
 1. Present, in one short block: the commit subjects about to ship, any new file under
    `chiron-back/src/main/resources/db/migration/`, any new environment variable the code now reads,
-   and any change to `security/SecurityConfig.java` or to the `ChironAgent` `@SystemMessage`.
+   and any change to `security/SecurityConfig.java` or to `coach/agent/Consigne.java`.
 2. Detect the migrations with
    `git diff --name-only @{u}..HEAD -- chiron-back/src/main/resources/db/migration/`.
 3. If a new environment variable is required, confirm it exists in the GitHub repository secrets and

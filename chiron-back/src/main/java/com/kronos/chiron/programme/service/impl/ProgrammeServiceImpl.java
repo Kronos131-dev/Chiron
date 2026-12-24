@@ -12,6 +12,7 @@ import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
 import com.kronos.chiron.course.persistence.CourseTraceRepository;
 import com.kronos.chiron.fitbit.service.FitbitPushService;
 import com.kronos.chiron.seance.service.CardioCalorieService;
+import com.kronos.chiron.seance.service.DureeSeance;
 import com.kronos.chiron.sante.service.ActiviteEnrichissementService;
 
 import com.kronos.chiron.seance.dto.ExerciceDto;
@@ -211,7 +212,7 @@ public class ProgrammeServiceImpl implements ProgrammeService {
         if (Boolean.TRUE.equals(seanceDto.historique())
                 && ((!isUpdate && saved.getEndTime() != null) || isSessionJustClosed)) {
             activiteEnrichissementService.planifierEnrichissement(saved);
-            pousserApresCommit(saved.getId());
+            if (DureeSeance.de(saved).isPresent()) pousserApresCommit(saved.getId());
         }
 
         if (seanceDto.exercices() != null) {

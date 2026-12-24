@@ -20,17 +20,20 @@ import { HeaderComponent } from '../../shared/header/header';
 import { Bouton } from '../../ui/bouton/bouton';
 import { Saisie } from '../../ui/champ/saisie';
 import { Etat } from '../../ui/etat/etat';
-import { AjoutRepas } from '../ajout-repas/ajout-repas';
+import { Redaction, Redige } from '../../ui/redaction/redaction';
+import { AjoutRepas, DonneesAjoutRepas } from '../ajout-repas/ajout-repas';
 import { ChoixJour } from '../choix-jour/choix-jour';
+import { DESCRIPTION_MAX } from '../saisie-aliments/saisie-aliments';
 import { EditionRecette } from '../edition-recette/edition-recette';
 
 @Component({
   selector: 'app-repas',
-  imports: [Bouton, ChoixJour, Etat, HeaderComponent, NgIcon, Saisie, TranslatePipe],
+  imports: [Bouton, ChoixJour, Etat, HeaderComponent, NgIcon, Redaction, Saisie, TranslatePipe],
   providers: [provideIcons({ phosphorPencilSimple, phosphorPlus })],
   templateUrl: './repas.html',
 })
 export class Repas implements OnInit {
+  protected readonly DESCRIPTION_MAX = DESCRIPTION_MAX;
   protected readonly SEUIL_DE_RECHERCHE = 8;
   protected readonly repas = signal<Chargement<Recette[]>>(EN_ATTENTE);
   protected readonly recherche = signal('');
@@ -79,11 +82,11 @@ export class Repas implements OnInit {
   }
 
   protected ajouterUnAliment(): void {
-    this.dialogue
-      .ouvrirFeuille<RepasAjoute>(AjoutRepas, { jour: this.journee.jour() })
-      .closed.subscribe((ajoute) => {
-        if (ajoute) this.journee.annoncer(ajoute);
-      });
+    this.ouvrirLAjout({ jour: this.journee.jour() });
+  }
+
+  protected noter(description: Redige): void {
+    this.ouvrirLAjout({ jour: this.journee.jour(), description });
   }
 
   protected manger({ id }: Recette): void {
@@ -117,6 +120,12 @@ export class Repas implements OnInit {
 
   protected nombre(valeur: number): string {
     return nombreLisible(valeur, this.i18n.lang());
+  }
+
+  private ouvrirLAjout(donnees: DonneesAjoutRepas): void {
+    this.dialogue.ouvrirFeuille<RepasAjoute>(AjoutRepas, donnees).closed.subscribe((ajoute) => {
+      if (ajoute) this.journee.annoncer(ajoute);
+    });
   }
 }
 

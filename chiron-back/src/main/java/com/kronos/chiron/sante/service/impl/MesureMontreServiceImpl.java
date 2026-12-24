@@ -10,6 +10,7 @@ import com.kronos.chiron.sante.model.StatutEnrichissement;
 import com.kronos.chiron.sante.persistence.SanteActiviteRepository;
 import com.kronos.chiron.sante.persistence.SanteFrequenceCardiaqueRepository;
 import com.kronos.chiron.sante.service.ActiviteFusionService;
+import com.kronos.chiron.sante.service.DureeActivite;
 import com.kronos.chiron.sante.service.MesureMontreService;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +31,6 @@ import java.util.Optional;
 @Slf4j
 public class MesureMontreServiceImpl implements MesureMontreService {
 
-    private static final Duration SEANCE_MAX = Duration.ofHours(5);
     private static final int MINUTES_PAR_BUCKET = 5;
     private static final int RETARD_TOLERE_MINUTES = 10;
     private static final double COUVERTURE_MIN = 0.6;
@@ -88,9 +88,8 @@ public class MesureMontreServiceImpl implements MesureMontreService {
     // pas transmis toute la séance, le total serait donc plausible et beaucoup trop bas. Le pouls,
     // lui, n'est jamais comblé : il dit jusqu'où la montre a réellement transmis.
     private boolean montrePorteeJusquaLaFin(SanteActivite seance) {
-        if (seance.getEndTime() == null) return false;
-        Duration duree = Duration.between(seance.getStartTime(), seance.getEndTime());
-        if (!duree.isPositive() || duree.compareTo(SEANCE_MAX) > 0) return false;
+        Duration duree = DureeActivite.de(seance).orElse(null);
+        if (duree == null) return false;
         List<SanteFrequenceCardiaque> pouls = santeFrequenceCardiaqueRepository
                 .findByUtilisateurAndHorodatageBetweenOrderByHorodatageAsc(seance.getUtilisateur(),
                         seance.getStartTime(), seance.getEndTime());

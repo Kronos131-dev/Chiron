@@ -1,0 +1,134 @@
+<div class="flex items-end justify-between gap-4">
+  <p class="chiffres flex items-baseline gap-1.5 text-kcal">
+    <app-chiffre-vivant class="text-[3.5rem] leading-none font-bold" [valeur]="macros().kcal" />
+    <span class="text-xl font-semibold">kcal</span>
+  </p>
+  @if (entre(); as bornes) {
+    <p class="pb-1 text-right text-[0.9375rem] text-encre-douce">
+      {{ 'oracle.entre' | t: bornes }}
+    </p>
+  }
+</div>
+@if (autreJour(); as jour) {
+  <p class="mt-1 text-encre-douce">{{ 'oracle.autreJour' | t: { jour } }}</p>
+}
+<app-total-macros class="mt-4" [macros]="macros()" />
+
+<ul
+  appListeVivante
+  class="mt-4 divide-y divide-trait border-y border-trait transition-opacity"
+  [class.opacity-50]="correction()"
+  [attr.aria-busy]="correction()"
+  [attr.aria-label]="'nutrition.aEnregistrer' | t"
+>
+  @for (ligne of repas().lignes; track ligne.consommation.id) {
+    <li class="py-1.5" animate.enter="entre" animate.leave="part">
+      <div class="flex items-center gap-1">
+        <button
+          type="button"
+          class="min-h-12 min-w-0 flex-1 pr-2 text-left leading-snug hover:text-action"
+          [disabled]="correction()"
+          [attr.aria-label]="'oracle.modifier' | t: { nom: nom(ligne), quantite: servi(ligne) }"
+          (click)="modifier(ligne)"
+        >
+          <span class="block font-semibold wrap-anywhere">{{ nom(ligne) }}</span>
+          <span class="block text-[0.9375rem] text-encre-douce">{{ servi(ligne) }}</span>
+        </button>
+        @if (ligne.fourchette) {
+          <button
+            appBouton
+            type="button"
+            ton="contour"
+            taille="icone"
+            [disabled]="correction()"
+            [attr.aria-label]="'oracle.moins' | t: { nom: nom(ligne) }"
+            (click)="ajuster(ligne, -1)"
+          >
+            <ng-icon name="phosphorMinus" size="1.125rem" />
+          </button>
+          <button
+            appBouton
+            type="button"
+            ton="contour"
+            taille="icone"
+            [disabled]="correction()"
+            [attr.aria-label]="'oracle.plus' | t: { nom: nom(ligne) }"
+            (click)="ajuster(ligne, 1)"
+          >
+            <ng-icon name="phosphorPlus" size="1.125rem" />
+          </button>
+        }
+        <span class="chiffres w-12 shrink-0 text-right text-lg font-bold">{{
+          nombre(ligne.consommation.macros.kcal)
+        }}</span>
+      </div>
+      @if (ligne.aScanner) {
+        <button
+          appBouton
+          type="button"
+          ton="discret"
+          taille="moyen"
+          class="-ml-4 text-action"
+          [disabled]="correction()"
+          (click)="scanner(ligne)"
+        >
+          <ng-icon name="phosphorBarcode" size="1.25rem" aria-hidden="true" />
+          {{ 'nutrition.scannerPourPreciser' | t }}
+        </button>
+      }
+    </li>
+  }
+</ul>
+
+@if (correction()) {
+  <p role="status" class="mt-5 min-h-14 animate-pouls font-semibold">
+    {{ 'oracle.correction' | t }}
+  </p>
+} @else {
+  @if (repas().question; as question) {
+    <section
+      class="mt-4 rounded-panneau bg-surface-haute p-4"
+      aria-labelledby="question-repas"
+      animate.enter="entre"
+    >
+      <p id="question-repas" class="font-semibold">{{ question.texte }}</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        @for (reponse of question.reponses; track $index) {
+          <button appBouton type="button" ton="contour" taille="moyen" (click)="repondre(reponse)">
+            {{ reponse.libelle }}
+          </button>
+        }
+      </div>
+    </section>
+  }
+  <app-redaction
+    class="mt-4"
+    directe
+    [avecPhotos]="false"
+    [invite]="'oracle.corriger' | t"
+    [exemple]="'oracle.exempleCorrection' | t"
+    [longueurMax]="DESCRIPTION_MAX"
+    [(texte)]="texte"
+    (envoi)="corriger($event)"
+  />
+}
+@if (probleme()) {
+  <p role="alert" class="mt-3 text-erreur">{{ probleme() | t }}</p>
+}
+
+@if (reste(); as phrase) {
+  <p class="mt-5 text-encre-douce">{{ phrase }}</p>
+}
+<div class="mt-3 grid grid-cols-[2fr_3fr] gap-2">
+  <button
+    appBouton
+    type="button"
+    ton="contour"
+    class="px-2!"
+    [disabled]="correction()"
+    (click)="annuler()"
+  >
+    {{ 'common.undo' | t }}
+  </button>
+  <button appBouton type="button" (click)="termine.emit()">{{ 'oracle.termine' | t }}</button>
+</div>

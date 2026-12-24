@@ -7,9 +7,10 @@
   >
     @if (navigation.onglet() >= 0) {
       <li
-        class="absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/5)] translate-x-[calc(var(--onglet)*100%)] rounded-full bg-white/10 transition-[translate] duration-(--duree-ample) ease-ressort paysage:inset-x-1.5 paysage:top-1.5 paysage:bottom-auto paysage:h-[calc((100%-0.75rem)/5)] paysage:w-auto paysage:translate-x-0 paysage:translate-y-[calc(var(--onglet)*100%)]"
+        class="absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/var(--onglets))] translate-x-[calc(var(--onglet)*100%)] rounded-[1.25rem] bg-white/10 transition-[translate] duration-(--duree-ample) ease-ressort paysage:inset-x-1.5 paysage:top-1.5 paysage:bottom-auto paysage:h-[calc((100%-0.75rem)/var(--onglets))] paysage:w-auto paysage:translate-x-0 paysage:translate-y-[calc(var(--onglet)*100%)]"
         aria-hidden="true"
         [style.--onglet]="navigation.onglet()"
+        [style.--onglets]="navigation.onglets().length"
       ></li>
     }
     @for (onglet of navigation.onglets(); track onglet.chemin) {

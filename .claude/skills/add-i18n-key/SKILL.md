@@ -1,6 +1,6 @@
 ---
 name: add-i18n-key
-description: Adds or changes a translated string in the chiron-front home-made i18n system. Use when a screen needs new user-visible text, when a label must change, or when a screen renders a raw key like nav.coach instead of a word. Covers the flat namespace.cle convention, fr.ts as the source of truth with en.ts mirroring it, the t pipe and the localize pipe, {{param}} interpolation through I18nService, and the i18n-diff.py script that reports keys present in only one dictionary. Do not use for building the screen itself (see add-angular-feature), for backend messages returned by the API, or for the French text inside the ChironAgent system prompt (see add-ai-tool).
+description: Adds or changes a translated string in the chiron-front home-made i18n system. Use when a screen needs new user-visible text, when a label must change, or when a screen renders a raw key like nav.coach instead of a word. Covers the flat namespace.cle convention, fr.ts as the source of truth with en.ts mirroring it, the t pipe and the localize pipe, {{param}} interpolation through I18nService, and the i18n-diff.py script that reports keys present in only one dictionary. Do not use for building the screen itself (see add-angular-feature), for backend messages returned by the API, or for the French instructions given to the AI coach (see add-ai-tool).
 ---
 
 # Add a translated string

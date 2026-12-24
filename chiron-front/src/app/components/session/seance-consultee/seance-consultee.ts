@@ -32,7 +32,7 @@ import { musclesSollicites, suitLePrecedent } from '../../../shared/seance-activ
 import { clesDeLaFaconDeNoter, tonnage } from '../../../shared/soulevement';
 import { chaleursDeLaSeance, posePour } from '../../../shared/statue';
 import { Chargement, EN_ATTENTE, suivre } from '../../../util/chargement';
-import { dureeLisible, durationMinutes } from '../../../util/duration';
+import { DureeSeance, dureeComptee } from '../../../util/duration';
 import { EditeurExercices } from '../../shared/editeur-exercices/editeur-exercices';
 import { HeaderComponent } from '../../shared/header/header';
 import { VignetteExercice } from '../../shared/vignette-exercice/vignette-exercice';
@@ -52,6 +52,7 @@ interface SeanceLue {
   startTime: string | null;
   endTime: string | null;
   exercices: any[] | null;
+  duree?: DureeSeance | null;
 }
 
 interface Brouillon {
@@ -110,14 +111,13 @@ export class SeanceConsultee implements OnInit, OnDestroy, GardeUnBrouillon {
     return new Intl.DateTimeFormat(this.i18n.lang(), { dateStyle: 'full' }).format(new Date(debut));
   });
   protected readonly chiffres = computed(() => {
-    const lue = this.lue();
+    const duree = this.lue()?.duree;
     const series = this.exercices().reduce((total, exercice) => total + exercice.series.length, 0);
-    const minutes = durationMinutes(lue?.startTime ?? null, lue?.endTime);
     const kilos = Math.round(tonnage(this.exercices()));
     return [
       ...(kilos ? [{ cle: 'execution.kilos', valeur: this.nombre(kilos) }] : []),
       ...(series ? [{ cle: 'execution.series', valeur: String(series) }] : []),
-      ...(minutes ? [{ cle: 'journal.duration', valeur: dureeLisible(minutes) }] : []),
+      ...(duree?.minutes ? [{ cle: 'journal.duration', valeur: dureeComptee(duree) }] : []),
     ];
   });
 

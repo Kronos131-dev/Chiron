@@ -98,10 +98,14 @@
       </ul>
 
       @if (resumeSemaineDerniere(); as derniere) {
-        <p class="mt-4 flex items-center gap-2 text-sm text-encre-douce">
-          <span class="h-0.5 w-5 rounded-full bg-encre/55" aria-hidden="true"></span>
-          {{ 'semaine.derniere' | t: { resume: derniere } }}
-        </p>
+        <a
+          routerLink="/bilan"
+          class="-mx-2 mt-2 -mb-2 flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm text-encre-douce hover:text-encre"
+        >
+          <span class="h-0.5 w-5 shrink-0 rounded-full bg-encre/55" aria-hidden="true"></span>
+          <span class="flex-1">{{ 'semaine.derniere' | t: { resume: derniere } }}</span>
+          <ng-icon name="phosphorCaretRight" size="1.125rem" aria-hidden="true" />
+        </a>
       }
     }
   }

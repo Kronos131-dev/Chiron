@@ -8,8 +8,9 @@ describe('navigation', () => {
     ['/session/7?from=journal', 1],
     ['/exercice/44', 1],
     ['/chat', 2],
-    ['/nutrition', 3],
+    ['/fitbit', 3],
     ['/tresor/alice', 4],
+    ['/nutrition', 5],
     ['/agora', -1],
   ])('range %s sous l onglet %i', (url, onglet) => {
     expect(indexDeLOnglet(url)).toBe(onglet);
@@ -32,6 +33,8 @@ describe('navigation', () => {
   it('ne glisse vers l onglet voisin que depuis la racine d un onglet', () => {
     expect(ongletVoisin('/programme', 1)).toBe('/chat');
     expect(ongletVoisin('/programme', -1)).toBe('/');
+    expect(ongletVoisin('/chat', 1)).toBe('/fitbit');
+    expect(ongletVoisin('/statistics', 1)).toBe('/nutrition');
     expect(ongletVoisin('/', -1)).toBeNull();
     expect(ongletVoisin('/session/7', 1)).toBeNull();
   });

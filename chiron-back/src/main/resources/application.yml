@@ -16,10 +16,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
-    show-sql: true
-    properties:
-      hibernate:
-        format_sql: true
+    show-sql: false
 
   task:
     scheduling:
@@ -87,12 +84,24 @@ chiron:
   # arXiv 2607.16514), avec une erreur qui reste d'environ un tiers : la quantité se relit toujours.
   # Gemini n'est appelé que si OpenRouter échoue, crédit épuisé compris.
   ia:
+    conversation:
+      # Laisse le coach réfléchir avant de répondre : plus juste sur les demandes longues, mais plus
+      # lent et facturé en jetons de sortie.
+      raisonnement: ${CHIRON_AI_REASONING:false}
     structure:
       modele: ${CHIRON_AI_STRUCTURE_MODEL:openai/gpt-6-luna}
       modele-photo: ${CHIRON_AI_VISION_MODEL:google/gemini-3.1-flash-lite}
+      # Aucune conservation chez l'hébergeur. À allumer après avoir vérifié sur
+      # openrouter.ai/api/v1/endpoints/zdr que les deux modèles ci-dessus y figurent.
+      zdr: ${CHIRON_AI_STRUCTURE_ZDR:false}
     gemini:
       cle: ${GEMINI_API_KEY:}
       modele: ${CHIRON_AI_GEMINI_MODEL:gemini-3.1-flash-lite}
+    # Par compte et par jour. Le premier des deux plafonds atteint ferme l'IA de l'application
+    # jusqu'au lendemain ; l'assistant connecté par MCP n'est pas concerné.
+    quota:
+      appels-par-jour: ${CHIRON_AI_QUOTA_APPELS:300}
+      cout-par-jour-usd: ${CHIRON_AI_QUOTA_USD:0.30}
 
   uploads-dir: ${UPLOADS_DIR:./uploads/images}
 
@@ -157,9 +166,6 @@ management:
     mail:
       enabled: false
 
-# Debug temporaire — pour diagnostiquer 403 sur /api/nutrition/link.
 logging:
   level:
-    org.springframework.security: DEBUG
-    com.kronos.chiron.security: DEBUG
     com.kronos.chiron.fitbit: INFO

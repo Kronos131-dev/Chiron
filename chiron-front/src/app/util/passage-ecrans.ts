@@ -1,7 +1,13 @@
 import { inject } from '@angular/core';
 import { Router, ViewTransitionInfo } from '@angular/router';
 import { NavigationService } from '../service/navigation.service';
-import { cheminSeul, estImmersif, indexDeLOnglet, sectionsDe } from '../shared/navigation';
+import {
+  ONGLETS_NAV,
+  cheminSeul,
+  estImmersif,
+  indexDeLOnglet,
+  sectionsDe,
+} from '../shared/navigation';
 
 type Marque = Passage | 'section';
 export type Passage = 'suivant' | 'precedent' | 'avance' | 'retour' | 'immersion' | 'emersion';
@@ -43,7 +49,7 @@ function sontDuMemeOnglet(depuis: string, vers: string): boolean {
 }
 
 function estUneRacine(url: string): boolean {
-  return rangDansLOnglet(url) >= 0 || cheminSeul(url) === '/' || cheminSeul(url) === '/chat';
+  return rangDansLOnglet(url) >= 0 || ONGLETS_NAV.some(({ chemin }) => chemin === cheminSeul(url));
 }
 
 export function exerciceDeLaFiche(url: string): string | null {

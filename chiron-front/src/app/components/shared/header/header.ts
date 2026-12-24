@@ -1,11 +1,7 @@
 import { Component, OnInit, booleanAttribute, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import {
-  phosphorArrowLeft,
-  phosphorCloudSlash,
-  phosphorInfo,
-} from '@ng-icons/phosphor-icons/regular';
+import { phosphorArrowLeft, phosphorCloudSlash } from '@ng-icons/phosphor-icons/regular';
 import { CompteService } from '../../../service/compte.service';
 import { DialogueService } from '../../../service/dialogue.service';
 import { NavigationService } from '../../../service/navigation.service';
@@ -15,21 +11,19 @@ import { I18nService } from '../../../service/i18n.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { Avatar } from '../../ui/avatar/avatar';
 import { Bouton } from '../../ui/bouton/bouton';
-import { Guide } from '../guide/guide';
 import { MenuCompte } from '../menu-compte/menu-compte';
 import { Sections } from '../sections/sections';
 
 @Component({
   selector: 'app-header',
   imports: [Avatar, Bouton, NgIcon, Sections, TranslatePipe],
-  providers: [provideIcons({ phosphorArrowLeft, phosphorCloudSlash, phosphorInfo })],
+  providers: [provideIcons({ phosphorArrowLeft, phosphorCloudSlash })],
   templateUrl: './header.html',
 })
 export class HeaderComponent implements OnInit {
   readonly title = input('Chiron');
   readonly showBack = input(false, { transform: booleanAttribute });
   readonly backRoute = input<string | null>(null);
-  readonly showInfo = input(false);
 
   constructor(
     protected readonly compte: CompteService,
@@ -57,9 +51,5 @@ export class HeaderComponent implements OnInit {
 
   protected expliquerLeReseau(): void {
     this.notifications.info(this.i18n.t('reseau.aide'));
-  }
-
-  protected ouvrirGuide(): void {
-    this.dialogue.ouvrirFeuille(Guide);
   }
 }

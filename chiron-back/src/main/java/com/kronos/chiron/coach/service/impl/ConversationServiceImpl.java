@@ -6,6 +6,10 @@ import com.kronos.chiron.coach.service.ConversationService;
 
 import java.time.Clock;
 
+import com.kronos.chiron.coach.dto.ActionDto;
+import com.kronos.chiron.coach.dto.ChatResponse;
+import com.kronos.chiron.coach.dto.ConversationMessageDto;
+import com.kronos.chiron.coach.service.ActionCoachService;
 import com.kronos.chiron.coach.model.AgentType;
 import com.kronos.chiron.coach.model.Conversation;
 import com.kronos.chiron.coach.model.ConversationMessage;
@@ -19,6 +23,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -28,8 +35,9 @@ public class ConversationServiceImpl implements ConversationService {
 
     private final ConversationRepository conversationRepository;
     private final ConversationMessageRepository conversationMessageRepository;
-
+    private final ActionCoachService actions;
     private final Clock clock;
+
     @Transactional(readOnly = true)
     @Override
     public List<Conversation> listForUser(Utilisateur user, AgentType agent) {
@@ -49,28 +57,38 @@ public class ConversationServiceImpl implements ConversationService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<ConversationMessage> getMessages(Conversation conversation) {
-        return conversationMessageRepository.findByConversationOrderByCreatedAtAsc(conversation);
+    public List<ConversationMessageDto> getMessages(Utilisateur user, Long conversationId, AgentType agent) {
+        Conversation conv = conversationRepository.findByIdAndUtilisateurAndAgent(conversationId, user, agent)
+                .orElseThrow(() -> notFound("Conversation introuvable"));
+        List<ConversationMessage> messages = conversationMessageRepository.findByConversationOrderByCreatedAtAsc(conv);
+        Map<String, List<ActionDto>> parTour = actions.parTour(user.getId(),
+                messages.stream().map(ConversationMessage::getCle).filter(Objects::nonNull).toList());
+        return messages.stream()
+                .map(m -> new ConversationMessageDto(m.getRole().name(), m.getContent(),
+                        m.getCle() == null ? List.of() : parTour.getOrDefault(m.getCle(), List.of())))
+                .toList();
     }
 
     @Transactional(readOnly = true)
     @Override
-    public List<ConversationMessage> getMessages(Utilisateur user, Long conversationId, AgentType agent) {
-        Conversation conv = conversationRepository.findByIdAndUtilisateurAndAgent(conversationId, user, agent)
-                .orElseThrow(() -> notFound("Conversation introuvable"));
-        return conversationMessageRepository.findByConversationOrderByCreatedAtAsc(conv);
+    public Optional<ChatResponse> reponseDejaDonnee(Utilisateur user, String cle) {
+        if (cle == null || cle.isBlank()) return Optional.empty();
+        return conversationMessageRepository.findFirstByConversationUtilisateurAndCle(user, cle)
+                .map(m -> new ChatResponse(m.getConversation().getId(), m.getContent(),
+                        actions.parTour(user.getId(), List.of(cle)).getOrDefault(cle, List.of())));
     }
 
     @Transactional
     @Override
-    public void recordExchange(Conversation conversation, String userMessage, String aiReply) {
-        save(conversation, MessageRole.USER, userMessage);
-        save(conversation, MessageRole.AI, aiReply);
+    public void recordExchange(Long conversationId, String userMessage, String aiReply, String cle) {
+        Conversation conversation = conversationRepository.findById(conversationId)
+                .orElseThrow(() -> notFound("Conversation introuvable"));
+        save(conversation, MessageRole.USER, userMessage, null);
+        save(conversation, MessageRole.AI, aiReply, cle);
         if (conversation.getTitre() == null || conversation.getTitre().isBlank()) {
             conversation.setTitre(deriveTitle(userMessage));
         }
         conversation.setUpdatedAt(LocalDateTime.now(clock));
-        conversationRepository.save(conversation);
     }
 
     @Transactional
@@ -81,11 +99,12 @@ public class ConversationServiceImpl implements ConversationService {
         conversationRepository.delete(conv);
     }
 
-    private void save(Conversation conversation, MessageRole role, String content) {
+    private void save(Conversation conversation, MessageRole role, String content, String cle) {
         conversationMessageRepository.save(ConversationMessage.builder()
                 .conversation(conversation)
                 .role(role)
                 .content(content)
+                .cle(cle)
                 .build());
     }
 

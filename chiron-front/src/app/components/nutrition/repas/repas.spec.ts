@@ -8,6 +8,7 @@ import { JourneeOlympusService } from '../../../service/journee-olympus.service'
 import { NotificationService } from '../../../service/notification.service';
 import { Consommation, Journee, Recette, RepasPrevu } from '../../../shared/nutrition';
 import { decalerLeJour, jourIso } from '../../../util/dates';
+import { AjoutRepas } from '../ajout-repas/ajout-repas';
 import { EditionRecette } from '../edition-recette/edition-recette';
 import { Repas } from './repas';
 
@@ -111,6 +112,19 @@ describe('Repas', () => {
 
     expect(api.ajouterRepas).toHaveBeenCalledWith(expect.objectContaining({ repasPrevuId: 3 }));
     expect(page().textContent).not.toContain('Prévus');
+  });
+
+  it('confie à la feuille un repas décrit, pour le jour choisi', () => {
+    const champ = page().querySelector('textarea')!;
+    champ.value = '200 g de riz et 2 œufs';
+    champ.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    toucher('Envoyer');
+
+    expect(ouvrirFeuille).toHaveBeenCalledWith(AjoutRepas, {
+      jour: JOUR,
+      description: { texte: '200 g de riz et 2 œufs', photos: [] },
+    });
   });
 
   it('ouvre un repas pour le modifier', () => {

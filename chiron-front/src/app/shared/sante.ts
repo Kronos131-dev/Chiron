@@ -6,7 +6,6 @@ import type {
   SanteSommeil,
 } from '../service/chiron-api';
 import { decalerLeJour } from '../util/dates';
-import { durationMinutes } from '../util/duration';
 
 export type Sens = 'haut' | 'bas' | 'neutre';
 export type FormatMesure = 'nombre' | 'duree' | 'heure';
@@ -179,7 +178,7 @@ export const MESURES = {
     format: 'duree',
     cumul: true,
     forme: 'barres',
-    lire: ({ activites }) => (activites.length ? activites.reduce(ajouterLaDuree, 0) : null),
+    lire: ({ activites }) => dureeConnue(activites),
   },
 } satisfies Record<string, Mesure>;
 
@@ -392,6 +391,7 @@ export function carteARemplir(jours: JourDeSante[], cle: CleCarte): boolean {
   return jours.some((jour) => mesure(CARTES[cle]).lire(jour) !== null);
 }
 
-function ajouterLaDuree(total: number, { startTime, endTime }: SanteActiviteDto): number {
-  return total + (durationMinutes(startTime, endTime) ?? 0);
+function dureeConnue(activites: SanteActiviteDto[]): number | null {
+  const durees = activites.flatMap(({ dureeMin }) => dureeMin ?? []);
+  return durees.length ? durees.reduce((total, minutes) => total + minutes, 0) : null;
 }

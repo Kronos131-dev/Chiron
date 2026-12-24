@@ -42,7 +42,7 @@ remove it.
 2. Write the **body in French**, wrapped at 72 characters, saying what the change does and why. State
    the reason the code cannot state itself — the incident it fixes, the constraint it respects.
 3. Mention any operational consequence explicitly: a new Flyway migration, a new environment
-   variable, a change to `SecurityConfig`, a change to the `ChironAgent` prompt.
+   variable, a change to `SecurityConfig`, a change to `coach/agent/Consigne`.
 4. Omit the body only for a genuinely self-evident one-line change.
 5. Read `assets/commit-message.md` and copy the structure of the closest example.
 6. Include no `Co-Authored-By` trailer, no "Generated with" line, no robot emoji, and no mention of

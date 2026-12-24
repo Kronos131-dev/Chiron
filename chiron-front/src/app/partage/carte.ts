@@ -1,7 +1,7 @@
 import { CoursePointDto, CourseSplitDto, CourseTraceDto } from '../service/chiron-api';
+import { minutesDeSeance } from '../shared/duree-seance';
 import { wodSpec } from '../shared/wod-specs';
 import { WodType } from '../shared/exercise-forms';
-import { durationMinutes } from '../util/duration';
 import { formaterAllure, formaterChrono } from '../util/allure';
 import {
   ExerciceBrut,
@@ -310,7 +310,7 @@ export function carteDeSeance(entree: EntreeSeance): CarteSeance {
   const idTrace = exercices.length === 1 ? exercices[0].series?.[0]?.courseTraceId : null;
   const trace = idTrace ? (traces.get(idTrace) ?? null) : null;
   const genre = choisirGenre(exercices, trace !== null);
-  const dureeMin = durationMinutes(seance.startTime ?? null, seance.endTime ?? null);
+  const dureeMin = minutesDeSeance(seance);
   const base = {
     genre,
     titre: titreParDefaut(seance.titre ?? exercices[0]?.nom, t),

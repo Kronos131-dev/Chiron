@@ -5,6 +5,8 @@ import com.kronos.chiron.course.dto.CoursePointDto;
 import com.kronos.chiron.course.dto.CourseSplitDto;
 import com.kronos.chiron.course.dto.CourseTraceDto;
 import com.kronos.chiron.course.dto.CourseTraceRequestDto;
+import com.kronos.chiron.course.dto.CommandeVoixDto;
+import com.kronos.chiron.course.service.CommandeCourseService;
 import com.kronos.chiron.course.service.CourseTraceService;
 import com.kronos.chiron.security.JwtService;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
@@ -44,6 +46,8 @@ class CourseControllerTest {
     private AuthenticatedUserService authenticatedUserService;
     @MockitoBean
     private CourseTraceService courseTraceService;
+    @MockitoBean
+    private CommandeCourseService commandeCourseService;
     @MockitoBean
     private JwtService jwtService;
     @MockitoBean
@@ -95,5 +99,16 @@ class CourseControllerTest {
 
         mockMvc.perform(get("/api/courses/traces/99"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void interpretCommand_phrase_isReadForTheAuthenticatedAthlete() throws Exception {
+        when(authenticatedUserService.getAuthenticatedUser()).thenReturn(user);
+        when(commandeCourseService.interpreter(1L, "tiens 12 à l'heure")).thenReturn(new CommandeVoixDto("cible", 5.0));
+
+        mockMvc.perform(post("/api/courses/interpret-command").param("transcript", "tiens 12 à l'heure"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nom").value("cible"))
+                .andExpect(jsonPath("$.cibleMinParKm").value(5.0));
     }
 }

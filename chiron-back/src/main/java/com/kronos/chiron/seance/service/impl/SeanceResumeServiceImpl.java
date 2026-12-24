@@ -2,16 +2,14 @@ package com.kronos.chiron.seance.service.impl;
 
 import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.model.Seance;
-import com.kronos.chiron.seance.model.Serie;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.seance.service.SeanceResumeService;
-import com.kronos.chiron.seance.service.Soulevement;
+import com.kronos.chiron.seance.service.EcritureSeance;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Service
@@ -45,19 +43,7 @@ public class SeanceResumeServiceImpl implements SeanceResumeService {
     }
 
     private String decrireExercice(Exercice exercice) {
-        String convention = Soulevement.convention(exercice);
-        String label = convention.isEmpty() ? exercice.getNom() : exercice.getNom() + " (" + convention + ")";
-        List<Serie> series = exercice.getSeries();
-        if (series == null || series.isEmpty()) return label + " : aucune série";
-        return label + " : " + series.stream().map(this::decrireSerie).collect(Collectors.joining(" | "));
-    }
-
-    private String decrireSerie(Serie serie) {
-        String detail = String.format(Locale.FRANCE, "%d reps @ %.1fkg", serie.getNombreReps(), serie.getPoids());
-        if (serie.getDegressifs() != null && !serie.getDegressifs().isEmpty()) {
-            detail += " + " + serie.getDegressifs().size() + " dégressif(s)";
-        }
-        return detail;
+        return EcritureSeance.nom(exercice) + " : " + EcritureSeance.series(exercice);
     }
 
     private String titre(Seance seance) {

@@ -64,7 +64,22 @@ describe('Autoriser', () => {
       methode: 'S256',
       etat: 'etat',
       accordee,
+      lectureSeule: false,
     });
+  });
+
+  it('« Lecture seule » retire les droits d’écriture et le transmet', () => {
+    const element = ouvrir(demande);
+    element.querySelector<HTMLInputElement>('input[value="lecture"]')!.click();
+    fixture.detectChanges();
+
+    expect(element.textContent.match(/Interdit/g)).toHaveLength(2);
+    Array.from(element.querySelectorAll('button'))
+      .find((bouton) => bouton.textContent?.trim() === 'Autoriser')!
+      .click();
+    expect(api.repondreAUnAssistant).toHaveBeenCalledWith(
+      expect.objectContaining({ accordee: true, lectureSeule: true }),
+    );
   });
 
   it("n'offre aucun bouton si l'application est inconnue", () => {

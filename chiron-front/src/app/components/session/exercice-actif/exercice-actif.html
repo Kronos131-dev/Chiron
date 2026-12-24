@@ -254,6 +254,25 @@
                     </button>
                   </div>
                 }
+                @if (seance().conseil(); as conseil) {
+                  <div
+                    class="mt-3 flex items-center gap-3 rounded-2xl bg-surface-haute py-1.5 pr-1.5 pl-4"
+                  >
+                    <p class="min-w-0 flex-1 text-[0.9375rem] text-balance text-encre-douce">
+                      {{ 'conseil.' + conseil.raison | t: { reps: conseil.repsFaites } }}
+                    </p>
+                    <button
+                      appBouton
+                      type="button"
+                      ton="contour"
+                      taille="moyen"
+                      class="shrink-0"
+                      (click)="seance().suivreLeConseil()"
+                    >
+                      {{ 'conseil.passer' | t: { poids: nombre(conseil.poids) } }}
+                    </button>
+                  </div>
+                }
                 @if (souleve() || estimation()) {
                   <p class="mt-3 text-center text-[0.9375rem] text-balance text-encre-douce">
                     @if (souleve(); as total) {

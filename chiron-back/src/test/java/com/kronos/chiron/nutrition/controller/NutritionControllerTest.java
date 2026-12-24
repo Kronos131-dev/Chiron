@@ -6,6 +6,7 @@ import com.kronos.chiron.nutrition.service.AnalyseRepasService;
 import com.kronos.chiron.nutrition.service.ImportOlympusService;
 import com.kronos.chiron.nutrition.service.JournalAlimentaireService;
 import com.kronos.chiron.nutrition.service.ObjectifNutritionService;
+import com.kronos.chiron.nutrition.service.OracleService;
 import com.kronos.chiron.nutrition.service.PeseeService;
 import com.kronos.chiron.nutrition.service.RecetteService;
 import com.kronos.chiron.nutrition.service.SemaineTypeService;
@@ -13,6 +14,10 @@ import com.kronos.chiron.security.JwtService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.ParameterizedTest;
+import com.kronos.chiron.nutrition.model.MomentRepas;
+import com.kronos.chiron.nutrition.dto.OracleRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
@@ -75,6 +80,8 @@ class NutritionControllerTest {
     @MockitoBean
     private AnalyseRepasService analyseRepas;
     @MockitoBean
+    private OracleService oracle;
+    @MockitoBean
     private JwtService jwtService;
     @MockitoBean
     private UserDetailsService userDetailsService;
@@ -118,6 +125,29 @@ class NutritionControllerTest {
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(analyseRepas);
+    }
+
+    @Test
+    void oracle_textAndPhotos_areAnalysedForTheCaller() throws Exception {
+        mockMvc.perform(post("/api/nutrition/oracle").contentType(MediaType.APPLICATION_JSON).content("""
+                {"cle": "c1", "jour": "2026-12-23", "moment": "DINER", "texte": "riz",
+                "photos": ["data:image/jpeg;base64,AA"], "remplace": [4]}
+                """)).andExpect(status().isOk());
+
+        verify(oracle).noter("danae", new OracleRequest("c1", LocalDate.of(2026, 12, 23), MomentRepas.DINER, "riz",
+                List.of("data:image/jpeg;base64,AA"), List.of(4L), null));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{\"jour\": \"2026-12-23\", \"moment\": \"DINER\", \"texte\": \"riz\"}",
+            "{\"cle\": \"c1\", \"jour\": \"2026-12-23\", \"moment\": \"DINER\", \"photos\": [\"https://exemple.test/a.jpg\"]}",
+            "{\"cle\": \"c1\", \"jour\": \"2026-12-23\", \"moment\": \"DINER\", \"photos\": [\"data:image/png;base64,AA\", \"data:image/png;base64,AA\", \"data:image/png;base64,AA\", \"data:image/png;base64,AA\"]}"})
+    void oracle_withoutKeyOrWithBadPhotos_isRefused(String corps) throws Exception {
+        mockMvc.perform(post("/api/nutrition/oracle").contentType(MediaType.APPLICATION_JSON).content(corps))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(oracle);
     }
 
     @Test

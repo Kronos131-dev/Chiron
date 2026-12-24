@@ -3,6 +3,9 @@ package com.kronos.chiron.nutrition.service.impl;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.badRequest;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.forbidden;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
+import static com.kronos.chiron.core.recherche.Rapprochement.fautes;
+import static com.kronos.chiron.core.recherche.Rapprochement.motsUtiles;
+import static com.kronos.chiron.core.recherche.Rapprochement.normaliser;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,6 +32,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -39,6 +43,7 @@ public class AlimentServiceImpl implements AlimentService {
     private static final int MEMOIRE = 400;
     private static final int NOMBRE_DE_RECENTS = 30;
     private static final int NOMBRE_DE_RESULTATS = 40;
+    private static final double ECART_ENERGIE_ADMIS = 0.3;
     private static final String CODE_BARRES = "\\d{6,14}";
 
     private final AlimentRepository repository;
@@ -52,13 +57,31 @@ public class AlimentServiceImpl implements AlimentService {
     public List<AlimentDto> chercher(String username, String q) {
         Utilisateur u = utilisateur(username);
         var familiers = dernieres(u).stream().map(c -> c.getAliment().getId()).collect(Collectors.toSet());
-        return recherche.chercher(q, u.getId(), familiers, NOMBRE_DE_RESULTATS).stream().map(AlimentDto::de).toList();
+        return recherche.chercherMemeCuit(q, u.getId(), familiers, NOMBRE_DE_RESULTATS).stream().map(AlimentDto::de)
+                .toList();
     }
 
     @Override
     public List<AlimentDto> chercherDesMarques(String q) {
         if (q == null || q.isBlank()) return List.of();
         return openFoodFacts.parNom(q.trim()).stream().map(this::partager).map(AlimentDto::de).toList();
+    }
+
+    // WHY: la recherche d'Open Food Facts rend d'abord les fiches populaires, pas les plus proches : « Snickers »
+    // ramène aussi la glace. Tous les mots doivent s'y trouver, et l'énergie rester voisine de celle attendue.
+    @Override
+    public Optional<Aliment> produitDeMarque(String nom, double kcalAttendues) {
+        List<String> cherches = motsUtiles(normaliser(nom));
+        if (cherches.isEmpty() || kcalAttendues <= 0) return Optional.empty();
+        return openFoodFacts.parNom(nom.strip()).stream()
+                .filter(produit -> fautes(cherches, motsUtiles(normaliser(produit.getNom()))) == 0)
+                .filter(produit -> ecartEnergie(produit, kcalAttendues) <= ECART_ENERGIE_ADMIS)
+                .min(Comparator.comparingDouble(produit -> ecartEnergie(produit, kcalAttendues)))
+                .map(this::partager);
+    }
+
+    private static double ecartEnergie(Aliment produit, double kcalAttendues) {
+        return Math.abs(produit.getKcal() - kcalAttendues) / kcalAttendues;
     }
 
     @Override

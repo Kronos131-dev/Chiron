@@ -25,6 +25,7 @@ export class Assistants implements OnInit {
     'assistants.exempleRepas',
     'assistants.exempleVideo',
     'assistants.exempleBilan',
+    'assistants.exempleSeance',
   ];
   protected readonly acces = signal<Chargement<AccesAssistant[]>>(EN_ATTENTE);
 
@@ -44,9 +45,12 @@ export class Assistants implements OnInit {
   }
 
   protected usage(acces: AccesAssistant): string {
-    if (!acces.utiliseLe) return this.i18n.t('assistants.jamais');
-    const quand = ilYA(acces.utiliseLe, new Date(), this.i18n.lang());
-    return this.i18n.t('assistants.utilise', { quand });
+    const usage = acces.utiliseLe
+      ? this.i18n.t('assistants.utilise', {
+          quand: ilYA(acces.utiliseLe, new Date(), this.i18n.lang()),
+        })
+      : this.i18n.t('assistants.jamais');
+    return acces.lectureSeule ? this.i18n.t('assistants.lectureSeule', { usage }) : usage;
   }
 
   protected async copier(): Promise<void> {

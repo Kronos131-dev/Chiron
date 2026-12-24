@@ -14,4 +14,7 @@ public interface EtatJournalierRepository extends JpaRepository<EtatJournalier, 
 
     List<EtatJournalier> findByUtilisateurAndDateGreaterThanEqualOrderByDateDesc(Utilisateur utilisateur,
             LocalDate from);
+
+    List<EtatJournalier> findByUtilisateurAndDateBetweenOrderByDateAsc(Utilisateur utilisateur, LocalDate debut,
+            LocalDate fin);
 }

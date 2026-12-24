@@ -5,7 +5,7 @@
 * [ ] New Flyway migrations in the range were listed by name.
 * [ ] Any new environment variable exists in the GitHub repository secrets **and** in the `printf`
       block of `.github/workflows/deploy.yml`.
-* [ ] Changes to `security/SecurityConfig.java` or the `ChironAgent` prompt were called out.
+* [ ] Changes to `security/SecurityConfig.java` or `coach/agent/Consigne` were called out.
 * [ ] The user gave an explicit go-ahead.
 * [ ] The local build passed first: `mvn verify` and `npm test && npm run build`.
 

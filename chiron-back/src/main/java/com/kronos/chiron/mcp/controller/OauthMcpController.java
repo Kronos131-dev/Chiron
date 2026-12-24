@@ -53,7 +53,7 @@ public class OauthMcpController {
                 Map.entry("code_challenge_methods_supported", List.of("S256")),
                 Map.entry("token_endpoint_auth_methods_supported",
                         List.of("none", "client_secret_post", "client_secret_basic")),
-                Map.entry("scopes_supported", List.of("chiron")),
+                Map.entry("scopes_supported", List.of("chiron", "chiron:lecture")),
                 Map.entry("authorization_response_iss_parameter_supported", true));
     }
 

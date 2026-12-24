@@ -4,6 +4,7 @@ import com.kronos.chiron.exercice.model.MuscleGroup;
 import com.kronos.chiron.exercice.service.EffortMusculaire;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
+import com.kronos.chiron.seance.service.DureeSeance;
 import com.kronos.chiron.stats.dto.MuscleRecuperationDto;
 import com.kronos.chiron.stats.service.RecuperationService;
 import lombok.RequiredArgsConstructor;
@@ -42,7 +43,7 @@ public class RecuperationServiceImpl implements RecuperationService {
         Map<MuscleGroup, List<Effort>> efforts = new EnumMap<>(MuscleGroup.class);
         for (Seance seance : seanceRepository.findFaitesDepuis(username,
                 maintenant.minusHours(HEURES_GRANDS_MUSCLES))) {
-            LocalDateTime fin = seance.getEndTime() != null ? seance.getEndTime() : seance.getStartTime();
+            LocalDateTime fin = seance.getStartTime().plus(DureeSeance.de(seance).orElse(Duration.ZERO));
             EffortMusculaire.seriesParMuscle(seance.getExercices()).forEach((muscle, series) -> efforts
                     .computeIfAbsent(muscle, absent -> new ArrayList<>())
                     .add(new Effort(fin, series, heuresDepuis(fin, maintenant))));

@@ -1,6 +1,7 @@
 package com.kronos.chiron.nutrition.service.impl;
 
 import static com.kronos.chiron.core.exceptions.ErrorFactory.badRequest;
+import static com.kronos.chiron.core.exceptions.ErrorFactory.conflict;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
 
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ import com.kronos.chiron.nutrition.dto.ConsommationDto;
 import com.kronos.chiron.nutrition.dto.CopieRequest;
 import com.kronos.chiron.nutrition.dto.JourneeDto;
 import com.kronos.chiron.nutrition.dto.LigneRequest;
+import com.kronos.chiron.nutrition.dto.LigneRetireeDto;
 import com.kronos.chiron.nutrition.dto.MacrosDto;
 import com.kronos.chiron.nutrition.dto.ModificationConsommationRequest;
 import com.kronos.chiron.nutrition.dto.NutrimentDto;
@@ -42,6 +44,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -77,7 +80,36 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
         Utilisateur u = utilisateur(username);
         List<Consommation> deja = dejaAjoutees(u, demande.cle());
         if (!deja.isEmpty()) return resultat(u, demande.jour(), deja);
-        return enregistrer(u, demande.jour(), demande.cle(), aAjouter(u, demande));
+        List<Consommation> nouvelles = aAjouter(u, demande);
+        if (demande.avec() != null) rejoindre(u, demande.avec(), nouvelles);
+        return enregistrer(u, demande.jour(), demande.cle(), nouvelles);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Optional<AjoutDto> dejaAjoute(String username, LocalDate jour, String cle) {
+        Utilisateur u = utilisateur(username);
+        List<Consommation> deja = dejaAjoutees(u, cle);
+        return deja.isEmpty() ? Optional.empty() : Optional.of(resultat(u, jour, deja));
+    }
+
+    @Transactional
+    @Override
+    public AjoutDto remplacer(String username, List<Long> ids, AjoutRepasRequest demande) {
+        Utilisateur u = utilisateur(username);
+        List<Consommation> deja = dejaAjoutees(u, demande.cle());
+        if (!deja.isEmpty()) return resultat(u, demande.jour(), deja);
+        List<Consommation> remplacees = consommations.findByUtilisateurIdAndIdIn(u.getId(), ids);
+        if (remplacees.isEmpty() || remplacees.size() != Set.copyOf(ids).size()) {
+            throw conflict("Ce repas a changé depuis. Relis-le avant de le corriger.");
+        }
+        List<Consommation> nouvelles = aAjouter(u, demande);
+        if (remplacees.stream().map(Consommation::getLot).distinct().count() == 1) {
+            reprendreLeRepas(remplacees.getFirst(), nouvelles);
+        }
+        consommations.deleteAll(remplacees);
+        consommations.flush();
+        return enregistrer(u, demande.jour(), demande.cle(), nouvelles);
     }
 
     @Transactional
@@ -96,6 +128,21 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
                 .toList();
         if (copies.isEmpty()) throw notFound("Rien à reprendre ce jour-là");
         return enregistrer(u, demande.vers(), demande.cle(), copies);
+    }
+
+    // WHY: un seul aliment noté suffit à dire que l'athlète a tenu son journal ce jour-là. Compléter avec
+    // le planning compterait deux fois un repas mangé autrement que prévu.
+    @Transactional
+    @Override
+    public boolean noterCeQuiEtaitPrevu(String username, LocalDate jour) {
+        Utilisateur u = utilisateur(username);
+        if (!consommations.duJour(u.getId(), jour).isEmpty()) return false;
+        List<Consommation> prevues = repasPrevus.deLUtilisateur(u.getId()).stream()
+                .filter(p -> p.getJourSemaine() == jour.getDayOfWeek())
+                .flatMap(p -> lignes(p, p.getMoment()).stream()).toList();
+        if (prevues.isEmpty()) return false;
+        enregistrer(u, jour, "semaine-" + jour, prevues);
+        return true;
     }
 
     @Transactional
@@ -121,6 +168,20 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
         consommations.deleteAll(consommations.findByUtilisateurIdAndIdIn(u.getId(), ids));
         consommations.flush();
         return journee(u, jour);
+    }
+
+    @Transactional
+    @Override
+    public JourneeDto remettre(String username, LocalDate jour, List<LigneRetireeDto> retirees) {
+        Utilisateur u = utilisateur(username);
+        Map<Long, Aliment> parId = aliments.charger(u.getId(),
+                retirees.stream().map(LigneRetireeDto::alimentId).distinct().toList());
+        List<Consommation> lignes = retirees.stream()
+                .map(l -> Consommation.builder().moment(l.moment()).aliment(parId.get(l.alimentId()))
+                        .quantiteG(l.quantiteG()).unite(l.unite()).quantite(l.quantite()).lot(l.lot())
+                        .lotNom(l.lotNom()).repasPrevuId(l.repasPrevuId()).build())
+                .toList();
+        return enregistrer(u, jour, UUID.randomUUID().toString(), lignes).journee();
     }
 
     @Transactional(readOnly = true)
@@ -164,17 +225,27 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
         }).toList();
     }
 
+    private void rejoindre(Utilisateur u, Long id, List<Consommation> nouvelles) {
+        consommations.findByUtilisateurIdAndIdIn(u.getId(), List.of(id)).stream().findFirst().ifPresent(voisine -> {
+            if (voisine.getLot() == null) voisine.setLot(nouveauLot());
+            reprendreLeRepas(voisine, nouvelles);
+        });
+    }
+
+    private static void reprendreLeRepas(Consommation ancienne, List<Consommation> nouvelles) {
+        nouvelles.forEach(c -> {
+            c.setRepasPrevuId(ancienne.getRepasPrevuId());
+            if (ancienne.getLot() == null) return;
+            c.setLot(ancienne.getLot());
+            c.setLotNom(ancienne.getLotNom());
+        });
+    }
+
     private List<Consommation> aAjouter(Utilisateur u, AjoutRepasRequest demande) {
         if (demande.repasPrevuId() != null) {
             RepasPrevu prevu = repasPrevus.findByIdAndUtilisateurId(demande.repasPrevuId(), u.getId())
                     .orElseThrow(() -> notFound("repas prévu", demande.repasPrevuId()));
-            List<Consommation> lignes = prevu.getRecette() != null
-                    ? recette(prevu.getRecette(), demande.moment(), prevu.getQuantite())
-                    : List.of(Consommation.builder().moment(demande.moment()).aliment(prevu.getAliment())
-                            .quantiteG(prevu.getQuantiteG()).unite(prevu.getUnite()).quantite(prevu.getQuantite())
-                            .build());
-            lignes.forEach(c -> c.setRepasPrevuId(prevu.getId()));
-            return lignes;
+            return lignes(prevu, demande.moment());
         }
         if (demande.recetteId() != null) {
             Recette recette = recettes.findByIdAndUtilisateurId(demande.recetteId(), u.getId())
@@ -185,10 +256,22 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
         if (lignes.isEmpty()) throw badRequest("Il n'y a rien à ajouter");
         Map<Long, Aliment> parId = aliments.charger(u.getId(),
                 lignes.stream().map(LigneRequest::alimentId).distinct().toList());
+        String lot = lignes.size() > 1 ? nouveauLot() : null;
         return lignes.stream()
                 .map(l -> Consommation.builder().moment(demande.moment()).aliment(parId.get(l.alimentId()))
-                        .quantiteG(l.quantiteG()).unite(l.uniteOuGrammes()).quantite(l.quantiteSaisie()).build())
+                        .quantiteG(l.quantiteG()).unite(l.uniteOuGrammes()).quantite(l.quantiteSaisie()).lot(lot)
+                        .build())
                 .toList();
+    }
+
+    private List<Consommation> lignes(RepasPrevu prevu, MomentRepas moment) {
+        List<Consommation> lignes = prevu.getRecette() != null
+                ? recette(prevu.getRecette(), moment, prevu.getQuantite())
+                : List.of(Consommation.builder().moment(moment).aliment(prevu.getAliment())
+                        .quantiteG(prevu.getQuantiteG()).unite(prevu.getUnite()).quantite(prevu.getQuantite())
+                        .build());
+        lignes.forEach(c -> c.setRepasPrevuId(prevu.getId()));
+        return lignes;
     }
 
     private List<Consommation> recette(Recette recette, MomentRepas moment, double portions) {

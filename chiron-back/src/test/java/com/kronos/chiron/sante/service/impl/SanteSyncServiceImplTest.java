@@ -425,6 +425,30 @@ class SanteSyncServiceImplTest {
     }
 
     @Test
+    void syncRecent_exerciseOverlappingASessionLeftOpen_isRecordedOnItsOwn() {
+        SanteActivite oubliee = SanteActivite.builder().id(9L).utilisateur(user)
+                .source(SourceActivite.CHIRON_MUSCU).typeActivite(TypeActivite.MUSCULATION)
+                .startTime(java.time.LocalDateTime.of(2026, 8, 17, 8, 0))
+                .endTime(java.time.LocalDateTime.of(2026, 8, 18, 9, 0))
+                .statutEnrichissement(StatutEnrichissement.EN_ATTENTE).build();
+        when(fitbitService.getValidToken("athlete")).thenReturn("token");
+        when(fitbitClient.listDataPoints(eq("token"), eq(GoogleHealthDataType.EXERCISE), any(), any()))
+                .thenReturn(new tools.jackson.databind.json.JsonMapper().readTree(EXERCICE_MUSCU_JSON));
+        when(santeActiviteRepository.findFirstByUtilisateurAndSourceAndStartTimeLessThanAndEndTimeGreaterThan(
+                eq(user), eq(SourceActivite.CHIRON_MUSCU), any(), any())).thenReturn(Optional.of(oubliee));
+        when(santeActiviteRepository.findByUtilisateurAndStartTimeAndSource(eq(user), any(),
+                eq(SourceActivite.GOOGLE_DETECTE))).thenReturn(Optional.empty());
+
+        santeSyncService.syncRecent("athlete", 1);
+
+        ArgumentCaptor<SanteActivite> captor = ArgumentCaptor.forClass(SanteActivite.class);
+        verify(santeActiviteRepository).save(captor.capture());
+        assertThat(captor.getValue().getSource()).isEqualTo(SourceActivite.GOOGLE_DETECTE);
+        assertThat(captor.getValue().getCalories()).isEqualTo(406);
+        assertThat(oubliee.getExternalId()).isNull();
+    }
+
+    @Test
     void syncRecent_exerciseOverlappingChironSeanceWithExternalIdAlready_doesNotOverwriteIt() {
         SanteActivite chironRow = SanteActivite.builder().id(9L).utilisateur(user)
                 .source(SourceActivite.CHIRON_MUSCU).typeActivite(TypeActivite.MUSCULATION)

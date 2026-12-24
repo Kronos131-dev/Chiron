@@ -264,3 +264,18 @@ export function musclesSollicites(
     .map(([muscle, series]) => ({ muscle, series }))
     .sort((a, b) => b.series - a.series);
 }
+
+export function decrireLaSeance(
+  exercices: ExerciceForm[],
+  affiche: string | null,
+  conseil: string | null = null,
+): string {
+  const lignes = exercices.map(({ nom, series }) => {
+    const dites = series.map(
+      ({ reps, poids, faite }) => `${reps ?? 0} x ${poids ?? 0} kg ${faite ? 'faite' : 'à faire'}`,
+    );
+    return `${nom} : ${dites.join(', ')}`;
+  });
+  const conseils = conseil ? [`Conseil affiché : ${conseil}`] : [];
+  return [`Exercice affiché : ${affiche ?? 'aucun'}`, ...lignes, ...conseils].join('\n');
+}

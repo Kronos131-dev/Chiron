@@ -30,19 +30,7 @@
         {{ 'reseau.horsLigne' | t }}
       </button>
     }
-    @if (showInfo()) {
-      <button
-        appBouton
-        type="button"
-        ton="discret"
-        taille="icone"
-        class="shrink-0"
-        [attr.aria-label]="'header.discover' | t"
-        (click)="ouvrirGuide()"
-      >
-        <ng-icon name="phosphorInfo" size="1.5rem" />
-      </button>
-    }
+    <ng-content />
     @if (!showBack()) {
       <button
         type="button"

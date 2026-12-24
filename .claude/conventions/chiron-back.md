@@ -71,7 +71,8 @@ module-local Spring configuration (`nutrition/configuration/OlympusDbConfig`).
 | `exercice/` | the exercise library: `ExerciceDefinition`, `MuscleGroup`, `TypeEquipement`, `NiveauDifficulte`, `ExerciceDataImporter` |
 | `utilisateur/` | `Utilisateur` and its enums (`Role`, `Sexe`, `NiveauExperience`, `ObjectifPrincipal`), profile and settings |
 | `auth/` | registration, login, password reset, `EmailService` |
-| `coach/` | the AI subsystem — `agent/` (`ChironAgent`, `ChironAgentRouter`, `ConversationMemoryManager`, `AiUnavailableException`), `tools/` (the eight `@Tool` beans), `configuration/ChironConfig` and `configuration/ModeleIaConfig`, plus conversations and memory notes |
+| `coach/` | the AI coach — `agent/` (the loop and the instructions), `tools/` (the catalogue shared with MCP), `service/` (context, conversations, notes, undo), `controller/` (stream) |
+| `mcp/` | the same tools for an external assistant: protocol, OAuth, read-only access, ready-made prompts |
 | `journalier/` | `EtatJournalier` and `RecoveryService` |
 | `performance/` | `PerformanceRecord`, `PerformanceTier`, 1RM and tiers |
 | `agora/` | the social listing |
@@ -140,32 +141,33 @@ than in error.
 
 Read `.claude/skills/add-ai-tool/SKILL.md` before changing anything here.
 
-- `coach/agent/ChironAgent` is a single-method LangChain4j interface,
-  `String chat(@MemoryId String memoryId, @UserMessage String userMessage)`, carrying a long French
-  `@SystemMessage` split into rule blocks (STYLE, SÉANCE, BIBLIOTHÈQUE, NUTRITION, FITBIT, MÉMOIRE
-  LONG-TERME…). Each block names the tools it may use in brackets, e.g. `[startSession]`, `[addSet]`.
-  **This prompt is the main lever on coach behaviour.**
-- `coach/configuration/ModeleIaConfig` builds the only two `ChatModel` beans — `modeleConversation`
-  (90 s) and `modeleVoix` (3 s) — both `OpenAiChatModel` pointed at OpenRouter, because OpenRouter
-  speaks the OpenAI protocol. The model is pinned to a dated version, never an alias.
-- `coach/configuration/ChironConfig` builds one `AiServices` proxy of that interface on
-  `modeleConversation`, with the eight tool beans and the `ChatMemoryProvider`.
-- The tool beans are `@Component`s in `coach/tools/`: `WorkoutTools` (41 tools, the writes), `NutritionTools`,
-  `MemoryTools`, `RecoveryTools`, `AdaptiveTools`, `FitbitTools`, `AppGuideTools`,
-  `AnalyseDieteTools`. A tool method is annotated `@Tool("description en français")` and takes the
-  caller as `@ToolMemoryId String userId`.
-- `coach/agent/ChironAgentRouter` retries twice on transient errors (503, unavailable, overloaded,
-  timeout, deadline, 429, rate limit), resets memory before each retry, then throws
-  `AiUnavailableException`. There is one model, so there is no fallback to another provider.
-- `coach/agent/ConversationMemoryManager` keys memory by **conversation id**, not by user —
-  `MessageWindowChatMemory.withMaxMessages(20)`. Replay from the database reinjects USER and AI text
-  only, never tool calls, so that an orphaned tool request cannot break the next call.
-- `ChatController` prepends the language directive, a `SYSTEM CONTEXT` line and the ten most recent
-  `ChironMemoryNote`s to every user message.
+One catalogue of tools, two callers: the coach in the app and an external assistant through MCP.
+
+- `coach/agent/MoteurCoach` is the loop: it streams the reply, runs the tools asked for, feeds the
+  results back, up to 12 steps. It replaces LangChain4j's `AiServices`, which cannot retry one step
+  without replaying the writes of the previous ones. Reads run in parallel, writes one by one.
+- `coach/agent/Consigne` holds the instructions. **Nothing variable goes in it**: with the tools, in
+  alphabetical order, it is the prefix the provider keeps in cache.
+- `coach/service/` builds each request from the database: `ContexteAthleteService` (date, profile,
+  notes, form, today's meals), `PreparationDuTour` (order of the messages),
+  `ResumeConversationService` (running summary). No memory lives in the process.
+- `coach/tools/CatalogueOutils` discovers the `@Tool` methods of every `Outillage` bean and wraps each
+  call: transaction, one write at a time per athlete, duplicate guard, trace in `action_coach`, undo.
+  A tool takes a `Tour` as `@ToolMemoryId`, carries `@Acces`, and returns a `Resultat`.
+- `coach/controller/FluxChat` serves the stream. The key sent with each message makes it replayable:
+  the same key returns the stored reply or joins the turn still running.
+- `coach/configuration/ModeleIaConfig` builds the conversation model, pinned to a dated version.
+  `core/ia/ModeleStructure` makes single calls that return JSON: session phrases, meals.
+- `core/ia/service/MesureIa` records every call in `appel_ia` (never what was said) and applies the
+  daily quota.
+- `mcp/service/ServeurMcp` speaks two generations of the protocol on one address: `initialize` for
+  current clients, and 2026-07-28 without a handshake. `DemandePrete` holds the ready-made prompts.
+- The model observes, Java computes: raw or cooked weights, macros, next loads and records are never
+  asked of the model.
 
 ## Database
 
-Migrations in `src/main/resources/db/migration/`, named `V<n>__snake_case.sql`, currently V0 to V44.
+Migrations in `src/main/resources/db/migration/`, named `V<n>__snake_case.sql`, currently V0 to V85.
 `ddl-auto: validate` — an entity field without a migration fails startup. V34 to V36 were deleted
 after having run in production, which is why `spring.flyway.ignore-migration-patterns: "*:missing"` is
 set. **An applied migration is never edited**; a hook blocks it. Apply the `add-flyway-migration`

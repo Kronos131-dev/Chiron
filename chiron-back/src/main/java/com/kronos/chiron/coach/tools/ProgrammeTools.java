@@ -1,175 +1,325 @@
 package com.kronos.chiron.coach.tools;
 
-import static java.util.stream.Collectors.joining;
-
+import com.kronos.chiron.coach.model.Retour;
+import com.kronos.chiron.coach.tools.Acces.Nature;
+import com.kronos.chiron.coach.tools.ModificationProgramme.Action;
+import com.kronos.chiron.coach.tools.Resultat.Carte;
 import com.kronos.chiron.exercice.dto.ExerciceDefinitionDto;
+import com.kronos.chiron.exercice.model.ExerciceDefinition;
 import com.kronos.chiron.exercice.service.ExerciceDefinitionService;
+import com.kronos.chiron.programme.dto.PropositionSeanceDto;
 import com.kronos.chiron.programme.service.ProgrammeService;
 import com.kronos.chiron.seance.dto.ExerciceDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.dto.SerieDto;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
+import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.model.Seance;
+import com.kronos.chiron.seance.persistence.PremiereFois;
+import com.kronos.chiron.seance.persistence.SeanceRepository;
+import com.kronos.chiron.seance.service.EcritureSeance;
 import com.kronos.chiron.seance.service.Soulevement;
+import com.kronos.chiron.utilisateur.model.Utilisateur;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolMemoryId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
+import java.util.Objects;
+
+import static com.kronos.chiron.core.exceptions.ErrorFactory.badRequest;
+import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
+import static com.kronos.chiron.core.recherche.Rapprochement.normaliser;
+import static java.util.stream.Collectors.joining;
 
 @Component
 @RequiredArgsConstructor
-public class ProgrammeTools {
+class ProgrammeTools implements Outillage {
 
     private static final int REPOS_MIN = 15;
     private static final int REPOS_MAX = 900;
-    private static final String INTROUVABLE = "Programme ou position introuvable. Relis getProgrammesModifiables.";
-    private static final String EXERCICE_INCONNU = "Exercice inconnu de la bibliothèque. Utilise rechercherExercices.";
-    private static final String REPOS_INVALIDE = "Le repos doit être compris entre 15 et 900 secondes.";
+    private static final int SERIES_MAX = 20;
+    private static final int REPS_MAX = 1000;
+    private static final double POIDS_MAX = 1000;
+    private static final int TITRE_MAX = 120;
+    private static final int SEMAINES_AVANT_ROTATION = 8;
+    private static final int ALTERNATIVES = 2;
 
     private final ProgrammeService programmes;
     private final ExerciceDefinitionService exercices;
+    private final SeanceRepository seances;
     private final SeanceMapper mapper;
-    private final ToolUserResolver toolUserResolver;
+    private final Bibliotheque bibliotheque;
+    private final Athletes athletes;
+    private final Clock clock;
 
-    @Tool("Liste les programmes de l'utilisateur avec leur identifiant et, pour chaque exercice, sa position, ses séries, son repos et sa consigne. À lire juste avant toute modification.")
-    public String getProgrammesModifiables(@ToolMemoryId String memoryId) {
-        List<Seance> miens = programmes.getProgrammes(username(memoryId));
-        if (miens.isEmpty()) return "Aucun programme.";
-        return miens.stream().map(mapper::toDto).map(this::decrire).collect(joining("\n\n"));
+    @Tool("Lit les programmes avec leur identifiant et, pour chaque exercice, sa position, ses séries, son repos et sa consigne. Indique aussi le programme à faire ensuite. À lire juste avant modifierProgramme.")
+    @Acces(value = Nature.LECTURE, titre = "Lire les programmes")
+    public Resultat lireProgrammes(@ToolMemoryId Tour tour,
+            @P(value = "Ne garder que les programmes dont le nom contient ce texte", required = false) String nom,
+            @P(value = "Nom d'un autre athlète au profil public ; vide pour l'utilisateur", required = false) String athlete) {
+        Utilisateur vise = athletes.consultable(tour, athlete);
+        List<Seance> trouves = nommes(vise.getUsername(), nom);
+        if (trouves.isEmpty()) return Resultat.lu("Aucun programme.");
+        String liste = trouves.stream().map(mapper::toDto).map(ProgrammeTools::decrire).collect(joining("\n\n"));
+        String suite = vise.getId().equals(tour.utilisateurId())
+                ? programmes.getPropositions(vise.getUsername()).stream().filter(PropositionSeanceDto::suggeree)
+                        .findFirst().map(p -> "\n\nÀ faire ensuite, d'après son cycle : « " + p.titre() + " ».")
+                        .orElse("")
+                : "";
+        return Resultat.lu(liste + suite);
     }
 
-    @Tool("Modifie un exercice d'un programme : remplacement, séries cibles, repos ou consigne. Un paramètre absent reste inchangé.")
-    public String modifierExerciceDuProgramme(@ToolMemoryId String memoryId, Long programmeId,
-            @P("Position de l'exercice dans le programme, à partir de 1") Integer position,
-            @P("Nom actuel de l'exercice à cette position, pour éviter toute erreur") String nomActuel,
-            @P(value = "Nom exact du nouvel exercice, pour le remplacer", required = false) String nouvelExercice,
-            @P(value = "Liste complète des séries cibles", required = false) List<SerieCible> series,
-            @P(value = "Repos entre les séries, en secondes", required = false) Integer reposSecondes,
-            @P(value = "Consigne technique affichée pendant la séance", required = false) String consigne,
-            @P(value = "true si l'exercice se fait un côté à la fois ; les reps sont alors celles de chaque côté", required = false) Boolean unCoteALaFois) {
-        if (reposInvalide(reposSecondes)) return REPOS_INVALIDE;
-        SeanceDto programme = lire(memoryId, programmeId).orElse(null);
-        if (programme == null || !designe(programme, position, nomActuel)) return INTROUVABLE;
-        ExerciceDefinitionDto definition = null;
-        if (estRempli(nouvelExercice)) {
-            definition = trouver(nouvelExercice).orElse(null);
-            if (definition == null) return EXERCICE_INCONNU;
+    @Tool("Crée un programme en un seul appel, avec tous ses exercices. Une liste vide crée un programme vide.")
+    @Acces(value = Nature.ECRITURE, titre = "Créer un programme")
+    public Resultat creerProgramme(@ToolMemoryId Tour tour, @P("Titre du programme") String titre,
+            @P("Exercices dans l'ordre de la séance") List<ExerciceCible> exercices) {
+        if (Ecrits.estVide(titre) || titre.strip().length() > TITRE_MAX) {
+            throw badRequest("Donne un titre de " + TITRE_MAX + " caractères au plus.");
         }
-        List<ExerciceDto> liste = new ArrayList<>(programme.exercices());
-        ExerciceDto avant = liste.get(position - 1);
-        boolean parDefaut = definition == null ? avant.unilateral() : definition.unilateral();
-        boolean unilateral = unCoteALaFois == null ? parDefaut : unCoteALaFois;
-        boolean memeFaconDeNoter = definition == null && unilateral == avant.unilateral();
-        liste.set(position - 1, new ExerciceDto(null,
-                definition == null ? avant.nom() : definition.nomFr(),
-                consigne == null ? avant.commentaire() : consigne.strip(),
-                definition == null ? avant.exerciceDefinitionId() : definition.id(),
-                series == null || series.isEmpty() ? avant.series() : enSeries(series),
+        List<ExerciceDto> contenu = exercices == null ? List.of() : exercices.stream().map(this::creer).toList();
+        String username = athletes.de(tour).getUsername();
+        SeanceDto cree = enregistrer(username, new SeanceDto(null, titre.strip(), null, null, null, 0, false, null,
+                contenu));
+        return Resultat.ecrit("Programme créé, visible dans l'onglet Programmes.\n" + decrire(cree),
+                new Carte("Programme « " + cree.titre() + " » créé", resumer(cree)),
+                new Retour.ProgrammeCree(cree.id(), sansSonAuteur(cree)));
+    }
+
+    @Tool("Modifie un programme existant, tous les changements en un seul appel. Lis d'abord lireProgrammes, décris le changement à l'athlète et attends son accord.")
+    @Acces(value = Nature.DESTRUCTION, titre = "Modifier un programme")
+    public Resultat modifierProgramme(@ToolMemoryId Tour tour,
+            @P("Identifiant lu dans lireProgrammes") Long programmeId,
+            @P("Changements à faire") List<ModificationProgramme> modifications) {
+        if (modifications == null || modifications.isEmpty()) throw badRequest("Aucune modification donnée.");
+        String username = athletes.de(tour).getUsername();
+        SeanceDto avant = programmes.getProgrammes(username).stream()
+                .filter(p -> p.getId().equals(programmeId)).findFirst().map(mapper::toDto)
+                .orElseThrow(() -> notFound("Programme introuvable. Relis lireProgrammes."));
+        List<ExerciceDto> apres = appliquer(avant.exercices(), modifications);
+        SeanceDto modifie = enregistrer(username, new SeanceDto(avant.id(), avant.titre(), avant.note(),
+                avant.startTime(), avant.endTime(), avant.weekNumber(), false, null, apres));
+        return Resultat.ecrit("Programme modifié.\n" + decrire(modifie),
+                new Carte("Programme « " + modifie.titre() + " » modifié",
+                        modifications.stream().map(ProgrammeTools::resumer).toList()),
+                new Retour.ProgrammeModifie(sansSonAuteur(avant), sansSonAuteur(modifie)));
+    }
+
+    @Tool("Repère les exercices d'un programme pratiqués depuis plus de 8 semaines et propose des alternatives pour le même muscle et le même matériel.")
+    @Acces(value = Nature.LECTURE, titre = "Proposer une rotation")
+    public Resultat proposerRotation(@ToolMemoryId Tour tour,
+            @P(value = "Nom du programme ; vide pour tous", required = false) String programme) {
+        String username = athletes.de(tour).getUsername();
+        Map<Long, ExerciceDefinition> fiches = new LinkedHashMap<>();
+        nommes(username, programme).stream().flatMap(p -> p.getExercices().stream()).map(Exercice::getDefinition)
+                .filter(Objects::nonNull).forEach(fiche -> fiches.putIfAbsent(fiche.getId(), fiche));
+        if (fiches.isEmpty()) return Resultat.lu("Aucun exercice de la bibliothèque dans ces programmes.");
+        LocalDateTime seuil = LocalDateTime.now(clock).minusWeeks(SEMAINES_AVANT_ROTATION);
+        List<PremiereFois> anciens = seances.findPremieresFois(username, fiches.keySet()).stream()
+                .filter(p -> p.getPremiereFois().isBefore(seuil))
+                .sorted(Comparator.comparing(PremiereFois::getPremiereFois)).toList();
+        if (anciens.isEmpty()) {
+            return Resultat.lu("Aucun exercice n'est pratiqué depuis plus de " + SEMAINES_AVANT_ROTATION
+                    + " semaines : pas de rotation à prévoir.");
+        }
+        return Resultat.lu(anciens.stream().map(ancien -> rotation(fiches, ancien)).collect(joining("\n")));
+    }
+
+    private String rotation(Map<Long, ExerciceDefinition> fiches, PremiereFois ancien) {
+        ExerciceDefinition fiche = fiches.get(ancien.getDefinitionId());
+        long semaines = ChronoUnit.WEEKS.between(ancien.getPremiereFois().toLocalDate(), LocalDate.now(clock));
+        String alternatives = fiche.getMusclePrincipal() == null || fiche.getTypeEquipement() == null
+                ? ""
+                : exercices.search(null, fiche.getMusclePrincipal().name(), fiche.getTypeEquipement().name(), null)
+                        .stream().filter(e -> !fiches.containsKey(e.id())).limit(ALTERNATIVES).map(Bibliotheque::nom)
+                        .collect(joining(", "));
+        return "- " + fiche.nomAffiche() + " depuis " + semaines + " semaines"
+                + (alternatives.isEmpty() ? "" : ", alternatives : " + alternatives);
+    }
+
+    private List<Seance> nommes(String username, String nom) {
+        List<Seance> tous = programmes.getProgrammes(username);
+        if (Ecrits.estVide(nom)) return tous;
+        String cherche = normaliser(nom);
+        List<Seance> trouves = tous.stream()
+                .filter(p -> p.getTitre() != null && normaliser(p.getTitre()).contains(cherche)).toList();
+        if (trouves.isEmpty()) {
+            throw notFound("Aucun programme « " + nom.strip() + " ». Programmes existants : "
+                    + tous.stream().map(Seance::getTitre).collect(joining(", ")) + ".");
+        }
+        return trouves;
+    }
+
+    private List<ExerciceDto> appliquer(List<ExerciceDto> exercices, List<ModificationProgramme> modifications) {
+        List<List<ExerciceDto>> places = new ArrayList<>();
+        for (ExerciceDto exercice : exercices)
+            places.add(new ArrayList<>(List.of(exercice)));
+        List<List<ExerciceDto>> avantChaquePlace = new ArrayList<>();
+        for (int i = 0; i <= exercices.size(); i++)
+            avantChaquePlace.add(new ArrayList<>());
+        for (ModificationProgramme m : modifications) {
+            if (m == null || m.action() == null) throw badRequest("Chaque modification demande une action.");
+            verifierLeRepos(m.repos());
+            if (m.action() == Action.AJOUTER) {
+                int rang = m.position() == null
+                        ? exercices.size()
+                        : Math.clamp(m.position() - 1L, 0, exercices.size());
+                avantChaquePlace.get(rang).add(ajoute(m));
+                continue;
+            }
+            int rang = placeDesignee(exercices, m);
+            if (m.action() == Action.RETIRER) places.set(rang, List.of());
+            else
+                places.set(rang, List.of(change(exercices.get(rang), m)));
+        }
+        List<ExerciceDto> resultat = new ArrayList<>();
+        for (int i = 0; i <= exercices.size(); i++) {
+            resultat.addAll(avantChaquePlace.get(i));
+            if (i < exercices.size()) resultat.addAll(places.get(i));
+        }
+        if (resultat.isEmpty()) throw badRequest("Un programme garde au moins un exercice : rien n'a été modifié.");
+        return resultat;
+    }
+
+    private static int placeDesignee(List<ExerciceDto> exercices, ModificationProgramme m) {
+        Integer position = m.position();
+        boolean bonnePlace = position != null && position >= 1 && position <= exercices.size()
+                && m.nomActuel() != null
+                && normaliser(m.nomActuel()).equals(normaliser(exercices.get(position - 1).nom()));
+        if (!bonnePlace) {
+            throw badRequest("La position " + position + " n'est pas « " + m.nomActuel()
+                    + " ». Relis lireProgrammes : rien n'a été modifié.");
+        }
+        return position - 1;
+    }
+
+    private ExerciceDto change(ExerciceDto avant, ModificationProgramme m) {
+        ExerciceDefinitionDto fiche = null;
+        if (m.action() == Action.REMPLACER) {
+            if (Ecrits.estVide(m.exercice())) throw badRequest("Donne le nom du nouvel exercice.");
+            fiche = bibliotheque.exiger(m.exercice());
+        }
+        boolean parDefaut = fiche == null ? avant.unilateral() : fiche.unilateral();
+        boolean unilateral = m.unCoteALaFois() == null ? parDefaut : m.unCoteALaFois();
+        boolean memeFaconDeNoter = fiche == null && unilateral == avant.unilateral();
+        return new ExerciceDto(null, fiche == null ? avant.nom() : Bibliotheque.nom(fiche),
+                m.consigne() == null ? avant.commentaire() : m.consigne().strip(),
+                fiche == null ? avant.exerciceDefinitionId() : fiche.id(),
+                m.series() == null || m.series().isEmpty() ? avant.series() : enSeries(m.series()),
                 avant.blockId(), avant.blockType(), null, null, unilateral,
-                reposSecondes == null ? avant.reposSecondes() : reposSecondes,
-                memeFaconDeNoter ? avant.charges() : null));
-        return enregistrer(memoryId, programme, liste);
+                m.repos() == null ? avant.reposSecondes() : m.repos(), memeFaconDeNoter ? avant.charges() : null);
     }
 
-    @Tool("Ajoute un exercice à un programme existant, à la position voulue ou à la fin.")
-    public String ajouterExerciceAuProgramme(@ToolMemoryId String memoryId, Long programmeId,
-            @P("Nom exact de l'exercice dans la bibliothèque") String nomExercice,
-            @P("Liste des séries cibles") List<SerieCible> series,
-            @P(value = "Position voulue, à partir de 1", required = false) Integer position,
-            @P(value = "Repos entre les séries, en secondes", required = false) Integer reposSecondes,
-            @P(value = "Consigne technique", required = false) String consigne) {
-        if (reposInvalide(reposSecondes)) return REPOS_INVALIDE;
-        if (series == null || series.isEmpty()) return "Donne au moins une série.";
-        SeanceDto programme = lire(memoryId, programmeId).orElse(null);
-        if (programme == null) return INTROUVABLE;
-        ExerciceDefinitionDto definition = estRempli(nomExercice) ? trouver(nomExercice).orElse(null) : null;
-        if (definition == null) return EXERCICE_INCONNU;
-        List<ExerciceDto> liste = new ArrayList<>(programme.exercices());
-        int rang = position == null ? liste.size() : Math.clamp(position - 1L, 0, liste.size());
-        liste.add(rang, new ExerciceDto(null, definition.nomFr(), consigne, definition.id(), enSeries(series), null,
-                null, null, null, definition.unilateral(), reposSecondes));
-        return enregistrer(memoryId, programme, liste);
+    private ExerciceDto ajoute(ModificationProgramme m) {
+        if (Ecrits.estVide(m.exercice())) throw badRequest("Donne le nom de l'exercice à ajouter.");
+        if (m.series() == null || m.series().isEmpty()) {
+            throw badRequest("Donne les séries de « " + m.exercice() + " ».");
+        }
+        ExerciceDefinitionDto fiche = bibliotheque.exiger(m.exercice());
+        return new ExerciceDto(null, Bibliotheque.nom(fiche), m.consigne(), fiche.id(), enSeries(m.series()), null,
+                null, null, null, m.unCoteALaFois() == null ? fiche.unilateral() : m.unCoteALaFois(), m.repos());
     }
 
-    @Tool("Retire un exercice d'un programme.")
-    public String retirerExerciceDuProgramme(@ToolMemoryId String memoryId, Long programmeId,
-            @P("Position de l'exercice, à partir de 1") Integer position,
-            @P("Nom actuel de l'exercice à cette position") String nomActuel) {
-        SeanceDto programme = lire(memoryId, programmeId).orElse(null);
-        if (programme == null || !designe(programme, position, nomActuel)) return INTROUVABLE;
-        if (programme.exercices().size() == 1) return "C'est le seul exercice du programme : rien n'a été retiré.";
-        List<ExerciceDto> liste = new ArrayList<>(programme.exercices());
-        liste.remove(position - 1);
-        return enregistrer(memoryId, programme, liste);
+    private ExerciceDto creer(ExerciceCible cible) {
+        if (cible == null || Ecrits.estVide(cible.nom())) throw badRequest("Un exercice n'a pas de nom.");
+        if (cible.series() == null || cible.series() < 1 || cible.series() > SERIES_MAX) {
+            throw badRequest("Donne entre 1 et " + SERIES_MAX + " séries pour « " + cible.nom() + " ».");
+        }
+        verifierLeRepos(cible.repos());
+        ExerciceDefinitionDto fiche = bibliotheque.exiger(cible.nom());
+        SerieCible serie = new SerieCible(cible.reps(), cible.poids());
+        return new ExerciceDto(null, Bibliotheque.nom(fiche), cible.consigne(), fiche.id(),
+                enSeries(Collections.nCopies(cible.series(), serie)), null, null, null, null, fiche.unilateral(),
+                cible.repos());
     }
 
-    private Optional<SeanceDto> lire(String memoryId, Long id) {
-        return programmes.getProgrammes(username(memoryId)).stream()
-                .filter(programme -> programme.getId().equals(id))
-                .findFirst()
-                .map(mapper::toDto);
+    private SeanceDto enregistrer(String username, SeanceDto programme) {
+        Seance enregistre = programmes.sauvegarderProgramme(username, programme);
+        seances.flush();
+        return mapper.toDto(enregistre);
     }
 
-    private String enregistrer(String memoryId, SeanceDto avant, List<ExerciceDto> liste) {
-        SeanceDto apres = new SeanceDto(avant.id(), avant.titre(), avant.note(), avant.startTime(), avant.endTime(),
-                avant.weekNumber(), false, null, liste);
-        programmes.sauvegarderProgramme(username(memoryId), apres);
-        return "Programme modifié.\n" + decrire(apres);
+    private static SeanceDto sansSonAuteur(SeanceDto p) {
+        return new SeanceDto(p.id(), p.titre(), p.note(), p.startTime(), p.endTime(), p.weekNumber(), false, null,
+                p.exercices());
     }
 
-    private Optional<ExerciceDefinitionDto> trouver(String nom) {
-        List<ExerciceDefinitionDto> trouves = exercices.search(nom, null, null, null);
-        return trouves.stream().filter(e -> nom.strip().equalsIgnoreCase(e.nomFr())).findFirst()
-                .or(() -> trouves.stream().findFirst());
+    private static List<SerieDto> enSeries(List<SerieCible> series) {
+        if (series.size() > SERIES_MAX) throw badRequest("Vingt séries au plus par exercice.");
+        return series.stream().map(ProgrammeTools::enSerie).toList();
     }
 
-    private String username(String memoryId) {
-        return toolUserResolver.load(memoryId).getUsername();
+    private static SerieDto enSerie(SerieCible serie) {
+        if (serie == null || serie.reps() == null || serie.reps() < 1 || serie.reps() > REPS_MAX) {
+            throw badRequest("Chaque série demande un nombre de répétitions réaliste.");
+        }
+        double poids = serie.poids() == null ? 0 : serie.poids();
+        if (poids < 0 || poids > POIDS_MAX) throw badRequest("Poids impossible : " + poids + " kg.");
+        return new SerieDto(poids, serie.reps(), null, null, null, null, null, null, null, null);
     }
 
-    private String decrire(SeanceDto programme) {
+    private static void verifierLeRepos(Integer secondes) {
+        if (secondes != null && (secondes < REPOS_MIN || secondes > REPOS_MAX)) {
+            throw badRequest("Le repos se donne entre " + REPOS_MIN + " et " + REPOS_MAX + " secondes.");
+        }
+    }
+
+    private static String decrire(SeanceDto programme) {
         StringBuilder texte = new StringBuilder("Programme #" + programme.id() + " « " + programme.titre() + " »");
+        if (programme.exercices().isEmpty()) texte.append("\nVide.");
         int position = 1;
         for (ExerciceDto exercice : programme.exercices()) {
-            texte.append("\n").append(position++).append(". ").append(exercice.nom()).append(" — ")
-                    .append(exercice.series().stream().map(ProgrammeTools::decrire).collect(joining(", ")));
+            texte.append("\n").append(position++).append(". ").append(exercice.nom()).append(" : ")
+                    .append(series(exercice));
             String convention = Soulevement.convention(exercice.charges() == null ? 1 : exercice.charges(),
                     exercice.unilateral(), null);
             if (!convention.isEmpty()) texte.append(" (").append(convention).append(")");
-            if (exercice.reposSecondes() != null)
-                texte.append(" ; repos ").append(exercice.reposSecondes()).append(" s");
-            if (exercice.blockType() != null) texte.append(" ; bloc ").append(exercice.blockType());
-            if (estRempli(exercice.commentaire())) texte.append(" ; consigne : ").append(exercice.commentaire());
+            if (exercice.reposSecondes() != null) {
+                texte.append(", repos ").append(exercice.reposSecondes()).append(" s");
+            }
+            if (exercice.blockType() != null) texte.append(", bloc ").append(exercice.blockType());
+            if (!Ecrits.estVide(exercice.commentaire())) {
+                texte.append(", consigne : ").append(exercice.commentaire().strip());
+            }
         }
         return texte.toString();
     }
 
-    private static String decrire(SerieDto serie) {
-        if (serie.dureeMin() != null) return serie.dureeMin() + " min";
-        String reps = serie.reps() + " reps";
-        return serie.poids() == null || serie.poids() == 0 ? reps : reps + " à " + serie.poids() + " kg";
+    private static List<String> resumer(SeanceDto programme) {
+        return programme.exercices().stream().map(e -> e.nom() + " : " + series(e)).toList();
     }
 
-    private static List<SerieDto> enSeries(List<SerieCible> series) {
-        return series.stream()
-                .map(s -> new SerieDto(s.poids(), s.reps(), null, null, null, null, null, null, null, null))
-                .toList();
+    private static String resumer(ModificationProgramme m) {
+        return switch (m.action()) {
+            case AJOUTER -> "Ajouté : " + m.exercice().strip();
+            case RETIRER -> "Retiré : " + m.nomActuel().strip();
+            case REMPLACER -> m.nomActuel().strip() + " → " + m.exercice().strip();
+            case REGLER -> "Réglé : " + m.nomActuel().strip();
+        };
     }
 
-    private static boolean designe(SeanceDto programme, Integer position, String nom) {
-        return position != null && position >= 1 && position <= programme.exercices().size() && nom != null
-                && nom.strip().equalsIgnoreCase(programme.exercices().get(position - 1).nom().strip());
+    private static String series(ExerciceDto exercice) {
+        Map<String, Integer> groupes = new LinkedHashMap<>();
+        exercice.series().forEach(serie -> groupes.merge(ecrire(serie), 1, Integer::sum));
+        return groupes.entrySet().stream()
+                .map(g -> (g.getValue() > 1 ? g.getValue() + " × " : "") + g.getKey())
+                .collect(joining(", "));
     }
 
-    private static boolean reposInvalide(Integer secondes) {
-        return secondes != null && (secondes < REPOS_MIN || secondes > REPOS_MAX);
-    }
-
-    private static boolean estRempli(String texte) {
-        return texte != null && !texte.isBlank();
+    private static String ecrire(SerieDto serie) {
+        if (serie.dureeMin() != null) return EcritureSeance.nombre(serie.dureeMin()) + " min";
+        return EcritureSeance.charge(serie.reps() == null ? 0 : serie.reps(),
+                serie.poids() == null ? 0 : serie.poids());
     }
 }

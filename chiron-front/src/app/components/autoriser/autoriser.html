@@ -20,16 +20,27 @@
       <p class="mt-4 text-encre-douce">
         {{ 'autoriser.origine' | t: { hote: etat.valeur.hote, compte: compte() } }}
       </p>
-      <ul class="mt-6 space-y-3">
-        @for (droit of droits; track droit) {
-          <li class="flex gap-3">
+      <app-segments
+        class="mt-6"
+        [libelle]="'autoriser.acces' | t"
+        [options]="choix"
+        [(valeur)]="acces"
+      />
+      <ul class="mt-6 space-y-3" aria-live="polite">
+        @for (droit of droits(); track droit.cle) {
+          <li class="flex gap-3" [class.text-encre-douce]="!droit.accorde">
             <ng-icon
-              name="phosphorCheck"
+              [name]="droit.accorde ? 'phosphorCheck' : 'phosphorProhibit'"
               size="1.375rem"
-              class="mt-0.5 shrink-0 text-action"
+              [class]="'mt-0.5 shrink-0' + (droit.accorde ? ' text-action' : '')"
               aria-hidden="true"
             />
-            {{ droit | t }}
+            <span [class.line-through]="!droit.accorde">
+              @if (!droit.accorde) {
+                <span class="sr-only">{{ 'autoriser.interdit' | t }}</span>
+              }
+              {{ droit.cle | t }}
+            </span>
           </li>
         }
       </ul>

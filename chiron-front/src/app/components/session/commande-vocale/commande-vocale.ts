@@ -1,5 +1,5 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { Component, Inject, computed } from '@angular/core';
+import { Component, Inject, computed, effect } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   phosphorArrowsLeftRight,
@@ -8,12 +8,9 @@ import {
   phosphorPencilSimple,
   phosphorPlus,
 } from '@ng-icons/phosphor-icons/regular';
-import { CatalogueService } from '../../../service/catalogue.service';
 import { I18nService } from '../../../service/i18n.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { Changement, LigneDeSeries } from '../../../shared/commande-seance';
-import { SerieForm } from '../../../shared/exercise-forms';
-import { cleUnitePoids } from '../../../shared/soulevement';
 import { Bouton } from '../../ui/bouton/bouton';
 import { Champ } from '../../ui/champ/champ';
 import { Saisie } from '../../ui/champ/saisie';
@@ -27,6 +24,7 @@ const TITRES: Record<EtapeDeCommande, string> = {
   texte: 'dicter.titre',
   envoi: 'dicter.titre',
   proposition: 'dicter.titreProposition',
+  applique: 'dicter.titreProposition',
   reponse: 'dicter.titreReponse',
 };
 
@@ -50,13 +48,11 @@ export class CommandeVocale {
   constructor(
     @Inject(DIALOG_DATA) protected readonly commande: CommandeSeance,
     private reference: DialogRef<AutreExercice>,
-    private catalogue: CatalogueService,
     private i18n: I18nService,
-  ) {}
-
-  protected appliquer(): void {
-    this.commande.appliquer();
-    this.reference.close();
+  ) {
+    effect(() => {
+      if (this.commande.etape() === 'applique') this.reference.close();
+    });
   }
 
   protected fermer(): void {
@@ -82,18 +78,6 @@ export class CommandeVocale {
     return nombre === 1
       ? this.i18n.t('execution.serie', { rang })
       : this.i18n.t('dicter.seriesDeA', { de: rang, a: rang + nombre - 1 });
-  }
-
-  protected charge(changement: Changement, serie: SerieForm, nombre = 1): string {
-    const reps = `${nombre > 1 ? `${nombre} × ` : ''}${serie.reps ?? 0} ${this.i18n.t('execution.reps')}`;
-    if (!serie.poids) return reps;
-    const fiche = this.catalogue.parId().get(changement.exercice.definitionId ?? 0) ?? null;
-    const poids = new Intl.NumberFormat(this.i18n.lang(), { maximumFractionDigits: 2 });
-    return this.i18n.t('dicter.charge', {
-      reps,
-      poids: poids.format(serie.poids),
-      unite: this.i18n.t(cleUnitePoids(changement.exercice, fiche)),
-    });
   }
 
   protected etat({ serie, nombre, nature }: LigneDeSeries): string {

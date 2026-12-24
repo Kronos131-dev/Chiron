@@ -1,8 +1,12 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpEvent, HttpEventType, HttpHeaders } from '@angular/common/http';
+import { Observable, mergeMap } from 'rxjs';
+import { ComparaisonHebdo } from '../shared/bilan-hebdo';
+import { ActionCoach, DemandeAuCoach, EvenementCoach, LecteurDeFlux } from '../shared/discussion';
 import {
   AjoutRepas,
+  RepasDecrit,
+  RepasNote,
   Aliment,
   AlimentRecent,
   BilanDuJour,
@@ -136,6 +140,7 @@ export interface ActionSeance {
   poids: number | null;
   reps: number | null;
   faite: boolean;
+  douteux: boolean;
 }
 
 export interface SeanceDictee {
@@ -146,11 +151,15 @@ export interface SeanceDictee {
     blockId: number | null;
     blockType: string | null;
     series: { poids: number | null; reps: number | null; faite: boolean }[];
+    definitionId: number | null;
   }[];
+  conseil: string | null;
+  langue: string;
 }
 
 export interface CommandeComprise {
   question: boolean;
+  reponse: string | null;
   actions: ActionSeance[];
 }
 
@@ -171,14 +180,6 @@ export interface ExerciceCatalogue {
   wodType: string | null;
 }
 
-/** Fournisseur d'IA du coach Chiron, choisi par l'utilisateur. */
-
-/** Réponse du coach IA, avec l'id de la conversation à laquelle l'échange est rattaché. */
-export interface ChatResponse {
-  conversationId: number;
-  reply: string;
-}
-
 /** Résumé d'une conversation pour le menu d'historique. */
 export interface ConversationSummary {
   id: number;
@@ -190,6 +191,7 @@ export interface ConversationSummary {
 export interface ConversationMessageDto {
   role: 'USER' | 'AI';
   content: string;
+  actions: ActionCoach[];
 }
 
 /**
@@ -229,26 +231,23 @@ export class ChironApi {
     return `${this.apiUrl}/images/${encodeURIComponent(iconName)}`;
   }
 
-  sendMessage(message: string, conversationId: number | null, language: string, seance?: string) {
-    return this.http.post<ChatResponse>(`${this.apiUrl}/chat`, {
-      message,
-      conversationId,
-      language,
-      ...(seance !== undefined && { seance }),
-    });
+  parlerAuCoach(demande: DemandeAuCoach): Observable<EvenementCoach> {
+    const lecteur = new LecteurDeFlux();
+    return this.http
+      .post(`${this.apiUrl}/chat/flux`, demande, {
+        observe: 'events',
+        reportProgress: true,
+        responseType: 'text',
+      })
+      .pipe(mergeMap((evenement) => lecteur.lire(texteRecu(evenement))));
   }
 
-  /**
-   * Triggers the termination of the current workout session via the AI backend.
-   *
-   * @param conversationId The conversation to append to, or null.
-   * @return An Observable emitting the backend's confirmation response.
-   */
-  endSession(conversationId: number | null, language: string) {
-    return this.http.post<ChatResponse>(`${this.apiUrl}/end-session`, {
-      conversationId,
-      language,
-    });
+  arreterLeCoach(cle: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/chat/flux/${cle}`);
+  }
+
+  annulerAction(id: number): Observable<ActionCoach> {
+    return this.http.post<ActionCoach>(`${this.apiUrl}/coach/actions/${id}/annulation`, null);
   }
 
   /** Liste les conversations de l'utilisateur, de la plus récente à la plus ancienne. */
@@ -712,8 +711,12 @@ export class ChironApi {
     });
   }
 
-  analyserRepas(texte: string, photo: string | null): Observable<LigneAnalysee[]> {
-    return this.http.post<LigneAnalysee[]>(`${this.nutrition}/analyse`, { texte, photo });
+  analyserRepas(texte: string, photos: string[], langue: string): Observable<LigneAnalysee[]> {
+    return this.http.post<LigneAnalysee[]>(`${this.nutrition}/analyse`, { texte, photos, langue });
+  }
+
+  noterRepas(repas: RepasDecrit): Observable<RepasNote> {
+    return this.http.post<RepasNote>(`${this.nutrition}/oracle`, repas);
   }
 
   comprendreLaCommande(demande: SeanceDictee): Observable<CommandeComprise> {
@@ -934,6 +937,28 @@ export class ChironApi {
     return this.http.get<Semaine>(`${this.apiUrl}/stats/semaine`, deMemoireDabord());
   }
 
+  getBilanHebdo(semaine: string): Observable<ComparaisonHebdo> {
+    return this.http.get<ComparaisonHebdo>(`${this.apiUrl}/stats/bilan-hebdo`, {
+      params: { semaine },
+    });
+  }
+
+  getClePush(): Observable<{ clePublique: string }> {
+    return this.http.get<{ clePublique: string }>(`${this.apiUrl}/push/cle-publique`);
+  }
+
+  getAppareilsPrevenus(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.apiUrl}/push/abonnement`);
+  }
+
+  prevenirCetAppareil(abonnement: PushSubscriptionJSON & { langue: string }): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/push/abonnement`, abonnement);
+  }
+
+  nePlusPrevenirCetAppareil(endpoint: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/push/abonnement`, { body: { endpoint } });
+  }
+
   getStatsVolume(weeks: number = 12): Observable<WeeklyVolumePoint[]> {
     return this.http.get<WeeklyVolumePoint[]>(`${this.apiUrl}/stats/volume?weeks=${weeks}`);
   }
@@ -993,6 +1018,7 @@ export interface AccesAssistant {
   nom: string;
   creeLe: string;
   utiliseLe: string | null;
+  lectureSeule: boolean;
 }
 
 export interface ClientAssistant {
@@ -1007,6 +1033,7 @@ export interface AutorisationAssistant {
   methode: string;
   etat: string | null;
   accordee: boolean;
+  lectureSeule: boolean;
 }
 
 export interface InfosCompte {
@@ -1419,6 +1446,7 @@ export interface SanteActiviteDto {
   typeActivite: TypeActivite;
   startTime: string;
   endTime: string;
+  dureeMin: number | null;
   calories: number | null;
   caloriesEstimees: boolean;
   fcMoyenne: number | null;
@@ -1486,4 +1514,11 @@ export interface PerformanceSummary {
   overallTierCategorie: string;
   poidsCorps: number | null;
   exercises: PerformanceExercise[];
+}
+
+function texteRecu(evenement: HttpEvent<string>): string {
+  if (evenement.type === HttpEventType.DownloadProgress && 'partialText' in evenement) {
+    return (evenement.partialText as string | undefined) ?? '';
+  }
+  return evenement.type === HttpEventType.Response ? (evenement.body ?? '') : '';
 }

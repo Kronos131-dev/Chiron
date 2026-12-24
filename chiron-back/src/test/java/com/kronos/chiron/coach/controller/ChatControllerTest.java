@@ -1,17 +1,15 @@
 package com.kronos.chiron.coach.controller;
 
+import java.nio.charset.StandardCharsets;
+import org.springframework.test.web.servlet.MvcResult;
+import com.kronos.chiron.core.exceptions.ErrorFactory;
+import com.kronos.chiron.coach.dto.ActionDto;
+import com.kronos.chiron.coach.agent.Ecoute;
 import tools.jackson.databind.json.JsonMapper;
-import com.kronos.chiron.coach.agent.ChironAgentRouter;
-import com.kronos.chiron.coach.agent.ConversationMemoryManager;
-import com.kronos.chiron.coach.model.AgentType;
-import com.kronos.chiron.coach.model.Conversation;
-import com.kronos.chiron.utilisateur.model.Role;
-import com.kronos.chiron.utilisateur.model.Utilisateur;
-import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
+import com.kronos.chiron.coach.dto.ChatRequest;
+import com.kronos.chiron.coach.dto.ChatResponse;
+import com.kronos.chiron.coach.service.DiscussionService;
 import com.kronos.chiron.security.JwtService;
-import com.kronos.chiron.coach.service.ConversationService;
-import com.kronos.chiron.coach.service.MemoryNoteService;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
@@ -30,11 +28,12 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -61,107 +60,111 @@ class ChatControllerTest {
     private JsonMapper objectMapper;
 
     @MockitoBean
-    private ChironAgentRouter chironAgentRouter;
-    @MockitoBean
-    private UtilisateurRepository utilisateurRepository;
-    @MockitoBean
-    private MemoryNoteService memoryNoteService;
-    @MockitoBean
-    private ConversationService conversationService;
-    @MockitoBean
-    private ConversationMemoryManager memoryManager;
+    private DiscussionService discussion;
     @MockitoBean
     private JwtService jwtService;
     @MockitoBean
     private UserDetailsService userDetailsService;
 
-    private Utilisateur buildUser() {
-        return Utilisateur.builder()
-                .id(1L)
-                .username("alice")
-                .role(Role.USER)
-                .build();
-    }
-
-    @BeforeEach
-    void setUp() {
-        // La conversation résolue porte l'id 42 → la mémoire IA est indexée sur "42".
-        when(conversationService.getOrCreate(any(), any(), eq(AgentType.CHIRON)))
-                .thenReturn(Conversation.builder().id(42L).agent(AgentType.CHIRON).build());
-        when(memoryNoteService.formatForPrompt(any(), anyInt())).thenReturn("");
-    }
-
     @Test
     @WithMockUser(username = "alice")
-    void chat_validUser_returnsAgentResponse() throws Exception {
-        when(utilisateurRepository.findByUsername("alice")).thenReturn(Optional.of(buildUser()));
-        when(chironAgentRouter.chat(eq("42"), anyString())).thenReturn("Séance enregistrée.");
+    void chat_validMessage_returnsTheReplyAndItsConversation() throws Exception {
+        when(discussion.repondre("alice", new ChatRequest("Je commence", null, "fr", null, "cle-1"),
+                Ecoute.MUETTE))
+                .thenReturn(new ChatResponse(42L, "Séance enregistrée.", List.of()));
 
         mockMvc.perform(post("/api/chat").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(Map.of("message", "Je commence"))))
+                .content(objectMapper.writeValueAsString(
+                        Map.of("message", "Je commence", "language", "fr", "cle", "cle-1"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.conversationId").value(42))
                 .andExpect(jsonPath("$.reply").value("Séance enregistrée."));
     }
 
+    // WHY: une application Android déjà installée envoie un message sans clé ni séance.
     @Test
     @WithMockUser(username = "alice")
-    void chat_injectsUserContextInMessage() throws Exception {
-        when(utilisateurRepository.findByUsername("alice")).thenReturn(Optional.of(buildUser()));
-        when(chironAgentRouter.chat(anyString(), anyString())).thenReturn("OK");
+    void chat_messageFromAnOlderApp_isStillAccepted() throws Exception {
+        when(discussion.repondre(eq("alice"), any(), any()))
+                .thenReturn(new ChatResponse(42L, "OK", List.of()));
 
         mockMvc.perform(post("/api/chat").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(Map.of("message", "Bonjour"))))
+                .content("{\"message\":\"Bonjour\",\"conversationId\":null,\"language\":\"fr\"}"))
                 .andExpect(status().isOk());
-
-        verify(chironAgentRouter).chat(eq("42"), contains("alice"));
     }
 
     @Test
     @WithMockUser(username = "alice")
-    void chat_sessionHeldOnThePhone_isGivenToTheCoach() throws Exception {
-        when(utilisateurRepository.findByUsername("alice")).thenReturn(Optional.of(buildUser()));
-        when(chironAgentRouter.chat(anyString(), anyString())).thenReturn("Il te reste deux séries.");
-
+    void chat_messageTooLong_isRefused() throws Exception {
         mockMvc.perform(post("/api/chat").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(
-                        Map.of("message", "Il me reste quoi ?", "seance", "Dips : 10 x 0 à faire"))))
-                .andExpect(status().isOk());
-
-        verify(chironAgentRouter).chat(eq("42"), contains("Dips : 10 x 0 à faire"));
-    }
-
-    @Test
-    @WithMockUser(username = "bob")
-    void chat_usesAuthenticatedPrincipal_notABodySuppliedUsername() throws Exception {
-        // Le corps ne porte plus de champ "username" : seul le principal JWT compte, pour
-        // qu'un utilisateur authentifié ne puisse pas faire parler le coach au nom d'un autre.
-        Utilisateur bob = Utilisateur.builder().id(2L).username("bob").role(Role.USER).build();
-        when(utilisateurRepository.findByUsername("bob")).thenReturn(Optional.of(bob));
-        when(chironAgentRouter.chat(anyString(), anyString())).thenReturn("OK");
-
-        mockMvc.perform(post("/api/chat").with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(Map.of("message", "Bonjour"))))
-                .andExpect(status().isOk());
-
-        verify(utilisateurRepository).findByUsername("bob");
-        verify(utilisateurRepository, never()).findByUsername("alice");
+                .content(objectMapper.writeValueAsString(Map.of("message", "a".repeat(8001)))))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
     @WithMockUser(username = "alice")
-    void endSession_validUser_returnsAgentResponse() throws Exception {
-        when(utilisateurRepository.findByUsername("alice")).thenReturn(Optional.of(buildUser()));
-        when(chironAgentRouter.chat(eq("42"), anyString())).thenReturn("Bien joué, soldat.");
+    void endSession_validUser_returnsTheReply() throws Exception {
+        when(discussion.terminerLaSeance(eq("alice"), any())).thenReturn(new ChatResponse(42L, "Bien joué, soldat.",
+                List.of()));
 
         mockMvc.perform(post("/api/end-session").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(Map.of("message", ""))))
+                .content("{}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reply").value("Bien joué, soldat."));
+    }
+
+    @Test
+    @WithMockUser(username = "alice")
+    void flux_reply_arrivesPieceByPieceThenWhole() throws Exception {
+        ActionDto action = new ActionDto(5L, "enregistrerSeries", "Squat", List.of("8 à 80 kg"), true, false);
+        when(discussion.repondre(eq("alice"), any(), any())).thenAnswer(appel -> {
+            Ecoute ecoute = appel.getArgument(2);
+            ecoute.conversation(42L);
+            ecoute.outil("enregistrerSeries");
+            ecoute.action(action);
+            ecoute.texte("Noté");
+            ecoute.texte(".");
+            return new ChatResponse(42L, "Noté.", List.of(action));
+        });
+
+        String recu = suivreLeFlux();
+
+        assertThat(recu.lines().filter(ligne -> ligne.startsWith("event:")))
+                .containsExactly("event:conversation", "event:outil", "event:action", "event:texte", "event:texte",
+                        "event:fin");
+        assertThat(recu).contains("\"morceau\":\"Noté\"", "\"annulable\":true", "\"reply\":\"Noté.\"");
+    }
+
+    @Test
+    @WithMockUser(username = "alice")
+    void flux_failure_isToldInTheStreamWithoutInternalDetails() throws Exception {
+        when(discussion.repondre(eq("alice"), any(), any()))
+                .thenThrow(ErrorFactory.tooManyRequests("Limite du jour atteinte"))
+                .thenThrow(new IllegalStateException("select * from utilisateur"));
+
+        assertThat(suivreLeFlux()).contains("event:erreur", "\"statut\":429", "Limite du jour atteinte");
+        assertThat(suivreLeFlux()).contains("event:erreur", "\"statut\":500").doesNotContain("select");
+    }
+
+    @Test
+    @WithMockUser(username = "alice")
+    void arreter_runningReply_isForwarded() throws Exception {
+        mockMvc.perform(delete("/api/chat/flux/cle-1").with(csrf())).andExpect(status().isNoContent());
+
+        verify(discussion).arreter("alice", "cle-1");
+    }
+
+    private String suivreLeFlux() throws Exception {
+        MvcResult demande = mockMvc.perform(post("/api/chat/flux").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"8 à 80\",\"cle\":\"cle-1\"}"))
+                .andExpect(request().asyncStarted())
+                .andExpect(header().string("X-Accel-Buffering", "no"))
+                .andReturn();
+        demande.getAsyncResult(5000);
+        return demande.getResponse().getContentAsString(StandardCharsets.UTF_8);
     }
 }
