@@ -130,7 +130,7 @@ export class ExerciceDetailComponent implements OnInit {
     this.exercice.set(EN_ATTENTE);
     this.dernier.set(null);
     suivre(this.api.getExerciceById(id), this.exercice);
-    this.api.getPassagePrecedent(id).subscribe({
+    this.api.getPassageAAfficher(id).subscribe({
       next: (passage) => this.dernier.set(passage),
       error: () => this.dernier.set(null),
     });

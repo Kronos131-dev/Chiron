@@ -117,6 +117,10 @@ export class SeanceEnCours implements ListeModifiable {
     const id = this.courant()?.definitionId;
     return id ? (this.passages()[id] ?? null) : null;
   });
+  readonly passageConnu = computed(() => {
+    const id = this.courant()?.definitionId;
+    return !id || this.passages()[id] !== undefined;
+  });
   readonly fiche = computed(
     () => this.catalogue.parId().get(this.courant()?.definitionId ?? 0) ?? null,
   );
@@ -199,7 +203,7 @@ export class SeanceEnCours implements ListeModifiable {
   passageDe(id: number): Observable<PassagePrecedent | null> {
     const connu = this.passages()[id];
     if (connu !== undefined) return of(connu);
-    return this.api.getPassagePrecedent(id).pipe(
+    return this.api.getPassageAAfficher(id).pipe(
       tap((passage) => this.passages.update((tous) => ({ ...tous, [id]: passage }))),
       catchError(() => of(null)),
     );
@@ -468,7 +472,7 @@ export class SeanceEnCours implements ListeModifiable {
   }
 
   private lire(id: string): Observable<any> {
-    return this.api.getProgrammeById(this.auth.getUsername()!, id);
+    return this.api.getProgrammeALancer(this.auth.getUsername()!, id);
   }
 
   private empreinte(exercices: ExerciceForm[]): string {

@@ -33,10 +33,13 @@ describe('Session', () => {
   let fixture: ComponentFixture<Session>;
   let seance: SeanceEnCours;
   let element: HTMLElement;
+  const passagePrecedent = vi.fn();
   const api = {
+    getProgrammeALancer: vi.fn(),
     getProgrammeById: vi.fn(),
     sauvegarderProgramme: vi.fn(),
-    getPassagePrecedent: vi.fn(),
+    getPassagePrecedent: passagePrecedent,
+    getPassageAAfficher: passagePrecedent,
     getCatalogue: vi.fn(),
     getProfile: () => EMPTY,
     getReposPrefs: () => EMPTY,
@@ -49,9 +52,10 @@ describe('Session', () => {
   beforeEach(() => {
     localStorage.clear();
     localStorage.setItem('chiron_lang', 'fr');
+    api.getProgrammeALancer.mockReset().mockReturnValue(of(structuredClone(MODELE)));
     api.getProgrammeById.mockReset().mockReturnValue(of(structuredClone(MODELE)));
     api.sauvegarderProgramme.mockReset().mockReturnValue(of(''));
-    api.getPassagePrecedent.mockReset().mockReturnValue(of(null));
+    passagePrecedent.mockReset().mockReturnValue(of(null));
     api.comprendreLaCommande.mockReset();
     api.parlerAuCoach.mockReset();
     api.getCatalogue.mockReset().mockReturnValue(of([]));
@@ -106,13 +110,13 @@ describe('Session', () => {
 
     ouvrir();
 
-    expect(api.getProgrammeById).toHaveBeenCalledOnce();
+    expect(api.getProgrammeALancer).toHaveBeenCalledOnce();
     expect(seance.faites()).toBe(1);
     expect(bouton('Valider la série 2')).toBeDefined();
   });
 
   it('signale un record, mais pas une charge déjà soulevée', () => {
-    api.getPassagePrecedent.mockReturnValue(
+    passagePrecedent.mockReturnValue(
       of({
         quand: '2026-12-01T10:00:00',
         exercice: { series: [serie(100, 8)] },
@@ -132,7 +136,7 @@ describe('Session', () => {
   });
 
   it('ne prend pas un changement de notation pour un record', () => {
-    api.getPassagePrecedent.mockReturnValue(
+    passagePrecedent.mockReturnValue(
       of({
         quand: '2026-12-01T10:00:00',
         exercice: { series: [serie(60, 8)], charges: 2, unilateral: false },
@@ -148,7 +152,7 @@ describe('Session', () => {
   });
 
   it('fête une répétition de plus au poids du corps', () => {
-    api.getPassagePrecedent.mockReturnValue(
+    passagePrecedent.mockReturnValue(
       of({
         quand: '2026-12-01T10:00:00',
         exercice: { series: [serie(0, 10)], charges: 1, unilateral: false },
@@ -168,7 +172,7 @@ describe('Session', () => {
 
   it('reprend un exercice comme on l’a noté la dernière fois', () => {
     ouvrir();
-    api.getPassagePrecedent.mockReturnValue(
+    passagePrecedent.mockReturnValue(
       of({
         quand: '2026-12-01T10:00:00',
         exercice: { series: [serie(24, 12)], charges: 1, unilateral: true },
@@ -270,7 +274,7 @@ describe('Session', () => {
 
   it('enregistre une séance libre avec le coach comme une nouvelle séance', () => {
     ouvrir({ id: 'libre', interactive: 'true' });
-    expect(api.getProgrammeById).not.toHaveBeenCalled();
+    expect(api.getProgrammeALancer).not.toHaveBeenCalled();
     expect(seance.titre()).toBe('Séance interactive');
 
     seance.ajouter(POMPES);
@@ -399,7 +403,7 @@ describe('Session', () => {
     });
 
     it('lance le repos et signale le record d’une série dictée', async () => {
-      api.getPassagePrecedent.mockReturnValue(
+      passagePrecedent.mockReturnValue(
         of({
           quand: '2026-12-01T10:00:00',
           exercice: { series: [serie(100, 8)] },
@@ -495,7 +499,7 @@ describe('Session', () => {
     });
 
     it('envoie avec la phrase le conseil affiché à l’écran', async () => {
-      api.getPassagePrecedent.mockReturnValue(
+      passagePrecedent.mockReturnValue(
         of({
           quand: '2026-12-01T10:00:00',
           exercice: { series: [serie(100, 8), serie(100, 8)], unilateral: false, charges: 1 },
@@ -539,7 +543,7 @@ describe('Session', () => {
   });
 
   it('remplit un exercice ajouté avec la dernière fois et le met à la fin', () => {
-    api.getPassagePrecedent.mockReturnValue(
+    passagePrecedent.mockReturnValue(
       of({ quand: '2026-12-01T10:00:00', exercice: { series: [serie(40, 12)] } }),
     );
     ouvrir();

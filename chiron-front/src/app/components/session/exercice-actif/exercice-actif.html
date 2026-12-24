@@ -71,7 +71,7 @@
       @if (derniereFois(); as passage) {
         {{ 'execution.derniereFois' | t: { quand: passage.quand } }}
         {{ passage.charges.join(' ; ') }}
-      } @else if (genre() === 'force') {
+      } @else if (genre() === 'force' && seance().passageConnu()) {
         {{ 'execution.premiereFois' | t }}
       }
     </p>

@@ -7,6 +7,7 @@ import { AuthService } from '../../service/auth.service';
 import { ChironApi, PropositionSeance, Semaine } from '../../service/chiron-api';
 import { DialogueService } from '../../service/dialogue.service';
 import { LancementSeanceService } from '../../service/lancement-seance.service';
+import { ProvisionsService } from '../../service/provisions.service';
 import { Aujourdhui } from './aujourdhui';
 
 const AUJOURD_HUI = '2026-12-22';
@@ -77,6 +78,7 @@ describe('Aujourdhui', () => {
         { provide: AuthService, useValue: { getUsername: () => 'alice' } },
         { provide: LancementSeanceService, useValue: lancement },
         { provide: DialogueService, useValue: dialogue },
+        { provide: ProvisionsService, useValue: { completer: vi.fn() } },
       ],
     });
   });

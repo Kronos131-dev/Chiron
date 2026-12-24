@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -6,6 +7,7 @@ import { AuthService } from '../../service/auth.service';
 import { ChironApi } from '../../service/chiron-api';
 import { DialogueService } from '../../service/dialogue.service';
 import { I18nService } from '../../service/i18n.service';
+import { ProvisionsService } from '../../service/provisions.service';
 import { AccordSante } from '../shared/accord-sante/accord-sante';
 import { DeconnexionSante } from '../shared/deconnexion-sante/deconnexion-sante';
 import { Settings } from './settings';
@@ -18,6 +20,13 @@ describe('Settings, données de santé', () => {
     getFitbitAuthorizeUrl: vi.fn(() => of({ authorizeUrl: 'https://google.test/accord' })),
     unlinkFitbit: vi.fn(() => of(undefined)),
   };
+  const provisions = {
+    carnet: signal({ seances: 0, seancesLe: 0, fiches: 0, fichesLe: 0, empreinte: '' }),
+    modele: signal(false),
+    enCours: signal(false),
+    completes: signal(false),
+    inventorier: vi.fn(),
+  };
   const ouvrirFeuille = vi.fn();
 
   function reglages(): Settings {
@@ -28,6 +37,7 @@ describe('Settings, données de santé', () => {
         { provide: ChironApi, useValue: api },
         { provide: AuthService, useValue: { getUsername: () => 'danae' } },
         { provide: DialogueService, useValue: { ouvrirFeuille } },
+        { provide: ProvisionsService, useValue: provisions },
       ],
     });
     TestBed.inject(I18nService).setLang('fr');

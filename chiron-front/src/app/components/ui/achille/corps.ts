@@ -1,9 +1,9 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 import { Muscle } from '../../../shared/statue';
 import { Chair, Noyaux } from './chair';
+import { FICHIER_DU_CORPS } from './fichiers';
 import { Triplet } from './pose';
 
-const FICHIER = '/images/achille/achille-v1.bin';
 const PAS_DE_LA_MAIN = 100_000;
 const PLAGE_UNIE_DE_LA_CARTE = 0.004;
 
@@ -168,7 +168,7 @@ export function decoder(fichier: ArrayBuffer): Corps {
 }
 
 export async function chargerLeCorps(): Promise<Corps> {
-  const reponse = await fetch(FICHIER);
-  if (!reponse.ok) throw new Error(`${FICHIER} : ${reponse.status}`);
+  const reponse = await fetch(FICHIER_DU_CORPS);
+  if (!reponse.ok) throw new Error(`${FICHIER_DU_CORPS} : ${reponse.status}`);
   return decoder(await reponse.arrayBuffer());
 }

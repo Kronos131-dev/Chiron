@@ -28,7 +28,7 @@ import {
 } from '../shared/nutrition';
 import { ReposPrefs } from '../shared/repos';
 import { environment } from '../../environments/environment';
-import { deMemoireDabord } from './memoire.interceptor';
+import { deMemoireDabord, memoireSiCaTraine, sansMemoire } from './memoire.interceptor';
 
 export interface CoursePointDto {
   lat: number;
@@ -289,8 +289,20 @@ export class ChironApi {
 
   getPassagePrecedent(definitionId: number): Observable<PassagePrecedent | null> {
     return this.http.get<PassagePrecedent | null>(
-      `${this.apiUrl}/journal/passage-precedent?definitionId=${definitionId}`,
+      this.adresseDuPassage(definitionId),
+      memoireSiCaTraine(),
     );
+  }
+
+  getPassageAAfficher(definitionId: number): Observable<PassagePrecedent | null> {
+    return this.http.get<PassagePrecedent | null>(
+      this.adresseDuPassage(definitionId),
+      deMemoireDabord({ sansTrainer: true }),
+    );
+  }
+
+  private adresseDuPassage(definitionId: number): string {
+    return `${this.apiUrl}/journal/passage-precedent?definitionId=${definitionId}`;
   }
 
   getLastPerformance(username: string, definitionId: number) {
@@ -343,9 +355,15 @@ export class ChironApi {
    * @return An Observable emitting the detailed program data.
    */
   getProgrammeById(username: string, id: string) {
-    return this.http.get<any>(
-      `${this.apiUrl}/programmes/${id}?username=${encodeURIComponent(username)}`,
-    );
+    return this.http.get<any>(this.adresseDuProgramme(username, id));
+  }
+
+  getProgrammeALancer(username: string, id: string) {
+    return this.http.get<any>(this.adresseDuProgramme(username, id), memoireSiCaTraine());
+  }
+
+  private adresseDuProgramme(username: string, id: string): string {
+    return `${this.apiUrl}/programmes/${id}?username=${encodeURIComponent(username)}`;
   }
 
   /**
@@ -548,10 +566,15 @@ export class ChironApi {
   }
 
   getExerciceById(id: number): Observable<ExerciceDefinitionDto> {
-    return this.http.get<ExerciceDefinitionDto>(
-      `${this.apiUrl}/exercices/${id}`,
-      deMemoireDabord(),
-    );
+    return this.http.get<ExerciceDefinitionDto>(this.adresseDeLaFiche(id), deMemoireDabord());
+  }
+
+  getFiches(): Observable<ExerciceDefinitionDto[]> {
+    return this.http.get<ExerciceDefinitionDto[]>(`${this.apiUrl}/exercices/fiches`, sansMemoire());
+  }
+
+  adresseDeLaFiche(id: number): string {
+    return `${this.apiUrl}/exercices/${id}`;
   }
 
   enregistrerTraceCourse(

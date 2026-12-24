@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 import { MemoireReponses, ReponseGardee } from './memoire-reponses';
-import { deMemoireDabord, memoireInterceptor } from './memoire.interceptor';
+import {
+  deMemoireDabord,
+  memoireInterceptor,
+  memoireSiCaTraine,
+  sansMemoire,
+} from './memoire.interceptor';
 import { ReseauService } from './reseau.service';
 
 const ADRESSE = `${environment.apiUrl}/stats/semaine`;
@@ -13,6 +18,7 @@ const ADRESSE = `${environment.apiUrl}/stats/semaine`;
 describe('memoireInterceptor', () => {
   const gardees = new Map<string, ReponseGardee>();
   const memoire = {
+    lesSeancesOntChange: vi.fn(),
     lire: (cle: string) => Promise.resolve(gardees.get(cle) ?? null),
     garder: vi.fn((cle: string, corps: unknown, quand: number) => {
       gardees.set(cle, { corps, quand });
@@ -40,6 +46,11 @@ describe('memoireInterceptor', () => {
 
   const lire = (options = {}) =>
     http.get(ADRESSE, options).subscribe((corps) => recues.push(corps));
+  const lancerEnFauxTemps = () => {
+    const attente: unknown[] = [];
+    http.get(ADRESSE, memoireSiCaTraine()).subscribe((corps) => attente.push(corps));
+    return attente;
+  };
   const laisserPasser = () => new Promise((suite) => setTimeout(suite));
 
   it('montre la réponse gardée, puis la fraîche si elle a changé', async () => {
@@ -72,6 +83,63 @@ describe('memoireInterceptor', () => {
 
     expect(recues).toEqual([{ n: 1 }]);
     expect(TestBed.inject(ReseauService).horsLigne()).toBe(true);
+  });
+
+  it('sert la réponse gardée quand le réseau traîne', async () => {
+    gardees.set(`alice ${ADRESSE}`, { corps: { n: 1 }, quand: Date.now() });
+    vi.useFakeTimers();
+    const attente = lancerEnFauxTemps();
+    await vi.advanceTimersByTimeAsync(4100);
+    vi.useRealTimers();
+
+    expect(attente).toEqual([{ n: 1 }]);
+  });
+
+  it('attend le serveur aussi longtemps qu’il faut quand rien n’est gardé', async () => {
+    vi.useFakeTimers();
+    const attente = lancerEnFauxTemps();
+    await vi.advanceTimersByTimeAsync(20_000);
+    vi.useRealTimers();
+    serveur.expectOne(ADRESSE).flush({ n: 2 });
+
+    expect(attente).toEqual([{ n: 2 }]);
+  });
+
+  it('montre la réponse gardée tout de suite et se termine même si le réseau traîne', async () => {
+    gardees.set(`alice ${ADRESSE}`, { corps: { n: 1 }, quand: Date.now() });
+    const fin = vi.fn();
+    vi.useFakeTimers();
+    http.get(ADRESSE, deMemoireDabord({ sansTrainer: true })).subscribe({
+      next: (corps) => recues.push(corps),
+      complete: fin,
+    });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(recues).toEqual([{ n: 1 }]);
+    await vi.advanceTimersByTimeAsync(4100);
+    vi.useRealTimers();
+
+    expect(fin).toHaveBeenCalledOnce();
+    expect(recues).toEqual([{ n: 1 }]);
+  });
+
+  it('retient qu’une séance a changé, pas qu’un réglage a changé', () => {
+    http.post(`${environment.apiUrl}/settings/repos`, {}).subscribe();
+    serveur.expectOne(`${environment.apiUrl}/settings/repos`).flush({});
+    expect(memoire.lesSeancesOntChange).not.toHaveBeenCalled();
+
+    http.post(`${environment.apiUrl}/programmes?username=alice`, {}).subscribe();
+    serveur.expectOne(`${environment.apiUrl}/programmes?username=alice`).flush({});
+    expect(memoire.lesSeancesOntChange).toHaveBeenCalledOnce();
+  });
+
+  it('ne garde pas une réponse déjà rangée ailleurs', async () => {
+    memoire.garder.mockClear();
+    lire(sansMemoire());
+    await laisserPasser();
+    serveur.expectOne(ADRESSE).flush({ n: 2 });
+
+    expect(recues).toEqual([{ n: 2 }]);
+    expect(memoire.garder).not.toHaveBeenCalled();
   });
 
   it("ne sert jamais la réponse d'un autre compte", async () => {

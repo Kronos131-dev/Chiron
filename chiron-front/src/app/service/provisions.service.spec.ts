@@ -1,0 +1,150 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { SwUpdate } from '@angular/service-worker';
+import { of, throwError } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthService } from './auth.service';
+import { CatalogueService } from './catalogue.service';
+import { ChironApi } from './chiron-api';
+import { MemoireReponses, ReponseGardee } from './memoire-reponses';
+import { NavigationService } from './navigation.service';
+import { ProvisionsService } from './provisions.service';
+import { ReseauService } from './reseau.service';
+
+const HEURE_MS = 3_600_000;
+
+describe('ProvisionsService', () => {
+  const gardees = new Map<string, ReponseGardee>();
+  const memoire = {
+    seancesChangeesLe: signal(0),
+    lire: vi.fn(async (cle: string) => gardees.get(cle) ?? null),
+    garder: vi.fn(async (cle: string, corps: unknown, quand: number) => {
+      gardees.set(cle, { corps, quand });
+    }),
+    garderTout: vi.fn(async (parCle: Map<string, unknown>, quand: number) => {
+      parCle.forEach((corps, cle) => gardees.set(cle, { corps, quand }));
+      return true;
+    }),
+  };
+  const api = {
+    getPropositions: vi.fn(),
+    getProgrammeById: vi.fn(),
+    getPassagePrecedent: vi.fn(),
+    getFiches: vi.fn(),
+    adresseDeLaFiche: (id: number) => `/exercices/${id}`,
+  };
+  const navigation = { url: () => '/' };
+  let provisions: ProvisionsService;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    gardees.clear();
+    memoire.seancesChangeesLe.set(0);
+    navigation.url = () => '/';
+    const exercices = [{ exerciceDefinitionId: 7 }, { exerciceDefinitionId: null }];
+    api.getPropositions.mockReset().mockReturnValue(
+      of([
+        { id: 1, exercices },
+        { id: 2, exercices: [{ exerciceDefinitionId: 7 }, { exerciceDefinitionId: 9 }] },
+      ]),
+    );
+    api.getProgrammeById.mockReset().mockReturnValue(of({}));
+    api.getPassagePrecedent.mockReset().mockReturnValue(of(null));
+    api.getFiches.mockReset().mockReturnValue(of([{ id: 7 }, { id: 9 }]));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ChironApi, useValue: api },
+        { provide: AuthService, useValue: { getUsername: () => 'alice', isLoggedIn: () => true } },
+        { provide: CatalogueService, useValue: { charger: vi.fn() } },
+        { provide: MemoireReponses, useValue: memoire },
+        { provide: NavigationService, useValue: navigation },
+        { provide: SwUpdate, useValue: { isEnabled: false } },
+      ],
+    });
+    provisions = TestBed.inject(ProvisionsService);
+  });
+
+  it('lit une fois chaque séance et chaque dernière performance', async () => {
+    await provisions.completer();
+
+    expect(api.getProgrammeById.mock.calls).toEqual([
+      ['alice', '1'],
+      ['alice', '2'],
+    ]);
+    expect(api.getPassagePrecedent.mock.calls).toEqual([[7], [9]]);
+    expect(provisions.carnet().seances).toBe(2);
+  });
+
+  it('range chaque fiche là où sa page ira la lire', async () => {
+    await provisions.completer();
+
+    expect(gardees.get('alice /exercices/9')?.corps).toEqual({ id: 9 });
+    expect(provisions.carnet().fiches).toBe(2);
+  });
+
+  it('ne redescend rien tant que la réserve est fraîche', async () => {
+    await provisions.completer();
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 2 * HEURE_MS);
+    await provisions.completer();
+
+    expect(api.getProgrammeById).toHaveBeenCalledTimes(2);
+    expect(api.getFiches).toHaveBeenCalledOnce();
+  });
+
+  it('relit les séances que le coach a changées entre-temps', async () => {
+    await provisions.completer();
+    api.getPropositions.mockReturnValue(of([{ id: 3, exercices: [] }]));
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 2 * HEURE_MS);
+    await provisions.completer();
+
+    expect(api.getProgrammeById).toHaveBeenLastCalledWith('alice', '3');
+    expect(provisions.carnet().seances).toBe(1);
+  });
+
+  it('relit les séances dès que l’une d’elles a changé, sans reprendre les fiches', async () => {
+    await provisions.completer();
+    memoire.seancesChangeesLe.set(Date.now() + 1);
+    await provisions.completer();
+
+    expect(api.getProgrammeById).toHaveBeenCalledTimes(4);
+    expect(api.getFiches).toHaveBeenCalledOnce();
+  });
+
+  it('redescend tout quand l’athlète le demande', async () => {
+    await provisions.completer();
+    await provisions.completer({ toutDeSuite: true });
+
+    expect(api.getFiches).toHaveBeenCalledTimes(2);
+  });
+
+  it('laisse le réseau à la séance en cours', async () => {
+    navigation.url = () => '/session/144';
+
+    expect(await provisions.completer()).toBe(false);
+    expect(api.getPropositions).not.toHaveBeenCalled();
+  });
+
+  it('ne compte pas des séances que la panne a empêché de lire', async () => {
+    api.getPassagePrecedent.mockImplementation(() => {
+      TestBed.inject(ReseauService).perdu();
+      return throwError(() => new Error('panne'));
+    });
+
+    expect(await provisions.completer()).toBe(false);
+    expect(provisions.carnet().seances).toBe(0);
+  });
+
+  it('dit que le modèle manque tant que ses deux fichiers ne sont pas gardés', async () => {
+    const match = vi.fn(async (fichier: string) =>
+      fichier.endsWith('.bin') ? new Response() : undefined,
+    );
+    vi.stubGlobal('caches', { match });
+    await provisions.inventorier();
+    expect(provisions.modele()).toBe(false);
+
+    match.mockResolvedValue(new Response());
+    await provisions.inventorier();
+    expect(provisions.modele()).toBe(true);
+    vi.unstubAllGlobals();
+  });
+});

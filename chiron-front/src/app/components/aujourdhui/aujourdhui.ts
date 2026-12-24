@@ -2,7 +2,6 @@ import { Component, DestroyRef, OnDestroy, OnInit, computed, signal } from '@ang
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorPlus, phosphorSwap, phosphorX } from '@ng-icons/phosphor-icons/regular';
-import { EMPTY, catchError, concatMap, from, tap } from 'rxjs';
 import { ActiveSessionService } from '../../service/active-session.service';
 import {
   ChironApi,
@@ -12,12 +11,11 @@ import {
   SanteResume,
   Semaine,
 } from '../../service/chiron-api';
-import { AuthService } from '../../service/auth.service';
-import { CatalogueService } from '../../service/catalogue.service';
 import { CompteService } from '../../service/compte.service';
 import { DialogueService } from '../../service/dialogue.service';
 import { I18nService } from '../../service/i18n.service';
 import { LancementSeanceService } from '../../service/lancement-seance.service';
+import { ProvisionsService } from '../../service/provisions.service';
 import { TranslatePipe } from '../../service/translate.pipe';
 import { Chargement, EN_ATTENTE, suivre } from '../../util/chargement';
 import { chaleursDeLaSeance, posePour } from '../../shared/statue';
@@ -38,8 +36,6 @@ const FRAICHEUR_MS = 5 * 60 * 1000;
 const JOURS_DE_NUTRITION = 7;
 const LETTRES_MIN = 5;
 const MUSCLES_CITES = 3;
-
-const SEANCES_PREPAREES = 4;
 
 @Component({
   selector: 'app-aujourdhui',
@@ -185,11 +181,7 @@ export class Aujourdhui implements OnInit, OnDestroy {
     if (!document.hidden && Date.now() - this.chargeA > FRAICHEUR_MS) this.recharger();
   };
 
-  private preparees = false;
-
   constructor(
-    private auth: AuthService,
-    private catalogue: CatalogueService,
     protected readonly compte: CompteService,
     protected readonly lancement: LancementSeanceService,
     protected readonly seanceEnCours: ActiveSessionService,
@@ -197,6 +189,7 @@ export class Aujourdhui implements OnInit, OnDestroy {
     private destruction: DestroyRef,
     private dialogue: DialogueService,
     private i18n: I18nService,
+    private provisions: ProvisionsService,
     private router: Router,
   ) {}
 
@@ -204,6 +197,7 @@ export class Aujourdhui implements OnInit, OnDestroy {
     this.compte.charger();
     this.inviterAuProfil();
     this.recharger();
+    this.destruction.onDestroy(auCalme(() => void this.provisions.completer()));
     document.addEventListener('visibilitychange', this.auRetour);
   }
 
@@ -215,10 +209,7 @@ export class Aujourdhui implements OnInit, OnDestroy {
     this.chargeA = Date.now();
     this.maintenant.set(new Date());
     suivre(this.chironApi.getSemaine(), this.semaine);
-    suivre(
-      this.chironApi.getPropositions().pipe(tap((liste) => this.preparer(liste))),
-      this.propositions,
-    );
+    suivre(this.chironApi.getPropositions(), this.propositions);
     suivre(this.chironApi.getStatsNutrition(JOURS_DE_NUTRITION), this.nutrition);
     suivre(this.chironApi.getSanteResume(), this.sante);
     suivre(this.chironApi.getRecuperation(), this.recuperation);
@@ -244,25 +235,6 @@ export class Aujourdhui implements OnInit, OnDestroy {
         if (choix?.type === 'coach') this.lancement.commencerAvecLeCoach();
         if (choix?.type === 'nouveau') this.router.navigate(['/programme', 'new']);
       });
-  }
-
-  // WHY: lire les séances d'avance suffit à les garder en mémoire. On peut ensuite en commencer une
-  // au sous-sol, sans réseau.
-  private preparer(propositions: PropositionSeance[]): void {
-    if (this.preparees || !propositions.length) return;
-    this.preparees = true;
-    const renoncer = auCalme(() => {
-      this.catalogue.charger();
-      const nom = this.auth.getUsername()!;
-      from(propositions.slice(0, SEANCES_PREPAREES))
-        .pipe(
-          concatMap(({ id }) =>
-            this.chironApi.getProgrammeById(nom, String(id)).pipe(catchError(() => EMPTY)),
-          ),
-        )
-        .subscribe();
-    });
-    this.destruction.onDestroy(renoncer);
   }
 
   private inviterAuProfil(): void {

@@ -1,0 +1,43 @@
+<section class="rounded-2xl bg-surface p-5" aria-labelledby="hors-connexion">
+  <h2 id="hors-connexion" class="flex items-center gap-3 font-bold">
+    <ng-icon
+      name="phosphorCloudCheck"
+      size="1.5rem"
+      color="var(--color-action)"
+      aria-hidden="true"
+    />
+    {{ 'horsConnexion.titre' | t }}
+  </h2>
+  <p class="mt-2 text-[0.9375rem] text-encre-douce">
+    {{ (provisions.completes() ? 'horsConnexion.pret' : 'horsConnexion.incomplet') | t }}
+  </p>
+
+  <ul class="mt-4 divide-y divide-trait">
+    @for (ligne of reserve(); track ligne.nom) {
+      <li class="flex min-h-13 items-center gap-3 py-2">
+        <ng-icon
+          [name]="ligne.garde ? 'phosphorCheckCircleFill' : 'phosphorCircleDashed'"
+          size="1.375rem"
+          [color]="ligne.garde ? 'var(--color-reussite)' : 'var(--color-encre-douce)'"
+          aria-hidden="true"
+        />
+        <span class="min-w-0 flex-1">{{ ligne.nom | t }}</span>
+        <span class="shrink-0 text-right text-[0.9375rem] text-encre-douce tabular-nums">
+          {{ ligne.garde ?? ('horsConnexion.manque' | t) }}
+        </span>
+      </li>
+    }
+  </ul>
+
+  <button
+    appBouton
+    ton="contour"
+    taille="moyen"
+    type="button"
+    class="mt-4 w-full"
+    [occupe]="provisions.enCours()"
+    (click)="garder()"
+  >
+    {{ (provisions.completes() ? 'horsConnexion.rafraichir' : 'horsConnexion.garder') | t }}
+  </button>
+</section>

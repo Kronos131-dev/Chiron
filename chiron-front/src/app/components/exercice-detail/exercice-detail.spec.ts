@@ -32,7 +32,7 @@ describe('ExerciceDetailComponent', () => {
   let fixture: ComponentFixture<ExerciceDetailComponent>;
   const api = {
     getExerciceById: vi.fn(),
-    getPassagePrecedent: vi.fn(),
+    getPassageAAfficher: vi.fn(),
     getCatalogue: vi.fn(),
     getExerciceImageUrl: () => '',
     getProfile: () => EMPTY,
@@ -41,7 +41,7 @@ describe('ExerciceDetailComponent', () => {
   beforeEach(async () => {
     localStorage.setItem('chiron_lang', 'fr');
     api.getExerciceById.mockReset().mockReturnValue(of(FICHE));
-    api.getPassagePrecedent.mockReset().mockReturnValue(of(null));
+    api.getPassageAAfficher.mockReset().mockReturnValue(of(null));
     api.getCatalogue.mockReset().mockReturnValue(of([]));
     await TestBed.configureTestingModule({
       imports: [ExerciceDetailComponent],
@@ -95,7 +95,7 @@ describe('ExerciceDetailComponent', () => {
   it("rappelle la dernière fois, et se tait quand l'exercice n'a jamais été fait", () => {
     expect(ouvrir().textContent).not.toContain('Dernière fois');
 
-    api.getPassagePrecedent.mockReturnValue(of(PASSAGE));
+    api.getPassageAAfficher.mockReturnValue(of(PASSAGE));
     const texte = ouvrir().textContent;
     expect(texte).toContain('Dernière fois');
     expect(texte).toContain('82,5');

@@ -17,6 +17,7 @@ import { LiensLegaux } from '../shared/liens-legaux/liens-legaux';
 import { ReglagesRepos } from '../shared/reglages-repos/reglages-repos';
 import { HeaderComponent } from '../shared/header/header';
 import { TranslatePipe } from '../../service/translate.pipe';
+import { HorsConnexion } from './hors-connexion/hors-connexion';
 
 @Component({
   selector: 'app-settings',
@@ -26,6 +27,7 @@ import { TranslatePipe } from '../../service/translate.pipe';
     CommonModule,
     FormsModule,
     HeaderComponent,
+    HorsConnexion,
     LiensLegaux,
     RouterLink,
     TranslatePipe,

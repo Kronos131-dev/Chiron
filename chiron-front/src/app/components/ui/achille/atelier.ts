@@ -42,6 +42,7 @@ import { coefficients, nuanceurDeLaChair, textureDesCorrectifs } from './chair';
 import { Contraction } from './contraction';
 import { Corps, chargerLeCorps } from './corps';
 import { Deroule, Etape, Moment, harmoniserLeGeste } from './deroule';
+import { FICHIER_DU_RELIEF } from './fichiers';
 import { Charge, Geste, Porte } from './geste';
 import { debout } from './mouvements/postures';
 import { CorpsPose, Cote, Squelette } from './pose';
@@ -49,7 +50,6 @@ import { Marges, Orbite } from './orbite';
 import { Sanctuaire } from './sanctuaire';
 import { Trace } from './trace';
 
-const RELIEF = '/images/achille/relief-v1.webp';
 const DEFINITION_MAX = 2;
 const DEFINITION_MIN = 1;
 const CADENCE_VISEE = 1 / 60;
@@ -315,7 +315,7 @@ export class Atelier {
   static async ouvrir(toile: HTMLCanvasElement): Promise<Atelier> {
     const [corps, relief] = await Promise.all([
       chargerLeCorps(),
-      new TextureLoader().loadAsync(RELIEF),
+      new TextureLoader().loadAsync(FICHIER_DU_RELIEF),
     ]);
     relief.flipY = true;
     relief.colorSpace = NoColorSpace;
