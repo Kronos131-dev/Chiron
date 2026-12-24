@@ -55,10 +55,7 @@ public class DiscussionServiceImpl implements DiscussionService {
     public ChatResponse repondre(String username, ChatRequest recue, Ecoute ecoute) {
         if (recue.message() == null || recue.message().isBlank()) throw badRequest("Le message est vide");
         ChatRequest demande = recue.cle() == null || recue.cle().isBlank() ? avecCle(recue) : recue;
-        Utilisateur utilisateur = utilisateur(username);
-        Optional<ChatResponse> dejaDonnee = conversations.reponseDejaDonnee(utilisateur, demande.cle());
-        if (dejaDonnee.isPresent()) return redire(dejaDonnee.get(), ecoute);
-        return uneSeuleFois(utilisateur, demande, ecoute);
+        return uneSeuleFois(utilisateur(username), demande, ecoute);
     }
 
     @Override
@@ -82,7 +79,10 @@ public class DiscussionServiceImpl implements DiscussionService {
         EchangeEnCours premier = enCours.putIfAbsent(repere, nouveau);
         if (premier != null) return redire(premier.attendre(), ecoute);
         try {
-            ChatResponse reponse = echanger(utilisateur, demande, ecoute, nouveau);
+            Optional<ChatResponse> dejaDonnee = conversations.reponseDejaDonnee(utilisateur, demande.cle());
+            ChatResponse reponse = dejaDonnee.isPresent()
+                    ? redire(dejaDonnee.get(), ecoute)
+                    : echanger(utilisateur, demande, ecoute, nouveau);
             nouveau.issue.complete(reponse);
             return reponse;
         } catch (RuntimeException e) {

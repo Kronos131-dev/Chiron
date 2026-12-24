@@ -120,7 +120,6 @@ class DiscussionServiceTest {
         when(moteur.repondre(any())).thenAnswer(appel -> {
             seconde.set(CompletableFuture.supplyAsync(() -> repondre(message("8 à 80", 42L, "cle-1"))));
             verify(utilisateurs, timeout(2000).times(2)).findByUsername("alice");
-            verify(conversations, timeout(2000).times(2)).reponseDejaDonnee(alice, "cle-1");
             Thread.sleep(50);
             return "Noté.";
         });
