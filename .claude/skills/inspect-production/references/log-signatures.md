@@ -25,7 +25,6 @@ container, `head -80` is the useful view, not `--tail`.
 | OpenRouter `429` / `rate limit` | Quota or credit exhausted upstream. The router already retried twice |
 | OpenRouter `404` on the model id | `CHIRON_AI_MODEL` points at a withdrawn or renamed model |
 | `JWT expired` on many requests at once | Expected — tokens last 30 days and expire in cohorts |
-| Repeated `DEBUG o.s.security` noise | `application.yml` still ships debug logging for Spring Security, left over from a 403 investigation |
 | `OutOfMemoryError` or a container restarting on its own | Check `docker stats --no-stream` and `free -m` before suspecting the code |
 
 ## Frontend and nginx

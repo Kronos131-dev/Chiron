@@ -16,10 +16,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate
-    show-sql: true
-    properties:
-      hibernate:
-        format_sql: true
+    show-sql: false
 
   task:
     scheduling:
@@ -157,9 +154,6 @@ management:
     mail:
       enabled: false
 
-# Debug temporaire — pour diagnostiquer 403 sur /api/nutrition/link.
 logging:
   level:
-    org.springframework.security: DEBUG
-    com.kronos.chiron.security: DEBUG
     com.kronos.chiron.fitbit: INFO
