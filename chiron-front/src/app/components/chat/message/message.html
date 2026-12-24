@@ -10,7 +10,7 @@
     @if (recu.texte) {
       <div
         class="leading-relaxed wrap-anywhere [&_a]:underline [&_a]:underline-offset-4 [&_h1]:sous-titre [&_h2]:sous-titre [&_h3]:font-bold [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-bold [&_ul]:list-disc [&_ul]:pl-5 [&>*+*]:mt-3"
-        [innerHTML]="recu.texte | markdown"
+        [innerHTML]="texte() | markdown"
       ></div>
     }
     @if (etape(); as etape) {

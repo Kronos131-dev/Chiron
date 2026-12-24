@@ -7,6 +7,7 @@ import { NotificationService } from '../../../service/notification.service';
 import { copierTexte } from '../../../service/presse-papiers';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { ActionCoach, MessageDeDiscussion } from '../../../shared/discussion';
+import { refermerLeGras } from '../../../util/gras-en-cours';
 import { Bouton } from '../../ui/bouton/bouton';
 import { CarteAction } from '../carte-action/carte-action';
 import { MarkdownPipe } from '../markdown.pipe';
@@ -22,6 +23,11 @@ export class Message {
   readonly message = input.required<MessageDeDiscussion>();
   readonly relais = input<string | null>(null);
   readonly annuler = output<ActionCoach>();
+
+  protected readonly texte = computed(() => {
+    const { enCours, texte } = this.message();
+    return enCours ? refermerLeGras(texte) : texte;
+  });
 
   protected readonly etape = computed(() => {
     const { enCours, outil, texte } = this.message();
