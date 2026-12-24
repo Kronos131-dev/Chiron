@@ -173,6 +173,37 @@ class ExerciceDefinitionServiceTest {
     }
 
     @Test
+    void toDto_ficheComplete_porteLesQuatrePartiesDansLesDeuxLangues() {
+        // Given
+        ExerciceDefinition def = ExerciceDefinition.builder()
+                .id(11L)
+                .nomEn("Bench Press")
+                .resumeFr("Pousser la barre allongé.")
+                .resumeEn("Pressing the bar lying down.")
+                .miseEnPlaceFr("Pieds à plat.")
+                .miseEnPlaceEn("Feet flat.")
+                .descriptionFr("Descends la barre.")
+                .descriptionEn("Lower the bar.")
+                .erreursFr("Décoller les fesses.")
+                .erreursEn("Lifting your hips.")
+                .build();
+        trouver(def);
+
+        // When
+        ExerciceDefinitionDto dto = service.search(null, null, null, null).get(0);
+
+        // Then
+        assertThat(dto).extracting(ExerciceDefinitionDto::resumeFr, ExerciceDefinitionDto::miseEnPlaceFr,
+                ExerciceDefinitionDto::descriptionFr, ExerciceDefinitionDto::erreursFr)
+                .containsExactly("Pousser la barre allongé.", "Pieds à plat.", "Descends la barre.",
+                        "Décoller les fesses.");
+        assertThat(dto).extracting(ExerciceDefinitionDto::resumeEn, ExerciceDefinitionDto::miseEnPlaceEn,
+                ExerciceDefinitionDto::descriptionEn, ExerciceDefinitionDto::erreursEn)
+                .containsExactly("Pressing the bar lying down.", "Feet flat.", "Lower the bar.",
+                        "Lifting your hips.");
+    }
+
+    @Test
     void toDto_wodDefinition_exposesWodType() {
         ExerciceDefinition def = ExerciceDefinition.builder()
                 .id(9L)
