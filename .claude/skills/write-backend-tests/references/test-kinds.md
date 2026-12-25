@@ -29,8 +29,12 @@ H2 in PostgreSQL mode with `ddl-auto: create-drop` and Flyway disabled, so it do
 real schema and cannot validate PostgreSQL-specific SQL.
 
 **`FlywaySchemaValidationTest`.** That every migration replays cleanly from V0 onto a real PostgreSQL
-and that the entities validate against the result. It is the only test that touches the real database
-engine.
+and that the entities validate against the result.
+
+**`RequetesParEcranTest`.** That a screen's `GET` sends the same number of SQL statements whether the
+athlete holds two sessions or twelve. It fails on a query per row and prints the most repeated
+statements. A new screen that reads a list adds its URL to the test's `ecrans`; the usual fix is a
+fetch in the repository query, or `@BatchSize` on the association.
 
 ## Test configuration
 

@@ -29,5 +29,6 @@
 ## Verification
 * [ ] A service unit test covers the rule, including the refusal path.
 * [ ] A `@WebMvcTest` covers the mapping and the payload.
+* [ ] A `GET` that reads a list is in the `ecrans` of `RequetesParEcranTest`.
 * [ ] `mvn verify` passes — the controller test does not run under `mvn test`.
 * [ ] An entity change ships with its Flyway migration.
