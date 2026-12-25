@@ -134,9 +134,11 @@ export class EnvoisService {
     );
   }
 
+  // WHY: sur un téléphone plein, setItem lève une erreur. Elle doit remonter avant que la séance ne
+  // passe pour gardée, sinon l'écran l'effacerait alors qu'elle n'est écrite nulle part.
   private garder(file: Envoi[]): void {
-    this.file.set(file);
     localStorage.setItem(CLE, JSON.stringify(file));
+    this.file.set(file);
   }
 
   private lire(): Envoi[] {

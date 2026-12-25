@@ -54,6 +54,26 @@ describe('EnvoisService', () => {
     expect(TestBed.inject(EnvoisService).seancesEnAttente()[0].titre).toBe('Push');
   });
 
+  it.each([502, 504])('garde la séance quand le serveur redémarre (%i)', (status) => {
+    api.sauvegarderProgramme.mockReturnValue(throwError(() => new HttpErrorResponse({ status })));
+
+    expect(envoyer()).toBe('enAttente');
+    expect(TestBed.inject(EnvoisService).seancesEnAttente()).toHaveLength(1);
+  });
+
+  it("laisse la séance à l'écran quand le téléphone est plein", () => {
+    api.sauvegarderProgramme.mockImplementation(SANS_RESEAU);
+    const ecrire = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('plein', 'QuotaExceededError');
+    });
+    const echec = vi.fn();
+    TestBed.inject(EnvoisService).envoyer(SEANCE, null).subscribe({ error: echec });
+    ecrire.mockRestore();
+
+    expect(echec).toHaveBeenCalledOnce();
+    expect(TestBed.inject(EnvoisService).seancesEnAttente()).toEqual([]);
+  });
+
   it('renvoie la même clé au retour du réseau, une seule fois', () => {
     api.sauvegarderProgramme.mockImplementationOnce(SANS_RESEAU).mockReturnValue(of(''));
     envoyer();
