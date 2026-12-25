@@ -152,4 +152,27 @@ describe('Plateau', () => {
 
     expect(seance.renoncer).toHaveBeenCalledOnce();
   });
+
+  it('photographie un geste une fois ses matières prêtes, puis rend l’image à l’écran', async () => {
+    const seance = ecran();
+    await plateau.louer(seance);
+    const { chambre, fonderie } = plateau.montes[0];
+    const suite: string[] = [];
+    Object.assign(fonderie, {
+      rendu: { setPixelRatio: vi.fn(), setSize: vi.fn() },
+      relever: () => (suite.push('relever'), Promise.resolve('photo')),
+    });
+    Object.assign(chambre, {
+      composerLaPhoto: () => suite.push('composer'),
+      compiler: () => Promise.resolve(suite.push('compiler')),
+      photographier: () => suite.push('photographier'),
+    });
+    seance.repeindre.mockImplementation(() => suite.push('repeindre'));
+
+    const photo = plateau.photographier({ cles: [] }, 'barre', {}, 240);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(await photo).toBe('photo');
+    expect(suite).toEqual(['composer', 'compiler', 'photographier', 'relever', 'repeindre']);
+  });
 });

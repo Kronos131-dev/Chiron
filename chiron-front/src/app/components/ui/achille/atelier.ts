@@ -16,6 +16,7 @@ import {
   ShadowMaterial,
   Skeleton,
   SkinnedMesh,
+  Sphere,
   Vector2,
   Vector3,
   Vector4,
@@ -23,7 +24,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { Chaleurs } from '../../../shared/statue';
-import { Agres, ligneDeLaBarre } from './agres';
+import { Agres, MatieresDesAgres, ligneDeLaBarre } from './agres';
 import { coefficients, nuanceurDeLaChair } from './chair';
 import { Contraction } from './contraction';
 import type { Corps } from './corps';
@@ -65,6 +66,9 @@ const LONGUEUR_DE_MAIN = 0.2;
 const POINTS_DU_TRACE = 120;
 
 const GONFLEMENT = 0.0075;
+// WHY: sans volume déclaré, three le mesure à la première image en pliant chaque sommet du corps sur le
+// processeur. Rien ne s'en sert ici, sinon l'ordre des objets opaques.
+const VOLUME_DU_CORPS = new Sphere(new Vector3(0, 1, 0), 1.5);
 const LOIN_DU_CORPS = new Vector4(0, 99, 0, 1);
 const ECHANTILLONS_DU_GESTE = 32;
 const PART_DU_CHEMIN_PARCOURU = 0.8;
@@ -205,6 +209,7 @@ export class Atelier {
   private readonly rendu: WebGLRenderer;
   private readonly soleil = new DirectionalLight(0xffe2c4, 1.5);
   private readonly sol: Mesh;
+  private readonly matieresDesAgres = new MatieresDesAgres();
   private agres: Agres | null = null;
   private deroule: Deroule | null = null;
   private joue: GesteJoue | null = null;
@@ -258,6 +263,7 @@ export class Atelier {
     const peau = new SkinnedMesh(corps.peau, this.chair);
     peau.customDepthMaterial = this.ombreDeLaChair;
     peau.frustumCulled = false;
+    peau.boundingSphere = VOLUME_DU_CORPS;
     peau.castShadow = true;
     peau.receiveShadow = true;
     peau.bind(new Skeleton(this.os, inverses), new Matrix4());
@@ -266,15 +272,20 @@ export class Atelier {
   }
 
   jouer(geste: Geste, charge: Charge): void {
-    const { deroule, poses } = this.monter(geste, charge);
+    const { poses } = this.monter(geste, charge);
     this.cadrer(geste, charge, poses);
-    this.tracer(geste, deroule);
+    this.effacerLaTrace();
+    if (this.trajectoireVisible) this.tracer();
     this.avancer(0);
   }
 
-  // WHY: la photo se développe dans un coin de la toile. La redimensionner puis la rendre à l'écran en
-  // cours coûterait deux réallocations par vignette.
-  photographier(geste: Geste, charge: Charge, chaleurs: Chaleurs, cote: number): void {
+  // WHY: un nuanceur se compile de son côté, mais le premier dessin qui s'en sert attend la fin sur le
+  // fil principal. On demande donc la compilation d'abord, et on ne dessine qu'une fois tout prêt.
+  async compiler(): Promise<void> {
+    await this.rendu.compileAsync(this.scene, this.camera);
+  }
+
+  composerLaPhoto(geste: Geste, charge: Charge, chaleurs: Chaleurs, cote: number): void {
     this.monter(geste, charge);
     this.effacerLaTrace();
     this.instant = this.momentFort;
@@ -282,6 +293,11 @@ export class Atelier {
     this.orbite.ajuster(cote, cote, SANS_MARGE);
     this.cadrer(geste, charge, [this.poseCourante()]);
     this.avancer(0);
+  }
+
+  // WHY: la photo se développe dans un coin de la toile. La redimensionner puis la rendre à l'écran en
+  // cours coûterait deux réallocations par vignette.
+  photographier(cote: number): void {
     const plein = this.rendu.getSize(new Vector2());
     const coin = cote / this.rendu.getPixelRatio();
     this.rendu.setViewport(0, 0, coin, coin);
@@ -327,11 +343,18 @@ export class Atelier {
   }
 
   get aUneTrajectoire(): boolean {
-    return !!this.trace;
+    const { geste } = this.joue ?? {};
+    if (!geste?.porte || !PORTES_A_LA_MAIN.includes(geste.porte) || this.etapes.length < 2)
+      return false;
+    return !geste.cles.some(({ coupe }) => coupe);
   }
 
   montrerLaTrajectoire(visible: boolean): void {
     this.trajectoireVisible = visible;
+    if (visible && !this.trace) {
+      this.tracer();
+      this.avancer(0);
+    }
     if (this.trace) this.trace.groupe.visible = visible;
   }
 
@@ -347,9 +370,16 @@ export class Atelier {
 
   ajuster(largeur: number, hauteur: number, marges: Marges = SANS_MARGE): void {
     this.taille = { largeur, hauteur, marges };
-    this.rendu.setPixelRatio(Math.min(devicePixelRatio, this.definition));
-    this.rendu.setSize(largeur, hauteur, false);
+    this.dimensionnerLaToile(largeur, hauteur, Math.min(devicePixelRatio, this.definition));
     this.orbite.ajuster(largeur, hauteur, marges);
+  }
+
+  // WHY: écrire la taille d'une toile, même identique, vide sa mémoire et la réserve à nouveau.
+  private dimensionnerLaToile(largeur: number, hauteur: number, definition: number): void {
+    const taille = this.rendu.getSize(new Vector2());
+    const inchangee = taille.x === largeur && taille.y === hauteur;
+    if (inchangee && this.rendu.getPixelRatio() === definition) return;
+    this.rendu.setDrawingBufferSize(largeur, hauteur, definition);
   }
 
   avancer(secondes: number): void {
@@ -409,6 +439,7 @@ export class Atelier {
 
   fermer(): void {
     this.agres?.liberer();
+    this.matieresDesAgres.liberer();
     this.trace?.liberer();
     this.sanctuaire?.liberer();
     this.sol.geometry.dispose();
@@ -438,7 +469,7 @@ export class Atelier {
       this.scene.remove(this.agres.groupe);
       this.agres.liberer();
     }
-    this.agres = new Agres(geste, charge, this.disques, partDuSol);
+    this.agres = new Agres(geste, charge, this.matieresDesAgres, this.disques, partDuSol);
     this.scene.add(this.agres.groupe);
   }
 
@@ -607,18 +638,15 @@ export class Atelier {
     this.trace = null;
   }
 
-  private tracer(geste: Geste, deroule: Deroule): void {
-    this.effacerLaTrace();
-    if (!geste.porte || !PORTES_A_LA_MAIN.includes(geste.porte) || deroule.etapes.length < 2)
-      return;
-    if (geste.cles.some(({ coupe }) => coupe)) return;
+  private tracer(): void {
+    const { deroule } = this;
+    if (!deroule || !this.aUneTrajectoire) return;
     const passages = Array.from({ length: POINTS_DU_TRACE }, (_, rang) =>
       this.pointsPortes(
         this.squelette.poser(deroule.poseA((rang * deroule.duree) / POINTS_DU_TRACE)),
       ).map((point) => point.clone()),
     );
     this.trace = new Trace(passages, !this.enBarre);
-    this.trace.groupe.visible = this.trajectoireVisible;
     this.scene.add(this.trace.groupe);
   }
 

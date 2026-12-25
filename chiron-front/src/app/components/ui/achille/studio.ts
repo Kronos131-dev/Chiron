@@ -22,6 +22,9 @@ export class Studio {
       chaleursDeLExercice(exercice),
       cote,
     );
-    return new Promise((livrer) => photo.toBlob(livrer, FORMAT, QUALITE));
+    const toile = document.createElement('canvas');
+    toile.width = toile.height = cote;
+    toile.getContext('2d')!.putImageData(photo, 0, 0);
+    return new Promise((livrer) => toile.toBlob(livrer, FORMAT, QUALITE));
   }
 }

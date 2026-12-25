@@ -109,52 +109,45 @@ function corpsDuDisque(rayon: number, epaisseur: number): LatheGeometry {
   );
 }
 
-export class Agres {
-  readonly groupe = new Group();
-  private readonly suivis: Suivi[] = [];
-  private readonly geometries: BufferGeometry[] = [];
-  private readonly effaces: ((oeil: Vector3) => void)[] = [];
-  private readonly matieresDesDisques: MeshStandardMaterial[] = [];
-  private readonly acier = new MeshStandardMaterial({
+// WHY: jeter une matière efface son nuanceur de la carte graphique dès que plus rien ne s'en sert. Les
+// recréer à chaque geste le recompilait donc à chaque geste, et chaque photo coûtait un arrêt d'image.
+export class MatieresDesAgres {
+  readonly acier = new MeshStandardMaterial({
     color: 0x9a9fa8,
     metalness: 1,
     roughness: 0.32,
   });
-  private readonly fonte = new MeshStandardMaterial({
+  readonly fonte = new MeshStandardMaterial({
     color: 0x23262d,
     metalness: 0.55,
     roughness: 0.55,
   });
-  private readonly cuir = new MeshStandardMaterial({
+  readonly cuir = new MeshStandardMaterial({
     color: 0x2b1a14,
     metalness: 0,
     roughness: 0.62,
   });
-  private readonly caoutchouc = new MeshStandardMaterial({
+  readonly caoutchouc = new MeshStandardMaterial({
     color: 0xc7662f,
     metalness: 0,
     roughness: 0.6,
   });
-
-  private readonly toile = new MeshStandardMaterial({
+  readonly toile = new MeshStandardMaterial({
     color: 0xb9ab86,
     metalness: 0,
     roughness: 0.85,
   });
-
-  private readonly bois = new MeshStandardMaterial({
+  readonly bois = new MeshStandardMaterial({
     color: 0x8a6844,
     metalness: 0,
     roughness: 0.8,
   });
-
-  private readonly pierre = new MeshStandardMaterial({
+  readonly pierre = new MeshStandardMaterial({
     color: 0x6f6a62,
     metalness: 0,
     roughness: 0.95,
   });
-
-  private readonly eau = new MeshStandardMaterial({
+  readonly eau = new MeshStandardMaterial({
     color: 0x2c7fa6,
     metalness: 0.1,
     roughness: 0.12,
@@ -163,12 +156,24 @@ export class Agres {
     depthWrite: false,
   });
 
+  liberer(): void {
+    for (const matiere of Object.values(this) as MeshStandardMaterial[]) matiere.dispose();
+  }
+}
+
+export class Agres {
+  readonly groupe = new Group();
+  private readonly suivis: Suivi[] = [];
+  private readonly geometries: BufferGeometry[] = [];
+  private readonly effaces: ((oeil: Vector3) => void)[] = [];
+  private readonly matieresDesDisques: MeshStandardMaterial[] = [];
   private readonly rayonDesDisques: number;
   private readonly gabarit: number;
 
   constructor(
     geste: Geste,
     charge: Charge,
+    private readonly matieres: MatieresDesAgres,
     private readonly disques: number[] | null = null,
     private readonly partDuSol = false,
   ) {
@@ -213,19 +218,7 @@ export class Agres {
 
   liberer(): void {
     for (const geometrie of this.geometries) geometrie.dispose();
-    for (const matiere of [
-      this.acier,
-      this.fonte,
-      this.cuir,
-      this.caoutchouc,
-      this.toile,
-      this.bois,
-      this.pierre,
-      this.eau,
-      ...this.matieresDesDisques,
-    ]) {
-      matiere.dispose();
-    }
+    for (const matiere of this.matieresDesDisques) matiere.dispose();
   }
 
   private piece(
@@ -295,20 +288,23 @@ export class Agres {
     const volant = new Group();
     this.groupe.add(volant);
     if (!jante) {
-      this.rouler(this.piece(corpsDuDisque(rayon, 0.05), this.fonte, volant), 0);
+      this.rouler(this.piece(corpsDuDisque(rayon, 0.05), this.matieres.fonte, volant), 0);
       return volant;
     }
     const cercle = (r: number, section: number, matiere: Material) => {
       const anneau = this.piece(new TorusGeometry(r, section, 10, 64), matiere, volant);
       anneau.rotation.y = Math.PI / 2;
     };
-    cercle(rayon - 0.018, 0.018, this.cuir);
-    cercle(rayon - 0.041, 0.008, this.acier);
-    this.rouler(this.piece(new CylinderGeometry(0.022, 0.022, 0.09, 18), this.fonte, volant), 0);
+    cercle(rayon - 0.018, 0.018, this.matieres.cuir);
+    cercle(rayon - 0.041, 0.008, this.matieres.acier);
+    this.rouler(
+      this.piece(new CylinderGeometry(0.022, 0.022, 0.09, 18), this.matieres.fonte, volant),
+      0,
+    );
     for (let rang = 0; rang < RAYONS_DE_ROUE; rang++) {
       const rayonFin = this.piece(
         new CylinderGeometry(0.0022, 0.0022, 2 * (rayon - 0.042), 6),
-        this.acier,
+        this.matieres.acier,
         volant,
       );
       rayonFin.rotation.x = (Math.PI * rang) / RAYONS_DE_ROUE;
@@ -317,10 +313,10 @@ export class Agres {
   }
 
   private epauliere(cote: Cote): (corps: CorpsPose, versLeBati: Vector3) => void {
-    const coussin = this.piece(new CapsuleGeometry(0.038, 0.12, 8, 18), this.cuir);
-    const bras = this.tige(0.02, this.fonte);
-    const montant = this.tige(0.012, this.fonte);
-    const poignee = this.tige(0.0165, this.acier);
+    const coussin = this.piece(new CapsuleGeometry(0.038, 0.12, 8, 18), this.matieres.cuir);
+    const bras = this.tige(0.02, this.matieres.fonte);
+    const montant = this.tige(0.012, this.matieres.fonte);
+    const poignee = this.tige(0.0165, this.matieres.acier);
     const signe = cote === 'G' ? 1 : -1;
     return ({ os, mains }, versLeBati) => {
       const { position, rotation } = os.get('thorax')!;
@@ -350,10 +346,13 @@ export class Agres {
   private barre(): Group {
     const barre = new Group();
     this.groupe.add(barre);
-    this.rouler(this.piece(new CylinderGeometry(0.0142, 0.0142, 1.9, 16), this.acier, barre), 0);
+    this.rouler(
+      this.piece(new CylinderGeometry(0.0142, 0.0142, 1.9, 16), this.matieres.acier, barre),
+      0,
+    );
     for (const cote of [-1, 1]) {
       this.rouler(
-        this.piece(new CylinderGeometry(0.025, 0.025, 0.24, 18), this.acier, barre),
+        this.piece(new CylinderGeometry(0.025, 0.025, 0.24, 18), this.matieres.acier, barre),
         cote * 0.84,
       );
       let bord = MANCHON;
@@ -382,7 +381,7 @@ export class Agres {
     barre: Object3D,
     cote: number,
   ): { corps: MeshStandardMaterial; lisere: MeshStandardMaterial } {
-    const corps = this.fonte.clone();
+    const corps = this.matieres.fonte.clone();
     const lisere = new MeshStandardMaterial({ color: 0xa96f45, metalness: 1, roughness: 0.34 });
     this.effaces.push((oeil) => {
       const axe = new Vector3(cote, 0, 0).applyQuaternion(barre.quaternion);
@@ -418,12 +417,12 @@ export class Agres {
   // une fois pour toutes là où elle se trouve à la première image ; un geste qui la ferait sortir de
   // cette ligne se verrait aussitôt.
   private guider(barre: Object3D): void {
-    const montants = COTES.map(() => this.tige(0.026, this.fonte));
-    const rails = COTES.map(() => this.tige(0.014, this.acier));
-    const semelles = COTES.map(() => this.tige(0.026, this.fonte));
-    const traverse = this.tige(0.026, this.fonte);
+    const montants = COTES.map(() => this.tige(0.026, this.matieres.fonte));
+    const rails = COTES.map(() => this.tige(0.014, this.matieres.acier));
+    const semelles = COTES.map(() => this.tige(0.026, this.matieres.fonte));
+    const traverse = this.tige(0.026, this.matieres.fonte);
     const chariots = COTES.map(() =>
-      this.piece(new CylinderGeometry(0.034, 0.034, 0.13, 20), this.acier),
+      this.piece(new CylinderGeometry(0.034, 0.034, 0.13, 20), this.matieres.acier),
     );
     let pose = false;
     this.suivis.push(() => {
@@ -450,10 +449,13 @@ export class Agres {
   private haltere(): Group {
     const haltere = new Group();
     this.groupe.add(haltere);
-    this.rouler(this.piece(new CylinderGeometry(0.0142, 0.0142, 0.16, 14), this.acier, haltere), 0);
+    this.rouler(
+      this.piece(new CylinderGeometry(0.0142, 0.0142, 0.16, 14), this.matieres.acier, haltere),
+      0,
+    );
     for (const cote of [-1, 1]) {
       const tete = new CylinderGeometry(0.056, 0.056, 0.075, 6);
-      this.rouler(this.piece(tete, this.fonte, haltere), cote * 0.1);
+      this.rouler(this.piece(tete, this.matieres.fonte, haltere), cote * 0.1);
     }
     return haltere;
   }
@@ -461,11 +463,11 @@ export class Agres {
   private kettlebell(): Group {
     const kettlebell = new Group();
     this.groupe.add(kettlebell);
-    const boule = this.piece(new SphereGeometry(0.092, 28, 20), this.fonte, kettlebell);
+    const boule = this.piece(new SphereGeometry(0.092, 28, 20), this.matieres.fonte, kettlebell);
     boule.position.y = -0.135;
     const anse = this.piece(
       new TorusGeometry(0.055, 0.0145, 12, 24, Math.PI),
-      this.fonte,
+      this.matieres.fonte,
       kettlebell,
     );
     anse.position.y = -0.055;
@@ -488,7 +490,7 @@ export class Agres {
       const longueur = a.distanceTo(b);
       const barre = this.piece(
         new CylinderGeometry(0.0142, 0.0142, longueur, 14),
-        this.acier,
+        this.matieres.acier,
         cadre,
       );
       barre.position.copy(a).add(b).multiplyScalar(0.5);
@@ -500,7 +502,7 @@ export class Agres {
       relierDeuxPoints(new Vector3(cote * 0.42, 0, 0), new Vector3(cote * 0.86, 0, 0));
       [0.6, 0.637, 0.674].forEach((x) => {
         this.rouler(
-          this.piece(new CylinderGeometry(0.225, 0.225, 0.032, 40), this.fonte, cadre),
+          this.piece(new CylinderGeometry(0.225, 0.225, 0.032, 40), this.matieres.fonte, cadre),
           cote * x,
         );
       });
@@ -573,8 +575,8 @@ export class Agres {
 
   private pendreDesChaines(): void {
     for (const cote of COTES) {
-      const poignee = this.tige(RAYON_DE_LA_POIGNEE, this.fonte);
-      const chaine = this.tige(0.016, this.acier);
+      const poignee = this.tige(RAYON_DE_LA_POIGNEE, this.matieres.fonte);
+      const chaine = this.tige(0.016, this.matieres.acier);
       this.suivis.push(({ mains }) => {
         const { prise, axe } = mains[cote];
         poignee(
@@ -587,18 +589,18 @@ export class Agres {
   }
 
   private tendreEntreLesMains(): void {
-    const bande = this.tige(0.009, this.caoutchouc);
+    const bande = this.tige(0.009, this.matieres.caoutchouc);
     this.suivis.push(({ mains }) => bande(mains.D.prise, mains.G.prise));
   }
 
   private ancrerLaBarre([x, y, z]: Triplet): void {
     const socle = new Vector3(x, y, z);
-    const barre = this.tige(0.0142, this.acier);
-    const manchon = this.tige(0.025, this.acier);
+    const barre = this.tige(0.0142, this.matieres.acier);
+    const manchon = this.tige(0.025, this.matieres.acier);
     const disques = [0, 1].map(() =>
-      this.piece(new CylinderGeometry(0.17, 0.17, 0.035, 40), this.fonte),
+      this.piece(new CylinderGeometry(0.17, 0.17, 0.035, 40), this.matieres.fonte),
     );
-    const pied = this.piece(new BoxGeometry(0.16, 0.06, 0.16), this.fonte);
+    const pied = this.piece(new BoxGeometry(0.16, 0.06, 0.16), this.matieres.fonte);
     pied.position.copy(socle);
     const versLeBout = z < 0 ? 0.16 : -0.34;
     this.suivis.push(({ mains }) => {
@@ -619,10 +621,14 @@ export class Agres {
 
   private attacherLesPieds(charge: Charge, porte: Porte, [x, y, z]: Triplet): void {
     const elastique = charge === 'elastique';
-    const matiere = elastique ? this.caoutchouc : charge === 'sangles' ? this.toile : this.acier;
+    const matiere = elastique
+      ? this.matieres.caoutchouc
+      : charge === 'sangles'
+        ? this.matieres.toile
+        : this.matieres.acier;
     for (const cote of porte === 'cheville' ? (['D'] as const) : COTES) {
       const lien = this.tige(charge === 'poulie' ? 0.006 : 0.009, matiere);
-      const bride = this.piece(new TorusGeometry(0.05, 0.013, 10, 28), this.cuir);
+      const bride = this.piece(new TorusGeometry(0.05, 0.013, 10, 28), this.matieres.cuir);
       const depart = new Vector3(porte === 'cheville' || cote === 'G' ? x : -x, y, z);
       this.suivis.push(({ os, chevilles }) => {
         lien(depart, chevilles[cote]);
@@ -635,7 +641,7 @@ export class Agres {
       const recul = 0.09;
       const versLExterieur = new Vector3(x, 0, z).setLength(recul);
       const colonne = new Vector3(x, 0, z).add(versLExterieur);
-      this.tige(0.028, this.fonte)(colonne, colonne.clone().setY(2.25));
+      this.tige(0.028, this.matieres.fonte)(colonne, colonne.clone().setY(2.25));
     }
   }
 
@@ -704,9 +710,9 @@ export class Agres {
   private tenirAuMilieu(charge: Charge): void {
     let objet: Object3D;
     if (charge === 'ballon') {
-      objet = this.piece(new SphereGeometry(0.13, 32, 24), this.cuir);
+      objet = this.piece(new SphereGeometry(0.13, 32, 24), this.matieres.cuir);
     } else if (charge === 'disque') {
-      objet = this.piece(new CylinderGeometry(0.17, 0.17, 0.035, 40), this.fonte);
+      objet = this.piece(new CylinderGeometry(0.17, 0.17, 0.035, 40), this.matieres.fonte);
       objet.rotation.x = Math.PI / 2;
     } else if (charge === 'haltere' || charge === 'halteres') {
       objet = this.haltere();
@@ -755,11 +761,11 @@ export class Agres {
     for (const cote of COTES) {
       const signe = cote === 'G' ? 1 : -1;
       const pivot = new Vector3(x * signe, y, z);
-      const bras = this.tige(0.022, this.fonte);
-      const poignee = this.tige(0.0165, this.acier);
-      this.tige(0.03, this.fonte)(pivot, new Vector3(x * signe, 0, z));
+      const bras = this.tige(0.022, this.matieres.fonte);
+      const poignee = this.tige(0.0165, this.matieres.acier);
+      this.tige(0.03, this.matieres.fonte)(pivot, new Vector3(x * signe, 0, z));
       const axe = this.rouler(
-        this.piece(new CylinderGeometry(0.05, 0.05, 0.09, 24), this.acier),
+        this.piece(new CylinderGeometry(0.05, 0.05, 0.09, 24), this.matieres.acier),
         0,
       );
       axe.position.copy(pivot);
@@ -773,7 +779,7 @@ export class Agres {
       });
     }
     const x2 = Math.abs(x);
-    this.tige(0.024, this.fonte)(new Vector3(-x2, y, z), new Vector3(x2, y, z));
+    this.tige(0.024, this.matieres.fonte)(new Vector3(-x2, y, z), new Vector3(x2, y, z));
   }
 
   private relier(charge: Charge, porte: Porte, geste: Geste): void {
@@ -784,19 +790,23 @@ export class Agres {
     const unique = geste.ancreUnique ?? false;
     const elastique = charge === 'elastique';
     const parCable = charge === 'poulie';
-    const matiere = elastique ? this.caoutchouc : parCable ? this.acier : this.toile;
+    const matiere = elastique
+      ? this.matieres.caoutchouc
+      : parCable
+        ? this.matieres.acier
+        : this.matieres.toile;
     const liens = COTES.map(() => this.tige(parCable ? 0.006 : 0.009, matiere));
     const anneaux =
       charge === 'anneaux'
-        ? COTES.map(() => this.piece(new TorusGeometry(0.105, 0.015, 12, 40), this.toile))
+        ? COTES.map(() => this.piece(new TorusGeometry(0.105, 0.015, 12, 40), this.matieres.toile))
         : null;
-    const poignees = COTES.map(() => this.tige(RAYON_DE_LA_POIGNEE, this.acier));
-    const socle = this.piece(new BoxGeometry(0.1, 0.13, 0.1), this.fonte);
+    const poignees = COTES.map(() => this.tige(RAYON_DE_LA_POIGNEE, this.matieres.acier));
+    const socle = this.piece(new BoxGeometry(0.1, 0.13, 0.1), this.matieres.fonte);
     socle.position.set(0, y, z);
     socle.visible = y > 0.05;
     if (unique) socle.position.x = x;
     else if (Math.abs(x) > 0.3) {
-      const second = this.piece(new BoxGeometry(0.1, 0.13, 0.1), this.fonte);
+      const second = this.piece(new BoxGeometry(0.1, 0.13, 0.1), this.matieres.fonte);
       socle.position.x = x;
       second.position.set(-x, y, z);
     }
@@ -804,13 +814,14 @@ export class Agres {
     if (charge === 'poulie' && !geste.sansColonne) {
       for (const colonne of colonnes) {
         const vers = Math.sign(z || 1) * 0.09;
-        this.tige(0.028, this.fonte)(
+        this.tige(0.028, this.matieres.fonte)(
           new Vector3(colonne, 0, z + vers),
           new Vector3(colonne, 2.25, z + vers),
         );
       }
     }
-    const barreCommune = porte === 'jointes' ? null : this.tige(RAYON_DE_LA_POIGNEE, this.acier);
+    const barreCommune =
+      porte === 'jointes' ? null : this.tige(RAYON_DE_LA_POIGNEE, this.matieres.acier);
     this.suivis.push(({ mains }) => {
       const ensemble =
         !elastique &&
@@ -880,7 +891,7 @@ export class Agres {
       case 'boule': {
         const boule = this.piece(
           new SphereGeometry(decor.rayon, 36, 26),
-          this[decor.matiere ?? 'caoutchouc'],
+          this.matieres[decor.matiere ?? 'caoutchouc'],
         );
         this.suivis.push((corps) => boule.position.copy(this.lieuDe(decor.lieu, corps)));
         break;
@@ -890,13 +901,13 @@ export class Agres {
         const [x, , z] = decor.lieu;
         const cone = this.piece(
           new CylinderGeometry(hauteur * 0.09, hauteur * 0.42, hauteur, 32),
-          this.cuir,
+          this.matieres.cuir,
         );
         cone.position.set(x, decor.lieu[1] + hauteur / 2, z);
         break;
       }
       case 'tige': {
-        const tige = this.tige(decor.rayon, this[decor.matiere ?? 'acier']);
+        const tige = this.tige(decor.rayon, this.matieres[decor.matiere ?? 'acier']);
         this.suivis.push((corps) =>
           tige(this.lieuDe(decor.de, corps), this.lieuDe(decor.a, corps)),
         );
@@ -911,15 +922,15 @@ export class Agres {
       case 'barreFixe': {
         const demi = (decor.largeur ?? 1.5) / 2;
         const lieu = (cote: number, y: number) => new Vector3(cote * demi, y, decor.z);
-        this.tige(0.016, this.acier)(lieu(-1, decor.hauteur), lieu(1, decor.hauteur));
+        this.tige(0.016, this.matieres.acier)(lieu(-1, decor.hauteur), lieu(1, decor.hauteur));
         for (const x of decor.poignees ? [-decor.poignees, decor.poignees] : []) {
-          this.tige(0.016, this.acier)(
+          this.tige(0.016, this.matieres.acier)(
             new Vector3(x, decor.hauteur, decor.z - 0.13),
             new Vector3(x, decor.hauteur, decor.z + 0.13),
           );
         }
         for (const cote of [-1, 1]) {
-          this.tige(0.03, this.fonte)(lieu(cote, 0), lieu(cote, decor.hauteur + 0.05));
+          this.tige(0.03, this.matieres.fonte)(lieu(cote, 0), lieu(cote, decor.hauteur + 0.05));
         }
         break;
       }
@@ -927,9 +938,12 @@ export class Agres {
         for (const cote of [-1, 1]) {
           const x = (cote * decor.ecart) / 2;
           const lieu = (y: number, z: number) => new Vector3(x, y, decor.z + z);
-          this.tige(0.018, this.acier)(lieu(decor.hauteur, -0.34), lieu(decor.hauteur, 0.34));
+          this.tige(0.018, this.matieres.acier)(
+            lieu(decor.hauteur, -0.34),
+            lieu(decor.hauteur, 0.34),
+          );
           for (const z of [-0.3, 0.3])
-            this.tige(0.022, this.fonte)(lieu(0, z), lieu(decor.hauteur, z));
+            this.tige(0.022, this.matieres.fonte)(lieu(0, z), lieu(decor.hauteur, z));
         }
         break;
       case 'caisson': {
@@ -937,7 +951,7 @@ export class Agres {
         const demi = decor.taille[1] / 2;
         const caisson = this.piece(
           new BoxGeometry(...decor.taille),
-          this[decor.matiere ?? 'fonte'],
+          this.matieres[decor.matiere ?? 'fonte'],
         );
         const penche = tournerAutourDeX(incline);
         this.suivis.push((corps) => {
@@ -955,14 +969,14 @@ export class Agres {
       }
       case 'boudin': {
         const boudin = this.rouler(
-          this.piece(new CapsuleGeometry(0.052, 0.36, 8, 20), this.cuir),
+          this.piece(new CapsuleGeometry(0.052, 0.36, 8, 20), this.matieres.cuir),
           0,
         );
         this.suivis.push((corps) => this.caler(boudin, corps, decor.membre, decor.devant));
         break;
       }
       case 'plateau': {
-        const plateau = this.piece(new BoxGeometry(0.72, 0.5, 0.045), this.fonte);
+        const plateau = this.piece(new BoxGeometry(0.72, 0.5, 0.045), this.matieres.fonte);
         plateau.rotation.x = decor.incline;
         this.suivis.push(({ os }) => {
           const pied = os.get('orteilsG')!;
@@ -980,7 +994,7 @@ export class Agres {
         break;
       }
       case 'chariot': {
-        const dossier = this.piece(new BoxGeometry(0.4, 0.8, 0.07), this.cuir);
+        const dossier = this.piece(new BoxGeometry(0.4, 0.8, 0.07), this.matieres.cuir);
         this.suivis.push(({ os }) => {
           const { position, rotation } = os.get('bassin')!;
           dossier.position.set(0, 0.24, -0.2).applyQuaternion(rotation).add(position);
@@ -996,15 +1010,18 @@ export class Agres {
         const colonne = -0.5;
         for (const cote of COTES) {
           const x = cote === 'G' ? 0.15 : -0.15;
-          this.tige(0.028, this.fonte)(new Vector3(x, 0, colonne), new Vector3(x, 1.95, colonne));
+          this.tige(0.028, this.matieres.fonte)(
+            new Vector3(x, 0, colonne),
+            new Vector3(x, 1.95, colonne),
+          );
           const attache = this.epauliere(cote);
           this.suivis.push((corps) => attache(corps, new Vector3(0, 0, colonne)));
         }
         break;
       }
       case 'assistance': {
-        const haut = this.tige(0.011, this.caoutchouc);
-        const bas = this.tige(0.011, this.caoutchouc);
+        const haut = this.tige(0.011, this.matieres.caoutchouc);
+        const bas = this.tige(0.011, this.matieres.caoutchouc);
         const barre = new Vector3(0, decor.hauteur, 0.03);
         this.suivis.push(({ os }) => {
           const { position, rotation } = os.get('thorax')!;
@@ -1029,8 +1046,8 @@ export class Agres {
         this.faireOnduler(new Vector3(...decor.ancre), decor.hauteur);
         break;
       case 'cordeASauter': {
-        const corde = this.corde(0.0075, this.caoutchouc);
-        const poignees = COTES.map(() => this.tige(0.0135, this.cuir));
+        const corde = this.corde(0.0075, this.matieres.caoutchouc);
+        const poignees = COTES.map(() => this.tige(0.0135, this.matieres.cuir));
         this.suivis.push(({ mains, bascule }) => {
           COTES.forEach((cote, rang) => {
             const { prise, axe } = mains[cote];
@@ -1043,7 +1060,7 @@ export class Agres {
       }
       case 'eau': {
         const [large, long] = BASSIN_DE_NAGE;
-        const volume = this.piece(new BoxGeometry(large, decor.hauteur, long), this.eau);
+        const volume = this.piece(new BoxGeometry(large, decor.hauteur, long), this.matieres.eau);
         volume.position.y = decor.hauteur / 2;
         volume.castShadow = false;
         volume.renderOrder = 2;
@@ -1051,10 +1068,10 @@ export class Agres {
       }
       case 'roue': {
         const roue = this.rouler(
-          this.piece(new CylinderGeometry(0.095, 0.095, 0.05, 32), this.fonte),
+          this.piece(new CylinderGeometry(0.095, 0.095, 0.05, 32), this.matieres.fonte),
           0,
         );
-        const axe = this.tige(0.014, this.acier);
+        const axe = this.tige(0.014, this.matieres.acier);
         this.suivis.push(({ mains }) => {
           roue.position.copy(mains.G.prise).add(mains.D.prise).multiplyScalar(0.5);
           axe(mains.G.prise, mains.D.prise);
@@ -1066,7 +1083,7 @@ export class Agres {
   // WHY: une vague part de la main et court jusqu'à l'ancre en s'éteignant. La main gauche et la droite
   // battent en opposition ; la corde répète, avec retard, ce que chacune vient de faire.
   private faireOnduler(ancre: Vector3, hauteur: number): void {
-    const cordes = COTES.map(() => this.corde(0.019, this.toile));
+    const cordes = COTES.map(() => this.corde(0.019, this.matieres.toile));
     this.suivis.push(({ mains, bascule }) => {
       COTES.forEach((cote, rang) => {
         const { prise } = mains[cote];
@@ -1093,9 +1110,9 @@ export class Agres {
   private boucler(membre: 'cuisseBas' | 'jambe', hauteur: number, rayon: number): void {
     const epaisseur = 0.011;
     const arcs = COTES.map(() =>
-      this.piece(new TorusGeometry(rayon, epaisseur, 10, 26, Math.PI), this.caoutchouc),
+      this.piece(new TorusGeometry(rayon, epaisseur, 10, 26, Math.PI), this.matieres.caoutchouc),
     );
-    const brins = [1, -1].map(() => this.tige(epaisseur, this.caoutchouc));
+    const brins = [1, -1].map(() => this.tige(epaisseur, this.matieres.caoutchouc));
     this.suivis.push(({ os }) => {
       const [gauche, droite] = COTES.map((cote) => {
         const { position, rotation } = os.get(`${membre}${cote}`)!;
@@ -1142,7 +1159,7 @@ export class Agres {
     const longueur = axe.length();
     const assise = this.piece(
       new BoxGeometry(largeur, HAUTEUR_DE_LA_SELLERIE, longueur),
-      this.cuir,
+      this.matieres.cuir,
     );
     assise.position.copy(debut).addScaledVector(axe, 0.5);
     assise.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), axe.clone().normalize());
@@ -1150,9 +1167,9 @@ export class Agres {
     const travers = new Vector3(axe.z, 0, -axe.x).setLength(largeur / 1.6);
     for (const part of [0.12, 0.88]) {
       const haut = debut.clone().addScaledVector(axe, part);
-      this.tige(0.026, this.fonte)(haut, haut.clone().setY(0));
+      this.tige(0.026, this.matieres.fonte)(haut, haut.clone().setY(0));
       const pied = haut.clone().setY(0.022);
-      this.tige(0.022, this.fonte)(pied.clone().sub(travers), pied.clone().add(travers));
+      this.tige(0.022, this.matieres.fonte)(pied.clone().sub(travers), pied.clone().add(travers));
     }
   }
 }

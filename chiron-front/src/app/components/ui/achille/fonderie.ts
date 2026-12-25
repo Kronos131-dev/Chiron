@@ -1,3 +1,4 @@
+import { isDevMode } from '@angular/core';
 import {
   ACESFilmicToneMapping,
   BoxGeometry,
@@ -12,14 +13,15 @@ import {
   SRGBColorSpace,
   Scene,
   Texture,
-  TextureLoader,
   WebGLRenderTarget,
   WebGLRenderer,
 } from 'three';
+import { horsDefilement } from '../../../util/defilement';
 import { NIVEAUX_DE_CHALEUR, paletteDuMetal } from '../../../util/incandescence';
 import { textureDesCorrectifs } from './chair';
 import { Corps, chargerLeCorps } from './corps';
 import { FICHIER_DU_RELIEF } from './fichiers';
+import { relever } from './releve';
 
 function textureDuMetal(): DataTexture {
   const texture = new DataTexture(paletteDuMetal(), NIVEAUX_DE_CHALEUR, 1);
@@ -28,6 +30,24 @@ function textureDuMetal(): DataTexture {
   texture.minFilter = LinearFilter;
   texture.needsUpdate = true;
   return texture;
+}
+
+// WHY: relire le journal d'un nuanceur attend la fin de sa compilation, sur le fil principal. Utile pour
+// en mettre un au point, ce contrôle fige l'écran d'un téléphone à chaque nouvelle matière.
+function allumer(toile: HTMLCanvasElement): WebGLRenderer {
+  const rendu = new WebGLRenderer({
+    canvas: toile,
+    alpha: true,
+    antialias: true,
+    powerPreference: 'low-power',
+  });
+  rendu.debug.checkShaderErrors = isDevMode();
+  rendu.outputColorSpace = SRGBColorSpace;
+  rendu.toneMapping = ACESFilmicToneMapping;
+  rendu.toneMappingExposure = 1.12;
+  rendu.shadowMap.enabled = true;
+  rendu.shadowMap.type = PCFShadowMap;
+  return rendu;
 }
 
 function reflets(rendu: WebGLRenderer): WebGLRenderTarget {
@@ -56,11 +76,22 @@ function reflets(rendu: WebGLRenderer): WebGLRenderTarget {
   return cible;
 }
 
+// WHY: une balise <img> n'est décodée qu'au moment de son envoi à la carte graphique, sur le fil principal.
+// Un ImageBitmap l'est d'avance et à part, mais il faut alors le retourner dès sa création.
 async function lireLeRelief(): Promise<Texture> {
-  const relief = await new TextureLoader().loadAsync(FICHIER_DU_RELIEF);
-  relief.flipY = true;
+  const reponse = await fetch(FICHIER_DU_RELIEF);
+  if (!reponse.ok) throw new Error(`${FICHIER_DU_RELIEF} : ${reponse.status}`);
+  const relief = new Texture(
+    await createImageBitmap(await reponse.blob(), {
+      imageOrientation: 'flipY',
+      premultiplyAlpha: 'none',
+      colorSpaceConversion: 'none',
+    }),
+  );
+  relief.flipY = false;
   relief.colorSpace = NoColorSpace;
   relief.anisotropy = 4;
+  relief.needsUpdate = true;
   return relief;
 }
 
@@ -69,33 +100,31 @@ async function lireLeRelief(): Promise<Texture> {
 // vit donc ici, en un seul exemplaire que les ateliers se partagent.
 export class Fonderie {
   readonly metal = textureDuMetal();
-  readonly correctifs: DataTexture;
-  readonly environnement: WebGLRenderTarget;
 
   private constructor(
     readonly toile: HTMLCanvasElement,
     readonly rendu: WebGLRenderer,
     readonly corps: Corps,
     readonly relief: Texture,
-  ) {
-    rendu.outputColorSpace = SRGBColorSpace;
-    rendu.toneMapping = ACESFilmicToneMapping;
-    rendu.toneMappingExposure = 1.12;
-    rendu.shadowMap.enabled = true;
-    rendu.shadowMap.type = PCFShadowMap;
-    this.correctifs = textureDesCorrectifs(corps.chair);
-    this.environnement = reflets(rendu);
-  }
+    readonly correctifs: DataTexture,
+    readonly environnement: WebGLRenderTarget,
+  ) {}
 
   static async ouvrir(toile = document.createElement('canvas')): Promise<Fonderie> {
     const [corps, relief] = await Promise.all([chargerLeCorps(), lireLeRelief()]);
-    const rendu = new WebGLRenderer({
-      canvas: toile,
-      alpha: true,
-      antialias: true,
-      powerPreference: 'low-power',
-    });
-    return new Fonderie(toile, rendu, corps, relief);
+    await horsDefilement();
+    const rendu = allumer(toile);
+    const correctifs = textureDesCorrectifs(corps.chair);
+    for (const texture of [relief, correctifs]) {
+      await horsDefilement();
+      rendu.initTexture(texture);
+    }
+    await horsDefilement();
+    return new Fonderie(toile, rendu, corps, relief, correctifs, reflets(rendu));
+  }
+
+  relever(cote: number): Promise<ImageData> {
+    return relever(this.rendu.getContext() as WebGL2RenderingContext, cote);
   }
 
   fermer(): void {

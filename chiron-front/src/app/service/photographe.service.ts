@@ -1,5 +1,6 @@
 import { Injectable, Injector } from '@angular/core';
 import type { ExerciceAPhotographier } from '../components/ui/achille/studio';
+import { horsDefilement } from '../util/defilement';
 
 const ECHECS_TOLERES = 3;
 const PREFIXE_DES_ALBUMS = 'achille-';
@@ -13,8 +14,6 @@ interface Commande {
   cote: number;
   livrer: (photo: Blob | null) => void;
 }
-
-const imageSuivante = () => new Promise((suite) => setTimeout(suite));
 
 @Injectable({ providedIn: 'root' })
 export class PhotographeService {
@@ -74,7 +73,7 @@ export class PhotographeService {
     this.auTravail = true;
     let commande: Commande | undefined;
     while ((commande = this.commandes.pop())) {
-      await imageSuivante();
+      await horsDefilement();
       commande.livrer(await this.photographier(commande));
     }
     this.auTravail = false;

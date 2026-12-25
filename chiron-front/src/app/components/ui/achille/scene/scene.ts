@@ -14,6 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Chaleurs } from '../../../../shared/statue';
+import { enDefilement } from '../../../../util/defilement';
 import type { Atelier } from '../atelier';
 import { Etape } from '../deroule';
 import { Charge } from '../geste';
@@ -24,6 +25,7 @@ import { Locataire, Plateau } from '../plateau';
 
 const RALENTI = 0.35;
 const PAS_MAXIMAL = 0.1;
+const PAS_MINIMAL_MS = 15;
 const SANS_MARGE: Marges = { haut: 0, bas: 0 };
 
 export interface Demonstration {
@@ -71,6 +73,7 @@ export class SceneAchille implements Locataire {
   private precedente = 0;
   private aLEcran = true;
   private fermee = false;
+  private compilations = 0;
 
   constructor() {
     afterNextRender(() => void this.plateau.louer(this));
@@ -82,7 +85,7 @@ export class SceneAchille implements Locataire {
       this.etapeCourante = -1;
       this.aSonTerme = false;
       untracked(() => this.presenter(atelier));
-      this.demander();
+      void this.compiler(atelier);
     });
     effect(() => {
       if (!this.reprise()) return;
@@ -190,7 +193,7 @@ export class SceneAchille implements Locataire {
     const atelier = this.atelier();
     if (!atelier) return;
     if (redimensionnee) this.ajuster(atelier);
-    atelier.peindre();
+    if (this.visible()) atelier.peindre();
   }
 
   renoncer(): void {
@@ -232,8 +235,15 @@ export class SceneAchille implements Locataire {
     );
   }
 
+  private async compiler(atelier: Atelier): Promise<void> {
+    this.compilations++;
+    await atelier.compiler().catch(() => undefined);
+    this.compilations--;
+    this.demander();
+  }
+
   private demander(): void {
-    if (this.image || !this.aLEcran || this.fermee || !this.atelier()) return;
+    if (this.image || !this.aLEcran || this.fermee || this.compilations || !this.atelier()) return;
     this.image = requestAnimationFrame((instant) => this.peindre(instant));
   }
 
@@ -244,6 +254,7 @@ export class SceneAchille implements Locataire {
       this.precedente = 0;
       return;
     }
+    if (this.doitPatienter(maintenant)) return this.demander();
     const ecoule = this.precedente ? (maintenant - this.precedente) / 1000 : 0;
     const reste = atelier.finApres(this.repetitions()) - atelier.ecoule;
     const enMouvement = this.enMouvement() && reste > 0;
@@ -265,6 +276,16 @@ export class SceneAchille implements Locataire {
       this.aSonTerme = true;
       this.terminee.emit();
     }
+  }
+
+  // WHY: dessiner le corps prend à la carte graphique le temps d'une image. Pendant un défilement, c'est
+  // celle de la page qui manque, et elle saute sous le doigt : Achille retient donc son geste.
+  private doitPatienter(maintenant: number): boolean {
+    if (enDefilement()) {
+      this.precedente = 0;
+      return true;
+    }
+    return !!this.precedente && maintenant - this.precedente < PAS_MINIMAL_MS;
   }
 
   private annoncer(atelier: Atelier): void {

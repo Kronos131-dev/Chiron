@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Chaleurs } from '../../../shared/statue';
+import { horsDefilement } from '../../../util/defilement';
 import { Atelier } from './atelier';
 import { Fonderie } from './fonderie';
 import { Charge, Geste } from './geste';
@@ -57,18 +58,19 @@ export class Plateau {
     charge: Charge,
     chaleurs: Chaleurs,
     cote: number,
-  ): Promise<HTMLCanvasElement> {
+  ): Promise<ImageData> {
     const { fonderie, chambre } = await this.equiper();
     const { rendu, toile } = fonderie;
+    chambre.composerLaPhoto(geste, charge, chaleurs, cote);
+    await chambre.compiler();
+    await horsDefilement();
     const tropPetite = Math.min(toile.width, toile.height) < cote;
     if (tropPetite) {
       rendu.setPixelRatio(1);
       rendu.setSize(cote, cote, false);
     }
-    chambre.photographier(geste, charge, chaleurs, cote);
-    const photo = document.createElement('canvas');
-    photo.width = photo.height = cote;
-    photo.getContext('2d')!.drawImage(toile, 0, toile.height - cote, cote, cote, 0, 0, cote, cote);
+    chambre.photographier(cote);
+    const photo = fonderie.relever(cote);
     this.occupant?.repeindre(tropPetite);
     this.compterLeSursis();
     return photo;
@@ -115,9 +117,12 @@ export class Plateau {
   protected async construire(): Promise<Equipement> {
     const fonderie = await Fonderie.ouvrir();
     fonderie.toile.className = 'block size-full';
+    await horsDefilement();
     const vivant = new Atelier(fonderie);
+    const chambre = new Atelier(fonderie);
+    await horsDefilement();
     vivant.eleverLeSanctuaire();
-    return { fonderie, vivant, chambre: new Atelier(fonderie) };
+    return { fonderie, vivant, chambre };
   }
 
   private get utile(): boolean {
