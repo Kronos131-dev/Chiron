@@ -14,8 +14,8 @@ services:
     logging: *journaux
     environment:
       POSTGRES_USER: chiron_user
-      # Lu une seule fois, à la création du volume. Ensuite c'est deploy.yml qui aligne le mot
-      # de passe de la base sur le secret GitHub CHIRON_DB_PASSWORD.
+      # Lu une seule fois, à la création du volume. En production, deploy.yml tire un mot de passe
+      # au hasard, le garde dans le .env du serveur et l'applique à la base.
       POSTGRES_PASSWORD: ${CHIRON_DB_PASSWORD:-chiron_password}
       POSTGRES_DB: chiron_db
     volumes:
