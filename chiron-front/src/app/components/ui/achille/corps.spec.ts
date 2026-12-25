@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { MUSCLES } from '../../../shared/statue';
-import { coefficients } from './chair';
+import { calculerLesCoefficients } from './chair';
 import { Contraction } from './contraction';
 import { Corps, decoder } from './corps';
 import { MOUVEMENTS, NomDeGeste } from './mouvements';
@@ -81,8 +81,8 @@ describe("le corps d'Achille", () => {
           ...rotation.toArray(),
         ]);
         expect(valeurs.every(Number.isFinite), nom).toBe(true);
-        const correctifs = coefficients(corps.chair, pose);
-        expect(correctifs, nom).toHaveLength(corps.chair.composantes * 4);
+        const correctifs = new Array<number>(corps.chair.composantes * 4).fill(NaN);
+        calculerLesCoefficients(corps.chair, pose, correctifs);
         expect(correctifs.every(Number.isFinite), nom).toBe(true);
       }
     }

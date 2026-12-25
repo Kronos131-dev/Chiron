@@ -6,7 +6,7 @@ import type { Fonderie } from './fonderie';
 import { libererLaMemoireGraphique } from '../../../util/memoire-graphique';
 import { Equipement, Locataire, Plateau } from './plateau';
 
-const DEUX_MINUTES_MS = 120_000;
+const SURSIS_MS = 20_000;
 
 @Injectable()
 class PlateauDEssai extends Plateau {
@@ -99,7 +99,7 @@ describe('Plateau', () => {
     await plateau.louer(visite);
     plateau.rendre(visite);
 
-    await vi.advanceTimersByTimeAsync(DEUX_MINUTES_MS);
+    await vi.advanceTimersByTimeAsync(SURSIS_MS);
 
     expect(plateau.montes[0].fonderie.fermer).toHaveBeenCalledOnce();
   });
@@ -120,7 +120,7 @@ describe('Plateau', () => {
     await plateau.louer(seance);
 
     montrerLaPage('hidden');
-    await vi.advanceTimersByTimeAsync(DEUX_MINUTES_MS);
+    await vi.advanceTimersByTimeAsync(SURSIS_MS);
     expect(plateau.montes[0].fonderie.fermer).toHaveBeenCalledOnce();
     expect(seance.ceder).toHaveBeenCalledOnce();
 

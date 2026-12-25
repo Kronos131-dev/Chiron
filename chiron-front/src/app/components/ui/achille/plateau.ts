@@ -4,7 +4,7 @@ import { quandLaMemoirePresse } from '../../../util/memoire-graphique';
 import { Atelier } from './atelier';
 import { Fonderie } from './fonderie';
 
-const SURSIS_MS = 120_000;
+const SURSIS_MS = 20_000;
 const PERTES_TOLEREES = 2;
 
 export interface Locataire {

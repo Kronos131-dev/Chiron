@@ -25,7 +25,7 @@ import {
 } from 'three';
 import { Chaleurs } from '../../../shared/statue';
 import { Agres, MatieresDesAgres, ligneDeLaBarre } from './agres';
-import { coefficients, nuanceurDeLaChair } from './chair';
+import { calculerLesCoefficients, nuanceurDeLaChair } from './chair';
 import { Contraction } from './contraction';
 import type { Corps } from './corps';
 import { Deroule, Moment, harmoniserLeGeste } from './deroule';
@@ -35,7 +35,7 @@ import { debout } from './mouvements/postures';
 import { CorpsPose, Cote, Squelette } from './pose';
 import { Marges, Orbite } from './orbite';
 
-const DEFINITION_MAX = 2;
+const DEFINITION_MAX = 1.5;
 const DEFINITION_MIN = 1;
 const CADENCE_VISEE = 1 / 60;
 const CADENCE_TROP_LENTE = 1 / 32;
@@ -59,6 +59,8 @@ const DEBORD_DE_LA_CHARGE: Partial<Record<Charge, number>> = {
 };
 const MONTEE_EN_CHALEUR = 0.25;
 const LONGUEUR_DE_MAIN = 0.2;
+const TAILLE_REELLE = new Vector3(1, 1, 1);
+const IMMOBILE = new Vector3();
 
 const GONFLEMENT = 0.0075;
 // WHY: sans volume déclaré, three le mesure à la première image en pliant chaque sommet du corps sur le
@@ -225,8 +227,8 @@ export class Atelier {
     this.scene.environment = environnement.texture;
     this.scene.add(new HemisphereLight(0xffe9d2, 0x3a2a20, 0.9));
     this.soleil.castShadow = true;
-    this.soleil.shadow.mapSize.set(1024, 1024);
-    this.soleil.shadow.radius = 5;
+    this.soleil.shadow.mapSize.set(512, 512);
+    this.soleil.shadow.radius = 3;
     this.soleil.shadow.bias = -0.0006;
     this.soleil.shadow.normalBias = 0.02;
     this.scene.add(this.soleil, this.soleil.target);
@@ -325,7 +327,7 @@ export class Atelier {
     const pose = this.poseCourante();
     this.appliquer(pose);
     this.agres?.suivre(pose);
-    this.orbite.accompagner(this.enFilature ? this.bassinAuSol(pose) : new Vector3());
+    this.orbite.accompagner(this.enFilature ? this.bassinAuSol(pose) : IMMOBILE);
   }
 
   // WHY: un téléphone modeste préfère une image un peu moins fine à une image saccadée. La définition
@@ -506,14 +508,13 @@ export class Atelier {
   }
 
   private appliquer(pose: CorpsPose): void {
-    this.coefficients.value = coefficients(this.corps.chair, pose);
+    calculerLesCoefficients(this.corps.chair, pose, this.coefficients.value);
     this.tendre(pose);
     this.ecraserLeKilt(pose);
     this.jambesSerrees.value = 1 - MathUtils.smoothstep(ouvertureDesCuisses(pose), 0.45, 0.95);
-    const unite = new Vector3(1, 1, 1);
     for (const os of this.os) {
       const place = pose.os.get(os.name);
-      if (place) os.matrixWorld.compose(place.position, place.rotation, unite);
+      if (place) os.matrixWorld.compose(place.position, place.rotation, TAILLE_REELLE);
     }
     for (const cote of ['G', 'D'] as const) {
       const { poignet, orientation, aPlat } = pose.mains[cote];
@@ -571,8 +572,7 @@ export class Atelier {
     const lieux = new Box3().setFromPoints(poses.map((corps) => this.bassinAuSol(corps)));
     const { x, z } = lieux.getSize(new Vector3());
     this.enFilature = Math.hypot(x, z) > PARCOURS_A_SUIVRE;
-    const immobile = new Vector3();
-    return (corps) => (this.enFilature ? this.bassinAuSol(corps) : immobile);
+    return (corps) => (this.enFilature ? this.bassinAuSol(corps) : IMMOBILE);
   }
 
   private bassinAuSol({ os }: CorpsPose): Vector3 {

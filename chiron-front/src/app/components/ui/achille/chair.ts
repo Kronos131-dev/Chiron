@@ -65,24 +65,39 @@ function relative({ os }: CorpsPose, amont: string, aval: string, cote: Cote): n
   return [m[0], m[4] * s, m[8] * s, m[1] * s, m[5], m[9], m[2] * s, m[6], m[10]];
 }
 
-export function regresser(noyaux: Noyaux, traits: number[], composantes: number): number[] {
-  const { moyenne, ecart, portee, centres, poids } = noyaux;
-  const x = traits.map((trait, i) => (trait - moyenne[i]) / ecart[i]);
-  const reponses = centres.map((centre) => {
-    const carre = centre.reduce((somme, valeur, i) => somme + (x[i] - valeur) ** 2, 0);
-    return Math.exp(-carre / (2 * portee * portee));
+export // WHY: ce calcul se refait à chaque image du lecteur, et c'est le plus lourd de tous. Il écrit donc dans
+// un tableau réservé une fois pour toutes, sans rien laisser à ramasser derrière lui.
+function regresser(
+  { moyenne, ecart, portee, centres, poids }: Noyaux,
+  traits: number[],
+  sortie: number[],
+  depuis: number,
+  composantes: number,
+): void {
+  const ajouter = (entree: number, ligne: ArrayLike<number>) => {
+    for (let k = 0; k < composantes; k++) sortie[depuis + k] += entree * ligne[k];
+  };
+  sortie.fill(0, depuis, depuis + composantes);
+  traits.forEach((trait, i) => (traits[i] = (trait - moyenne[i]) / ecart[i]));
+  centres.forEach((centre, rang) => {
+    let carre = 0;
+    for (let i = 0; i < traits.length; i++) carre += (traits[i] - centre[i]) ** 2;
+    ajouter(Math.exp(-carre / (2 * portee * portee)), poids[rang]);
   });
-  const entrees = [...reponses, ...x, 1];
-  return Array.from({ length: composantes }, (_, k) =>
-    entrees.reduce((somme, entree, i) => somme + entree * poids[i][k], 0),
-  );
+  traits.forEach((trait, i) => ajouter(trait, poids[centres.length + i]));
+  ajouter(1, poids[centres.length + traits.length]);
 }
 
-export function coefficients({ haut, bas, composantes }: Chair, pose: CorpsPose): number[] {
-  return (['D', 'G'] as const).flatMap((cote) => [
-    ...regresser(haut, traitsDuHaut(pose, cote), composantes),
-    ...regresser(bas, traitsDuBas(pose, cote), composantes),
-  ]);
+export function calculerLesCoefficients(
+  { haut, bas, composantes }: Chair,
+  pose: CorpsPose,
+  sortie: number[],
+): void {
+  (['D', 'G'] as const).forEach((cote, rang) => {
+    const depuis = rang * 2 * composantes;
+    regresser(haut, traitsDuHaut(pose, cote), sortie, depuis, composantes);
+    regresser(bas, traitsDuBas(pose, cote), sortie, depuis + composantes, composantes);
+  });
 }
 
 export function textureDesCorrectifs({ correctifs }: Chair): DataTexture {
