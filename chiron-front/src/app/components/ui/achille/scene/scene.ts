@@ -26,6 +26,9 @@ import { Locataire, Plateau } from '../plateau';
 const RALENTI = 0.35;
 const PAS_MAXIMAL = 0.1;
 const PAS_MINIMAL_MS = 15;
+const PATIENCE_MS = 60_000;
+const PART_A_VOIR = 0.5;
+const SANS_LA_BARRE_DE_NAVIGATION = '0px 0px -80px';
 const SANS_MARGE: Marges = { haut: 0, bas: 0 };
 
 export interface Demonstration {
@@ -59,6 +62,7 @@ export class SceneAchille implements Locataire {
   readonly avancement = output<number>();
   readonly tournee = output<void>();
   readonly terminee = output<void>();
+  readonly assoupie = output<void>();
 
   protected readonly visible = signal(false);
   protected readonly prise = computed(() => (this.immersive() ? 'touch-none' : 'touch-pan-y'));
@@ -71,7 +75,9 @@ export class SceneAchille implements Locataire {
   private etapeCourante = -1;
   private aSonTerme = false;
   private precedente = 0;
+  private derniereAttention = 0;
   private aLEcran = true;
+  private enVue = true;
   private fermee = false;
   private compilations = 0;
 
@@ -111,8 +117,8 @@ export class SceneAchille implements Locataire {
     effect(() => {
       const atelier = this.atelier();
       if (atelier) atelier.vitesse = this.ralenti() ? RALENTI : 1;
-      this.enMouvement();
-      this.demander();
+      if (this.enMouvement()) this.eveiller();
+      else this.demander();
     });
   }
 
@@ -120,22 +126,22 @@ export class SceneAchille implements Locataire {
     this.atelier()?.reprendreA(etape);
     this.etapeCourante = -1;
     this.aSonTerme = false;
-    this.demander();
+    this.eveiller();
   }
 
   allerA(avancement: number): void {
     this.atelier()?.allerA(avancement);
-    this.demander();
+    this.eveiller();
   }
 
   regarderDepuis(vue: Vue): void {
     this.atelier()?.orbite.regarderDepuis(vue);
-    this.demander();
+    this.eveiller();
   }
 
   faireLeTour(enTour: boolean): void {
     this.atelier()?.orbite.faireLeTour(enTour);
-    this.demander();
+    this.eveiller();
   }
 
   protected poser(evenement: PointerEvent): void {
@@ -206,7 +212,7 @@ export class SceneAchille implements Locataire {
       () => this.atelier()?.orbite ?? null,
       () => {
         this.tournee.emit();
-        this.demander();
+        this.eveiller();
       },
     );
     this.surveiller(this.hote);
@@ -224,14 +230,22 @@ export class SceneAchille implements Locataire {
     });
     tailles.observe(cadre);
 
-    const guetteur = new IntersectionObserver((entrees) => {
-      this.aLEcran = entrees.at(-1)!.isIntersecting;
-      this.demander();
-    });
+    const guetteur = new IntersectionObserver(
+      (entrees) => {
+        const { isIntersecting, intersectionRatio } = entrees.at(-1)!;
+        this.aLEcran = isIntersecting;
+        this.enVue = intersectionRatio >= PART_A_VOIR;
+        this.eveiller();
+      },
+      { rootMargin: SANS_LA_BARRE_DE_NAVIGATION, threshold: [0, PART_A_VOIR] },
+    );
     guetteur.observe(cadre);
+    const revenir = () => this.eveiller();
+    document.addEventListener('visibilitychange', revenir);
     this.gardiens.push(
       () => tailles.disconnect(),
       () => guetteur.disconnect(),
+      () => document.removeEventListener('visibilitychange', revenir),
     );
   }
 
@@ -239,6 +253,11 @@ export class SceneAchille implements Locataire {
     this.compilations++;
     await atelier.compiler().catch(() => undefined);
     this.compilations--;
+    this.eveiller();
+  }
+
+  private eveiller(): void {
+    this.derniereAttention = performance.now();
     this.demander();
   }
 
@@ -257,7 +276,7 @@ export class SceneAchille implements Locataire {
     if (this.doitPatienter(maintenant)) return this.demander();
     const ecoule = this.precedente ? (maintenant - this.precedente) / 1000 : 0;
     const reste = atelier.finApres(this.repetitions()) - atelier.ecoule;
-    const enMouvement = this.enMouvement() && reste > 0;
+    const enMouvement = this.enMouvement() && this.enVue && reste > 0;
     const pas = Math.min(ecoule, PAS_MAXIMAL);
     if (ecoule) atelier.tenirLaCadence(pas);
     if (enMouvement) atelier.avancer(Math.min(pas, reste));
@@ -265,13 +284,17 @@ export class SceneAchille implements Locataire {
     atelier.orbite.suivre(pas);
     atelier.peindre();
     this.annoncer(atelier);
-    const continuer = enMouvement || atelier.orbite.enMouvement || this.immersive();
+    // WHY: un geste qui boucle sans fin garde la carte graphique et l'écran au travail, même téléphone posé.
+    // Sans toucher depuis une minute, plus personne ne regarde : Achille s'arrête là où il en est.
+    const assoupie = maintenant - this.derniereAttention > PATIENCE_MS;
+    const continuer = !assoupie && (enMouvement || atelier.orbite.enMouvement || this.immersive());
     this.precedente = continuer ? maintenant : 0;
     if (!this.visible()) {
       this.visible.set(true);
       this.prete.emit();
     }
     if (continuer) this.demander();
+    if (assoupie && enMouvement) this.assoupie.emit();
     if (reste <= 0 && !this.aSonTerme) {
       this.aSonTerme = true;
       this.terminee.emit();

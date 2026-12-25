@@ -6,9 +6,18 @@ import { SceneAchille } from './scene';
 
 const UNE_IMAGE_MS = 17;
 
-class GuetteurFactice {
+let montrer: (part: number) => void;
+
+class TailleFactice {
   observe = vi.fn();
   disconnect = vi.fn();
+}
+
+class GuetteurFactice extends TailleFactice {
+  constructor(prevenir: (entrees: Partial<IntersectionObserverEntry>[]) => void) {
+    super();
+    montrer = (part) => prevenir([{ isIntersecting: part > 0, intersectionRatio: part }]);
+  }
 }
 
 function atelierFactice(compiler: () => Promise<void>) {
@@ -41,7 +50,7 @@ describe('SceneAchille', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.stubGlobal('IntersectionObserver', GuetteurFactice);
-    vi.stubGlobal('ResizeObserver', GuetteurFactice);
+    vi.stubGlobal('ResizeObserver', TailleFactice);
   });
 
   afterEach(() => {
@@ -84,6 +93,45 @@ describe('SceneAchille', () => {
     finir();
     await laisserPasser(3);
     expect(atelier.peindre).toHaveBeenCalled();
+  });
+
+  it('s’arrête après une minute sans qu’on y touche, et repart quand on le relance', async () => {
+    await monter();
+    const assoupie = vi.fn(() => fixture.componentRef.setInput('enMouvement', false));
+    fixture.componentInstance.assoupie.subscribe(assoupie);
+
+    await vi.advanceTimersByTimeAsync(55_000);
+    expect(assoupie).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(6000);
+    TestBed.tick();
+    await laisserPasser(5);
+    expect(assoupie).toHaveBeenCalledOnce();
+    atelier.peindre.mockClear();
+    await laisserPasser(50);
+    expect(atelier.peindre).not.toHaveBeenCalled();
+
+    fixture.componentRef.setInput('enMouvement', true);
+    TestBed.tick();
+    await laisserPasser(50);
+    expect(atelier.peindre.mock.calls.length).toBeGreaterThan(20);
+  });
+
+  it('se montre immobile tant qu’on n’en voit qu’un bout', async () => {
+    await monter();
+    montrer(0.2);
+    await laisserPasser(5);
+    atelier.peindre.mockClear();
+    atelier.avancer.mockClear();
+
+    montrer(0.3);
+    await laisserPasser(50);
+    expect(atelier.peindre).toHaveBeenCalledOnce();
+    expect(atelier.avancer).not.toHaveBeenCalled();
+
+    montrer(0.8);
+    await laisserPasser(50);
+    expect(atelier.avancer.mock.calls.length).toBeGreaterThan(20);
   });
 
   it('retient son geste pendant que l’écran défile, puis le reprend où il en était', async () => {

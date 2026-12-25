@@ -93,6 +93,7 @@ export const ENVOLER_LES_ETINCELLES = `#version 300 es
 uniform sampler2D chaleur;
 uniform float instant;
 uniform float grain;
+uniform float vivacite;
 out float eclat;
 float alea(float n) {
   return fract(sin(n * 78.233) * 43758.5453);
@@ -106,7 +107,8 @@ void main() {
   float source = textureLod(chaleur, foyer, 3.).r;
   float montee = age * (.12 + .2 * alea(n + 5.));
   vec2 p = foyer - vec2(sin(age * 6. + n) * .012 + (alea(n + 3.) - .5) * .07 * age, montee);
-  eclat = smoothstep(.42, .75, source) * smoothstep(0., .1, age) * (1. - smoothstep(.5, 1., age));
+  eclat = vivacite * smoothstep(.42, .75, source)
+    * smoothstep(0., .1, age) * (1. - smoothstep(.5, 1., age));
   gl_Position = vec4(p.x * 2. - 1., 1. - p.y * 2., 0., 1.);
   gl_PointSize = grain * (1. + 1.8 * alea(n + 9.)) * (1. - .5 * age);
 }`;

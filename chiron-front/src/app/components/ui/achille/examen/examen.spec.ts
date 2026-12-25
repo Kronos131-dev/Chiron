@@ -42,6 +42,7 @@ class SceneFactice {
   readonly avancement = output<number>();
   readonly tournee = output<void>();
   readonly prete = output<void>();
+  readonly assoupie = output<void>();
   readonly indisponible = output<void>();
   allerA = appels.allerA;
   reprendreA = appels.reprendreA;
@@ -176,6 +177,15 @@ describe('ExamenAchille', () => {
     expect(page.querySelector('h2')?.textContent).toContain('Squat');
     expect(scene.geste()).toBe('squat');
     expect(scene.disques()).toBeNull();
+  });
+
+  it('propose de relancer le geste une fois Achille assoupi', () => {
+    scene.assoupie.emit();
+    fixture.detectChanges();
+
+    expect(scene.enMouvement()).toBe(false);
+    cliquer('Lancer le mouvement');
+    expect(scene.enMouvement()).toBe(true);
   });
 
   it('mène à la fiche', () => {

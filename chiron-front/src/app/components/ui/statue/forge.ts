@@ -151,7 +151,7 @@ export class Forge {
     gl.generateMipmap(gl.TEXTURE_2D);
   }
 
-  peindre(instant: number, vivante: boolean): void {
+  peindre(instant: number, vivacite: number): void {
     const { gl } = this;
     const { width, height } = gl.canvas;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -159,19 +159,20 @@ export class Forge {
     gl.disable(gl.BLEND);
     gl.useProgram(this.rougeoyer);
     gl.uniform1f(this.reglage(this.rougeoyer, 'instant'), instant);
-    gl.uniform1f(this.reglage(this.rougeoyer, 'vivacite'), vivante ? 1 : 0);
+    gl.uniform1f(this.reglage(this.rougeoyer, 'vivacite'), vivacite);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (vivante) this.envolerLesEtincelles(instant, width);
+    if (vivacite) this.envolerLesEtincelles(instant, vivacite, width);
   }
 
   eteindre(): void {
     this.gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
 
-  private envolerLesEtincelles(instant: number, largeur: number): void {
+  private envolerLesEtincelles(instant: number, vivacite: number, largeur: number): void {
     const { gl } = this;
     gl.useProgram(this.etinceler);
     gl.uniform1f(this.reglage(this.etinceler, 'instant'), instant);
+    gl.uniform1f(this.reglage(this.etinceler, 'vivacite'), vivacite);
     gl.uniform1f(this.reglage(this.etinceler, 'grain'), largeur * TAILLE_DES_ETINCELLES);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
