@@ -21,7 +21,6 @@ import { NIVEAUX_DE_CHALEUR, paletteDuMetal } from '../../../util/incandescence'
 import { textureDesCorrectifs } from './chair';
 import { Corps, chargerLeCorps } from './corps';
 import { FICHIER_DU_RELIEF } from './fichiers';
-import { relever } from './releve';
 
 function textureDuMetal(): DataTexture {
   const texture = new DataTexture(paletteDuMetal(), NIVEAUX_DE_CHALEUR, 1);
@@ -121,10 +120,6 @@ export class Fonderie {
     }
     await horsDefilement();
     return new Fonderie(toile, rendu, corps, relief, correctifs, reflets(rendu));
-  }
-
-  relever(cote: number): Promise<ImageData> {
-    return relever(this.rendu.getContext() as WebGL2RenderingContext, cote);
   }
 
   fermer(): void {

@@ -31,9 +31,11 @@ describe('ProvisionsService', () => {
     getProgrammeById: vi.fn(),
     getPassagePrecedent: vi.fn(),
     getFiches: vi.fn(),
+    getCatalogue: vi.fn(),
     adresseDeLaFiche: (id: number) => `/exercices/${id}`,
   };
   const navigation = { url: () => '/' };
+  const versions = { isEnabled: false };
   let provisions: ProvisionsService;
 
   beforeEach(() => {
@@ -41,6 +43,7 @@ describe('ProvisionsService', () => {
     gardees.clear();
     memoire.seancesChangeesLe.set(0);
     navigation.url = () => '/';
+    versions.isEnabled = false;
     const exercices = [{ exerciceDefinitionId: 7 }, { exerciceDefinitionId: null }];
     api.getPropositions.mockReset().mockReturnValue(
       of([
@@ -58,7 +61,7 @@ describe('ProvisionsService', () => {
         { provide: CatalogueService, useValue: { charger: vi.fn() } },
         { provide: MemoireReponses, useValue: memoire },
         { provide: NavigationService, useValue: navigation },
-        { provide: SwUpdate, useValue: { isEnabled: false } },
+        { provide: SwUpdate, useValue: versions },
       ],
     });
     provisions = TestBed.inject(ProvisionsService);
@@ -132,6 +135,32 @@ describe('ProvisionsService', () => {
 
     expect(await provisions.completer()).toBe(false);
     expect(provisions.carnet().seances).toBe(0);
+  });
+
+  it('garde l’image des mouvements de ses séances pour la salle sans réseau', async () => {
+    versions.isEnabled = true;
+    vi.stubGlobal('navigator', { serviceWorker: { controller: {}, addEventListener: vi.fn() } });
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    const lire = vi.fn(async (_adresse: string) => new Response());
+    vi.stubGlobal('fetch', lire);
+    const squat = {
+      typeEquipement: 'BARRE',
+      mouvement: 'SQUAT',
+      musclePrincipal: 'QUADRICEPS',
+      musclesSecondaires: [],
+    };
+    api.getCatalogue.mockReturnValue(
+      of([
+        { ...squat, id: 7, nomEn: 'Barbell Squat' },
+        { ...squat, id: 8, nomEn: 'Front Barbell Squat' },
+      ]),
+    );
+
+    await provisions.completer();
+
+    const images = lire.mock.calls.map(([adresse]) => adresse).filter((a) => a.includes('/poses/'));
+    expect(images).toEqual(['/images/poses/squat-barre-quadriceps.webp']);
+    vi.unstubAllGlobals();
   });
 
   it('dit que le modèle manque tant que ses deux fichiers ne sont pas gardés', async () => {

@@ -4,6 +4,7 @@ import {
   Observable,
   catchError,
   defaultIfEmpty,
+  defer,
   firstValueFrom,
   from,
   last,
@@ -13,6 +14,7 @@ import {
 } from 'rxjs';
 import { FICHIER_DU_CORPS, FICHIER_DU_RELIEF } from '../components/ui/achille/fichiers';
 import { estImmersif } from '../shared/navigation';
+import { imageDeLaPose } from '../shared/poses';
 import { auCalme } from '../util/au-calme';
 import { AuthService } from './auth.service';
 import { CatalogueService } from './catalogue.service';
@@ -96,9 +98,10 @@ export class ProvisionsService {
     this.derniereTournee = Date.now();
     try {
       await this.inventorier();
-      await this.garderLesSeances(toutDeSuite);
+      const exercices = await this.garderLesSeances(toutDeSuite);
       await this.garderLesFiches(toutDeSuite);
       await this.garderLeModele(toutDeSuite);
+      await this.garderLesImages(exercices, toutDeSuite);
       return true;
     } catch {
       this.derniereTournee = 0;
@@ -114,25 +117,26 @@ export class ProvisionsService {
     return !recente && !this.reseau.horsLigne() && !estImmersif(this.navigation.url());
   }
 
-  private async garderLesSeances(toutDeSuite: boolean): Promise<void> {
+  private async garderLesSeances(toutDeSuite: boolean): Promise<Set<number | null>> {
     const depart = Date.now();
     this.catalogue.charger();
     const athlete = this.auth.getUsername()!;
     const propositions = await lastValueFrom(this.api.getPropositions());
     const empreinte = JSON.stringify(propositions);
-    if (!toutDeSuite && this.seancesFraiches(empreinte)) return;
     const seances = propositions.slice(0, SEANCES_GARDEES);
     const exercices = new Set(
       seances.flatMap((seance) =>
         seance.exercices.map(({ exerciceDefinitionId }) => exerciceDefinitionId),
       ),
     );
+    if (!toutDeSuite && this.seancesFraiches(empreinte)) return exercices;
     await this.toutLire([
       ...seances.map(({ id }) => this.api.getProgrammeById(athlete, String(id))),
       ...[...exercices].filter((id) => id !== null).map((id) => this.api.getPassagePrecedent(id)),
     ]);
     if (this.reseau.horsLigne()) throw new Error('Réseau perdu');
     await this.noter({ seances: seances.length, seancesLe: depart, empreinte });
+    return exercices;
   }
 
   private seancesFraiches(empreinte: string): boolean {
@@ -172,6 +176,19 @@ export class ProvisionsService {
     await Promise.all(MODELE.map(async (fichier) => (await fetch(fichier)).blob()));
     await this.demanderDeLaPlaceDurable(toutDeSuite);
     this.modele.set(await this.modeleGarde());
+  }
+
+  private async garderLesImages(
+    exercices: Set<number | null>,
+    toutDeSuite: boolean,
+  ): Promise<void> {
+    if (estNatif() || (!toutDeSuite && connexionComptee())) return;
+    if (!(await this.gardienEnPlace())) return;
+    const catalogue = await lastValueFrom(this.api.getCatalogue());
+    const images = new Set(catalogue.filter(({ id }) => exercices.has(id)).map(imageDeLaPose));
+    await this.toutLire(
+      [...images].filter((image) => image !== null).map((image) => defer(() => fetch(image))),
+    );
   }
 
   private async modeleGarde(): Promise<boolean> {

@@ -2,8 +2,8 @@ import { Component, computed, input } from '@angular/core';
 import { ChironApi, ExerciceCatalogue } from '../../../service/chiron-api';
 import { NavigationService } from '../../../service/navigation.service';
 import { imageDuMuscle } from '../../../shared/catalogue';
+import type { ExerciceMontre } from '../../../shared/poses';
 import { PhotoAchille } from '../../ui/achille/photo/photo';
-import type { ExerciceAPhotographier } from '../../ui/achille/studio';
 
 @Component({
   selector: 'app-vignette-exercice',
@@ -18,7 +18,7 @@ import type { ExerciceAPhotographier } from '../../ui/achille/studio';
 })
 export class VignetteExercice {
   readonly exercice = input.required<
-    Pick<ExerciceCatalogue, 'id' | 'photo' | 'musclePrincipal'> & ExerciceAPhotographier
+    Pick<ExerciceCatalogue, 'id' | 'photo' | 'musclePrincipal'> & ExerciceMontre
   >();
 
   protected readonly source = computed(() => {

@@ -36,7 +36,7 @@
     },
     {
       "name": "achille",
-      "installMode": "prefetch",
+      "installMode": "lazy",
       "resources": {
         "files": ["/images/achille/*"]
       }

@@ -4,7 +4,6 @@ import { EMPTY, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChironApi, ExerciceDefinitionDto, PassagePrecedent } from '../../service/chiron-api';
 import { ExamenService } from '../../service/examen.service';
-import { PhotographeService } from '../../service/photographe.service';
 import { ExerciceDetailComponent } from './exercice-detail';
 
 const FICHE: ExerciceDefinitionDto = {
@@ -47,11 +46,7 @@ describe('ExerciceDetailComponent', () => {
     api.getCatalogue.mockReset().mockReturnValue(of([]));
     await TestBed.configureTestingModule({
       imports: [ExerciceDetailComponent],
-      providers: [
-        provideRouter([]),
-        { provide: ChironApi, useValue: api },
-        { provide: PhotographeService, useValue: { photo: async () => null } },
-      ],
+      providers: [provideRouter([]), { provide: ChironApi, useValue: api }],
     }).compileComponents();
   });
 

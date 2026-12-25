@@ -283,19 +283,6 @@ export class Atelier {
     this.avancer(0);
   }
 
-  // WHY: la photo se développe dans un coin de la toile. La redimensionner puis la rendre à l'écran en
-  // cours coûterait deux réallocations par vignette.
-  photographier(cote: number): void {
-    const plein = this.rendu.getSize(new Vector2());
-    const coin = cote / this.rendu.getPixelRatio();
-    this.rendu.setViewport(0, 0, coin, coin);
-    this.rendu.setScissor(0, 0, coin, coin);
-    this.rendu.setScissorTest(true);
-    this.peindre();
-    this.rendu.setScissorTest(false);
-    this.rendu.setViewport(0, 0, plein.x, plein.y);
-  }
-
   lester(disques: number[] | null): void {
     this.disques = disques;
     if (!this.joue || !this.agres) return;

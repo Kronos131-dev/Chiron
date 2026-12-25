@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PhotographeService } from '../../../../service/photographe.service';
 import { EstradeAchille } from './estrade';
 
 describe('EstradeAchille', () => {
@@ -10,7 +9,6 @@ describe('EstradeAchille', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [EstradeAchille],
-      providers: [{ provide: PhotographeService, useValue: { photo: async () => null } }],
     });
     fixture = TestBed.createComponent(EstradeAchille);
     element = fixture.nativeElement;

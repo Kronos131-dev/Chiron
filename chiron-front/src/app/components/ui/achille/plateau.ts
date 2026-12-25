@@ -1,10 +1,8 @@
 import { Injectable } from '@angular/core';
-import { Chaleurs } from '../../../shared/statue';
 import { horsDefilement } from '../../../util/defilement';
 import { quandLaMemoirePresse } from '../../../util/memoire-graphique';
 import { Atelier } from './atelier';
 import { Fonderie } from './fonderie';
-import { Charge, Geste } from './geste';
 
 const SURSIS_MS = 120_000;
 const PERTES_TOLEREES = 2;
@@ -13,14 +11,12 @@ export interface Locataire {
   readonly hote: HTMLElement;
   recevoir(atelier: Atelier): void;
   ceder(): void;
-  repeindre(redimensionnee: boolean): void;
   renoncer(): void;
 }
 
 export interface Equipement {
   fonderie: Fonderie;
-  vivant: Atelier;
-  chambre: Atelier;
+  atelier: Atelier;
 }
 
 // WHY: chaque écran ouvrait son propre moteur 3D. Un téléphone n'en supporte que quelques-uns à la fois,
@@ -55,29 +51,6 @@ export class Plateau {
     if (occupait) void this.installer();
   }
 
-  async photographier(
-    geste: Geste,
-    charge: Charge,
-    chaleurs: Chaleurs,
-    cote: number,
-  ): Promise<ImageData> {
-    const { fonderie, chambre } = await this.equiper();
-    const { rendu, toile } = fonderie;
-    chambre.composerLaPhoto(geste, charge, chaleurs, cote);
-    await chambre.compiler();
-    await horsDefilement();
-    const tropPetite = Math.min(toile.width, toile.height) < cote;
-    if (tropPetite) {
-      rendu.setPixelRatio(1);
-      rendu.setSize(cote, cote, false);
-    }
-    chambre.photographier(cote);
-    const photo = fonderie.relever(cote);
-    this.occupant?.repeindre(tropPetite);
-    this.compterLeSursis();
-    return photo;
-  }
-
   private get occupant(): Locataire | undefined {
     return this.locataires.at(-1);
   }
@@ -90,10 +63,10 @@ export class Plateau {
       return;
     }
     try {
-      const { fonderie, vivant } = await this.equiper();
+      const { fonderie, atelier } = await this.equiper();
       if (occupant !== this.occupant) return;
       if (fonderie.toile.parentElement !== occupant.hote) occupant.hote.append(fonderie.toile);
-      occupant.recevoir(vivant);
+      occupant.recevoir(atelier);
     } catch {
       if (occupant === this.occupant) occupant.renoncer();
     }
@@ -120,10 +93,9 @@ export class Plateau {
     const fonderie = await Fonderie.ouvrir();
     fonderie.toile.className = 'block size-full';
     await horsDefilement();
-    const vivant = new Atelier(fonderie);
-    const chambre = new Atelier(fonderie);
+    const atelier = new Atelier(fonderie);
     await horsDefilement();
-    return { fonderie, vivant, chambre };
+    return { fonderie, atelier };
   }
 
   private get utile(): boolean {
@@ -156,12 +128,11 @@ export class Plateau {
     else if (this.occupant) void this.installer();
   }
 
-  private liquider({ fonderie, vivant, chambre }: Equipement): void {
+  private liquider({ fonderie, atelier }: Equipement): void {
     this.equipement = null;
     this.monte = null;
     fonderie.toile.remove();
-    vivant.fermer();
-    chambre.fermer();
+    atelier.fermer();
     fonderie.fermer();
   }
 }

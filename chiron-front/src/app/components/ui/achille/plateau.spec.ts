@@ -15,12 +15,12 @@ class PlateauDEssai extends Plateau {
 
   protected override async construire(): Promise<Equipement> {
     if (this.enPanne) throw new Error('Pas de carte graphique');
-    const atelier = () => ({ fermer: vi.fn() }) as unknown as Atelier;
+    const atelier = { fermer: vi.fn() } as unknown as Atelier;
     const fonderie = {
       toile: document.createElement('canvas'),
       fermer: vi.fn(),
     } as unknown as Fonderie;
-    const equipement = { fonderie, vivant: atelier(), chambre: atelier() };
+    const equipement = { fonderie, atelier };
     this.montes.push(equipement);
     return equipement;
   }
@@ -31,7 +31,6 @@ function ecran() {
     hote: document.createElement('div'),
     recevoir: vi.fn(),
     ceder: vi.fn(),
-    repeindre: vi.fn(),
     renoncer: vi.fn(),
   } satisfies Locataire;
 }
@@ -163,28 +162,5 @@ describe('Plateau', () => {
     await plateau.louer(seance);
 
     expect(seance.renoncer).toHaveBeenCalledOnce();
-  });
-
-  it('photographie un geste une fois ses matières prêtes, puis rend l’image à l’écran', async () => {
-    const seance = ecran();
-    await plateau.louer(seance);
-    const { chambre, fonderie } = plateau.montes[0];
-    const suite: string[] = [];
-    Object.assign(fonderie, {
-      rendu: { setPixelRatio: vi.fn(), setSize: vi.fn() },
-      relever: () => (suite.push('relever'), Promise.resolve('photo')),
-    });
-    Object.assign(chambre, {
-      composerLaPhoto: () => suite.push('composer'),
-      compiler: () => Promise.resolve(suite.push('compiler')),
-      photographier: () => suite.push('photographier'),
-    });
-    seance.repeindre.mockImplementation(() => suite.push('repeindre'));
-
-    const photo = plateau.photographier({ cles: [] }, 'barre', {}, 240);
-    await vi.advanceTimersByTimeAsync(0);
-
-    expect(await photo).toBe('photo');
-    expect(suite).toEqual(['composer', 'compiler', 'photographier', 'relever', 'repeindre']);
   });
 });

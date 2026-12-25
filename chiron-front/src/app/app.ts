@@ -12,6 +12,7 @@ import { PwaUpdateService } from './service/pwa-update.service';
 import { TranslatePipe } from './service/translate.pipe';
 import { ongletVoisin } from './shared/navigation';
 import { Glissement, brancherGlissement } from './util/glissement-pages';
+import { oublierLesAnciennesVignettes } from './util/anciennes-vignettes';
 
 @Component({
   selector: 'app-root',
@@ -30,6 +31,7 @@ export class App implements OnDestroy {
     inject(PwaUpdateService).init();
     inject(MajApkService).init();
     inject(EnvoisService).reprendre();
+    void oublierLesAnciennesVignettes();
     this.navigation.premierEcran.then(() => this.reprendreLaSeance()).then(leverLeRideau);
     preparerCoquilleNative(quitterApplication, (chemin) => this.router.navigateByUrl(chemin));
     this.glissement = brancherGlissement(

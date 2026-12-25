@@ -3,8 +3,8 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorPlayFill } from '@ng-icons/phosphor-icons/fill';
 import { TranslatePipe } from '../../../../service/translate.pipe';
 import { demonstrationDe } from '../../../../shared/gestes';
+import type { ExerciceMontre } from '../../../../shared/poses';
 import { PhotoAchille } from '../photo/photo';
-import type { ExerciceAPhotographier } from '../studio';
 
 @Component({
   selector: 'app-estrade-achille',
@@ -14,7 +14,7 @@ import type { ExerciceAPhotographier } from '../studio';
   host: { class: 'relative block overflow-hidden' },
 })
 export class EstradeAchille {
-  readonly exercice = input.required<ExerciceAPhotographier | null>();
+  readonly exercice = input.required<ExerciceMontre | null>();
   readonly agrandir = output<void>();
 
   protected readonly demontrable = computed(() => {

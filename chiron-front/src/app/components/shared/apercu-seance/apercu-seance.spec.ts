@@ -3,7 +3,6 @@ import { of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApercuExercice, ChironApi, ExerciceCatalogue } from '../../../service/chiron-api';
 import { ExamenService } from '../../../service/examen.service';
-import { PhotographeService } from '../../../service/photographe.service';
 import { ApercuSeance } from './apercu-seance';
 
 function fiche(id: number, nomFr: string, nomEn: string): ExerciceCatalogue {
@@ -58,7 +57,6 @@ describe('ApercuSeance', () => {
           },
         },
         { provide: ExamenService, useValue: examen },
-        { provide: PhotographeService, useValue: { photo: async () => null } },
       ],
     });
     fixture = TestBed.createComponent(ApercuSeance);

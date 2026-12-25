@@ -123,13 +123,6 @@ export class SceneAchille implements Locataire {
     this.visible.set(false);
   }
 
-  repeindre(redimensionnee: boolean): void {
-    const atelier = this.atelier();
-    if (!atelier) return;
-    if (redimensionnee) this.ajuster(atelier);
-    if (this.visible()) atelier.peindre();
-  }
-
   renoncer(): void {
     this.indisponible.emit();
   }
