@@ -259,7 +259,7 @@ export class Course implements OnInit, OnDestroy {
   }
 
   private async reprendre(): Promise<void> {
-    const reprise = await this.runtime.reprendreCourseEnCours();
+    const reprise = await this.runtime.reprendreCourseEnCours(this.activeSession.startedAt());
     const cible = this.runtime.cibleRetenue();
     this.cibleMinParKm.set(cible);
     this.cibleSaisie.set(cible === null ? '' : this.saisiePourCible(cible));

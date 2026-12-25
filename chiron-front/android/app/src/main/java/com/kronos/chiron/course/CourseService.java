@@ -63,6 +63,7 @@ public final class CourseService extends Service {
     private static final long FENETRE_COMMANDE_MS = 8000;
     private static final long SILENCE_ENTRE_INCOMPREHENSIONS_MS = 20000;
     private static final int JOURNAL_MAX = 40;
+    private static final long INTERVALLE_ARCHIVE_MS = 10000;
     private static final int MOTS_MAX_ADRESSE = 4;
     private static final int LONGUEUR_MIN_REPONSE = 3;
 
@@ -90,6 +91,8 @@ public final class CourseService extends Service {
     private long derniereReception = 0;
     private Integer precisionM = null;
     private int pointsPublies = 0;
+    private int pointsArchives = 0;
+    private long derniereArchiveA = 0;
     private String erreurGps = null;
     private String titre = "Course";
     private int volumeVoix = 100;
@@ -133,11 +136,15 @@ public final class CourseService extends Service {
         } else if (!demarree) {
             stopSelf();
         }
-        return START_STICKY;
+        // WHY: apres une mort du processus, Android recreait le service sans aucune configuration
+        // et il s'arretait aussitot. Rien ne pouvait donc reprendre, et pendant cet instant la page
+        // rouverte interrogeait un service vide au lieu de l'archive qui porte la sortie.
+        return START_NOT_STICKY;
     }
 
     @Override
     public void onDestroy() {
+        if (demarree) archiver();
         PontCourse.oublier(this);
         boucle.removeCallbacksAndMessages(null);
         couperGps();
@@ -171,6 +178,8 @@ public final class CourseService extends Service {
         derniereReception = 0;
         precisionM = null;
         pointsPublies = 0;
+        pointsArchives = 0;
+        derniereArchiveA = 0;
         erreurGps = null;
         objectifAnnonce = false;
         demandeEcouteA = 0;
@@ -280,6 +289,7 @@ public final class CourseService extends Service {
             accumulerLeTemps();
             enPause = true;
             couperGps();
+            archiver();
             dire(phrases.t("paused"), false);
         }
         publierEtat();
@@ -432,6 +442,7 @@ public final class CourseService extends Service {
         publierEtat();
         rafraichirLaNotification();
         if (enPause) return;
+        archiverDeTempsEnTemps();
         annoncerLObjectif();
         annoncerLesPaliers();
         surveillerAllure();
@@ -993,16 +1004,26 @@ public final class CourseService extends Service {
         arreter();
     }
 
-    // WHY: l'etat final et les points partent sur le disque parce que la page peut n'etre
-    // rouverte que bien apres la mort du service. C'est la seule facon pour le journal de
-    // recuperer une sortie close a la voix ou depuis le bouton de la notification.
+    private void archiverDeTempsEnTemps() {
+        if (System.currentTimeMillis() - derniereArchiveA >= INTERVALLE_ARCHIVE_MS) archiver();
+    }
+
+    // WHY: l'archive n'est lue que lorsque le service n'existe plus, qu'il ait fini ou qu'Android
+    // l'ait tue en pleine course. Elle se dit donc toujours terminee : c'est ce qui permet a la
+    // page rouverte de rendre au journal tout ce qui a ete couru jusque-la.
     private void archiver() {
+        derniereArchiveA = System.currentTimeMillis();
         JSONObject contenu = etat();
         try {
+            contenu.put("demarree", false);
+            contenu.put("enPause", false);
+            contenu.put("ecoute", false);
+            contenu.put("motCleActif", false);
+            contenu.put("signalPerdu", false);
             contenu.put("terminee", true);
-            contenu.put("points", pointsJson());
         } catch (JSONException ignore) {}
-        Archive.ecrire(this, contenu);
+        int nbPoints = mesure.nbPoints();
+        if (Archive.ajouter(this, contenu, pointsDepuis(pointsArchives))) pointsArchives = nbPoints;
     }
 
     private final class EcouteurDuGuetteur implements Guetteur.Ecouteur {

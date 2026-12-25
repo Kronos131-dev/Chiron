@@ -44,7 +44,7 @@ export interface CourseRuntime {
   readonly derniereErreurMoteur: Signal<number | null>;
 
   attacher(routineId: string, exoId: string): void;
-  reprendreCourseEnCours(): Promise<boolean>;
+  reprendreCourseEnCours(debutSeance: string | null): Promise<boolean>;
   cibleRetenue(): number | null;
   configurer(options: OptionsCourse): void;
   configurerApiCommandes(baseUrl: string, token: string): void;

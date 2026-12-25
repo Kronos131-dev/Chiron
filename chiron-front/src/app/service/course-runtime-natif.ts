@@ -1,7 +1,7 @@
 import { Signal, computed, signal } from '@angular/core';
 import { CoursePointDto, CourseSplitDto } from './chiron-api';
 import { EtatCourse, mesurer } from './course-tracker';
-import { ChironCourse, EtatNatif } from './chiron-course.plugin';
+import { ChironCourse, ChironCoursePlugin, EtatNatif } from './chiron-course.plugin';
 import { CourseRuntime, OptionsCourse } from './course-runtime';
 import { Commande, interpreter } from '../util/commandes-vocales';
 
@@ -34,6 +34,11 @@ const ETAT_INITIAL: EtatNatif = {
   ecoutesLancees: 0,
   derniereErreurMoteur: null,
 };
+
+function estAvant(points: CoursePointDto[], debutSeance: string | null): boolean {
+  const dernier = points.at(-1);
+  return !!dernier && !!debutSeance && dernier.t < new Date(debutSeance).getTime();
+}
 
 export class RuntimeNatif implements CourseRuntime {
   readonly natif = true;
@@ -88,6 +93,8 @@ export class RuntimeNatif implements CourseRuntime {
   private options: OptionsCourse | null = null;
   private abonnements: { remove: () => Promise<void> }[] = [];
 
+  constructor(private readonly service: ChironCoursePlugin = ChironCourse) {}
+
   attacher(): void {
     this.brancherLesEvenements();
   }
@@ -95,9 +102,9 @@ export class RuntimeNatif implements CourseRuntime {
   private async brancherLesEvenements(): Promise<void> {
     if (this.abonnements.length) return;
     this.abonnements.push(
-      await ChironCourse.addListener('etat', (etat) => this.recevoirEtat(etat)),
-      await ChironCourse.addListener('commande', (donnees) => this.recevoirCommande(donnees)),
-      await ChironCourse.addListener('echecEcoute', (donnees) => this.recevoirEchec(donnees)),
+      await this.service.addListener('etat', (etat) => this.recevoirEtat(etat)),
+      await this.service.addListener('commande', (donnees) => this.recevoirCommande(donnees)),
+      await this.service.addListener('echecEcoute', (donnees) => this.recevoirEchec(donnees)),
     );
   }
 
@@ -128,26 +135,28 @@ export class RuntimeNatif implements CourseRuntime {
   // WHY: le service Android survit à la page. Retrouver une course déjà en route est donc une
   // question posée au natif, pas une relecture de localStorage — c'est ce qui permet de
   // rouvrir l'app en pleine sortie et de retomber sur les vrais chiffres.
-  async reprendreCourseEnCours(): Promise<boolean> {
+  async reprendreCourseEnCours(debutSeance: string | null): Promise<boolean> {
     await this.brancherLesEvenements();
-    const etat = await ChironCourse.etat();
+    const etat = await this.service.etat();
     this.natifEtat.set({ ...ETAT_INITIAL, ...etat });
-    // WHY: « Hey Chiron, termine » clot la sortie sans que la page soit ouverte, et le service
-    // meurt dans la foulée. L'archive qu'il laisse derrière lui est ce qui permet de retrouver
-    // la course finie — et ses points — à la réouverture de l'écran.
+    // WHY: « Hey Chiron, termine » clot la sortie sans que la page soit ouverte, et Android peut
+    // tuer le service en pleine course. L'archive qu'il laisse derrière lui est ce qui permet de
+    // retrouver la course — et ses points — à la réouverture de l'écran.
     if (etat.terminee) {
-      const { points } = await ChironCourse.points();
-      this.points.set(points ?? []);
-      this.termine.set(true);
+      const points = (await this.service.points()).points ?? [];
+      const autreSeance = estAvant(points, debutSeance);
+      this.points.set(autreSeance ? [] : points);
+      this.termine.set(!autreSeance);
+      if (autreSeance) this.natifEtat.set(ETAT_INITIAL);
       // WHY: l'archive n'est rattachée à aucune sortie en particulier. La laisser derrière soi
       // ferait rouvrir la course de la semaine dernière au départ de la suivante : elle se lit
       // une fois. Les points sont déjà en main, et le téléversement les recopie aussitôt dans
       // la trace en attente, qui prend le relais si le réseau manque.
-      ChironCourse.oublier().catch(() => {});
+      this.service.oublier().catch(() => {});
       return false;
     }
     if (!etat.demarree) return false;
-    const { points } = await ChironCourse.points();
+    const { points } = await this.service.points();
     this.points.set(points ?? []);
     return true;
   }
@@ -159,31 +168,33 @@ export class RuntimeNatif implements CourseRuntime {
   configurer(options: OptionsCourse): void {
     this.options = options;
     if (!this.natifEtat().demarree) return;
-    ChironCourse.configurer({
-      titre: options.titre,
-      phrases: options.phrases,
-      uniteAllure: options.uniteAllure,
-      volumeVoix: options.volumeVoix,
-      objectifDistanceM: options.objectifDistanceM,
-      intervalleAnnonceM: options.intervalleAnnonceM,
-      motCle: options.motCle,
-    }).catch(() => {});
+    this.service
+      .configurer({
+        titre: options.titre,
+        phrases: options.phrases,
+        uniteAllure: options.uniteAllure,
+        volumeVoix: options.volumeVoix,
+        objectifDistanceM: options.objectifDistanceM,
+        intervalleAnnonceM: options.intervalleAnnonceM,
+        motCle: options.motCle,
+      })
+      .catch(() => {});
   }
 
   configurerApiCommandes(baseUrl: string, token: string): void {
-    ChironCourse.configurerApiCommandes({ baseUrl, token }).catch(() => {});
+    this.service.configurerApiCommandes({ baseUrl, token }).catch(() => {});
   }
 
   async demarrer(): Promise<void> {
     const options = this.options;
     if (!options) return;
     await this.brancherLesEvenements();
-    await ChironCourse.demanderPermissions();
+    await this.service.demanderPermissions();
     if (this.natifEtat().demarree) return;
     this.points.set([]);
     this.termine.set(false);
     try {
-      await ChironCourse.demarrer({
+      await this.service.demarrer({
         cibleMinParKm: options.cibleMinParKm,
         langue: options.langue,
         titre: options.titre,
@@ -205,14 +216,15 @@ export class RuntimeNatif implements CourseRuntime {
   }
 
   basculerPause(): void {
-    ChironCourse.basculerPause()
+    this.service
+      .basculerPause()
       .then((etat) => this.natifEtat.set({ ...this.natifEtat(), ...etat }))
       .catch(() => {});
   }
 
   async arreter(): Promise<void> {
     try {
-      const resultat = await ChironCourse.arreter();
+      const resultat = await this.service.arreter();
       if (resultat.points?.length) this.points.set(resultat.points);
       this.natifEtat.set({ ...this.natifEtat(), ...resultat, nouveauxPoints: undefined });
     } catch {}
@@ -220,30 +232,33 @@ export class RuntimeNatif implements CourseRuntime {
   }
 
   fixerCible(minParKm: number | null): void {
-    ChironCourse.fixerCible({ cibleMinParKm: minParKm })
+    this.service
+      .fixerCible({ cibleMinParKm: minParKm })
       .then((etat) => this.natifEtat.set({ ...this.natifEtat(), ...etat }))
       .catch(() => {});
   }
 
   dire(texte: string, prioritaire: boolean): void {
     if (!texte) return;
-    ChironCourse.annoncer({ texte, prioritaire }).catch(() => {});
+    this.service.annoncer({ texte, prioritaire }).catch(() => {});
   }
 
   commencerEcoute(): void {
     this.erreurMicro.set(null);
     this.commandeComprise.set(null);
     this.transcript.set('');
-    ChironCourse.ecouter().catch((erreur) => this.recevoirEchec({ raison: String(erreur) }));
+    this.service.ecouter().catch((erreur) => this.recevoirEchec({ raison: String(erreur) }));
   }
 
   essayerVoix(texte: string): void {
     if (!texte) return;
-    ChironCourse.essayerVoix({
-      texte,
-      langue: this.options?.langue ?? 'fr',
-      volume: this.options?.volumeVoix ?? 100,
-    }).catch(() => {});
+    this.service
+      .essayerVoix({
+        texte,
+        langue: this.options?.langue ?? 'fr',
+        volume: this.options?.volumeVoix ?? 100,
+      })
+      .catch(() => {});
   }
 
   // WHY: le SpeechRecognizer d'Android se referme seul au silence ou au bout de son délai.
@@ -263,7 +278,8 @@ export class RuntimeNatif implements CourseRuntime {
         if (commande.cibleMinParKm !== undefined) this.fixerCible(commande.cibleMinParKm);
         return;
       default:
-        ChironCourse.executerAction({ action: commande.nom })
+        this.service
+          .executerAction({ action: commande.nom })
           .then((suivant) => this.natifEtat.set({ ...this.natifEtat(), ...suivant }))
           .catch(() => {});
     }
@@ -271,7 +287,7 @@ export class RuntimeNatif implements CourseRuntime {
 
   async journalEcoute(): Promise<string[]> {
     try {
-      const { lignes } = await ChironCourse.journal();
+      const { lignes } = await this.service.journal();
       return lignes ?? [];
     } catch {
       return [];
@@ -279,7 +295,7 @@ export class RuntimeNatif implements CourseRuntime {
   }
 
   purger(): void {
-    ChironCourse.oublier().catch(() => {});
+    this.service.oublier().catch(() => {});
   }
 
   liberer(): void {
@@ -288,7 +304,8 @@ export class RuntimeNatif implements CourseRuntime {
   }
 
   private rafraichir(): void {
-    ChironCourse.etat()
+    this.service
+      .etat()
       .then((etat) => this.natifEtat.set({ ...this.natifEtat(), ...etat }))
       .catch(() => {});
   }
