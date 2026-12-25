@@ -1,6 +1,12 @@
 server:
   port: 9090
   forward-headers-strategy: framework
+  # WHY: le relais devant le serveur compresse le site, pas le JSON. Le catalogue pèse un demi-mégaoctet
+  # et partait tel quel sur le réseau du téléphone. Le fil du coach reste hors de la liste : compressé,
+  # il arriverait par paquets au lieu de s'écrire au fur et à mesure.
+  compression:
+    enabled: true
+    mime-types: application/json
 
 spring:
   config:
