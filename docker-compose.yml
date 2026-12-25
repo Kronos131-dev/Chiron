@@ -14,12 +14,16 @@ services:
     logging: *journaux
     environment:
       POSTGRES_USER: chiron_user
-      POSTGRES_PASSWORD: chiron_password
+      # Lu une seule fois, à la création du volume. Ensuite c'est deploy.yml qui aligne le mot
+      # de passe de la base sur le secret GitHub CHIRON_DB_PASSWORD.
+      POSTGRES_PASSWORD: ${CHIRON_DB_PASSWORD:-chiron_password}
       POSTGRES_DB: chiron_db
     volumes:
       - chiron_pg_data:/var/lib/postgresql/data
+    # Joignable depuis la machine elle-même, jamais depuis Internet. À distance, passer par SSH :
+    # ssh -L 5454:127.0.0.1:5454 <serveur>
     ports:
-      - "5454:5432"
+      - "127.0.0.1:5454:5432"
 
   # 2. LE BACKEND
   backend:
@@ -33,7 +37,7 @@ services:
     environment:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/chiron_db
       - SPRING_DATASOURCE_USERNAME=chiron_user
-      - SPRING_DATASOURCE_PASSWORD=chiron_password
+      - SPRING_DATASOURCE_PASSWORD=${CHIRON_DB_PASSWORD:-chiron_password}
       # Olympus tourne dans son propre docker-compose. Les deux stacks rejoignent
       # le réseau Docker externe `chiron-olympus` pour communiquer directement
       # par nom de service.

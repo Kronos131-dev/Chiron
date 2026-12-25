@@ -30,6 +30,7 @@ Everything else has a default, which is why the rest fail silently.
 
 | Variable | Default | Absent ⇒ |
 |----------|---------|----------|
+| `CHIRON_DB_PASSWORD` | `chiron_password` | read by `docker-compose.yml`, not by `application.yml`. The database keeps the password written in this public repository. When the secret is set, the deploy runs the matching `ALTER ROLE` before restarting the backend. Letters, digits, `_` and `-` only |
 | `CHIRON_SECRET_KEY` | blank | stored OAuth tokens cannot be decrypted. **Changing it invalidates every stored token** — affected users must reconnect Fitbit and Olympus |
 
 ## Frontend and mail
