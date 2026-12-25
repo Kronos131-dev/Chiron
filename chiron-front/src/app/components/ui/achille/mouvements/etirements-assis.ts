@@ -355,8 +355,8 @@ const coudeVersLeGenouOppose = torsionAssise(44, {
 });
 const TORSIONS: Cle[] = [
   ...[1, 2, 3].flatMap((): Cle[] => [
-    { pose: torsionAssise(42), duree: 1.1, pause: 0.25, effort: 'etirement' },
-    { pose: torsionAssise(14), duree: 0.9, effort: 'relachement' },
+    { pose: torsionAssise(42), duree: 1.1, pause: 0.25, effort: 'passage' },
+    { pose: torsionAssise(14), duree: 0.9, effort: 'passage' },
   ]),
   { pose: coudeVersLeGenouOppose, duree: 1.8, pause: 1.4, effort: 'etirement' },
   { pose: torsionAssise(0), duree: 1.6, pause: 0.4, effort: 'relachement' },

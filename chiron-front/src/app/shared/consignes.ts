@@ -12,7 +12,7 @@ const ALLURE: Record<Effort, Allure | null> = {
   excentrique: 'freiner',
   tenue: 'tenir',
   passage: null,
-  etirement: 'tenir',
+  etirement: null,
   relachement: null,
 };
 
@@ -55,14 +55,17 @@ function poids(proposition: string, allure: Allure): number {
   );
 }
 
-function affinite(consigne: string, allure: Allure): number {
-  const contraires = (Object.keys(INDICES) as Allure[]).filter((autre) => autre !== allure);
-  const propositions = consigne
+function depouiller(consigne: string): string {
+  return consigne
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/['-]/g, ' ')
-    .split(ENCHAINEMENT);
+    .replace(/['-]/g, ' ');
+}
+
+function affinite(consigne: string, allure: Allure): number {
+  const contraires = (Object.keys(INDICES) as Allure[]).filter((autre) => autre !== allure);
+  const propositions = depouiller(consigne).split(ENCHAINEMENT);
   return Math.max(
     ...propositions.map(
       (proposition) =>
@@ -77,11 +80,40 @@ function meilleurRang(notes: number[]): number | null {
   return meilleure > 0 ? notes.indexOf(meilleure) : null;
 }
 
+const SANS_MOUVEMENT =
+  /^(garde (?!.* et avance)|arrete|tiens|serre|marque|respire|change|fais|cale|grandis|pose (?!.* tire)|tends une jambe devant)/;
+const RETOUR = /^(reviens|redresse|deroule)|et reviens|pour remonter/;
+const CEDER = /^relache en soufflant/;
+
+// WHY: une fiche d'étirement suit toujours le même ordre : aller chercher la tension, la tenir,
+// revenir. Au contracté-relâché, on pousse d'abord contre le partenaire, puis on cède.
+function consignesDUnEtirement(consignes: string[], efforts: Effort[]): (number | null)[] {
+  const rangs = (garder: (consigne: string) => boolean) =>
+    consignes.flatMap((consigne, rang) => (garder(depouiller(consigne)) ? rang : []));
+  const [ceder] = rangs((consigne) => CEDER.test(consigne));
+  const [retour = null] = rangs((consigne) => RETOUR.test(consigne));
+  const [entree = null, etirer = entree] = rangs(
+    (consigne) => !SANS_MOUVEMENT.test(consigne) && !RETOUR.test(consigne),
+  );
+  const entreAvant = efforts.some((effort) => effort === 'excentrique' || effort === 'passage');
+  const lieux: Record<Effort, number | null> = {
+    tenue: ceder ? ceder - 1 : null,
+    etirement: ceder ?? (entreAvant ? etirer : entree),
+    relachement: retour,
+    concentrique: retour,
+    excentrique: entree,
+    passage: entree,
+    explosif: null,
+  };
+  return efforts.map((effort) => lieux[effort]);
+}
+
 // WHY: la fiche vient du serveur et le geste de l'application : rien ne les relie. Au-delà de deux
 // temps le rapprochement se décale d'une phase, et une consigne au mauvais moment est pire que rien.
 export function consigneParTemps(executionFr: string, efforts: Effort[]): (number | null)[] {
   const muette = efforts.map(() => null);
   const consignes = etapesDeLExecution(executionFr);
+  if (efforts.includes('etirement')) return consignesDUnEtirement(consignes, efforts);
   const allures = efforts.map((effort) => ALLURE[effort]);
   if (!consignes.length || efforts.length > TEMPS_RAPPROCHABLES || !allures[0]) return muette;
   const [premieres, secondes] = allures.map((allure) =>

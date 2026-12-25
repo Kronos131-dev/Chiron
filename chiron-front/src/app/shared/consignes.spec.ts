@@ -56,11 +56,30 @@ describe('consigneParTemps', () => {
     ).toEqual([1]);
   });
 
-  it('montre le maintien d’un étirement, et rien quand le corps se relâche', () => {
-    const texte =
-      'Monte la jambe tendue vers le plafond.\nTiens 20 à 30 secondes en respirant, puis change de jambe.';
+  it('montre l’étirement pendant qu’il avance, puis le retour', () => {
+    const fente =
+      'Serre le fessier de la jambe arrière et rentre le bassin.\nAvance les hanches jusqu’à sentir l’avant de la hanche.\nTiens 20 à 30 secondes, puis change de côté.';
+    const enroulement =
+      'Rentre le menton et enroule lentement le dos.\nLaisse descendre les mains vers les pieds.\nDéroule depuis le bassin, tête en dernier.';
 
-    expect(consigneParTemps(texte, ['etirement', 'relachement'])).toEqual([1, null]);
+    expect(consigneParTemps(fente, ['etirement', 'relachement'])).toEqual([1, null]);
+    expect(consigneParTemps(enroulement, ['etirement', 'relachement'])).toEqual([0, 2]);
+  });
+
+  it('sépare la poussée du relâchement dans un contracté-relâché', () => {
+    const texte =
+      'Serre les jambes 10 secondes pendant qu’il résiste.\nRelâche en soufflant : il ouvre un peu plus.\nRépète deux à trois fois.';
+
+    expect(consigneParTemps(texte, ['tenue', 'etirement', 'relachement'])).toEqual([0, 1, null]);
+  });
+
+  it('distingue la fente de la torsion qui la suit', () => {
+    const texte =
+      'Recule un pied et descends en fente.\nTourne le buste vers la jambe avant.\nReviens au centre, puis debout, et alterne.';
+
+    expect(
+      consigneParTemps(texte, ['excentrique', 'etirement', 'relachement', 'concentrique']),
+    ).toEqual([0, 1, 2, 2]);
   });
 
   it('se tait quand une consigne manque ou quand le geste a plus de deux temps', () => {
