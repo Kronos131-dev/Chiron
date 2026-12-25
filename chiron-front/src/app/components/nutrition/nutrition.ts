@@ -42,7 +42,7 @@ export class Nutrition implements OnInit {
   protected readonly resume = computed(() => {
     const journee = this.journee.journee();
     if (journee.etat !== 'pret') return null;
-    const { total, objectif, consommations } = journee.valeur;
+    const { total, objectif, consommations, prevus } = journee.valeur;
     const reste = objectif ? Math.round(objectif.kcal - total.kcal) : 0;
     return {
       kcal: Math.round(total.kcal),
@@ -64,6 +64,7 @@ export class Nutrition implements OnInit {
         };
       }),
       consommations,
+      prevus,
     };
   });
 

@@ -58,17 +58,15 @@
     }
   </ul>
 } @else {
-  <app-etat [titre]="'repas.rienMange' | t" [message]="'repas.rienMangeAide' | t">
-    <a appBouton routerLink="/nutrition/repas">{{ 'repas.choisir' | t }}</a>
-    <button
-      appBouton
-      type="button"
-      ton="contour"
-      class="mt-2"
-      [occupe]="copie()"
-      (click)="copierLaVeille()"
-    >
-      {{ 'nutrition.copierVeille' | t }}
-    </button>
+  <app-etat [titre]="'repas.rienMange' | t" [message]="aide() | t">
+    @if (prevus().length) {
+      <app-comme-prevu [prevus]="prevus()" />
+      <a appBouton ton="contour" routerLink="/nutrition/repas">{{ 'repas.choisir' | t }}</a>
+    } @else {
+      <a appBouton routerLink="/nutrition/repas">{{ 'repas.choisir' | t }}</a>
+      <button appBouton type="button" ton="contour" [occupe]="copie()" (click)="copierLaVeille()">
+        {{ 'nutrition.copierVeille' | t }}
+      </button>
+    }
   </app-etat>
 }

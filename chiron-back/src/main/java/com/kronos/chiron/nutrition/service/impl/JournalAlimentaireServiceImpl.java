@@ -25,6 +25,7 @@ import com.kronos.chiron.nutrition.dto.LigneRequest;
 import com.kronos.chiron.nutrition.dto.LigneRetireeDto;
 import com.kronos.chiron.nutrition.dto.MacrosDto;
 import com.kronos.chiron.nutrition.dto.ModificationConsommationRequest;
+import com.kronos.chiron.nutrition.dto.NoterPrevusRequest;
 import com.kronos.chiron.nutrition.dto.NutrimentDto;
 import com.kronos.chiron.nutrition.dto.RepasPrevuDto;
 import com.kronos.chiron.nutrition.persistence.ConsommationRepository;
@@ -48,6 +49,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -129,6 +131,19 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
                 .toList();
         if (copies.isEmpty()) throw notFound("Rien à reprendre ce jour-là");
         return enregistrer(u, demande.vers(), demande.cle(), copies);
+    }
+
+    @Transactional
+    @Override
+    public AjoutDto noterLesPrevus(String username, LocalDate jour, NoterPrevusRequest demande) {
+        Utilisateur u = utilisateur(username);
+        List<Consommation> deja = dejaAjoutees(u, demande.cle());
+        if (!deja.isEmpty()) return resultat(u, jour, deja);
+        Set<Long> manges = prevusManges(consommations.duJour(u.getId(), jour));
+        List<Consommation> prevues = prevues(u, jour, p -> demande.repasPrevuIds().contains(p.getId())
+                && !manges.contains(p.getId()));
+        if (prevues.isEmpty()) throw conflict("Ces repas sont déjà notés, ou ont quitté ton planning");
+        return enregistrer(u, jour, demande.cle(), prevues);
     }
 
     // WHY: la date du dernier jour repris distingue une journée jamais traitée d'une journée que l'athlète a
@@ -235,15 +250,15 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
     // le planning compterait deux fois un repas mangé autrement que prévu.
     private boolean noterCeQuiEtaitPrevu(Utilisateur u, LocalDate jour) {
         if (!consommations.duJour(u.getId(), jour).isEmpty()) return false;
-        List<Consommation> prevues = prevues(u, jour);
+        List<Consommation> prevues = prevues(u, jour, p -> true);
         if (prevues.isEmpty()) return false;
         enregistrer(u, jour, Consommation.cleDuPlanning(jour), prevues);
         return true;
     }
 
-    private List<Consommation> prevues(Utilisateur u, LocalDate jour) {
+    private List<Consommation> prevues(Utilisateur u, LocalDate jour, Predicate<RepasPrevu> choisi) {
         return repasPrevus.deLUtilisateur(u.getId()).stream()
-                .filter(p -> p.getJourSemaine() == jour.getDayOfWeek())
+                .filter(p -> p.getJourSemaine() == jour.getDayOfWeek()).filter(choisi)
                 .flatMap(p -> lignes(p, p.getMoment()).stream()).toList();
     }
 
@@ -340,10 +355,14 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
     }
 
     private List<RepasPrevuDto> prevus(Utilisateur u, LocalDate jour, List<Consommation> prises) {
-        Set<Long> manges = prises.stream().map(Consommation::getRepasPrevuId).filter(Objects::nonNull)
-                .collect(Collectors.toSet());
+        Set<Long> manges = prevusManges(prises);
         return semaineType.duJour(u.getId(), jour.getDayOfWeek()).stream()
                 .filter(p -> !manges.contains(p.id())).toList();
+    }
+
+    private static Set<Long> prevusManges(List<Consommation> prises) {
+        return prises.stream().map(Consommation::getRepasPrevuId).filter(Objects::nonNull)
+                .collect(Collectors.toSet());
     }
 
     private String nouveauLot() {

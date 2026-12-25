@@ -7,6 +7,7 @@ import com.kronos.chiron.nutrition.dto.CopieRequest;
 import com.kronos.chiron.nutrition.dto.JourneeDto;
 import com.kronos.chiron.nutrition.dto.LigneRetireeDto;
 import com.kronos.chiron.nutrition.dto.ModificationConsommationRequest;
+import com.kronos.chiron.nutrition.dto.NoterPrevusRequest;
 import com.kronos.chiron.nutrition.dto.NutrimentDto;
 import java.time.LocalDate;
 import java.util.List;
@@ -23,6 +24,8 @@ public interface JournalAlimentaireService {
     AjoutDto remplacer(String username, List<Long> ids, AjoutRepasRequest demande);
 
     AjoutDto copier(String username, CopieRequest demande);
+
+    AjoutDto noterLesPrevus(String username, LocalDate jour, NoterPrevusRequest demande);
 
     long reprendreLePlanning(String username, LocalDate jusquAu);
 

@@ -56,7 +56,10 @@
         </app-etat>
       }
       @case ('pret') {
-        <app-repas-manges [consommations]="resume()?.consommations ?? []" />
+        <app-repas-manges
+          [consommations]="resume()?.consommations ?? []"
+          [prevus]="resume()?.prevus ?? []"
+        />
       }
     }
   </div>

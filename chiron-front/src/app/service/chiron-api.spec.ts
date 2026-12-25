@@ -25,6 +25,15 @@ describe('ChironApi', () => {
     expect(service).toBeTruthy();
   });
 
+  it('notes the planned meals of a day under one key', () => {
+    service.noterLesPrevus('2026-12-23', 'cle-1', [3, 7]).subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/nutrition/journees/2026-12-23/prevus`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ cle: 'cle-1', repasPrevuIds: [3, 7] });
+    req.flush({ journee: null, ajoutees: [] });
+  });
+
   describe('updateProgrammesOrder', () => {
     it('sends PUT to /api/programmes/order with the ordered IDs as body', () => {
       service.updateProgrammesOrder('alice', [3, 1, 2]).subscribe();

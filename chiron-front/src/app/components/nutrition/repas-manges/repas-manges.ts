@@ -12,6 +12,7 @@ import {
   Journee,
   Quantite,
   RepasMange,
+  RepasPrevu,
   cleUnique,
   regrouperParRepas,
 } from '../../../shared/nutrition';
@@ -21,20 +22,27 @@ import { quantiteLisible } from '../../../util/quantite';
 import { Bouton } from '../../ui/bouton/bouton';
 import { Etat } from '../../ui/etat/etat';
 import { ListeVivante } from '../../ui/liste-vivante/liste-vivante';
+import { CommePrevu } from '../comme-prevu/comme-prevu';
 import { EditionConsommation } from '../edition-consommation/edition-consommation';
 
 @Component({
   selector: 'app-repas-manges',
-  imports: [Bouton, Etat, ListeVivante, NgIcon, RouterLink, TranslatePipe],
+  imports: [Bouton, CommePrevu, Etat, ListeVivante, NgIcon, RouterLink, TranslatePipe],
   providers: [provideIcons({ phosphorCaretDown })],
   templateUrl: './repas-manges.html',
   host: { class: 'block' },
 })
 export class RepasManges {
   readonly consommations = input.required<Consommation[]>();
+  readonly prevus = input.required<RepasPrevu[]>();
 
   protected readonly copie = signal(false);
   protected readonly repas = computed(() => regrouperParRepas(this.consommations()));
+  protected readonly aide = computed(() =>
+    this.prevus().length && this.journee.estAujourdhui()
+      ? 'repas.planningComptera'
+      : 'repas.rienMangeAide',
+  );
 
   constructor(
     private journee: JourneeOlympusService,

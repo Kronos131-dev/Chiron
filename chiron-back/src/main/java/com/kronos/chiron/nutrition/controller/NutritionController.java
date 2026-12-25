@@ -11,6 +11,7 @@ import com.kronos.chiron.nutrition.dto.ImportOlympusDto;
 import com.kronos.chiron.nutrition.dto.ImportOlympusRequest;
 import com.kronos.chiron.nutrition.dto.JourneeDto;
 import com.kronos.chiron.nutrition.dto.ModificationConsommationRequest;
+import com.kronos.chiron.nutrition.dto.NoterPrevusRequest;
 import com.kronos.chiron.nutrition.dto.NouvelAlimentRequest;
 import com.kronos.chiron.nutrition.dto.NutrimentDto;
 import com.kronos.chiron.nutrition.dto.ObjectifNutritionDto;
@@ -81,6 +82,12 @@ public class NutritionController {
     @PostMapping("/consommations/copie")
     public AjoutDto copier(@AuthenticationPrincipal UserDetails moi, @Valid @RequestBody CopieRequest demande) {
         return journal.copier(moi.getUsername(), demande);
+    }
+
+    @PostMapping("/journees/{jour}/prevus")
+    public AjoutDto noterLesPrevus(@AuthenticationPrincipal UserDetails moi, @PathVariable LocalDate jour,
+            @Valid @RequestBody NoterPrevusRequest demande) {
+        return journal.noterLesPrevus(moi.getUsername(), jour, demande);
     }
 
     @PutMapping("/consommations/{id}")

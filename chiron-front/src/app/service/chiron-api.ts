@@ -23,6 +23,7 @@ import {
   Pesee,
   Recette,
   RecetteSaisie,
+  RepasAjoute,
   RepasPrevu,
   RepasPrevuSaisi,
 } from '../shared/nutrition';
@@ -721,6 +722,13 @@ export class ChironApi {
       `${this.nutrition}/consommations`,
       repas,
     );
+  }
+
+  noterLesPrevus(jour: string, cle: string, repasPrevuIds: number[]): Observable<RepasAjoute> {
+    return this.http.post<RepasAjoute>(`${this.nutrition}/journees/${jour}/prevus`, {
+      cle,
+      repasPrevuIds,
+    });
   }
 
   copierRepas(copie: {

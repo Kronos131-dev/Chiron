@@ -1,0 +1,34 @@
+<app-feuille [titre]="'repas.resteCommePrevu' | t">
+  <p class="text-encre-douce">{{ 'repas.resteAide' | t }}</p>
+  <ul class="mt-2 divide-y divide-trait">
+    @for (prevu of reste.prevus; track prevu.id) {
+      <li>
+        <label class="flex min-h-14 cursor-pointer items-center gap-3 py-2">
+          <input
+            type="checkbox"
+            class="size-6 shrink-0 accent-action"
+            [checked]="retenus().includes(prevu)"
+            (change)="basculer(prevu)"
+          />
+          <span class="min-w-0 flex-1 font-semibold wrap-anywhere">{{ prevu.nom }}</span>
+          <span class="chiffres shrink-0 text-encre-douce"
+            >{{ nombre(prevu.macros.kcal) }} kcal</span
+          >
+        </label>
+      </li>
+    }
+  </ul>
+  @if (echec()) {
+    <p role="alert" class="mt-4 text-erreur">{{ 'nutrition.enregistrementImpossible' | t }}</p>
+  }
+  <button
+    appBouton
+    type="button"
+    class="mt-5 w-full"
+    [disabled]="!retenus().length"
+    [occupe]="envoi()"
+    (click)="noter()"
+  >
+    {{ 'repas.ajouterLeReste' | t: { kcal: total() } }}
+  </button>
+</app-feuille>

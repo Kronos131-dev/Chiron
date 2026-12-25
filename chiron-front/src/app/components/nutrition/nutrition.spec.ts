@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChironApi } from '../../service/chiron-api';
 import { DialogueService } from '../../service/dialogue.service';
 import { NotificationService } from '../../service/notification.service';
-import { Consommation, Journee } from '../../shared/nutrition';
+import { Consommation, Journee, RepasPrevu } from '../../shared/nutrition';
 import { jourIso } from '../../util/dates';
 import { Nutrition } from './nutrition';
 
@@ -18,6 +18,10 @@ const VIDE: Journee = {
   consommations: [],
   prevus: [],
 };
+const PREVUS = [
+  { id: 3, nom: 'Déjeuner', macros: MACROS },
+  { id: 7, nom: 'Riz œufs', macros: MACROS },
+] as RepasPrevu[];
 const ligne = (id: number, duPlanning = false): Consommation => ({
   id,
   moment: 'DEJEUNER',
@@ -48,6 +52,7 @@ describe('Nutrition', () => {
     ),
     getImportOlympus: vi.fn(() => of({ disponible: false, pseudo: null, importeLe: null })),
     supprimerConsommations: vi.fn(() => of(VIDE)),
+    noterLesPrevus: vi.fn(() => of({ journee: VIDE, ajoutees: [1, 2] })),
     importerOlympus: vi.fn(() => of({ disponible: false, pseudo: 'danae', importeLe: JOUR })),
   };
   const toucher = (libelle: RegExp) => {
@@ -93,6 +98,17 @@ describe('Nutrition', () => {
     toucher(/Retirer ce repas/);
 
     expect(api.supprimerConsommations).toHaveBeenCalledWith(JOUR, [1, 2]);
+  });
+
+  it('note toute la journée comme prévu, avec un seul bouton', () => {
+    api.getJournee.mockReturnValueOnce(of({ ...VIDE, prevus: PREVUS }));
+    fixture.detectChanges();
+
+    expect(texte()).toContain('Si tu ne notes rien, ton planning comptera comme mangé.');
+    expect(texte()).not.toContain('Reprendre les repas de la veille');
+    toucher(/Tout comme prévu, 918\skcal/);
+
+    expect(api.noterLesPrevus).toHaveBeenCalledWith(JOUR, expect.any(String), [3, 7]);
   });
 
   it('dit quand le planning a compté comme mangé, et retire ces lignes', () => {

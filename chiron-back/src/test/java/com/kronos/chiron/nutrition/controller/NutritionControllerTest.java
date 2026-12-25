@@ -1,6 +1,7 @@
 package com.kronos.chiron.nutrition.controller;
 
 import com.kronos.chiron.nutrition.dto.AjoutDto;
+import com.kronos.chiron.nutrition.dto.NoterPrevusRequest;
 import com.kronos.chiron.nutrition.service.AlimentService;
 import com.kronos.chiron.nutrition.service.AnalyseRepasService;
 import com.kronos.chiron.nutrition.service.ImportOlympusService;
@@ -113,6 +114,29 @@ class NutritionControllerTest {
     void ajouter_withoutKey_isRefused() throws Exception {
         mockMvc.perform(post("/api/nutrition/consommations").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"jour\":\"2026-12-23\",\"moment\":\"DEJEUNER\",\"lignes\":[]}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(journal);
+    }
+
+    @Test
+    void noterLesPrevus_selectedMeals_areNotedForTheCaller() throws Exception {
+        LocalDate jour = LocalDate.of(2026, 12, 23);
+        when(journal.noterLesPrevus("danae", jour, new NoterPrevusRequest("p1", List.of(3L, 7L))))
+                .thenReturn(new AjoutDto(null, List.of(4L, 5L)));
+
+        mockMvc.perform(post("/api/nutrition/journees/2026-12-23/prevus").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"cle\":\"p1\",\"repasPrevuIds\":[3,7]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ajoutees[1]").value(5));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"cle\":\"p1\",\"repasPrevuIds\":[]}", "{\"cle\":\"p1\",\"repasPrevuIds\":[null]}",
+            "{\"repasPrevuIds\":[3]}"})
+    void noterLesPrevus_incompleteRequest_isRefused(String demande) throws Exception {
+        mockMvc.perform(post("/api/nutrition/journees/2026-12-23/prevus").contentType(MediaType.APPLICATION_JSON)
+                .content(demande))
                 .andExpect(status().isBadRequest());
 
         verifyNoInteractions(journal);

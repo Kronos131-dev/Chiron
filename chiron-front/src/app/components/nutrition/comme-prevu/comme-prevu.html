@@ -1,0 +1,10 @@
+<button
+  appBouton
+  type="button"
+  class="w-full"
+  [ton]="entamee() ? 'contour' : 'principal'"
+  [occupe]="envoi()"
+  (click)="noter()"
+>
+  {{ (entamee() ? 'repas.resteCommePrevu' : 'repas.toutCommePrevu') | t: { kcal: total() } }}
+</button>

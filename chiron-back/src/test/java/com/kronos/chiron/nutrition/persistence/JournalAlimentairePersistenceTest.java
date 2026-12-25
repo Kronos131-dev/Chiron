@@ -6,6 +6,7 @@ import com.kronos.chiron.nutrition.dto.ConsommationDto;
 import com.kronos.chiron.nutrition.dto.JourneeDto;
 import com.kronos.chiron.nutrition.dto.LigneRequest;
 import com.kronos.chiron.nutrition.dto.ModificationConsommationRequest;
+import com.kronos.chiron.nutrition.dto.NoterPrevusRequest;
 import com.kronos.chiron.nutrition.dto.PeseeDto;
 import com.kronos.chiron.nutrition.dto.RecetteDto;
 import com.kronos.chiron.nutrition.dto.RecetteRequest;
@@ -157,6 +158,38 @@ class JournalAlimentairePersistenceTest {
         prevoir(DayOfWeek.MONDAY, MomentRepas.DEJEUNER, null, riz.getId(), 80.0);
 
         assertThat(journal.journee("athlete", LUNDI).prevus()).hasSize(1);
+    }
+
+    @Test
+    void noterLesPrevus_someOfThePlannedMeals_countsOnlyThoseOnceEach() {
+        RecetteDto recette = recettes.creer("athlete",
+                new RecetteRequest("Riz sauté", 2.0, List.of(ligne(riz, 200), ligne(oeuf, 100))));
+        Long dejeuner = prevoir(DayOfWeek.WEDNESDAY, MomentRepas.DEJEUNER, null, riz.getId(), 80.0);
+        Long diner = prevoir(DayOfWeek.WEDNESDAY, MomentRepas.DINER, recette.id(), null, null);
+        Long collation = prevoir(DayOfWeek.WEDNESDAY, MomentRepas.COLLATION, null, oeuf.getId(), 100.0);
+        NoterPrevusRequest demande = new NoterPrevusRequest("reste", List.of(dejeuner, diner));
+
+        AjoutDto premier = journal.noterLesPrevus("athlete", MERCREDI, demande);
+        AjoutDto rejoue = journal.noterLesPrevus("athlete", MERCREDI, demande);
+
+        assertThat(rejoue.ajoutees()).isEqualTo(premier.ajoutees()).hasSize(3);
+        assertThat(rejoue.journee().total().kcal()).isCloseTo(280 + 350 + 70, within(0.5));
+        assertThat(rejoue.journee().prevus()).extracting(RepasPrevuDto::id).containsExactly(collation);
+        assertThat(rejoue.journee().consommations()).extracting(ConsommationDto::duPlanning).containsOnly(false);
+    }
+
+    @Test
+    void noterLesPrevus_mealsAlreadyEatenOrOfAnotherDay_areRefused() {
+        Long dejeuner = prevoir(DayOfWeek.WEDNESDAY, MomentRepas.DEJEUNER, null, riz.getId(), 80.0);
+        Long jeudi = prevoir(DayOfWeek.THURSDAY, MomentRepas.DEJEUNER, null, riz.getId(), 80.0);
+        journal.ajouter("athlete",
+                new AjoutRepasRequest("p1", MERCREDI, MomentRepas.DEJEUNER, null, null, null, dejeuner));
+
+        assertThatThrownBy(() -> journal.noterLesPrevus("athlete", MERCREDI,
+                new NoterPrevusRequest("reste", List.of(dejeuner, jeudi)))).hasMessageContaining("déjà notés");
+        assertThatThrownBy(() -> journal.noterLesPrevus("autre", MERCREDI,
+                new NoterPrevusRequest("vol", List.of(dejeuner)))).hasMessageContaining("déjà notés");
+        assertThat(journal.journee("athlete", MERCREDI).total().kcal()).isEqualTo(280);
     }
 
     @Test
