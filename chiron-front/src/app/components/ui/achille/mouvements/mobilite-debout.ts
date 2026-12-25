@@ -109,7 +109,7 @@ interface Tour {
 
 // WHY: bras tendus et mains écartées, chaque main décrit un cercle dont le centre est l'épaule. Son
 // rayon se déduit de l'écart des mains : plus la prise est large, plus le cercle est petit.
-const passerPardessus =
+export const passerPardessus =
   ({ ecart, angles, prise }: Tour) =>
   (part: number): Pose => {
     const angle = melanger(angles[0], angles[1], part) / EN_DEGRES;
@@ -125,7 +125,11 @@ const passerPardessus =
       },
     });
   };
-const ENTRE_LES_MAINS = (rayon: number, matiere: 'bois' | 'caoutchouc', depasse = 0): Decor => ({
+export const ENTRE_LES_MAINS = (
+  rayon: number,
+  matiere: 'bois' | 'caoutchouc',
+  depasse = 0,
+): Decor => ({
   type: 'tige',
   de: { os: 'mainG', ecart: [depasse, 0, 0] },
   a: { os: 'mainD', ecart: [-depasse, 0, 0] },

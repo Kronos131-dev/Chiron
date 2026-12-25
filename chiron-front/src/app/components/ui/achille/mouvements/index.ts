@@ -2,6 +2,10 @@ import { Geste } from '../geste';
 import { ABDOS } from './abdos';
 import { BANCS } from './bancs';
 import { BRAS } from './bras';
+import { BRAS_VARIANTES } from './bras-variantes';
+import { CARDIO } from './cardio';
+import { CARDIO_LIBRE } from './cardio-libre';
+import { CHARGES_LOURDES } from './charges-lourdes';
 import { CHARNIERES } from './charnieres';
 import { COURSES } from './course';
 import { CUISSES } from './cuisses';
@@ -9,25 +13,27 @@ import { DOS } from './dos';
 import { ELANS } from './elans';
 import { ELANS_VARIANTES } from './elans-variantes';
 import { EPAULES } from './epaules';
+import { EPAULES_VARIANTES } from './epaules-variantes';
+import { ETIREMENTS_ASSIS } from './etirements-assis';
+import { ETIREMENTS_AU_SOL } from './etirements-au-sol';
+import { ETIREMENTS_DEBOUT } from './etirements-debout';
+import { ETIREMENTS_DES_BRAS } from './etirements-des-bras';
+import { ETIREMENTS_EN_FENTE } from './etirements-en-fente';
+import { ETIREMENTS_SUR_LE_DOS } from './etirements-sur-le-dos';
 import { EXPLOSIFS } from './explosifs';
 import { HALTEROPHILIE } from './halterophilie';
 import { HALTEROPHILIE_VARIANTES } from './halterophilie-variantes';
-import { PRESSIONS } from './pressions';
-import { EPAULES_VARIANTES } from './epaules-variantes';
-import { BRAS_VARIANTES } from './bras-variantes';
 import { ISOLATIONS } from './isolations';
-import { JAMBES_VARIANTES } from './jambes-variantes';
 import { JAMBES } from './jambes';
+import { JAMBES_VARIANTES } from './jambes-variantes';
 import { LANCERS } from './lancers';
 import { MOBILITE_DEBOUT } from './mobilite-debout';
-import { MOBILITE_SOL } from './mobilite-sol';
 import { ROULEAU } from './mobilite-rouleau';
+import { MOBILITE_SOL } from './mobilite-sol';
 import { NAGES } from './nages';
 import { POUSSEE } from './poussee';
+import { PRESSIONS } from './pressions';
 import { SANGLES } from './sangles';
-import { CARDIO } from './cardio';
-import { CARDIO_LIBRE } from './cardio-libre';
-import { CHARGES_LOURDES } from './charges-lourdes';
 import { TIRAGE } from './tirage';
 import { TIRAGES_VARIANTES } from './tirages-variantes';
 import { TRONC } from './tronc';
@@ -80,6 +86,12 @@ const DECRITS = {
   ...ROULEAU,
   ...MOBILITE_DEBOUT,
   ...MOBILITE_SOL,
+  ...ETIREMENTS_SUR_LE_DOS,
+  ...ETIREMENTS_AU_SOL,
+  ...ETIREMENTS_ASSIS,
+  ...ETIREMENTS_EN_FENTE,
+  ...ETIREMENTS_DEBOUT,
+  ...ETIREMENTS_DES_BRAS,
 };
 
 // WHY: au couché, aux pompes ou aux dips, une répétition commence bras tendus et par la descente.
