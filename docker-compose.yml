@@ -1,9 +1,17 @@
+# Sans plafond, Docker garde les journaux d'un conteneur jusqu'à remplir le disque du serveur.
+x-journaux: &journaux
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   # 1. LA BASE DE DONNÉES
   db:
     image: postgres:16-alpine
     container_name: chiron_postgres
     restart: always
+    logging: *journaux
     environment:
       POSTGRES_USER: chiron_user
       POSTGRES_PASSWORD: chiron_password
@@ -18,6 +26,8 @@ services:
     image: eclipse-temurin:25-jre-alpine
     container_name: chiron_backend
     restart: always
+    logging: *journaux
+    mem_limit: 1200m
     env_file:
       - .env
     environment:
@@ -43,7 +53,9 @@ services:
       # Persiste les photos de profil hors du conteneur :
       # sans ce volume elles sont effacées à chaque recréation du conteneur.
       - ./uploads/images:/app/uploads/images
-    command: ["java", "-jar", "/app/app.jar"]
+    # À court de mémoire, une JVM reste en vie sans plus répondre. Elle s'arrête donc aussitôt, et
+    # `restart: always` la relance.
+    command: ["java", "-Xmx512m", "-XX:+UseSerialGC", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/app.jar"]
     depends_on:
       - db
     networks:
@@ -55,6 +67,7 @@ services:
     image: nginx:alpine
     container_name: chiron_frontend
     restart: always
+    logging: *journaux
     # J'ai supprimé l'ouverture des ports ici ! Il n'est plus accessible de l'extérieur.
     volumes:
       - ./dist/chiron-front/browser:/usr/share/nginx/html
@@ -72,6 +85,7 @@ services:
     image: 'jc21/nginx-proxy-manager:latest'
     container_name: chiron_npm
     restart: always
+    logging: *journaux
     ports:
       - "80:80"      # NPM intercepte le HTTP
       - "443:443"    # NPM intercepte le HTTPS
