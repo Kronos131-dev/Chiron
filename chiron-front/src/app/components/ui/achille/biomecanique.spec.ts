@@ -198,7 +198,7 @@ describe('la justesse des gestes', () => {
           if (!bras.main || bras.avecLeBuste || bras.poignet) continue;
           const [x, y, z] = bras.main;
           const { prise, poignet } = posee.mains[cote];
-          const tenue = bras.paume || bras.auPoignet ? poignet : prise;
+          const tenue = bras.paume || bras.tendue || bras.auPoignet ? poignet : prise;
           const manque = tenue.distanceTo(new Vector3(cote === 'G' ? x : -x, y, z));
           expect(manque, `${nom} ${cote}`).toBeLessThan(4 * CENTIMETRE);
         }

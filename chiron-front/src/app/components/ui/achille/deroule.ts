@@ -95,6 +95,14 @@ export function harmoniserLeGeste(geste: Geste, squelette: Squelette): Geste {
   };
 }
 
+// WHY: une manivelle qui boucle passe de 360 à 30 degrés. Interpolée telle quelle, elle repartirait en
+// arrière d'un tour presque entier entre la dernière image et la première.
+const aUnTourPres = (pose: Pose, voisine: Pose): Pose => {
+  if (pose.bascule === undefined || voisine.bascule === undefined) return pose;
+  const tours = Math.round((pose.bascule - voisine.bascule) / 360);
+  return tours ? { ...pose, bascule: pose.bascule - 360 * tours } : pose;
+};
+
 export class Deroule {
   readonly duree: number;
   readonly etapes: Etape[];
@@ -118,7 +126,11 @@ export class Deroule {
         renfort: cle.renfort ?? {},
         balistique: !!cle.balistique,
         coupe: !!cle.coupe,
-        jalons: [{ part: 0, pose: depart.pose }, ...(cle.par ?? []), { part: 1, pose: cle.pose }],
+        jalons: [
+          { part: 0, pose: geste.continu ? aUnTourPres(depart.pose, cle.pose) : depart.pose },
+          ...(cle.par ?? []),
+          { part: 1, pose: cle.pose },
+        ],
       };
       instant = phase.arrivee;
       return phase;
@@ -186,11 +198,14 @@ export class Deroule {
     const longueur = phase.arrivee - phase.depart;
     const [veille, lendemain] = [voisine(-1), voisine(1)];
     return [
-      { part: -(veille.arrivee - veille.depart) / longueur, pose: veille.jalons[0].pose },
+      {
+        part: -(veille.arrivee - veille.depart) / longueur,
+        pose: aUnTourPres(veille.jalons[0].pose, phase.jalons[0].pose),
+      },
       ...phase.jalons,
       {
         part: 1 + (lendemain.arrivee - lendemain.depart) / longueur,
-        pose: lendemain.jalons.at(-1)!.pose,
+        pose: aUnTourPres(lendemain.jalons.at(-1)!.pose, phase.jalons.at(-1)!.pose),
       },
     ];
   }

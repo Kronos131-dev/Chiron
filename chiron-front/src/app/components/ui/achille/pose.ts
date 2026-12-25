@@ -11,6 +11,7 @@ export interface Bras {
   prise?: Triplet;
   paume?: Triplet;
   vide?: boolean;
+  tendue?: boolean;
   auPoignet?: boolean;
   poignet?: number;
   haussement?: number;
@@ -322,6 +323,7 @@ export class Squelette {
       ...(bras.haussement !== undefined && { haussement: bras.haussement }),
       ...(bras.omoplates !== undefined && { omoplates: bras.omoplates }),
       ...(bras.vide && { vide: true }),
+      ...(bras.tendue && { tendue: true }),
       ...(bras.paume ? { paume: bras.paume } : { prise: bras.prise ?? [-1, 0, 0] }),
     };
   }
@@ -418,7 +420,7 @@ export class Squelette {
     }
     const versLeCoude = versVecteur(bras.coude ?? [0.4, -0.6, -0.7], signe);
     if (bras.main && bras.avecLeBuste) versLeCoude.applyQuaternion(qThorax);
-    const portee = bras.paume || bras.auPoignet ? 0 : DU_POIGNET_A_LA_PRISE;
+    const portee = bras.paume || bras.tendue || bras.auPoignet ? 0 : DU_POIGNET_A_LA_PRISE;
 
     let montee = haussement;
     let rotation = qThorax;
@@ -503,6 +505,19 @@ export class Squelette {
     }
     const pouce = perpendiculaire(versVecteur(bras.prise ?? [-1, 0, 0], signe), f, HAUT);
     const x = pouce.clone().multiplyScalar(signe);
+    if (bras.tendue) {
+      const orientation = new Quaternion().setFromRotationMatrix(
+        new Matrix4().makeBasis(x.clone(), f.clone(), x.clone().cross(f)),
+      );
+      return {
+        poignet,
+        prise: poignet.clone(),
+        axe: pouce,
+        orientation,
+        aPlat: true,
+        tient: false,
+      };
+    }
     const doigts = f.clone().applyQuaternion(tourner(x, -(bras.poignet ?? 0)));
     const z = x.clone().cross(doigts);
     const orientation = new Quaternion().setFromRotationMatrix(
@@ -584,7 +599,7 @@ export class Squelette {
       .multiply(repere(orteils, dessus))
       .multiply(repere(AVANT, HAUT).invert());
     os.set(`pied${cote}`, { position: cheville, rotation: qPied });
-    const pli = jambe.pied && jambe.talon ? tourner(DROITE, -jambe.talon) : new Quaternion();
+    const pli = tourner(DROITE, jambe.pied ? -Math.max(0, jambe.talon ?? 0) : 0);
     os.set(`orteils${cote}`, {
       position: this.suivre(cheville, qPied, 'cheville', 'orteils', cote),
       rotation: qPied.clone().multiply(pli),

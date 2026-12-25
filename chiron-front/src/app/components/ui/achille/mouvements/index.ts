@@ -19,8 +19,11 @@ import { ISOLATIONS } from './isolations';
 import { JAMBES_VARIANTES } from './jambes-variantes';
 import { JAMBES } from './jambes';
 import { LANCERS } from './lancers';
+import { NAGES } from './nages';
 import { POUSSEE } from './poussee';
 import { SANGLES } from './sangles';
+import { CARDIO } from './cardio';
+import { CARDIO_LIBRE } from './cardio-libre';
 import { CHARGES_LOURDES } from './charges-lourdes';
 import { TIRAGE } from './tirage';
 import { TIRAGES_VARIANTES } from './tirages-variantes';
@@ -68,6 +71,9 @@ const DECRITS = {
   ...LANCERS,
   ...HALTEROPHILIE_VARIANTES,
   ...ELANS_VARIANTES,
+  ...CARDIO,
+  ...CARDIO_LIBRE,
+  ...NAGES,
 };
 
 // WHY: au couché, aux pompes ou aux dips, une répétition commence bras tendus et par la descente.
