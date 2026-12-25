@@ -62,6 +62,18 @@ public class PerformanceServiceImpl implements PerformanceService {
                 .build();
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public Map<Long, PerformanceTier> getPaliers(Collection<Utilisateur> athletes) {
+        if (athletes.isEmpty()) return Map.of();
+        Map<Long, List<PerformanceRecord>> derniers = performanceRecordRepository
+                .findLatestPerExerciseTypeForUsers(athletes.stream().map(Utilisateur::getId).toList())
+                .stream()
+                .collect(Collectors.groupingBy(record -> record.getUtilisateur().getId()));
+        return athletes.stream().collect(Collectors.toMap(Utilisateur::getId, athlete -> computeOverallTier(
+                buildAllExerciseDtos(derniers.getOrDefault(athlete.getId(), List.of()), athlete.getPoidsCorps()))));
+    }
+
     @Transactional
     @Override
     public PerformanceSummaryDto addRecord(String username, PerformanceRecordDto dto) {
@@ -161,9 +173,12 @@ public class PerformanceServiceImpl implements PerformanceService {
     }
 
     private List<ExercisePerformanceDto> buildAllExerciseDtos(Long userId, Double poidsCorps) {
-        Map<ExerciseType, PerformanceRecord> latestByType = performanceRecordRepository
-                .findLatestPerExerciseTypeForUser(userId)
-                .stream()
+        return buildAllExerciseDtos(performanceRecordRepository.findLatestPerExerciseTypeForUsers(List.of(userId)),
+                poidsCorps);
+    }
+
+    private List<ExercisePerformanceDto> buildAllExerciseDtos(List<PerformanceRecord> latest, Double poidsCorps) {
+        Map<ExerciseType, PerformanceRecord> latestByType = latest.stream()
                 .collect(Collectors.toMap(PerformanceRecord::getExerciseType, r -> r));
 
         return Arrays.stream(ExerciseType.values())

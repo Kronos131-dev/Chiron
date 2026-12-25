@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,11 +27,11 @@ public interface PerformanceRecordRepository extends JpaRepository<PerformanceRe
 
     @Query("""
             SELECT pr FROM PerformanceRecord pr
-            WHERE pr.utilisateur.id = :userId
+            WHERE pr.utilisateur.id IN :userIds
             AND pr.recordedAt = (
                 SELECT MAX(pr2.recordedAt) FROM PerformanceRecord pr2
-                WHERE pr2.utilisateur.id = :userId AND pr2.exerciseType = pr.exerciseType
+                WHERE pr2.utilisateur.id = pr.utilisateur.id AND pr2.exerciseType = pr.exerciseType
             )
             """)
-    List<PerformanceRecord> findLatestPerExerciseTypeForUser(@Param("userId") Long userId);
+    List<PerformanceRecord> findLatestPerExerciseTypeForUsers(@Param("userIds") Collection<Long> userIds);
 }

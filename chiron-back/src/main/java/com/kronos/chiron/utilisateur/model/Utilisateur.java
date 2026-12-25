@@ -109,6 +109,7 @@ public class Utilisateur implements UserDetails {
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "utilisateur_materiel", joinColumns = @JoinColumn(name = "utilisateur_id"))
     @Column(name = "equipement", length = 32)
+    @org.hibernate.annotations.BatchSize(size = 100)
     @Enumerated(EnumType.STRING)
     @Builder.Default
     private Set<TypeEquipement> materielDisponible = EnumSet.noneOf(TypeEquipement.class);
@@ -171,6 +172,7 @@ public class Utilisateur implements UserDetails {
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "user_coaches", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "coach_id"))
+    @org.hibernate.annotations.BatchSize(size = 100)
     @JsonIgnore
     @Builder.Default
     private Set<Utilisateur> coaches = new HashSet<>();

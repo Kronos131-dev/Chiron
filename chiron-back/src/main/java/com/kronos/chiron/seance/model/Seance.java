@@ -46,6 +46,7 @@ public class Seance {
 
     @OneToMany(mappedBy = "seance", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("displayOrder ASC")
+    @org.hibernate.annotations.BatchSize(size = 100)
     @Builder.Default
     private List<Exercice> exercices = new ArrayList<>();
 

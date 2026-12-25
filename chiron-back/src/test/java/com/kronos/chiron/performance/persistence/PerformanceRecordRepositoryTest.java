@@ -103,6 +103,25 @@ class PerformanceRecordRepositoryTest {
     }
 
     @Test
+    void findLatestPerExerciseTypeForUsers_twoAthletes_keepsTheLatestOfEach() {
+        // Given
+        Utilisateur voisin = em.persist(Utilisateur.builder().username("voisin").password("x").build());
+        save(ExerciseType.SQUAT, 100, 5, 112.5, LocalDateTime.now().minusDays(3));
+        PerformanceRecord dernier = save(ExerciseType.SQUAT, 90, 5, 101.25, LocalDateTime.now().minusDays(2));
+        PerformanceRecord duVoisin = em.persist(PerformanceRecord.builder().utilisateur(voisin)
+                .exerciseType(ExerciseType.SQUAT).poids(60.0).nombreReps(5).rm1Estime(67.5)
+                .recordedAt(LocalDateTime.now().minusDays(1)).build());
+        em.flush();
+
+        // When
+        List<PerformanceRecord> derniers = repository
+                .findLatestPerExerciseTypeForUsers(List.of(user.getId(), voisin.getId()));
+
+        // Then
+        assertThat(derniers).containsExactlyInAnyOrder(dernier, duVoisin);
+    }
+
+    @Test
     void findByUtilisateurId_noRecords_returnsEmptyList() {
         List<PerformanceRecord> results = repository.findByUtilisateurIdOrderByRecordedAtDesc(user.getId());
         assertThat(results).isEmpty();

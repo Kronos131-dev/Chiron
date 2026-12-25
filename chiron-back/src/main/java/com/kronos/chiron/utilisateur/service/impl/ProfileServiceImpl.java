@@ -13,6 +13,7 @@ import com.kronos.chiron.fitbit.service.FitbitService;
 import com.kronos.chiron.performance.service.PerformanceService;
 
 import com.kronos.chiron.performance.dto.PerformanceSummaryDto;
+import com.kronos.chiron.performance.model.PerformanceTier;
 import com.kronos.chiron.utilisateur.dto.ProfileDto;
 import com.kronos.chiron.seance.dto.SeanceSummaryDto;
 import com.kronos.chiron.utilisateur.model.Role;
@@ -23,6 +24,7 @@ import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -36,6 +38,7 @@ import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -48,7 +51,7 @@ public class ProfileServiceImpl implements ProfileService {
     // WHY: le profil montre les dernieres seances, pas toutes. Le champ s'appelle
     // historiqueRecent et l'ecran les empile sans fin : un athlete de deux ans y chargeait des
     // centaines de seances a chaque ouverture, pour n'en lire que le haut.
-    private static final int HISTORIQUE_RECENT_MAX = 6;
+    private static final Limit HISTORIQUE_RECENT = Limit.of(6);
 
     // WHY: l'image par défaut est un fichier du même dossier, partagé par tous les comptes. Seul
     // l'identifiant ajouté à l'envoi distingue la photo d'un athlète de ces images communes.
@@ -88,12 +91,14 @@ public class ProfileServiceImpl implements ProfileService {
         // séance interactive abandonnée en cours de route laisse donc une coquille vide, sans un
         // seul exercice, que le profil affichait parmi les dernières batailles et comptait dans
         // le total. Ce n'est pas un entraînement : c'est une séance qui n'a jamais commencé.
-        List<Seance> historique = seanceRepository
-                .findByUtilisateurUsernameAndHistoriqueTrueAndExercicesIsNotEmptyOrderByStartTimeDesc(username);
-        List<SeanceSummaryDto> historiqueSummaries = historique.stream()
-                .limit(HISTORIQUE_RECENT_MAX)
+        List<SeanceSummaryDto> historiqueSummaries = seanceRepository
+                .findByUtilisateurUsernameAndHistoriqueTrueAndExercicesIsNotEmptyOrderByStartTimeDesc(username,
+                        HISTORIQUE_RECENT)
+                .stream()
                 .map(this::toSeanceSummaryDto)
                 .collect(Collectors.toList());
+        int totalSessions = seanceRepository
+                .countByUtilisateurUsernameAndHistoriqueTrueAndExercicesIsNotEmpty(username);
 
         PerformanceSummaryDto performanceSummary = performanceService.getSummary(username);
 
@@ -106,7 +111,7 @@ public class ProfileServiceImpl implements ProfileService {
                 .amICoach(amICoach)
                 .isAdmin(user.getRole() == Role.ADMIN || "kronos".equalsIgnoreCase(user.getUsername())
                         || "chiron".equalsIgnoreCase(user.getUsername()))
-                .totalSessions(historique.size())
+                .totalSessions(totalSessions)
                 .averageSeriesPerMonth(averageSeriesPerMonth)
                 .poidsCorps(user.getPoidsCorps())
                 .performanceTier(performanceSummary.getOverallTier())
@@ -171,22 +176,25 @@ public class ProfileServiceImpl implements ProfileService {
         boolean isRequestUserAdmin = requestUser.getRole() == Role.ADMIN || "kronos".equalsIgnoreCase(requestUsername)
                 || "chiron".equalsIgnoreCase(requestUsername);
 
-        return utilisateurRepository.findAll().stream()
+        List<Utilisateur> visibles = utilisateurRepository.findAll().stream()
                 .filter(user -> {
                     if (isRequestUserAdmin) return true;
                     boolean isMyCoach = user.getCoaches().contains(requestUser);
                     return isMyCoach || (user.getIsPublic() != null && user.getIsPublic());
                 })
+                .toList();
+        Map<Long, PerformanceTier> paliers = performanceService.getPaliers(visibles);
+        return visibles.stream()
                 .map(user -> {
-                    PerformanceSummaryDto perf = performanceService.getSummary(user.getUsername());
+                    PerformanceTier palier = paliers.get(user.getId());
                     return ProfileDto.builder()
                             .username(user.getUsername())
                             .icon(user.getIcon())
                             .rank(user.getRank())
                             .isAdmin(user.getRole() == Role.ADMIN || "kronos".equalsIgnoreCase(user.getUsername())
                                     || "chiron".equalsIgnoreCase(user.getUsername()))
-                            .performanceTier(perf.getOverallTier())
-                            .performanceTierLevel(perf.getOverallTierLevel())
+                            .performanceTier(palier.getNom())
+                            .performanceTierLevel(palier.getLevel())
                             .build();
                 })
                 .collect(Collectors.toList());

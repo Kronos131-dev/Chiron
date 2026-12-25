@@ -66,7 +66,9 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
     List<SeancePassee> findPassees(@Param("username") String username);
 
     List<Seance> findByUtilisateurUsernameAndHistoriqueTrueAndExercicesIsNotEmptyOrderByStartTimeDesc(
-            String username);
+            String username, Limit limite);
+
+    int countByUtilisateurUsernameAndHistoriqueTrueAndExercicesIsNotEmpty(String username);
 
     List<Seance> findByUtilisateurUsernameAndHistoriqueFalseOrderByDisplayOrderAscStartTimeDesc(String username);
 

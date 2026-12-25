@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.data.domain.Limit;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.time.LocalDateTime;
@@ -220,11 +221,12 @@ class SeanceRepositoryTest {
         // When
         List<Seance> results = seanceRepository
                 .findByUtilisateurUsernameAndHistoriqueTrueAndExercicesIsNotEmptyOrderByStartTimeDesc(
-                        user.getUsername());
+                        user.getUsername(), Limit.of(6));
 
         // Then
-        assertThat(results).hasSize(1);
-        assertThat(results.get(0).getTitre()).isEqualTo("RealSession");
+        assertThat(results).extracting(Seance::getTitre).containsExactly("RealSession");
+        assertThat(seanceRepository.countByUtilisateurUsernameAndHistoriqueTrueAndExercicesIsNotEmpty(
+                user.getUsername())).isEqualTo(1);
     }
 
     @Test

@@ -34,7 +34,9 @@ import org.mockito.quality.Strictness;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -165,6 +167,32 @@ class PerformanceServiceTest {
         assertThatThrownBy(() -> performanceService.getSummary("unknown"))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("introuvable");
+    }
+
+    // --- getPaliers ---
+
+    @Test
+    void getPaliers_severalAthletes_ranksEachOnTheirOwnRecords() {
+        // Given
+        Utilisateur debutant = Utilisateur.builder().id(2L).username("debutant").build();
+        List<PerformanceRecord> courses = Stream.of(ExerciseType.COURSE_5KM, ExerciseType.COURSE_10KM)
+                .map(type -> PerformanceRecord.builder().utilisateur(user).exerciseType(type).ratioPerformance(30.0)
+                        .recordedAt(LocalDateTime.now()).build())
+                .toList();
+        when(performanceRecordRepository.findLatestPerExerciseTypeForUsers(List.of(1L, 2L))).thenReturn(courses);
+
+        // When
+        Map<Long, PerformanceTier> paliers = performanceService.getPaliers(List.of(user, debutant));
+
+        // Then
+        assertThat(paliers.get(1L).getLevel()).isGreaterThan(PerformanceTier.EPHEBE.getLevel());
+        assertThat(paliers).containsEntry(2L, PerformanceTier.EPHEBE);
+    }
+
+    @Test
+    void getPaliers_nobody_asksNothing() {
+        assertThat(performanceService.getPaliers(List.of())).isEmpty();
+        verifyNoInteractions(performanceRecordRepository);
     }
 
     // --- addRecord ---
@@ -299,7 +327,7 @@ class PerformanceServiceTest {
                 .ratioPerformance(12.0)
                 .recordedAt(LocalDateTime.now())
                 .build();
-        when(performanceRecordRepository.findLatestPerExerciseTypeForUser(1L)).thenReturn(List.of(course));
+        when(performanceRecordRepository.findLatestPerExerciseTypeForUsers(List.of(1L))).thenReturn(List.of(course));
 
         // When
         PerformanceSummaryDto summary = performanceService.getSummary("athlete");

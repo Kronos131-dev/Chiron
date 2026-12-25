@@ -14,6 +14,9 @@ import com.kronos.chiron.fitbit.service.FitbitService;
 import com.kronos.chiron.performance.service.PerformanceService;
 
 import com.kronos.chiron.performance.dto.PerformanceSummaryDto;
+import com.kronos.chiron.performance.model.PerformanceTier;
+import com.kronos.chiron.seance.dto.SeanceSummaryDto;
+import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.utilisateur.dto.ProfileDto;
 import com.kronos.chiron.utilisateur.model.Role;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
@@ -28,13 +31,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
+import org.springframework.data.domain.Limit;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -83,10 +89,12 @@ class ProfileServiceTest {
         when(seanceRepository.findByUtilisateurUsernameAndHistoriqueFalseOrderByDisplayOrderAscStartTimeDesc(any()))
                 .thenReturn(List.of());
         when(seanceRepository
-                .findByUtilisateurUsernameAndHistoriqueTrueAndExercicesIsNotEmptyOrderByStartTimeDesc(any()))
+                .findByUtilisateurUsernameAndHistoriqueTrueAndExercicesIsNotEmptyOrderByStartTimeDesc(any(), any()))
                 .thenReturn(List.of());
         when(seanceRepository.countTotalSeriesForUserSince(any(), any())).thenReturn(0);
         when(performanceService.getSummary(any())).thenReturn(emptyPerf);
+        when(performanceService.getPaliers(any())).thenAnswer(appel -> appel.<Collection<Utilisateur>>getArgument(0)
+                .stream().collect(Collectors.toMap(Utilisateur::getId, athlete -> PerformanceTier.EPHEBE)));
     }
 
     // --- getProfile ---
@@ -98,15 +106,17 @@ class ProfileServiceTest {
     void getProfile_readsOnlySessionsThatHoldAnExercise() {
         // Given
         when(utilisateurRepository.findByUsername("private")).thenReturn(Optional.of(privateUser));
+        when(seanceRepository.findByUtilisateurUsernameAndHistoriqueTrueAndExercicesIsNotEmptyOrderByStartTimeDesc(
+                "private", Limit.of(6))).thenReturn(List.of(Seance.builder().titre("Push").historique(true).build()));
+        when(seanceRepository.countByUtilisateurUsernameAndHistoriqueTrueAndExercicesIsNotEmpty("private"))
+                .thenReturn(240);
 
         // When
         ProfileDto dto = profileService.getProfile("private", "private");
 
         // Then
-        assertThat(dto.getHistoriqueRecent()).isEmpty();
-        assertThat(dto.getTotalSessions()).isZero();
-        verify(seanceRepository)
-                .findByUtilisateurUsernameAndHistoriqueTrueAndExercicesIsNotEmptyOrderByStartTimeDesc("private");
+        assertThat(dto.getHistoriqueRecent()).extracting(SeanceSummaryDto::getTitre).containsExactly("Push");
+        assertThat(dto.getTotalSessions()).isEqualTo(240);
         verify(seanceRepository, never()).findByUtilisateurUsernameAndHistoriqueTrueOrderByStartTimeDesc(any());
     }
 
@@ -394,6 +404,7 @@ class ProfileServiceTest {
 
         assertThat(results).hasSize(1);
         assertThat(results.get(0).getUsername()).isEqualTo("public");
+        assertThat(results.get(0).getPerformanceTier()).isEqualTo(PerformanceTier.EPHEBE.getNom());
     }
 
     @Test
