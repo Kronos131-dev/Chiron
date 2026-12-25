@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -13,6 +14,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.TransactionException;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -74,6 +76,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 } else {
                     log.warn("JWT_FILTER {} TOKEN_INVALID user={}", path, username);
                 }
+            } catch (DataAccessException | TransactionException e) {
+                // WHY: sans base, on ne sait pas qui appelle. Laisser passer la demande la ferait refuser
+                // par un 403, que l'application lit comme un accès interdit et non comme une panne.
+                log.warn("JWT_FILTER {} BASE_INDISPONIBLE user={} : {}", path, username, e.getMessage());
+                response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                return;
             } catch (Exception e) {
                 log.warn("JWT_FILTER {} LOAD_USER_FAILED user={} : {}", path, username,
                         e.getClass().getSimpleName() + " " + e.getMessage());
