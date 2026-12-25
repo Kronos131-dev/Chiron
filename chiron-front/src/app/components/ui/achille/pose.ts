@@ -42,6 +42,7 @@ export interface Pose {
   tete?: number;
   regard?: number;
   oreille?: number;
+  menton?: number;
   haussement?: number;
   omoplates?: number;
   bras: Bras;
@@ -215,12 +216,14 @@ export class Squelette {
     const demiTete = tourner(HAUT, (pose.regard ?? 0) / 2)
       .multiply(tourner(AVANT, (pose.oreille ?? 0) / 2))
       .multiply(tourner(DROITE, (pose.tete ?? 0) / 2));
-    const qCou = qThorax.clone().multiply(demiTete);
+    const avancee = tourner(DROITE, pose.menton ?? 0);
+    const qCou = qThorax.clone().multiply(demiTete).multiply(avancee);
     os.set('cou', { position: cou, rotation: qCou });
     const tete = this.suivre(cou, qCou, 'cou', 'tete');
-    const qTete = qCou.clone().multiply(demiTete);
+    const qTete = qCou.clone().multiply(avancee.clone().invert()).multiply(demiTete);
     os.set('tete', { position: tete, rotation: qTete });
     const sommet = this.suivre(tete, qTete, 'tete', 'sommet');
+    os.set('sommet', { position: sommet, rotation: qTete });
 
     const articulations = [bassin, thorax, tete, sommet];
     const mains = {} as CorpsPose['mains'];

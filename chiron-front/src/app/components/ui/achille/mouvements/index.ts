@@ -19,6 +19,9 @@ import { ISOLATIONS } from './isolations';
 import { JAMBES_VARIANTES } from './jambes-variantes';
 import { JAMBES } from './jambes';
 import { LANCERS } from './lancers';
+import { MOBILITE_DEBOUT } from './mobilite-debout';
+import { MOBILITE_SOL } from './mobilite-sol';
+import { ROULEAU } from './mobilite-rouleau';
 import { NAGES } from './nages';
 import { POUSSEE } from './poussee';
 import { SANGLES } from './sangles';
@@ -74,6 +77,9 @@ const DECRITS = {
   ...CARDIO,
   ...CARDIO_LIBRE,
   ...NAGES,
+  ...ROULEAU,
+  ...MOBILITE_DEBOUT,
+  ...MOBILITE_SOL,
 };
 
 // WHY: au couché, aux pompes ou aux dips, une répétition commence bras tendus et par la descente.
