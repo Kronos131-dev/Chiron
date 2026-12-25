@@ -6,22 +6,34 @@ import java.time.ZoneId;
 
 import java.time.Clock;
 
+import com.kronos.chiron.seance.dto.DureeSeanceDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
+import com.kronos.chiron.seance.persistence.ExerciceRepository;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
+import com.kronos.chiron.seance.service.DureeCompteeService;
+import com.kronos.chiron.utilisateur.model.Utilisateur;
+import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.ErrorResponseException;
 
 import java.time.LocalDate;
 import java.time.temporal.WeekFields;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -30,6 +42,12 @@ class JournalServiceTest {
 
     @Mock
     private SeanceRepository seanceRepository;
+    @Mock
+    private ExerciceRepository exerciceRepository;
+    @Mock
+    private UtilisateurRepository utilisateurRepository;
+    @Mock
+    private DureeCompteeService dureeCompteeService;
     @Mock
     private SeanceMapper seanceMapper;
 
@@ -92,5 +110,32 @@ class JournalServiceTest {
         List<SeanceDto> result = journalService.getSeancesForCurrentWeek(3L);
 
         assertThat(result).hasSize(2);
+    }
+
+    @Test
+    void getHistorique_sessionLeftOpen_carriesItsEstimatedDuration() {
+        Seance seance = new Seance();
+        seance.setId(1L);
+        when(seanceRepository.findByUtilisateurUsernameAndHistoriqueTrueOrderByStartTimeDesc("alice"))
+                .thenReturn(List.of(seance));
+        when(seanceMapper.toDto(seance))
+                .thenReturn(new SeanceDto(1L, "Push", null, null, null, 9, true, null, List.of()));
+        when(dureeCompteeService.parSeance("alice", List.of(seance)))
+                .thenReturn(Map.of(1L, new DureeSeanceDto(68, true)));
+
+        List<SeanceDto> historique = journalService.getHistorique("alice");
+
+        assertThat(historique).singleElement().satisfies(dto -> assertThat(dto.duree().minutes()).isEqualTo(68));
+    }
+
+    @Test
+    void getLastPerformance_nothingInTheLastWeeks_isNotFound() {
+        when(utilisateurRepository.findByUsername("alice"))
+                .thenReturn(Optional.of(Utilisateur.builder().id(1L).username("alice").build()));
+        when(exerciceRepository.findLastPerformance(eq(1L), eq(7L), any())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> journalService.getLastPerformance("alice", 7L))
+                .isInstanceOfSatisfying(ErrorResponseException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
     }
 }

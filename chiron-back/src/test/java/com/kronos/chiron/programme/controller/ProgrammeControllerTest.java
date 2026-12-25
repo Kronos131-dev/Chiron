@@ -14,6 +14,7 @@ import com.kronos.chiron.seance.service.DureeCompteeService;
 import com.kronos.chiron.core.exceptions.GlobalExceptionHandler;
 import com.kronos.chiron.security.JwtService;
 import com.kronos.chiron.programme.service.ProgrammeService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
@@ -58,6 +59,11 @@ class ProgrammeControllerTest {
     @MockitoBean
     private UserDetailsService userDetailsService;
 
+    @BeforeEach
+    void connecterAlice() {
+        when(authenticatedUserService.getAuthenticatedUsername()).thenReturn("alice");
+    }
+
     private SeanceDto buildSeanceDto() {
         return new SeanceDto(1L, "Push Day", null, null, null, 1, false, null, List.of());
     }
@@ -86,7 +92,6 @@ class ProgrammeControllerTest {
 
     @Test
     void getPropositions_readsTheAuthenticatedAthlete() throws Exception {
-        when(authenticatedUserService.getAuthenticatedUsername()).thenReturn("alice");
         when(programmeService.getPropositions("alice")).thenReturn(List.of(
                 new PropositionSeanceDto(3L, "Pull", 18,
                         List.of(new ApercuExerciceDto(560L, "Tractions", 4, 6, 8, 0, 0)),
@@ -168,7 +173,7 @@ class ProgrammeControllerTest {
     void copyProgramme_success_returns200() throws Exception {
         Seance copied = new Seance();
         copied.setId(99L);
-        when(programmeService.copyProgramme(1L, "bob")).thenReturn(copied);
+        when(programmeService.copyProgramme(1L, "alice")).thenReturn(copied);
 
         mockMvc.perform(post("/api/programmes/1/copy").param("targetUsername", "bob"))
                 .andExpect(status().isOk())
@@ -177,7 +182,7 @@ class ProgrammeControllerTest {
 
     @Test
     void copyProgramme_serviceThrows_propagatesStatus() throws Exception {
-        when(programmeService.copyProgramme(1L, "bob"))
+        when(programmeService.copyProgramme(1L, "alice"))
                 .thenThrow(forbidden("Private profile"));
 
         mockMvc.perform(post("/api/programmes/1/copy").param("targetUsername", "bob"))
@@ -223,5 +228,14 @@ class ProgrammeControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("[1]"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void lesProgrammes_nomDUnAutreEnParametre_seulLeJetonCompte() throws Exception {
+        mockMvc.perform(get("/api/programmes").param("username", "bob")).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/programmes/1").param("username", "bob")).andExpect(status().isOk());
+
+        verify(programmeService).getProgrammes("alice");
+        verify(programmeService).deleteProgramme(1L, "alice");
     }
 }

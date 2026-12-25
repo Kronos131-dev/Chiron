@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -34,23 +35,15 @@ class AgoraControllerTest {
     private UserDetailsService userDetailsService;
 
     @Test
-    void getAllParticipants_withUsername_returnsProfiles() throws Exception {
+    void getAllParticipants_litLeCompteDuJetonEtIgnoreLeNomRecu() throws Exception {
         ProfileDto profile = ProfileDto.builder().username("alice").rank("Citoyen").isPublic(true).build();
         when(profileService.getAllProfiles("alice")).thenReturn(List.of(profile));
 
-        mockMvc.perform(get("/api/agora/participants").param("requestUsername", "alice"))
+        mockMvc.perform(get("/api/agora/participants").param("requestUsername", "kronos")
+                .principal(new UsernamePasswordAuthenticationToken("alice", null)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].username").value("alice"));
-    }
 
-    @Test
-    void getAllParticipants_withoutUsername_usesAnonymous() throws Exception {
-        when(profileService.getAllProfiles("anonymous")).thenReturn(List.of());
-
-        mockMvc.perform(get("/api/agora/participants"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isEmpty());
-
-        verify(profileService).getAllProfiles("anonymous");
+        verify(profileService, never()).getAllProfiles("kronos");
     }
 }

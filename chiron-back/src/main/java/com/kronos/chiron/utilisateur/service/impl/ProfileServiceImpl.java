@@ -66,21 +66,12 @@ public class ProfileServiceImpl implements ProfileService {
     @Transactional
     @Override
     public ProfileDto getProfile(String username, String requestUsername) {
-        Utilisateur user = utilisateurRepository.findByUsername(username)
-                .orElseThrow(() -> notFound("User not found : " + username));
-
-        Utilisateur requestUser = utilisateurRepository.findByUsername(requestUsername)
-                .orElseThrow(() -> notFound("Requesting user not found : " + requestUsername));
+        Utilisateur user = trouver(username);
+        Utilisateur requestUser = trouver(requestUsername);
+        refuserSiPrive(user, requestUser);
 
         boolean amICoach = user.getCoaches().contains(requestUser);
         boolean isMyCoach = requestUser.getCoaches().contains(user);
-
-        boolean isRequestUserAdmin = requestUser.getRole() == Role.ADMIN || "kronos".equalsIgnoreCase(requestUsername)
-                || "chiron".equalsIgnoreCase(requestUsername);
-        if (!username.equals(requestUsername) && (user.getIsPublic() == null || !user.getIsPublic())
-                && !isRequestUserAdmin && !amICoach) {
-            throw forbidden("Access denied. This profile is private.");
-        }
 
         int averageSeriesPerMonth = calculateAverageSeriesPerMonth(user.getId());
         String rank = calculateRank(averageSeriesPerMonth);
@@ -123,6 +114,27 @@ public class ProfileServiceImpl implements ProfileService {
                 .programmes(programmeSummaries)
                 .historiqueRecent(historiqueSummaries)
                 .build();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public void exigerProfilVisible(String username, String requestUsername) {
+        refuserSiPrive(trouver(username), trouver(requestUsername));
+    }
+
+    private Utilisateur trouver(String username) {
+        return utilisateurRepository.findByUsername(username)
+                .orElseThrow(() -> notFound("User not found : " + username));
+    }
+
+    private void refuserSiPrive(Utilisateur user, Utilisateur requestUser) {
+        String requestUsername = requestUser.getUsername();
+        boolean isRequestUserAdmin = requestUser.getRole() == Role.ADMIN || "kronos".equalsIgnoreCase(requestUsername)
+                || "chiron".equalsIgnoreCase(requestUsername);
+        if (!user.getUsername().equals(requestUsername) && !Boolean.TRUE.equals(user.getIsPublic())
+                && !isRequestUserAdmin && !user.getCoaches().contains(requestUser)) {
+            throw forbidden("Access denied. This profile is private.");
+        }
     }
 
     @Transactional(readOnly = true)

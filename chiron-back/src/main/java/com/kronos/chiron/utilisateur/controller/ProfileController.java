@@ -18,11 +18,9 @@ public class ProfileController {
     private final ProfileService profileService;
 
     @GetMapping("/{username}")
-    public ResponseEntity<ProfileDto> getProfile(@PathVariable String username,
-            @RequestParam(required = false) String requestUsername) {
+    public ResponseEntity<ProfileDto> getProfile(@PathVariable String username, Authentication authentication) {
         try {
-            String reqUser = requestUsername != null ? requestUsername : username;
-            return ResponseEntity.ok(profileService.getProfile(username, reqUser));
+            return ResponseEntity.ok(profileService.getProfile(username, authentication.getName()));
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
         }
@@ -30,8 +28,8 @@ public class ProfileController {
 
     @GetMapping("/search")
     public ResponseEntity<List<ProfileDto>> searchProfiles(@RequestParam String query,
-            @RequestParam String requestUsername) {
-        return ResponseEntity.ok(profileService.searchProfiles(query, requestUsername));
+            Authentication authentication) {
+        return ResponseEntity.ok(profileService.searchProfiles(query, authentication.getName()));
     }
 
     @PutMapping("/{username}/visibility")

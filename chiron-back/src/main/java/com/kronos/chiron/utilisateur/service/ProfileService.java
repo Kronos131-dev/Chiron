@@ -9,6 +9,8 @@ public interface ProfileService {
 
     ProfileDto getProfile(String username, String requestUsername);
 
+    void exigerProfilVisible(String username, String requestUsername);
+
     List<ProfileDto> searchProfiles(String query, String requestUsername);
 
     List<ProfileDto> getAllProfiles(String requestUsername);

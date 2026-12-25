@@ -4,7 +4,9 @@ import tools.jackson.databind.json.JsonMapper;
 import com.kronos.chiron.performance.dto.ExercisePerformanceDto;
 import com.kronos.chiron.performance.dto.PerformanceRecordDto;
 import com.kronos.chiron.performance.dto.PerformanceSummaryDto;
+import com.kronos.chiron.core.security.AuthenticatedUserService;
 import com.kronos.chiron.security.JwtService;
+import com.kronos.chiron.utilisateur.service.ProfileService;
 import com.kronos.chiron.performance.service.PerformanceService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +24,9 @@ import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static com.kronos.chiron.core.exceptions.ErrorFactory.forbidden;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -37,6 +42,10 @@ class PerformanceControllerTest {
 
     @MockitoBean
     private PerformanceService performanceService;
+    @MockitoBean
+    private ProfileService profileService;
+    @MockitoBean
+    private AuthenticatedUserService authenticatedUserService;
     @MockitoBean
     private JwtService jwtService;
     @MockitoBean
@@ -78,6 +87,33 @@ class PerformanceControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(Map.of("poidsCorps", 80.0))))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void ecrire_surLeCompteDUnAutre_estRefuse() throws Exception {
+        doThrow(forbidden("Accès refusé")).when(authenticatedUserService).requireSelf("bob");
+
+        mockMvc.perform(put("/api/performance/bob/bodyweight")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("poidsCorps", 80.0))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/performance/bob/record")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(PerformanceRecordDto.builder().poids(100.0).build())))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(performanceService);
+    }
+
+    @Test
+    void lire_unProfilPrive_estRefuse() throws Exception {
+        when(authenticatedUserService.getAuthenticatedUsername()).thenReturn("alice");
+        doThrow(forbidden("Profil privé")).when(profileService).exigerProfilVisible("bob", "alice");
+
+        mockMvc.perform(get("/api/performance/bob")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/performance/bob/history/SQUAT")).andExpect(status().isForbidden());
+
+        verifyNoInteractions(performanceService);
     }
 
     @Test

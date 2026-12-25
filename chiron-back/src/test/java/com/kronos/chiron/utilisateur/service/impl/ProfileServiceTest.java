@@ -142,6 +142,17 @@ class ProfileServiceTest {
     }
 
     @Test
+    void exigerProfilVisible_privateUser_onlyRefusesStrangers() {
+        when(utilisateurRepository.findByUsername("private")).thenReturn(Optional.of(privateUser));
+        when(utilisateurRepository.findByUsername("requester")).thenReturn(Optional.of(requestUser));
+
+        assertThatThrownBy(() -> profileService.exigerProfilVisible("private", "requester"))
+                .isInstanceOfSatisfying(ErrorResponseException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        assertThatCode(() -> profileService.exigerProfilVisible("private", "private")).doesNotThrowAnyException();
+    }
+
+    @Test
     void getProfile_adminRequester_bypassesPrivacy() {
         Utilisateur admin = Utilisateur.builder()
                 .id(99L).username("kronos").role(Role.ADMIN).build();

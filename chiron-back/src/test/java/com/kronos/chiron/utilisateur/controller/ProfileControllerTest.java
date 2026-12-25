@@ -11,6 +11,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
@@ -39,6 +41,10 @@ class ProfileControllerTest {
     @MockitoBean
     private UserDetailsService userDetailsService;
 
+    private Authentication connecte(String username) {
+        return new UsernamePasswordAuthenticationToken(username, null);
+    }
+
     private ProfileDto buildProfile(String username) {
         return ProfileDto.builder()
                 .username(username)
@@ -52,7 +58,7 @@ class ProfileControllerTest {
     void getProfile_existingUser_returns200() throws Exception {
         when(profileService.getProfile("alice", "alice")).thenReturn(buildProfile("alice"));
 
-        mockMvc.perform(get("/api/profile/alice").param("requestUsername", "alice"))
+        mockMvc.perform(get("/api/profile/alice").principal(connecte("alice")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("alice"))
                 .andExpect(jsonPath("$.rank").value("Citoyen"));
@@ -60,11 +66,14 @@ class ProfileControllerTest {
 
     @Test
     @WithMockUser(username = "alice")
-    void getProfile_noRequestUsername_usesPathVariable() throws Exception {
+    void getProfile_nomDUnAdministrateurEnParametre_estIgnore() throws Exception {
         when(profileService.getProfile("alice", "alice")).thenReturn(buildProfile("alice"));
 
-        mockMvc.perform(get("/api/profile/alice"))
+        mockMvc.perform(get("/api/profile/alice").param("requestUsername", "kronos")
+                .principal(connecte("alice")))
                 .andExpect(status().isOk());
+
+        verify(profileService, never()).getProfile("alice", "kronos");
     }
 
     @Test
@@ -72,7 +81,7 @@ class ProfileControllerTest {
     void getProfile_serviceThrowsException_returns404() throws Exception {
         when(profileService.getProfile(any(), any())).thenThrow(new RuntimeException("not found"));
 
-        mockMvc.perform(get("/api/profile/ghost"))
+        mockMvc.perform(get("/api/profile/ghost").principal(connecte("alice")))
                 .andExpect(status().isNotFound());
     }
 
@@ -83,7 +92,8 @@ class ProfileControllerTest {
 
         mockMvc.perform(get("/api/profile/search")
                 .param("query", "ali")
-                .param("requestUsername", "bob"))
+                .param("requestUsername", "kronos")
+                .principal(connecte("bob")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].username").value("alice"));
     }

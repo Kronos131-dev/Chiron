@@ -24,30 +24,28 @@ public class ProgrammeController {
     private final DureeCompteeService dureeCompteeService;
 
     @GetMapping
-    public ResponseEntity<List<SeanceDto>> getProgrammes(@RequestParam String username) {
-        List<SeanceDto> dtos = programmeService.getProgrammes(username).stream()
+    public ResponseEntity<List<SeanceDto>> getProgrammes() {
+        List<SeanceDto> dtos = programmeService.getProgrammes(athleteConnecte()).stream()
                 .map(seanceMapper::toDto)
                 .toList();
         return ResponseEntity.ok(dtos);
     }
 
     @PostMapping
-    public ResponseEntity<String> creerProgramme(@RequestParam String username,
-            @RequestParam(required = false) String forUsername,
+    public ResponseEntity<String> creerProgramme(@RequestParam(required = false) String forUsername,
             @RequestBody SeanceDto seanceDto) {
-        Seance savedSeance = programmeService.sauvegarderProgramme(username, seanceDto, forUsername);
+        Seance savedSeance = programmeService.sauvegarderProgramme(athleteConnecte(), seanceDto, forUsername);
         return ResponseEntity.ok("Program saved with ID: " + savedSeance.getId());
     }
 
     @GetMapping("/propositions")
     public ResponseEntity<List<PropositionSeanceDto>> getPropositions() {
-        return ResponseEntity.ok(
-                programmeService.getPropositions(authenticatedUserService.getAuthenticatedUsername()));
+        return ResponseEntity.ok(programmeService.getPropositions(athleteConnecte()));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<SeanceDto> getProgrammeById(@PathVariable Long id, @RequestParam String username) {
-        Seance seance = programmeService.getProgrammeById(id, username);
+    public ResponseEntity<SeanceDto> getProgrammeById(@PathVariable Long id) {
+        Seance seance = programmeService.getProgrammeById(id, athleteConnecte());
         SeanceDto dto = seanceMapper.toDto(seance);
         if (!seance.isHistorique()) return ResponseEntity.ok(dto);
         String athlete = seance.getUtilisateur().getUsername();
@@ -55,22 +53,27 @@ public class ProgrammeController {
     }
 
     @PostMapping("/{id}/copy")
-    public ResponseEntity<String> copyProgrammeToMyProfile(@PathVariable Long id,
-            @RequestParam String targetUsername) {
-        Seance copiedSeance = programmeService.copyProgramme(id, targetUsername);
+    public ResponseEntity<String> copyProgrammeToMyProfile(@PathVariable Long id) {
+        Seance copiedSeance = programmeService.copyProgramme(id, athleteConnecte());
         return ResponseEntity.ok("Program copied with ID: " + copiedSeance.getId());
     }
 
     @PutMapping("/order")
-    public ResponseEntity<Void> reorderProgrammes(@RequestParam String username,
-            @RequestBody List<Long> orderedIds) {
-        programmeService.reorderProgrammes(username, orderedIds);
+    public ResponseEntity<Void> reorderProgrammes(@RequestBody List<Long> orderedIds) {
+        programmeService.reorderProgrammes(athleteConnecte(), orderedIds);
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteProgramme(@PathVariable Long id, @RequestParam String username) {
-        programmeService.deleteProgramme(id, username);
+    public ResponseEntity<Void> deleteProgramme(@PathVariable Long id) {
+        programmeService.deleteProgramme(id, athleteConnecte());
         return ResponseEntity.ok().build();
+    }
+
+    // WHY: l'application envoie encore un paramètre username, et les versions Android installées
+    // continueront de le faire. Il est ignoré : quiconque le changeait lisait, modifiait ou
+    // supprimait les séances d'un autre. Seul le jeton dit qui demande.
+    private String athleteConnecte() {
+        return authenticatedUserService.getAuthenticatedUsername();
     }
 }
