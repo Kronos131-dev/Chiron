@@ -1,35 +1,47 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { phosphorPencilSimple, phosphorPlus } from '@ng-icons/phosphor-icons/regular';
+import { phosphorPlus } from '@ng-icons/phosphor-icons/regular';
 import { ChironApi } from '../../../service/chiron-api';
 import { DialogueService } from '../../../service/dialogue.service';
-import { I18nService } from '../../../service/i18n.service';
 import { JourneeOlympusService } from '../../../service/journee-olympus.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import {
+  DESCRIPTION_MAX,
   Recette,
-  RepasAjoute,
   RepasPrevu,
   cleUnique,
   momentPour,
   regrouperParRepas,
 } from '../../../shared/nutrition';
 import { Chargement, EN_ATTENTE, suivre } from '../../../util/chargement';
-import { nombreLisible } from '../../../util/nombre';
 import { HeaderComponent } from '../../shared/header/header';
 import { Bouton } from '../../ui/bouton/bouton';
 import { Saisie } from '../../ui/champ/saisie';
 import { Etat } from '../../ui/etat/etat';
 import { Redaction, Redige } from '../../ui/redaction/redaction';
 import { AjoutRepas, DonneesAjoutRepas } from '../ajout-repas/ajout-repas';
+import { CarteRepas } from '../carte-repas/carte-repas';
 import { ChoixJour } from '../choix-jour/choix-jour';
-import { DESCRIPTION_MAX } from '../saisie-aliments/saisie-aliments';
+import { CommePrevu } from '../comme-prevu/comme-prevu';
 import { EditionRecette } from '../edition-recette/edition-recette';
+import { JourDuPlanning } from '../jour-du-planning/jour-du-planning';
 
 @Component({
   selector: 'app-repas',
-  imports: [Bouton, ChoixJour, Etat, HeaderComponent, NgIcon, Redaction, Saisie, TranslatePipe],
-  providers: [provideIcons({ phosphorPencilSimple, phosphorPlus })],
+  imports: [
+    Bouton,
+    CarteRepas,
+    ChoixJour,
+    CommePrevu,
+    Etat,
+    HeaderComponent,
+    JourDuPlanning,
+    NgIcon,
+    Redaction,
+    Saisie,
+    TranslatePipe,
+  ],
+  providers: [provideIcons({ phosphorPlus })],
   templateUrl: './repas.html',
 })
 export class Repas implements OnInit {
@@ -41,13 +53,15 @@ export class Repas implements OnInit {
   protected readonly validation = signal<number | null>(null);
 
   protected readonly prevus = computed(() => this.duJour()?.prevus ?? []);
+  protected readonly consommations = computed(() => this.duJour()?.consommations ?? []);
   protected readonly visibles = computed(() => {
     const repas = this.repas();
     if (repas.etat !== 'pret') return [];
     const cherche = sansAccent(this.recherche());
-    const manges = regrouperParRepas(this.duJour()?.consommations ?? []);
+    const manges = regrouperParRepas(this.consommations());
+    const dejaMontres = new Set(this.prevus().map(({ recetteId }) => recetteId));
     return repas.valeur
-      .filter(({ nom }) => sansAccent(nom).includes(cherche))
+      .filter(({ id, nom }) => (cherche ? sansAccent(nom).includes(cherche) : !dejaMontres.has(id)))
       .map((repas) => ({
         repas,
         fois: manges.filter(({ lot, nom }) => lot && nom === repas.nom).length,
@@ -60,10 +74,9 @@ export class Repas implements OnInit {
   });
 
   constructor(
-    private journee: JourneeOlympusService,
+    protected readonly journee: JourneeOlympusService,
     private api: ChironApi,
     private dialogue: DialogueService,
-    private i18n: I18nService,
   ) {}
 
   ngOnInit(): void {
@@ -81,12 +94,14 @@ export class Repas implements OnInit {
     });
   }
 
-  protected ajouterUnAliment(): void {
-    this.ouvrirLAjout({ jour: this.journee.jour() });
+  protected recettePrevue({ recetteId }: RepasPrevu): Recette | undefined {
+    const repas = this.repas();
+    return repas.etat === 'pret' ? repas.valeur.find(({ id }) => id === recetteId) : undefined;
   }
 
   protected noter(description: Redige): void {
-    this.ouvrirLAjout({ jour: this.journee.jour(), description });
+    const donnees: DonneesAjoutRepas = { jour: this.journee.jour(), description };
+    this.dialogue.ouvrirFeuille(AjoutRepas, donnees);
   }
 
   protected manger({ id }: Recette): void {
@@ -116,16 +131,6 @@ export class Repas implements OnInit {
       }),
       () => this.validation.set(null),
     );
-  }
-
-  protected nombre(valeur: number): string {
-    return nombreLisible(valeur, this.i18n.lang());
-  }
-
-  private ouvrirLAjout(donnees: DonneesAjoutRepas): void {
-    this.dialogue.ouvrirFeuille<RepasAjoute>(AjoutRepas, donnees).closed.subscribe((ajoute) => {
-      if (ajoute) this.journee.annoncer(ajoute);
-    });
   }
 }
 

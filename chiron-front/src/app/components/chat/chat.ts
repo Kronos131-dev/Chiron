@@ -9,10 +9,8 @@ import {
 import { ChironApi } from '../../service/chiron-api';
 import { DialogueService } from '../../service/dialogue.service';
 import { DiscussionService } from '../../service/discussion.service';
-import { JourneeOlympusService } from '../../service/journee-olympus.service';
 import { TranslatePipe } from '../../service/translate.pipe';
 import { pourUnAssistant } from '../../shared/discussion';
-import { RepasAjoute } from '../../shared/nutrition';
 import { jourIso } from '../../util/dates';
 import { AjoutRepas, DonneesAjoutRepas } from '../nutrition/ajout-repas/ajout-repas';
 import { Guide } from '../shared/guide/guide';
@@ -50,7 +48,6 @@ export class Chat implements OnInit {
     protected readonly discussion: DiscussionService,
     private api: ChironApi,
     private dialogue: DialogueService,
-    private journee: JourneeOlympusService,
     private router: Router,
   ) {
     effect(() => {
@@ -104,8 +101,6 @@ export class Chat implements OnInit {
 
   private noterLeRepas(description: Redige): void {
     const donnees: DonneesAjoutRepas = { jour: jourIso(new Date()), description };
-    this.dialogue.ouvrirFeuille<RepasAjoute>(AjoutRepas, donnees).closed.subscribe((ajoute) => {
-      if (ajoute) this.journee.annoncer(ajoute);
-    });
+    this.dialogue.ouvrirFeuille(AjoutRepas, donnees);
   }
 }

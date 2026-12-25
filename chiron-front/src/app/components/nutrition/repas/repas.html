@@ -5,63 +5,51 @@
 >
   <div class="lg:sticky lg:top-24">
     <app-choix-jour />
-    <app-redaction
-      class="mt-4"
-      directe
-      [invite]="'repas.decrire' | t"
-      [exemple]="'repas.decrireExemple' | t"
-      [longueurMax]="DESCRIPTION_MAX"
-      (envoi)="noter($event)"
-    />
-    <div class="mt-3 grid grid-cols-[4fr_3fr] gap-2">
-      <button
-        appBouton
-        type="button"
-        taille="moyen"
-        class="gap-1.5 px-2! whitespace-nowrap"
-        (click)="composer()"
-      >
-        <ng-icon name="phosphorPlus" size="1.25rem" class="shrink-0" aria-hidden="true" />
-        {{ 'recettes.creer' | t }}
-      </button>
-      <button
-        appBouton
-        type="button"
-        ton="contour"
-        taille="moyen"
-        class="px-2! whitespace-nowrap"
-        (click)="ajouterUnAliment()"
-      >
-        {{ 'repas.alimentSeul' | t }}
-      </button>
-    </div>
+    <app-jour-du-planning [consommations]="consommations()" />
+    <section class="mt-5" aria-labelledby="titre-inhabituel">
+      <h2 id="titre-inhabituel" class="sous-titre">{{ 'repas.inhabituel' | t }}</h2>
+      <p class="text-[0.9375rem] text-encre-douce">{{ 'repas.inhabituelAide' | t }}</p>
+      <app-redaction
+        class="mt-3"
+        directe
+        enBoutons
+        [invite]="'repas.decrire' | t"
+        [exemple]="'repas.decrireExemple' | t"
+        [longueurMax]="DESCRIPTION_MAX"
+        (envoi)="noter($event)"
+      />
+    </section>
   </div>
 
-  <div class="mt-6 lg:mt-0">
+  <div class="mt-7 lg:mt-0">
     @if (prevus().length) {
-      <section class="mb-6" aria-labelledby="titre-prevus">
-        <h2 id="titre-prevus" class="sous-titre">{{ 'repas.prevus' | t }}</h2>
-        @for (prevu of prevus(); track prevu.id) {
-          <div class="mt-2 flex items-center gap-3 rounded-champ bg-surface py-2 pr-2 pl-4">
-            <p class="min-w-0 flex-1">
-              <span class="block wrap-anywhere">{{ prevu.nom }}</span>
-              <span class="chiffres block text-[0.9375rem] text-encre-douce"
-                >{{ nombre(prevu.macros.kcal) }} kcal</span
-              >
-            </p>
-            <button
-              appBouton
-              type="button"
-              ton="contour"
-              taille="moyen"
-              [attr.aria-label]="'nutrition.validerPrevu' | t: { nom: prevu.nom }"
-              [occupe]="validation() === prevu.id"
-              (click)="valider(prevu)"
-            >
-              {{ 'nutrition.mange' | t }}
-            </button>
-          </div>
+      <section class="mb-7" aria-labelledby="titre-prevus">
+        <h2 id="titre-prevus" class="sous-titre">
+          {{ (journee.estAujourdhui() ? 'repas.prevus' : 'repas.prevusCeJour') | t }}
+        </h2>
+        @if (prevus().length > 1) {
+          <app-comme-prevu
+            class="mt-3"
+            [prevus]="prevus()"
+            [entamee]="consommations().length > 0"
+          />
         }
+        <ul class="mt-3 grid grid-cols-2 gap-2 xl:grid-cols-3">
+          @for (prevu of prevus(); track prevu.id) {
+            @let recette = recettePrevue(prevu);
+            <li>
+              <app-carte-repas
+                [nom]="prevu.nom"
+                [kcal]="prevu.macros.kcal"
+                [libelle]="'nutrition.validerPrevu' | t: { nom: prevu.nom }"
+                [modifiable]="!!recette"
+                [occupe]="validation() === prevu.id"
+                (mange)="valider(prevu)"
+                (modifier)="composer(recette)"
+              />
+            </li>
+          }
+        </ul>
       </section>
     }
 
@@ -78,10 +66,23 @@
         </app-etat>
       }
       @case ('pret') {
-        @if (!etat.valeur.length) {
-          <app-etat [titre]="'recettes.vide' | t" [message]="'recettes.aide' | t" />
-        } @else {
+        <div class="flex items-center justify-between gap-4">
           <h2 class="sous-titre">{{ 'repas.mesRepas' | t }}</h2>
+          <button
+            appBouton
+            type="button"
+            ton="contour"
+            taille="moyen"
+            [attr.aria-label]="'recettes.creer' | t"
+            (click)="composer()"
+          >
+            <ng-icon name="phosphorPlus" size="1.25rem" class="shrink-0" aria-hidden="true" />
+            {{ 'repas.nouveau' | t }}
+          </button>
+        </div>
+        @if (!etat.valeur.length) {
+          <app-etat class="mt-3" [titre]="'recettes.vide' | t" [message]="'recettes.aide' | t" />
+        } @else {
           <p class="text-[0.9375rem] text-encre-douce">{{ 'repas.touche' | t }}</p>
           @if (etat.valeur.length > SEUIL_DE_RECHERCHE) {
             <input
@@ -96,44 +97,27 @@
               (input)="recherche.set(champ.value)"
             />
           }
-          <ul class="mt-3 grid grid-cols-2 gap-2 xl:grid-cols-3">
-            @for (carte of visibles(); track carte.repas.id) {
-              <li class="relative">
-                <button
-                  type="button"
-                  class="carte flex h-full min-h-28 w-full flex-col p-4 text-left transition-[scale,opacity] active:scale-97 disabled:opacity-60"
-                  [attr.aria-label]="'repas.ajouterCeRepas' | t: { nom: carte.repas.nom }"
-                  [disabled]="ajoutEnCours() === carte.repas.id"
-                  (click)="manger(carte.repas)"
-                >
-                  <span class="line-clamp-3 pr-7 font-semibold wrap-anywhere">{{
-                    carte.repas.nom
-                  }}</span>
-                  <span class="mt-auto flex items-baseline justify-between gap-2 pt-3">
-                    <span class="chiffres text-lg font-bold text-kcal"
-                      >{{ nombre(carte.repas.parPortion.kcal) }} kcal</span
-                    >
-                    @if (carte.fois) {
-                      <span
-                        class="chiffres rounded-full bg-encre px-2 text-sm font-bold text-fond"
-                        >{{ 'repas.fois' | t: { n: carte.fois } }}</span
-                      >
-                    }
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  class="absolute top-0 right-0 grid size-11 place-items-center rounded-full text-encre-douce hover:text-encre"
-                  [attr.aria-label]="'repas.modifierCeRepas' | t: { nom: carte.repas.nom }"
-                  (click)="composer(carte.repas)"
-                >
-                  <ng-icon name="phosphorPencilSimple" size="1.125rem" aria-hidden="true" />
-                </button>
-              </li>
-            } @empty {
-              <li class="col-span-full py-3 text-encre-douce">{{ 'repas.introuvable' | t }}</li>
-            }
-          </ul>
+          @if (visibles().length) {
+            <ul class="mt-3 grid grid-cols-2 gap-2 xl:grid-cols-3">
+              @for (carte of visibles(); track carte.repas.id) {
+                <li>
+                  <app-carte-repas
+                    [nom]="carte.repas.nom"
+                    [kcal]="carte.repas.parPortion.kcal"
+                    [fois]="carte.fois"
+                    [libelle]="'repas.ajouterCeRepas' | t: { nom: carte.repas.nom }"
+                    [occupe]="ajoutEnCours() === carte.repas.id"
+                    (mange)="manger(carte.repas)"
+                    (modifier)="composer(carte.repas)"
+                  />
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="mt-3 text-encre-douce">
+              {{ (recherche().trim() ? 'repas.introuvable' : 'repas.tousPrevus') | t }}
+            </p>
+          }
         }
       }
     }

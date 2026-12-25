@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChironApi } from '../../../service/chiron-api';
 import { DialogueService } from '../../../service/dialogue.service';
@@ -10,6 +10,7 @@ import { Consommation, Journee, Recette, RepasPrevu } from '../../../shared/nutr
 import { decalerLeJour, jourIso } from '../../../util/dates';
 import { AjoutRepas } from '../ajout-repas/ajout-repas';
 import { EditionRecette } from '../edition-recette/edition-recette';
+import { RestePrevu } from '../reste-prevu/reste-prevu';
 import { Repas } from './repas';
 
 const JOUR = jourIso(new Date());
@@ -33,6 +34,7 @@ const MES_REPAS = [
   'Riz thon',
 ].map((nom, rang) => recette(rang + 1, nom));
 const PREVU = { id: 3, nom: 'Bol poulet', recetteId: 4, macros: MACROS } as RepasPrevu;
+const PREVU_SKYR = { id: 7, nom: 'Skyr', recetteId: null, macros: MACROS } as RepasPrevu;
 const SHAKER_BU = { id: 41, lot: 'a', lotNom: 'Shaker', macros: MACROS } as Consommation;
 const VIDE: Journee = {
   jour: JOUR,
@@ -45,7 +47,7 @@ const VIDE: Journee = {
 describe('Repas', () => {
   let fixture: ComponentFixture<Repas>;
   const succes = vi.fn();
-  const ouvrirFeuille = vi.fn(() => ({ closed: of(undefined) }));
+  const ouvrirFeuille = vi.fn((): { closed: Observable<unknown> } => ({ closed: of(undefined) }));
   const api = {
     getRecettes: vi.fn(() => of(MES_REPAS)),
     getJournee: vi.fn(() => of(VIDE)),
@@ -53,13 +55,24 @@ describe('Repas', () => {
     ajouterRepas: vi.fn(() =>
       of({ journee: { ...VIDE, consommations: [SHAKER_BU], prevus: [] }, ajoutees: [41] }),
     ),
+    noterLesPrevus: vi.fn(() =>
+      of({ journee: { ...VIDE, consommations: [SHAKER_BU], prevus: [] }, ajoutees: [41] }),
+    ),
     supprimerConsommations: vi.fn(() => of(VIDE)),
   };
   const page = () => fixture.nativeElement as HTMLElement;
-  const toucher = (libelle: string) => {
+  const nomDe = (bouton: HTMLElement) =>
+    (bouton.ariaLabel ?? bouton.textContent!).trim().replace(/\s/g, ' ');
+  const cartes = () =>
     [...page().querySelectorAll('button')]
-      .find((bouton) => bouton.ariaLabel?.replace(/\s/g, ' ') === libelle)!
-      .click();
+      .map(nomDe)
+      .filter((nom) => /^(Ajouter à ta journée|Marquer comme mangé)/.test(nom));
+  const afficher = (journee: Journee) => {
+    TestBed.inject(JourneeOlympusService).afficher(journee);
+    fixture.detectChanges();
+  };
+  const toucher = (libelle: string) => {
+    [...page().querySelectorAll('button')].find((bouton) => nomDe(bouton) === libelle)!.click();
     fixture.detectChanges();
   };
 
@@ -114,7 +127,50 @@ describe('Repas', () => {
     expect(page().textContent).not.toContain('Prévus');
   });
 
+  it('note toute une journée vide comme prévu', () => {
+    afficher({ ...VIDE, prevus: [PREVU, PREVU_SKYR] });
+    toucher('Tout comme prévu, 640 kcal');
+
+    expect(api.noterLesPrevus).toHaveBeenCalledWith(JOUR, expect.any(String), [3, 7]);
+    expect(page().textContent).not.toContain('Prévus');
+    expect(succes).toHaveBeenCalled();
+  });
+
+  it('laisse choisir le reste quand la journée est entamée', () => {
+    const ajoute = { journee: { ...VIDE, prevus: [PREVU_SKYR] }, ajoutees: [52] };
+    ouvrirFeuille.mockReturnValueOnce({ closed: of(ajoute) });
+    afficher({ ...VIDE, consommations: [SHAKER_BU], prevus: [PREVU, PREVU_SKYR] });
+    toucher('Le reste comme prévu');
+
+    expect(ouvrirFeuille).toHaveBeenCalledWith(RestePrevu, {
+      jour: JOUR,
+      prevus: [PREVU, PREVU_SKYR],
+    });
+    expect(api.noterLesPrevus).not.toHaveBeenCalled();
+    expect(succes).toHaveBeenCalled();
+  });
+
+  it('ne montre un repas prévu qu une fois, et le retrouve à la recherche', () => {
+    expect(cartes().filter((nom) => nom.endsWith('Bol poulet'))).toHaveLength(1);
+    const champ = page().querySelector<HTMLInputElement>('input[type="search"]')!;
+    champ.value = 'bol';
+    champ.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(cartes()).toContain('Ajouter à ta journée : Bol poulet');
+  });
+
+  it('propose aussi ce qui était prévu un jour passé', () => {
+    const veille = decalerLeJour(JOUR, -1);
+    api.getJournee.mockReturnValueOnce(of({ ...VIDE, jour: veille }));
+    TestBed.inject(JourneeOlympusService).allerAu(veille);
+    fixture.detectChanges();
+
+    expect(page().textContent).toContain('Prévus ce jour-là');
+  });
+
   it('confie à la feuille un repas décrit, pour le jour choisi', () => {
+    toucher('Écrire');
     const champ = page().querySelector('textarea')!;
     champ.value = '200 g de riz et 2 œufs';
     champ.dispatchEvent(new Event('input'));

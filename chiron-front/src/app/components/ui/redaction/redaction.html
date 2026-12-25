@@ -1,112 +1,142 @@
-<div class="rounded-[1.75rem] bg-surface-haute p-1.5 ring-1 ring-white/8 focus-within:ring-champ">
-  @if (photos().length) {
-    <ul class="flex gap-2 p-1 pb-2">
-      @for (photo of photos(); track photo) {
-        <li class="relative">
-          <img
-            [src]="photo"
-            [alt]="'nutrition.taPhoto' | t"
-            class="size-20 rounded-[1.125rem] object-cover"
-          />
-          <button
-            type="button"
-            class="verre absolute -top-1.5 -right-1.5 grid size-8 place-items-center rounded-full after:absolute after:-inset-1.5"
-            [attr.aria-label]="'nutrition.retirerPhoto' | t"
-            (click)="retirerPhoto($index)"
-          >
-            <ng-icon name="phosphorX" size="1rem" />
-          </button>
-        </li>
-      }
-    </ul>
-  }
-  <div class="flex items-end gap-1">
-    @if (placeDisponible() && !texte().trim()) {
+<input
+  #appareil
+  type="file"
+  accept="image/*"
+  hidden
+  [multiple]="!natif"
+  [attr.capture]="natif ? 'environment' : null"
+  (change)="prendrePhoto(appareil)"
+/>
+<input #galerie type="file" accept="image/*" multiple hidden (change)="prendrePhoto(galerie)" />
+@if (auRepos()) {
+  <div class="flex gap-2">
+    <button appBouton type="button" ton="contour" [class]="GRAND_BOUTON" (click)="dicter()">
+      <ng-icon name="phosphorMicrophone" size="1.625rem" aria-hidden="true" />
+      {{ 'chat.dictate' | t }}
+    </button>
+    <button appBouton type="button" ton="contour" [class]="GRAND_BOUTON" (click)="appareil.click()">
+      <ng-icon name="phosphorCamera" size="1.625rem" aria-hidden="true" />
+      {{ 'redaction.photo' | t }}
+    </button>
+    @if (natif) {
       <button
         appBouton
         type="button"
-        ton="discret"
-        taille="icone"
-        [attr.aria-label]="'chat.photoRepas' | t"
-        (click)="appareil.click()"
+        ton="contour"
+        [class]="GRAND_BOUTON"
+        (click)="galerie.click()"
       >
-        <ng-icon name="phosphorCamera" size="1.5rem" />
+        <ng-icon name="phosphorImage" size="1.625rem" aria-hidden="true" />
+        {{ 'redaction.galerie' | t }}
       </button>
-      @if (natif) {
+    }
+    <button appBouton type="button" ton="contour" [class]="GRAND_BOUTON" (click)="ecrire()">
+      <ng-icon name="phosphorKeyboard" size="1.625rem" aria-hidden="true" />
+      {{ 'redaction.ecrire' | t }}
+    </button>
+  </div>
+} @else {
+  <div class="rounded-[1.75rem] bg-surface-haute p-1.5 ring-1 ring-white/8 focus-within:ring-champ">
+    @if (photos().length) {
+      <ul class="flex gap-2 p-1 pb-2">
+        @for (photo of photos(); track photo) {
+          <li class="relative">
+            <img
+              [src]="photo"
+              [alt]="'nutrition.taPhoto' | t"
+              class="size-20 rounded-[1.125rem] object-cover"
+            />
+            <button
+              type="button"
+              class="verre absolute -top-1.5 -right-1.5 grid size-8 place-items-center rounded-full after:absolute after:-inset-1.5"
+              [attr.aria-label]="'nutrition.retirerPhoto' | t"
+              (click)="retirerPhoto($index)"
+            >
+              <ng-icon name="phosphorX" size="1rem" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    <div class="flex items-end gap-1">
+      @if (placeDisponible() && !texte().trim()) {
         <button
           appBouton
           type="button"
           ton="discret"
           taille="icone"
-          class="-ml-1"
-          [attr.aria-label]="'nutrition.galerie' | t"
-          (click)="galerie.click()"
+          [attr.aria-label]="'chat.photoRepas' | t"
+          (click)="appareil.click()"
         >
-          <ng-icon name="phosphorImage" size="1.5rem" />
+          <ng-icon name="phosphorCamera" size="1.5rem" />
+        </button>
+        @if (natif) {
+          <button
+            appBouton
+            type="button"
+            ton="discret"
+            taille="icone"
+            class="-ml-1"
+            [attr.aria-label]="'nutrition.galerie' | t"
+            (click)="galerie.click()"
+          >
+            <ng-icon name="phosphorImage" size="1.5rem" />
+          </button>
+        }
+      }
+      <textarea
+        #saisie
+        class="field-sizing-content max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 pl-1 text-base outline-none placeholder:text-encre-douce"
+        [attr.maxlength]="longueurMax()"
+        enterkeyhint="send"
+        [class.pl-3.5]="texte().trim() || !placeDisponible()"
+        [rows]="lignes()"
+        [attr.aria-label]="invite()"
+        [placeholder]="ecoute() ? ('chat.ecoute' | t) : exemple() || invite()"
+        [value]="texte()"
+        (focus)="ecriture.set(true)"
+        (input)="texte.set(saisie.value)"
+        (keydown.enter)="valider($event)"
+      ></textarea>
+      @if (!enCours()) {
+        <button
+          appBouton
+          type="button"
+          taille="icone"
+          [ton]="ecoute() ? 'principal' : 'discret'"
+          [attr.aria-pressed]="ecoute()"
+          [attr.aria-label]="(ecoute() ? 'nutrition.arreter' : 'chat.dictate') | t"
+          (click)="dicter()"
+        >
+          <ng-icon
+            [name]="ecoute() ? 'phosphorStop' : 'phosphorMicrophone'"
+            size="1.5rem"
+            [class.motion-safe:animate-pouls]="ecoute()"
+          />
+        </button>
+      } @else {
+        <button
+          appBouton
+          type="button"
+          ton="contour"
+          taille="icone"
+          [attr.aria-label]="'nutrition.arreter' | t"
+          (click)="arret.emit()"
+        >
+          <ng-icon name="phosphorStop" size="1.375rem" />
         </button>
       }
-    }
-    <input
-      #appareil
-      type="file"
-      accept="image/*"
-      hidden
-      [multiple]="!natif"
-      [attr.capture]="natif ? 'environment' : null"
-      (change)="prendrePhoto(appareil)"
-    />
-    <input #galerie type="file" accept="image/*" multiple hidden (change)="prendrePhoto(galerie)" />
-    <textarea
-      #saisie
-      class="field-sizing-content max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 pl-1 text-base outline-none placeholder:text-encre-douce"
-      [attr.maxlength]="longueurMax()"
-      enterkeyhint="send"
-      [class.pl-3.5]="texte().trim() || !placeDisponible()"
-      [rows]="lignes()"
-      [attr.aria-label]="invite()"
-      [placeholder]="ecoute() ? ('chat.ecoute' | t) : exemple() || invite()"
-      [value]="texte()"
-      (input)="texte.set(saisie.value)"
-      (keydown.enter)="valider($event)"
-    ></textarea>
-    @if (!enCours()) {
-      <button
-        appBouton
-        type="button"
-        taille="icone"
-        [ton]="ecoute() ? 'principal' : 'discret'"
-        [attr.aria-pressed]="ecoute()"
-        [attr.aria-label]="(ecoute() ? 'nutrition.arreter' : 'chat.dictate') | t"
-        (click)="dicter()"
-      >
-        <ng-icon
-          [name]="ecoute() ? 'phosphorStop' : 'phosphorMicrophone'"
-          size="1.5rem"
-          [class.motion-safe:animate-pouls]="ecoute()"
-        />
-      </button>
-    } @else {
-      <button
-        appBouton
-        type="button"
-        ton="contour"
-        taille="icone"
-        [attr.aria-label]="'nutrition.arreter' | t"
-        (click)="arret.emit()"
-      >
-        <ng-icon name="phosphorStop" size="1.375rem" />
-      </button>
-    }
-    @if (pret() && !ecoute() && !enCours()) {
-      <button
-        appBouton
-        type="button"
-        taille="icone"
-        [attr.aria-label]="'chat.send' | t"
-        (click)="envoyer()"
-      >
-        <ng-icon name="phosphorArrowUp" size="1.375rem" />
-      </button>
-    }
+      @if (pret() && !ecoute() && !enCours()) {
+        <button
+          appBouton
+          type="button"
+          taille="icone"
+          [attr.aria-label]="'chat.send' | t"
+          (click)="envoyer()"
+        >
+          <ng-icon name="phosphorArrowUp" size="1.375rem" />
+        </button>
+      }
+    </div>
   </div>
-</div>
+}

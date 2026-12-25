@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../service/i18n.service';
 import { EcouteurVocal } from '../../../service/reconnaissance-vocale';
 import { Redaction, Redige } from './redaction';
@@ -109,6 +109,110 @@ describe('Redaction', () => {
     fixture.detectChanges();
 
     expect(bouton('Photographier un repas')).toBeNull();
+  });
+
+  describe('photos taken on the spot', () => {
+    const photographier = async (combien: number) => {
+      const champ = fixture.nativeElement.querySelector('input[type="file"]') as HTMLInputElement;
+      const files = Array.from({ length: combien }, () => new File([], 'assiette.jpg'));
+      Object.defineProperty(champ, 'files', { configurable: true, value: files });
+      champ.dispatchEvent(new Event('change'));
+      await vi.waitFor(() => expect(HTMLCanvasElement.prototype.toDataURL).toHaveBeenCalled());
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    beforeEach(() => {
+      const image = { width: 10, height: 10, close: vi.fn() };
+      vi.stubGlobal(
+        'createImageBitmap',
+        vi.fn(async () => image),
+      );
+      const toile = HTMLCanvasElement.prototype;
+      vi.spyOn(toile, 'getContext').mockReturnValue({ drawImage: vi.fn() } as never);
+      vi.spyOn(toile, 'toDataURL').mockReturnValue('data:assiette');
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    it('sends them at once when nothing else was written', async () => {
+      fixture.componentRef.setInput('directe', true);
+      await photographier(2);
+
+      expect(envois).toEqual([{ texte: '', photos: ['data:assiette', 'data:assiette'] }]);
+    });
+
+    it('waits when words or another photo are already there', async () => {
+      fixture.componentRef.setInput('directe', true);
+      ecrire('Sans la sauce');
+      await photographier(1);
+
+      expect(envois).toEqual([]);
+      expect(fixture.nativeElement.querySelector('img')).not.toBeNull();
+    });
+
+    it('waits in the chat, where a photo comes with a question', async () => {
+      await photographier(1);
+
+      expect(envois).toEqual([]);
+    });
+  });
+
+  describe('as three buttons', () => {
+    const grand = (nom: string) =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+        (candidat) => candidat.textContent!.trim() === nom,
+      );
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('directe', true);
+      fixture.componentRef.setInput('enBoutons', true);
+      fixture.detectChanges();
+    });
+
+    it('opens the field to write, then goes back to the buttons once sent', () => {
+      expect(saisie()).toBeNull();
+      grand('Écrire')!.click();
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(saisie());
+      ecrire('un croissant');
+      entree();
+      fixture.detectChanges();
+
+      expect(envois).toEqual([{ texte: 'un croissant', photos: [] }]);
+      expect(grand('Dicter')).toBeDefined();
+    });
+
+    it('keeps the field open when a dictated text is erased to be typed again', async () => {
+      grand('Dicter')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      ecouteur.partiel!('un burger');
+      fixture.detectChanges();
+      bouton('Arrêter')!.click();
+      fixture.detectChanges();
+      saisie().dispatchEvent(new Event('focus'));
+      ecrire('');
+
+      expect(saisie()).not.toBeNull();
+    });
+
+    it('shows the words while they are dictated, and sends them at the end', async () => {
+      grand('Dicter')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      ecouteur.partiel!('un burger');
+      fixture.detectChanges();
+      expect(saisie().value).toBe('un burger');
+      ecouteur.final('un burger et des frites');
+      fixture.detectChanges();
+
+      expect(envois).toEqual([{ texte: 'un burger et des frites', photos: [] }]);
+      expect(grand('Photo')).toBeDefined();
+    });
   });
 
   it('does not open the microphone when dictation is unavailable', async () => {

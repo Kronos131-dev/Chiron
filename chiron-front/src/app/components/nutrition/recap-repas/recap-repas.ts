@@ -11,6 +11,7 @@ import { TranslatePipe } from '../../../service/translate.pipe';
 import {
   Aliment,
   Consommation,
+  DESCRIPTION_MAX,
   Journee,
   LigneNotee,
   Quantite,
@@ -32,7 +33,6 @@ import { ListeVivante } from '../../ui/liste-vivante/liste-vivante';
 import { Redaction, Redige } from '../../ui/redaction/redaction';
 import { TotalMacros } from '../../ui/total-macros/total-macros';
 import { EditionConsommation } from '../edition-consommation/edition-consommation';
-import { DESCRIPTION_MAX } from '../saisie-aliments/saisie-aliments';
 import { Scanner } from '../scanner/scanner';
 
 const MENTION_CRU = /,?\s+(?:crue?s?|secs?|sèches?)$/i;

@@ -1,0 +1,29 @@
+<button
+  type="button"
+  class="carte flex h-full min-h-28 w-full flex-col p-4 text-left transition-[scale,opacity] active:scale-97 disabled:opacity-60"
+  [attr.aria-label]="libelle()"
+  [disabled]="occupe()"
+  (click)="mange.emit()"
+>
+  <span class="line-clamp-3 font-semibold wrap-anywhere" [class.pr-7]="modifiable()">{{
+    nom()
+  }}</span>
+  <span class="mt-auto flex items-baseline justify-between gap-2 pt-3">
+    <span class="chiffres text-lg font-bold text-kcal">{{ calories() }} kcal</span>
+    @if (fois()) {
+      <span class="chiffres rounded-full bg-encre px-2 text-sm font-bold text-fond">{{
+        'repas.fois' | t: { n: fois() }
+      }}</span>
+    }
+  </span>
+</button>
+@if (modifiable()) {
+  <button
+    type="button"
+    class="absolute top-0 right-0 grid size-11 place-items-center rounded-full text-encre-douce hover:text-encre"
+    [attr.aria-label]="'repas.modifierCeRepas' | t: { nom: nom() }"
+    (click)="modifier.emit()"
+  >
+    <ng-icon name="phosphorPencilSimple" size="1.125rem" aria-hidden="true" />
+  </button>
+}

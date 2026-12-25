@@ -246,6 +246,7 @@ export interface LigneSaisie {
   cuisson?: number | null;
 }
 
+export const DESCRIPTION_MAX = 1000;
 export const JOURS_SEMAINE: JourSemaine[] = [
   'MONDAY',
   'TUESDAY',
