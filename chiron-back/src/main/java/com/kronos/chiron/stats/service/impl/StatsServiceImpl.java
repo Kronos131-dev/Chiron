@@ -29,6 +29,7 @@ import com.kronos.chiron.seance.model.Serie;
 import com.kronos.chiron.nutrition.dto.MacrosDto;
 import com.kronos.chiron.nutrition.service.JournalAlimentaireService;
 import com.kronos.chiron.nutrition.service.PeseeService;
+import com.kronos.chiron.seance.persistence.SeancePassee;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.seance.dto.DureeSeanceDto;
 import com.kronos.chiron.seance.service.DureeCompteeService;
@@ -54,10 +55,11 @@ import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.TreeSet;
 import java.util.stream.IntStream;
 
 @Service
@@ -79,39 +81,30 @@ public class StatsServiceImpl implements StatsService {
     @Transactional(readOnly = true)
     @Override
     public StatsOverviewDto getOverview(String username) {
-        List<Seance> sessions = realSessions(username);
+        List<SeancePassee> passees = seanceRepository.findPassees(username);
+        List<LocalDateTime> debuts = passees.stream().map(SeancePassee::getDebut).filter(Objects::nonNull).toList();
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDate today = now.toLocalDate();
+        LocalDate lundi = today.with(ISO.dayOfWeek(), 1);
 
-        long seances30 = sessions.stream()
-                .filter(s -> s.getStartTime() != null && s.getStartTime().isAfter(now.minusDays(30)))
-                .count();
-
-        String currentWeekKey = weekKey(today);
-        double tonnageSemaine = sessions.stream()
-                .filter(s -> s.getStartTime() != null)
-                .filter(s -> weekKey(s.getStartTime().toLocalDate()).equals(currentWeekKey))
-                .mapToDouble(s -> sessionTonnage(s))
+        long seances30 = debuts.stream().filter(debut -> debut.isAfter(now.minusDays(30))).count();
+        double tonnageSemaine = seancesEntre(username, lundi, lundi.plusWeeks(1)).stream()
+                .mapToDouble(this::sessionTonnage)
                 .sum();
-
-        int streak = computeWeekStreak(sessions, today);
+        int streak = computeWeekStreak(debuts, today);
 
         PerformanceSummaryDto perf = performanceService.getSummary(username);
 
-        double dureeSum = 0;
-        int dureeCount = 0;
-        for (Seance s : sessions) {
-            Double dm = sessionDurationMin(s);
-            if (dm != null) {
-                dureeSum += dm;
-                dureeCount++;
-            }
-        }
-        Double dureeMoyenneMin = dureeCount > 0 ? round1(dureeSum / dureeCount) : null;
+        OptionalDouble dureeMoyenne = passees.stream()
+                .flatMap(passee -> DureeSeance.entre(passee.getDebut(), passee.getFin(), passee::getDuCardio).stream())
+                .mapToLong(Duration::toMinutes)
+                .filter(minutes -> minutes > 0)
+                .average();
+        Double dureeMoyenneMin = dureeMoyenne.isPresent() ? round1(dureeMoyenne.getAsDouble()) : null;
 
         return new StatsOverviewDto(
                 (int) seances30,
-                sessions.size(),
+                passees.size(),
                 round1(tonnageSemaine),
                 streak,
                 perf.getPoidsCorps(),
@@ -124,10 +117,10 @@ public class StatsServiceImpl implements StatsService {
     @Transactional(readOnly = true)
     @Override
     public SemaineDto getSemaine(String username) {
-        List<Seance> sessions = realSessions(username);
         Optional<Utilisateur> athlete = utilisateurRepository.findByUsername(username);
         LocalDate aujourdHui = LocalDate.now(clock);
         LocalDate lundi = aujourdHui.with(ISO.dayOfWeek(), 1);
+        List<Seance> sessions = seancesEntre(username, lundi.minusWeeks(1), lundi.plusWeeks(1));
 
         Map<Long, DureeSeanceDto> durees = dureeCompteeService.parSeance(username, sessions);
         List<JourSemaineDto> jours = joursDepuis(lundi, sessions, durees);
@@ -137,7 +130,7 @@ public class StatsServiceImpl implements StatsService {
                 athlete.map(Utilisateur::getFrequenceVisee).orElse(null),
                 jours.stream().mapToInt(jour -> jour.seances().size()).sum(),
                 round1(jours.stream().mapToDouble(JourSemaineDto::tonnage).sum()),
-                computeWeekStreak(sessions, aujourdHui),
+                computeWeekStreak(seanceRepository.findDebuts(username), aujourdHui),
                 jours,
                 joursDepuis(lundi.minusWeeks(1), sessions, durees));
     }
@@ -176,8 +169,8 @@ public class StatsServiceImpl implements StatsService {
     @Override
     public List<WeeklyVolumePointDto> getWeeklyVolume(String username, int weeks) {
         int n = Math.min(Math.max(weeks, 1), 52);
-        List<Seance> sessions = realSessions(username);
         LocalDate monday = LocalDate.now(clock).with(ISO.dayOfWeek(), 1);
+        List<Seance> sessions = seancesEntre(username, monday.minusWeeks(n - 1L), monday.plusWeeks(1));
 
         List<WeeklyVolumePointDto> result = new ArrayList<>();
         for (int i = n - 1; i >= 0; i--) {
@@ -189,7 +182,6 @@ public class StatsServiceImpl implements StatsService {
             double dureeSum = 0;
             int dureeCount = 0;
             for (Seance s : sessions) {
-                if (s.getStartTime() == null) continue;
                 LocalDate d = s.getStartTime().toLocalDate();
                 if (d.isBefore(weekStart) || d.isAfter(weekEnd)) continue;
                 nbSeances++;
@@ -213,14 +205,13 @@ public class StatsServiceImpl implements StatsService {
     public MuscleStatsDto getMuscleStats(String username, int days) {
         int n = Math.min(Math.max(days, 1), 365);
         LocalDateTime since = LocalDateTime.now(clock).minusDays(n);
-        List<Seance> sessions = realSessions(username);
+        List<Seance> sessions = seanceRepository.findFaitesDepuis(username, since);
 
         Map<MuscleGroup, double[]> tonnageAndSeries = new EnumMap<>(MuscleGroup.class);
         Set<MuscleGroup> sollicites = EnumSet.noneOf(MuscleGroup.class);
         Map<MuscleGroup, Set<Long>> seancesByMuscle = new EnumMap<>(MuscleGroup.class);
 
         for (Seance s : sessions) {
-            if (s.getStartTime() == null || !s.getStartTime().isAfter(since)) continue;
             sollicites.addAll(EffortMusculaire.seriesParMuscle(s.getExercices()).keySet());
             for (Exercice e : s.getExercices()) {
                 MuscleGroup mg = (e.getDefinition() != null) ? e.getDefinition().getMusclePrincipal() : null;
@@ -399,6 +390,10 @@ public class StatsServiceImpl implements StatsService {
         return seanceRepository.findByUtilisateurUsernameAndHistoriqueTrueOrderByStartTimeDesc(username);
     }
 
+    private List<Seance> seancesEntre(String username, LocalDate debut, LocalDate finExclue) {
+        return seanceRepository.findJournalEntre(username, debut.atStartOfDay(), finExclue.atStartOfDay());
+    }
+
     private double sessionTonnage(Seance s) {
         double t = 0;
         for (Exercice e : s.getExercices())
@@ -417,11 +412,8 @@ public class StatsServiceImpl implements StatsService {
         return DureeSeance.de(s).map(Duration::toMinutes).filter(min -> min > 0).map(Long::doubleValue).orElse(null);
     }
 
-    private int computeWeekStreak(List<Seance> sessions, LocalDate today) {
-        Set<String> weeks = new TreeSet<>();
-        for (Seance s : sessions) {
-            if (s.getStartTime() != null) weeks.add(weekKey(s.getStartTime().toLocalDate()));
-        }
+    private int computeWeekStreak(List<LocalDateTime> debuts, LocalDate today) {
+        Set<String> weeks = debuts.stream().map(debut -> weekKey(debut.toLocalDate())).collect(Collectors.toSet());
         int streak = 0;
         LocalDate cursor = weeks.contains(weekKey(today)) ? today : today.minusWeeks(1);
         while (weeks.contains(weekKey(cursor))) {

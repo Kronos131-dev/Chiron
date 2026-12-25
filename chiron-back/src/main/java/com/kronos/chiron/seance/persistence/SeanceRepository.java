@@ -30,7 +30,34 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
 
     Optional<Seance> findByUtilisateurIdAndCleEnvoi(Long utilisateurId, String cleEnvoi);
 
+    @EntityGraph(attributePaths = {"exercices", "exercices.definition"})
     List<Seance> findByUtilisateurUsernameAndHistoriqueTrueOrderByStartTimeDesc(String username);
+
+    @EntityGraph(attributePaths = {"exercices", "exercices.definition"})
+    @Query("""
+            SELECT DISTINCT s FROM Seance s
+            WHERE s.historique = true AND s.utilisateur.username = :username
+              AND s.startTime >= :debut AND s.startTime < :fin
+            ORDER BY s.startTime DESC
+            """)
+    List<Seance> findJournalEntre(@Param("username") String username, @Param("debut") LocalDateTime debut,
+            @Param("fin") LocalDateTime fin);
+
+    @Query("""
+            SELECT s.startTime FROM Seance s
+            WHERE s.historique = true AND s.startTime IS NOT NULL AND s.utilisateur.username = :username
+            """)
+    List<LocalDateTime> findDebuts(@Param("username") String username);
+
+    @Query("""
+            SELECT s.startTime AS debut, s.endTime AS fin,
+                   CASE WHEN s.exercices IS NOT EMPTY AND NOT EXISTS (
+                       SELECT e.id FROM Exercice e LEFT JOIN e.definition d
+                       WHERE e.seance = s AND d.cardioType IS NULL) THEN true ELSE false END AS duCardio
+            FROM Seance s
+            WHERE s.historique = true AND s.utilisateur.username = :username
+            """)
+    List<SeancePassee> findPassees(@Param("username") String username);
 
     List<Seance> findByUtilisateurUsernameAndHistoriqueTrueAndExercicesIsNotEmptyOrderByStartTimeDesc(
             String username);
@@ -73,7 +100,7 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
             """)
     List<SeanceFaite> findFaites(@Param("username") String username, Limit limite);
 
-    @EntityGraph(attributePaths = "exercices")
+    @EntityGraph(attributePaths = {"exercices", "exercices.definition"})
     @Query("""
             SELECT DISTINCT s FROM Seance s
             WHERE s.historique = true AND s.startTime >= :depuis AND s.utilisateur.username = :username

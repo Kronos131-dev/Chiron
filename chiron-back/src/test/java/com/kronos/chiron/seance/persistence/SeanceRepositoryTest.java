@@ -127,6 +127,48 @@ class SeanceRepositoryTest {
     }
 
     @Test
+    void findJournalEntre_unMois_ignoreLesMoisVoisinsEtLesProgrammes() {
+        LocalDateTime premier = LocalDateTime.of(2026, 11, 1, 0, 0);
+        makeSeance("Octobre", true, 44, premier.minusMinutes(1), null);
+        makeSeance("Premier", true, 44, premier, null);
+        makeSeance("Dernier", true, 48, LocalDateTime.of(2026, 11, 30, 23, 59), null);
+        makeSeance("Décembre", true, 49, premier.plusMonths(1), null);
+        makeSeance("Programme", false, 0, premier.plusDays(3), null);
+
+        assertThat(seanceRepository.findJournalEntre("testuser", premier, premier.plusMonths(1)))
+                .extracting(Seance::getTitre).containsExactly("Dernier", "Premier");
+    }
+
+    @Test
+    void findJournalEntre_seanceAPlusieursExercices_neSortQuUneFois() {
+        LocalDateTime debut = LocalDateTime.of(2026, 11, 3, 18, 0);
+        Seance seance = makeSeance("Push", true, 45, debut, null);
+        ajouterExercice(seance, null);
+        ajouterExercice(seance, null);
+        em.flush();
+        em.clear();
+
+        assertThat(seanceRepository.findJournalEntre("testuser", debut, debut.plusDays(1))).singleElement()
+                .satisfies(lue -> assertThat(lue.getExercices()).hasSize(2));
+    }
+
+    @Test
+    void findPassees_ditSiLaSeanceEstDuCardio() {
+        LocalDateTime debut = LocalDateTime.of(2026, 11, 3, 18, 0);
+        makeSeance("Vide", true, 45, debut, null);
+        ajouterExercice(makeSeance("Course", true, 45, debut.plusDays(1), null), CardioType.values()[0]);
+        Seance mixte = makeSeance("Mixte", true, 45, debut.plusDays(2), null);
+        ajouterExercice(mixte, CardioType.values()[0]);
+        ajouterExercice(mixte, null);
+        em.flush();
+
+        assertThat(seanceRepository.findPassees("testuser"))
+                .extracting(SeancePassee::getDebut, SeancePassee::getDuCardio)
+                .containsExactlyInAnyOrder(tuple(debut, false), tuple(debut.plusDays(1), true),
+                        tuple(debut.plusDays(2), false));
+    }
+
+    @Test
     void findByHistoriqueTrue_returnsOnlyRealSessions() {
         makeSeance("RealSession", true, 1, LocalDateTime.now(), LocalDateTime.now());
         makeSeance("Template", false, 0, LocalDateTime.now(), null);

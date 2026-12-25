@@ -59,7 +59,7 @@ public class Exercice {
     private ExerciceDefinition definition;
 
     @OneToMany(mappedBy = "exercice", cascade = CascadeType.ALL, orphanRemoval = true)
-    @org.hibernate.annotations.BatchSize(size = 30)
+    @org.hibernate.annotations.BatchSize(size = 500)
     @Builder.Default
     private List<Serie> series = new ArrayList<>();
 

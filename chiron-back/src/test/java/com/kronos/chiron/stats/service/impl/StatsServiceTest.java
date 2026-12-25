@@ -30,6 +30,8 @@ import com.kronos.chiron.nutrition.dto.PeseeDto;
 import com.kronos.chiron.nutrition.service.JournalAlimentaireService;
 import com.kronos.chiron.nutrition.service.PeseeService;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
+import com.kronos.chiron.seance.service.DureeSeance;
+import com.kronos.chiron.seance.persistence.SeancePassee;
 import com.kronos.chiron.seance.dto.DureeSeanceDto;
 import com.kronos.chiron.seance.service.DureeCompteeService;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
@@ -47,6 +49,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.WeekFields;
 import java.util.List;
+import java.util.stream.Stream;
 import java.util.Map;
 import java.util.Optional;
 
@@ -54,6 +57,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -86,6 +91,38 @@ class StatsServiceTest {
     private void givenSessions(Seance... sessions) {
         when(seanceRepository.findByUtilisateurUsernameAndHistoriqueTrueOrderByStartTimeDesc(USERNAME))
                 .thenReturn(List.of(sessions));
+        when(seanceRepository.findJournalEntre(eq(USERNAME), any(), any())).thenAnswer(appel -> commencees(sessions)
+                .filter(s -> !s.getStartTime().isBefore(appel.getArgument(1)))
+                .filter(s -> s.getStartTime().isBefore(appel.getArgument(2))).toList());
+        when(seanceRepository.findFaitesDepuis(eq(USERNAME), any())).thenAnswer(appel -> commencees(sessions)
+                .filter(s -> !s.getStartTime().isBefore(appel.getArgument(1))).toList());
+        when(seanceRepository.findDebuts(USERNAME))
+                .thenReturn(commencees(sessions).map(Seance::getStartTime).toList());
+        when(seanceRepository.findPassees(USERNAME))
+                .thenReturn(Stream.of(sessions).map(StatsServiceTest::passee).toList());
+    }
+
+    private static Stream<Seance> commencees(Seance... sessions) {
+        return Stream.of(sessions).filter(s -> s.getStartTime() != null);
+    }
+
+    private static SeancePassee passee(Seance seance) {
+        return new SeancePassee() {
+            @Override
+            public LocalDateTime getDebut() {
+                return seance.getStartTime();
+            }
+
+            @Override
+            public LocalDateTime getFin() {
+                return seance.getEndTime();
+            }
+
+            @Override
+            public boolean getDuCardio() {
+                return DureeSeance.estDuCardio(seance);
+            }
+        };
     }
 
     private void givenEmptySummary() {
@@ -425,6 +462,30 @@ class StatsServiceTest {
 
         assertThat(points.get(0).semaine()).isEqualTo(mondayOfCurrentWeek().minusWeeks(3));
         assertThat(points.get(3).semaine()).isEqualTo(mondayOfCurrentWeek());
+    }
+
+    @Test
+    void getWeeklyVolume_fourWeeks_readsOnlyThoseFourWeeks() {
+        givenSessions();
+
+        statsService.getWeeklyVolume(USERNAME, 4);
+
+        LocalDate monday = mondayOfCurrentWeek();
+        verify(seanceRepository).findJournalEntre(USERNAME, monday.minusWeeks(3).atStartOfDay(),
+                monday.plusWeeks(1).atStartOfDay());
+        verify(seanceRepository, never()).findByUtilisateurUsernameAndHistoriqueTrueOrderByStartTimeDesc(any());
+    }
+
+    @Test
+    void getSemaine_longHistory_readsOnlyTwoWeeksOfSessions() {
+        givenSessions();
+
+        statsService.getSemaine(USERNAME);
+
+        LocalDate monday = mondayOfCurrentWeek();
+        verify(seanceRepository).findJournalEntre(USERNAME, monday.minusWeeks(1).atStartOfDay(),
+                monday.plusWeeks(1).atStartOfDay());
+        verify(seanceRepository, never()).findByUtilisateurUsernameAndHistoriqueTrueOrderByStartTimeDesc(any());
     }
 
     @Test
