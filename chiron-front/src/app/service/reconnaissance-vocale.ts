@@ -89,13 +89,15 @@ class ReconnaissanceWeb implements ReconnaissanceVocale {
   }
 }
 
-class ReconnaissanceNative implements ReconnaissanceVocale {
+export class ReconnaissanceNative implements ReconnaissanceVocale {
   private abonnements: { remove: () => Promise<void> }[] = [];
   private ecouteur: EcouteurVocal | null = null;
 
+  constructor(private voix: ChironVoixPlugin = ChironVoix) {}
+
   async disponible(): Promise<boolean> {
     try {
-      const { disponible } = await ChironVoix.disponible();
+      const { disponible } = await this.voix.disponible();
       return disponible;
     } catch {
       return false;
@@ -106,23 +108,23 @@ class ReconnaissanceNative implements ReconnaissanceVocale {
     this.ecouteur = ecouteur;
     libererLaMemoireGraphique();
     this.brancher()
-      .then(() => ChironVoix.demarrer({ langue: langue.startsWith('en') ? 'en' : 'fr' }))
+      .then(() => this.voix.demarrer({ langue: langue.startsWith('en') ? 'en' : 'fr' }))
       .catch((erreur) => ecouteur.erreur(String(erreur?.message ?? erreur)));
   }
 
   private async brancher(): Promise<void> {
     if (this.abonnements.length) return;
     this.abonnements.push(
-      await ChironVoix.addListener('partiel', ({ texte }) => this.ecouteur?.partiel?.(texte)),
-      await ChironVoix.addListener('final', ({ texte }) => this.ecouteur?.final(texte)),
-      await ChironVoix.addListener('erreur', ({ raison }) => this.ecouteur?.erreur(raison)),
+      await this.voix.addListener('partiel', ({ texte }) => this.ecouteur?.partiel?.(texte)),
+      await this.voix.addListener('final', ({ texte }) => this.ecouteur?.final(texte)),
+      await this.voix.addListener('erreur', ({ raison }) => this.ecouteur?.erreur(raison)),
     );
   }
 
   // WHY: les abonnements n'étaient jamais retirés. Deux passages sur l'écran et chaque phrase
   // partait en double au coach, une fois par instance de composant restée branchée.
   arreter(): void {
-    ChironVoix.arreter().catch(() => {});
+    this.voix.arreter().catch(() => {});
     const anciens = this.abonnements;
     this.abonnements = [];
     this.ecouteur = null;

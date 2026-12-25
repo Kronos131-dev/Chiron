@@ -1,21 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const voix = vi.hoisted(() => ({
-  disponible: vi.fn(),
-  demarrer: vi.fn(),
-  arreter: vi.fn(),
-  addListener: vi.fn(),
-}));
-
-vi.mock('@capacitor/core', () => ({
-  Capacitor: { isNativePlatform: () => true },
-  registerPlugin: () => voix,
-}));
-
 import { quandLaMemoirePresse } from '../util/memoire-graphique';
-import { creerReconnaissance } from './reconnaissance-vocale';
+import { ReconnaissanceNative } from './reconnaissance-vocale';
 
 describe('ReconnaissanceNative', () => {
+  const voix = {
+    disponible: vi.fn(),
+    demarrer: vi.fn(),
+    arreter: vi.fn(),
+    addListener: vi.fn(),
+  };
   const ecouteur = { partiel: vi.fn(), final: vi.fn(), erreur: vi.fn() };
 
   beforeEach(() => {
@@ -27,7 +20,7 @@ describe('ReconnaissanceNative', () => {
   it('rend une erreur quand le téléphone refuse le micro', async () => {
     voix.demarrer.mockRejectedValue(new Error('moteur'));
 
-    creerReconnaissance().demarrer('fr-FR', ecouteur);
+    new ReconnaissanceNative(voix).demarrer('fr-FR', ecouteur);
 
     await vi.waitFor(() => expect(ecouteur.erreur).toHaveBeenCalledWith('moteur'));
   });
@@ -35,7 +28,7 @@ describe('ReconnaissanceNative', () => {
   it('rend une erreur quand la passerelle vers le téléphone ne répond pas', async () => {
     voix.addListener.mockRejectedValue(new Error('absent'));
 
-    creerReconnaissance().demarrer('fr-FR', ecouteur);
+    new ReconnaissanceNative(voix).demarrer('fr-FR', ecouteur);
 
     await vi.waitFor(() => expect(ecouteur.erreur).toHaveBeenCalledWith('absent'));
     expect(voix.demarrer).not.toHaveBeenCalled();
@@ -46,7 +39,7 @@ describe('ReconnaissanceNative', () => {
     quandLaMemoirePresse(() => ordre.push('memoire'));
     voix.demarrer.mockImplementation(async () => void ordre.push('micro'));
 
-    creerReconnaissance().demarrer('fr-FR', ecouteur);
+    new ReconnaissanceNative(voix).demarrer('fr-FR', ecouteur);
 
     await vi.waitFor(() => expect(ordre).toEqual(['memoire', 'micro']));
   });

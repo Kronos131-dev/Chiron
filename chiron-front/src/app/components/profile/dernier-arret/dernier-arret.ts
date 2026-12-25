@@ -1,9 +1,9 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorCopy } from '@ng-icons/phosphor-icons/regular';
+import { Arret, ArretsService } from '../../../service/arrets.service';
 import { I18nService } from '../../../service/i18n.service';
 import { NotificationService } from '../../../service/notification.service';
-import { Arret, dernierArret, oublierLArret } from '../../../service/plateforme';
 import { copierTexte } from '../../../service/presse-papiers';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { Bouton } from '../../ui/bouton/bouton';
@@ -25,12 +25,13 @@ export class DernierArret implements OnInit {
   );
 
   constructor(
+    private arrets: ArretsService,
     private i18n: I18nService,
     private notifications: NotificationService,
   ) {}
 
   async ngOnInit(): Promise<void> {
-    this.arret.set(await dernierArret());
+    this.arret.set(await this.arrets.dernier());
   }
 
   protected async copier({ raison, moment, detail }: Arret): Promise<void> {
@@ -45,7 +46,7 @@ export class DernierArret implements OnInit {
   }
 
   protected fermer(): void {
-    oublierLArret();
+    this.arrets.oublier();
     this.arret.set(null);
   }
 }
