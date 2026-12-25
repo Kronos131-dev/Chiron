@@ -18,7 +18,7 @@ build-olympus-frontend ┴─> test-olympus ─────────┴─> d
 | Job | Repository | Reproduce locally |
 |-----|-----------|-------------------|
 | `build-backend` | **this one** | `cd chiron-back && mvn package -DskipTests --no-transfer-progress` |
-| `build-frontend` | **this one** | `cd chiron-front && npm ci && npm run build -- --configuration production` |
+| `build-frontend` | **this one** | `cd chiron-front && npm ci && npm test && npm run build -- --configuration production` |
 | `build-android` | **this one** | `cd chiron-front && npm test && npm run build && npx cap sync android && cd android && ./gradlew testDebugUnitTest assembleRelease` (JDK 21, pas 25) |
 | `test-unit` | **this one** | `cd chiron-back && mvn test --no-transfer-progress` |
 | `test-integration` | **this one** | `cd chiron-back && mvn verify -DskipUTs=true --no-transfer-progress` (Docker required) |

@@ -37,7 +37,8 @@ investigation. Establish which repository the failing job belongs to before anyt
 **Step 4: Classify and reproduce locally**
 1. Match the failure against `references/job-map.md` and run the exact local command it names.
 2. `test-unit` reproduces with `mvn test`; `test-integration` with `mvn verify -DskipUTs=true` and a
-   running Docker daemon; `build-frontend` with `npm ci && npm run build -- --configuration production`.
+   running Docker daemon; `build-frontend` with
+   `npm ci && npm test && npm run build -- --configuration production`.
 3. If it reproduces locally, stop using this skill — apply `verify-backend-change` or
    `verify-frontend-change`, which own the failure maps.
 4. If it does **not** reproduce, read `references/ci-only-failures.md`. The usual causes are the JDK

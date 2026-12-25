@@ -29,10 +29,10 @@ blocks the Chiron deploy, but a broken Chiron deploy blocks Olympus.
 | Job | Command | Proves |
 |-----|---------|--------|
 | `build-backend` | `mvn package -DskipTests` | The backend compiles; produces `chiron-back/target/app.jar` |
-| `build-frontend` | `npm ci` then `npm run build -- --configuration production` | The Angular production build succeeds; produces `dist/chiron-front/browser/` |
+| `build-frontend` | `npm ci`, `npm test`, then `npm run build -- --configuration production` | The Vitest suite passes and the Angular production build succeeds; produces `dist/chiron-front/browser/` |
 | `test-unit` | `mvn test` | Surefire: everything outside `controller/`, `persistence/` and `migration/` |
 | `test-integration` | `mvn verify -DskipUTs=true` | Failsafe: controllers, repositories, and the Flyway schema validation against a real PostgreSQL |
-| `build-android` | `npm test`, `npm run build`, `npx cap sync android`, `./gradlew testDebugUnitTest` puis `assembleRelease` | Le seul job qui exécute la suite Vitest, et le seul qui compile le code Java d'Android ; produit l'APK et le publie en release quand le keystore est configuré |
+| `build-android` | `npm test`, `npm run build`, `npx cap sync android`, `./gradlew testDebugUnitTest` puis `assembleRelease` | Rejoue la suite Vitest avant de publier l'APK, et seul job qui compile le code Java d'Android ; produit l'APK et le publie en release quand le keystore est configuré |
 | `build-olympus-*`, `test-olympus` | Build of `Kronos131-dev/olympus` on the same JDK as Chiron, against a `postgres:16-alpine` service | A repository that is **not** in this working tree |
 | `deploy` | scp + rsync + `docker compose up -d --force-recreate` over SSH | The artefacts reached the server and the containers were recreated |
 | `deploy-olympus` | same shape for Olympus | Olympus reached the server |

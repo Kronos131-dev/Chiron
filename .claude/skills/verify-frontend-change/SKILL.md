@@ -15,9 +15,9 @@ compiles an empty file set and exits zero on a broken tree. Always name a real p
 `-p tsconfig.app.json` for the application, `-p tsconfig.spec.json` for the specs. The specs are
 where this bites: a stub that has fallen behind the component it doubles type-checks only there.
 
-**`npm test` runs in the pipeline, but only in the `build-android` job.** Nothing else in
-`deploy.yml` touches the Vitest suite, and that job blocks nothing — a red suite turns the run red
-without holding back the web deploy. Run it locally anyway; you will know sooner.
+**`npm test` runs in the pipeline, in `build-frontend` and in `build-android`.** The deploy waits for
+the first: a red Vitest suite holds back the web deploy. The second only keeps a broken APK from
+being published. Run it locally anyway; you will know sooner.
 
 Run everything from `chiron-front/`.
 

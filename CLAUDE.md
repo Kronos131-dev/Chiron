@@ -86,7 +86,8 @@ environment.
   branches — commit on `main` and push. The procedure is the `push-and-watch-pipeline` skill.
 - Le même run construit l'**APK Android** (job `build-android`). Il ne dépend de rien et rien ne
   dépend de lui : une erreur de signature ne retient pas un déploiement web, et le job ne reçoit
-  aucun secret de serveur. C'est aussi le **seul** endroit du pipeline qui exécute `npm test`.
+  aucun secret de serveur. `npm test` y tourne aussi, mais c'est dans `build-frontend` qu'il
+  retient le déploiement.
 - Announce what is about to ship before pushing to `main`, and wait for the go-ahead. The announcement
   comes with the question « commit et push ? » once the work has been tried by hand: one go covers both,
   as long as the commits made are the ones announced.

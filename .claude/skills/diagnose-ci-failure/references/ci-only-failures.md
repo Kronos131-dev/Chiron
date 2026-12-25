@@ -40,9 +40,9 @@ Run `git status` and confirm nothing needed by the build is untracked.
 
 ## The frontend test baseline
 
-`npm test` is green locally (42 tests over 11 files) but nothing enforces that. **The workflow does not run the frontend tests at all** — there is no
-`npm test` step in `build-frontend`, only `npm ci` and the production build. A broken frontend suite
-therefore never turns the pipeline red, and a green pipeline says nothing about it.
+`build-frontend` runs `npm test` before the production build, and `deploy` waits for that job: a
+broken Vitest suite stops the web deploy. `build-android` runs the same suite before publishing the
+APK, so one broken spec turns both jobs red.
 
 ## Case sensitivity
 

@@ -73,6 +73,12 @@ jobs:
         working-directory: chiron-front
         run: npm ci
 
+      # WHY: le déploiement attend ce job. Une suite rouge s'arrête donc ici, avant le serveur ;
+      # lancée dans le seul job de l'APK, elle laissait partir en ligne un site cassé.
+      - name: Unit tests
+        working-directory: chiron-front
+        run: npm test
+
       - name: Build production
         working-directory: chiron-front
         run: npm run build -- --configuration production
@@ -131,9 +137,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # WHY: c'est le seul endroit du pipeline qui exécute la suite Vitest. Les jobs de test
-      # backend ne couvrent que Maven ; sans cette étape, une suite front rouge atteint main
-      # sans que rien ne le signale.
+      # WHY: ce job n'attend pas celui du site. Sans ses propres tests, il publierait un APK que
+      # la suite front vient de refuser pour le web.
       - name: Frontend unit tests
         run: npm test
 
