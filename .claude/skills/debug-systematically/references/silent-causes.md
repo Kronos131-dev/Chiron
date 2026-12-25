@@ -32,6 +32,8 @@ Full inventory in `.claude/skills/manage-env-and-secrets/references/variables.md
 |---------|-------|--------------|
 | A fix has no effect in production | The container is not running the deployed jar | the sha256 comparison in `inspect-production` |
 | A fix has no effect in the browser | The service worker is serving the previous bundle | `pwa-update.service.ts`, a hard reload |
+| A fix is live on the site but not on the phone | The Android app carries its own front and changes only with a new APK | the version in the phone's app settings against the latest release |
+| The Android app never offers the new version | One of the app's silent conditions | "How the phone learns of a new APK" in `.claude/skills/push-and-watch-pipeline/references/pipeline-map.md` |
 | A repository test passes but production fails | The test runs on H2 in PostgreSQL mode, not on PostgreSQL | the `test` profile in `src/test/resources/application.yml` |
 | A controller test passes but the endpoint 403s | `@WebMvcTest` excludes `SecurityAutoConfiguration`, so it never tested authorization | the annotation on the test class |
 

@@ -22,5 +22,7 @@
 * [ ] The `deploy` log shows the sha256 alignment line.
 * [ ] The `deploy` log shows the health check returning HTTP 200.
 * [ ] A user-visible change was confirmed live against `https://chiron-sanctuaire.fr/`.
+* [ ] `scripts/check-apk-offer.py` passed on the pushed commit, and the report gives the Android
+      version number and the direct link `https://chiron-sanctuaire.fr/chiron.apk`.
 * [ ] Migrations that ran, and any manual follow-up, were named in the report.
 * [ ] A red Olympus job was reported as belonging to a repository outside this working tree.

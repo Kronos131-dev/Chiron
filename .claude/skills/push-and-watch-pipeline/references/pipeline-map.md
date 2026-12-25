@@ -37,6 +37,28 @@ blocks the Chiron deploy, but a broken Chiron deploy blocks Olympus.
 | `deploy` | scp + rsync + `docker compose up -d --force-recreate` over SSH | The artefacts reached the server and the containers were recreated |
 | `deploy-olympus` | same shape for Olympus | Olympus reached the server |
 
+## How the phone learns of a new APK
+
+The app is installed outside the Play Store, so nothing announces a version but the app itself.
+`service/maj-apk.service.ts` reads the latest GitHub release at launch, when the app comes back to
+the front, and every ten minutes while it stays open. It then opens the `MiseAJour` sheet. Every
+reason not to open it is silent:
+
+| Silent because | Where it is decided |
+|----------------|---------------------|
+| The latest release was not built from this commit: `Build APK` is red, or the keystore is missing and nothing was published | the `Publish the APK as a release` step |
+| The tag is not `android-v1.<n>`, `chiron.apk` is missing, or its digest is not computed yet | `versionAInstaller` |
+| `<n>` is not above the installed `versionCode`, which is the run number | `versionAInstaller` |
+| The athlete closed the sheet for **this same version** less than a day ago | `refusee` |
+| A session, another sheet or a focused field is on screen; the next check comes a minute later | `occupe` |
+| GitHub answers 403: 60 anonymous calls an hour per address, shared on a mobile network | `verifier`, retried ten minutes later |
+
+A refusal is tied to the version it was given for. It used to be a bare date, and closing one sheet
+hid every version published that day. Keep it tied: several versions ship per day.
+
+The update code itself lives in the APK. A fix to it reaches the phone only once that APK is
+installed, by hand if need be through `https://chiron-sanctuaire.fr/chiron.apk`.
+
 ## The two gates inside `deploy`
 
 These are the lines to look for in the job log; they are what distinguishes a real deploy from a job

@@ -61,11 +61,27 @@ for a go-ahead, every time.
 3. If the change is user-visible, confirm the front is live:
    `curl -s -o /dev/null -w "%{http_code}" https://chiron-sanctuaire.fr/`.
 
-**Step 7: Report**
+**Step 7: Confirm the phone will be offered the new version**
+1. The owner uses the Android app, which carries its own copy of the front: a green deploy changes
+   nothing on the phone until the new APK is installed. Never report the work as live without this
+   step.
+2. Once `Build APK` is green, execute
+   `python3 .claude/skills/push-and-watch-pipeline/scripts/check-apk-offer.py` from the repository
+   root. It checks the live release against what the app requires of it. It cannot see the phone: a
+   closed sheet or a session in progress stays invisible from here.
+3. If it fails, the phone will never offer this version. Read "How the phone learns of a new APK" in
+   `references/pipeline-map.md`, name the cause, and treat it as a failed delivery.
+4. If the run changed `maj-apk.service.ts`, `installateur-apk.service.ts`, `mise-a-jour` or the
+   Android `maj/` package, the phone still runs the **old** update code until this APK is installed.
+   Say so, and give the direct link `https://chiron-sanctuaire.fr/chiron.apk`.
+
+**Step 8: Report**
 1. State what shipped, which run carried it, and the outcome of each job.
-2. Name anything needing a manual follow-up: a migration that ran, a secret that had to be added, the
+2. State the Android version number and that the open app offers it within ten minutes, or at its next
+   launch. Give `https://chiron-sanctuaire.fr/chiron.apk` as the way to install it at once.
+3. Name anything needing a manual follow-up: a migration that ran, a secret that had to be added, the
    Olympus deploy if it was part of the run.
-3. Confirm every item in `references/checklist.md`.
+4. Confirm every item in `references/checklist.md`.
 
 ## Error Handling
 
@@ -83,5 +99,8 @@ for a go-ahead, every time.
   listening on 9090. Both are read from the server with `inspect-production`.
 * If the Chiron jobs are green and only the Olympus jobs are red, Chiron is deployed and the failure
   belongs to `Kronos131-dev/olympus`, which is not in this working tree. Report it as such.
+* If the owner says the phone offers nothing although `check-apk-offer.py` passes, the release is
+  fine and the silence comes from the app. Go through the table in `references/pipeline-map.md`
+  before touching the pipeline.
 * If the user asks to retry the deploy, report that the workflow can be re-run and let them trigger
   it. Triggering a production deploy is not the agent's call and the guard blocks it.
