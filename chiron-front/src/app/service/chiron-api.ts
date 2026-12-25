@@ -84,6 +84,12 @@ export interface ExerciceDefinitionDto {
   alias?: string[];
 }
 
+export interface JournalDuMois {
+  mois: string;
+  premierMois: string | null;
+  seances: any[];
+}
+
 export interface PassagePrecedent {
   quand: string;
   exercice: ExerciceEnregistre;
@@ -285,6 +291,11 @@ export class ChironApi {
       `${this.apiUrl}/journal/historique?username=${encodeURIComponent(username)}`,
       deMemoireDabord(),
     );
+  }
+
+  getJournalDuMois(mois?: string): Observable<JournalDuMois> {
+    const choix = mois ? `?mois=${mois}` : '';
+    return this.http.get<JournalDuMois>(`${this.apiUrl}/journal/mois${choix}`, deMemoireDabord());
   }
 
   getPassagePrecedent(definitionId: number): Observable<PassagePrecedent | null> {

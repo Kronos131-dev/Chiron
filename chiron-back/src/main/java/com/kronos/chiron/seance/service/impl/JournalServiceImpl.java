@@ -2,9 +2,11 @@ package com.kronos.chiron.seance.service.impl;
 
 import com.kronos.chiron.seance.dto.DureeSeanceDto;
 import com.kronos.chiron.seance.dto.ExerciceDto;
+import com.kronos.chiron.seance.dto.JournalDuMoisDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
 import com.kronos.chiron.seance.model.Seance;
+import com.kronos.chiron.seance.persistence.BornesDuJournal;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.seance.service.DureeCompteeService;
@@ -18,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.temporal.WeekFields;
 import java.util.List;
 import java.util.Locale;
@@ -53,10 +56,26 @@ public class JournalServiceImpl implements JournalService {
     @Transactional(readOnly = true)
     @Override
     public List<SeanceDto> getHistorique(String username) {
-        List<Seance> historique = seanceRepository
-                .findByUtilisateurUsernameAndHistoriqueTrueOrderByStartTimeDesc(username);
-        Map<Long, DureeSeanceDto> durees = dureeCompteeService.parSeance(username, historique);
-        return historique.stream()
+        return lire(username,
+                seanceRepository.findByUtilisateurUsernameAndHistoriqueTrueOrderByStartTimeDesc(username));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public JournalDuMoisDto getMois(String username, YearMonth demande) {
+        BornesDuJournal bornes = seanceRepository.findBornes(username);
+        if (bornes.getPremiere() == null) {
+            return new JournalDuMoisDto(demande == null ? YearMonth.now(clock) : demande, null, List.of());
+        }
+        YearMonth mois = demande == null ? YearMonth.from(bornes.getDerniere()) : demande;
+        List<Seance> seances = seanceRepository.findJournalEntre(username, mois.atDay(1).atStartOfDay(),
+                mois.plusMonths(1).atDay(1).atStartOfDay());
+        return new JournalDuMoisDto(mois, YearMonth.from(bornes.getPremiere()), lire(username, seances));
+    }
+
+    private List<SeanceDto> lire(String username, List<Seance> seances) {
+        Map<Long, DureeSeanceDto> durees = dureeCompteeService.parSeance(username, seances);
+        return seances.stream()
                 .map(seance -> seanceMapper.toDto(seance).avecDuree(durees.get(seance.getId()))).toList();
     }
 

@@ -153,6 +153,27 @@ class SeanceRepositoryTest {
     }
 
     @Test
+    void findBornes_plusieursSeances_rendLaPremiereEtLaDerniere() {
+        LocalDateTime premiere = LocalDateTime.of(2025, 1, 12, 18, 0);
+        makeSeance("Ancienne", true, 2, premiere, null);
+        makeSeance("Récente", true, 48, premiere.plusMonths(20), null);
+        makeSeance("Programme", false, 0, premiere.minusYears(1), null);
+
+        BornesDuJournal bornes = seanceRepository.findBornes("testuser");
+
+        assertThat(bornes.getPremiere()).isEqualTo(premiere);
+        assertThat(bornes.getDerniere()).isEqualTo(premiere.plusMonths(20));
+    }
+
+    @Test
+    void findBornes_aucuneSeance_rendDesBornesVides() {
+        BornesDuJournal bornes = seanceRepository.findBornes("testuser");
+
+        assertThat(bornes.getPremiere()).isNull();
+        assertThat(bornes.getDerniere()).isNull();
+    }
+
+    @Test
     void findPassees_ditSiLaSeanceEstDuCardio() {
         LocalDateTime debut = LocalDateTime.of(2026, 11, 3, 18, 0);
         makeSeance("Vide", true, 45, debut, null);

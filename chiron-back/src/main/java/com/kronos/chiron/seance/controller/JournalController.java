@@ -1,6 +1,7 @@
 package com.kronos.chiron.seance.controller;
 
 import com.kronos.chiron.seance.dto.ExerciceDto;
+import com.kronos.chiron.seance.dto.JournalDuMoisDto;
 import com.kronos.chiron.seance.dto.PassagePrecedentDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.service.JournalService;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.YearMonth;
 import java.util.List;
 
 @RestController
@@ -29,6 +31,12 @@ public class JournalController {
     @GetMapping("/historique")
     public ResponseEntity<List<SeanceDto>> getHistorique(Authentication auth) {
         return ResponseEntity.ok(journalService.getHistorique(auth.getName()));
+    }
+
+    @GetMapping("/mois")
+    public ResponseEntity<JournalDuMoisDto> getMois(@RequestParam(required = false) YearMonth mois,
+            Authentication auth) {
+        return ResponseEntity.ok(journalService.getMois(auth.getName(), mois));
     }
 
     @GetMapping("/passage-precedent")

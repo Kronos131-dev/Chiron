@@ -44,6 +44,12 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
             @Param("fin") LocalDateTime fin);
 
     @Query("""
+            SELECT MIN(s.startTime) AS premiere, MAX(s.startTime) AS derniere FROM Seance s
+            WHERE s.historique = true AND s.utilisateur.username = :username
+            """)
+    BornesDuJournal findBornes(@Param("username") String username);
+
+    @Query("""
             SELECT s.startTime FROM Seance s
             WHERE s.historique = true AND s.startTime IS NOT NULL AND s.utilisateur.username = :username
             """)

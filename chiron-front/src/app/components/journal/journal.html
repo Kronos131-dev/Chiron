@@ -39,7 +39,7 @@
       </button>
     </section>
   }
-  @switch (historique().etat) {
+  @switch (journal().etat) {
     @case ('attente') {
       <div
         class="grid animate-attente gap-4 lg:grid-cols-[24rem_minmax(0,1fr)] lg:gap-12"
@@ -57,7 +57,7 @@
       </app-etat>
     }
     @case ('pret') {
-      @if (!seances().length) {
+      @if (!premierMois()) {
         <app-etat
           class="block px-2 pt-6"
           [titre]="'journal.empty' | t"
@@ -190,6 +190,14 @@
                 </li>
               }
             </ul>
+          } @else if (enRoute() && moisIllisible()) {
+            <app-etat alerte class="px-2" [titre]="'journal.echec' | t">
+              <button appBouton type="button" ton="contour" (click)="charger()">
+                {{ 'common.retry' | t }}
+              </button>
+            </app-etat>
+          } @else if (enRoute()) {
+            <div class="h-72 animate-attente rounded-panneau bg-surface" aria-hidden="true"></div>
           } @else {
             <app-etat class="px-2" [titre]="'journal.rienCeMois' | t">
               <button appBouton type="button" ton="contour" (click)="allerAuMois(null)">

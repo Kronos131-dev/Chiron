@@ -1,17 +1,26 @@
-import { Component, DestroyRef, OnInit, computed, input, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  effect,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   phosphorCaretLeft,
   phosphorCaretRight,
   phosphorTrash,
 } from '@ng-icons/phosphor-icons/regular';
-import { AuthService } from '../../service/auth.service';
 import { CatalogueService } from '../../service/catalogue.service';
 import { DialogueService } from '../../service/dialogue.service';
 import { EnvoisService, SeanceAEnvoyer } from '../../service/envois.service';
-import { ChironApi, SanteActiviteDto } from '../../service/chiron-api';
+import { ChironApi, JournalDuMois, SanteActiviteDto } from '../../service/chiron-api';
 import { I18nService } from '../../service/i18n.service';
 import { TranslatePipe } from '../../service/translate.pipe';
 import { imageDuMuscle } from '../../shared/catalogue';
@@ -26,7 +35,7 @@ import {
   moisDecale,
 } from '../../shared/journal';
 import { musclesSollicites } from '../../shared/seance-active';
-import { Chargement, EN_ATTENTE, suivre } from '../../util/chargement';
+import { Chargement, EN_ATTENTE } from '../../util/chargement';
 import { jourIso } from '../../util/dates';
 import { dureeComptee } from '../../util/duration';
 import { couleurDuMetal } from '../../util/incandescence';
@@ -46,21 +55,26 @@ const LUNDI = new Date(2024, 0, 1);
 export class Journal implements OnInit {
   readonly mois = input<string>();
 
-  protected readonly historique = signal<Chargement<any[]>>(EN_ATTENTE);
+  protected readonly journal = signal<Chargement<JournalDuMois>>(EN_ATTENTE);
+  protected readonly moisIllisible = signal(false);
+  private lecture?: Subscription;
   private readonly activites = signal<ReadonlyMap<number, SanteActiviteDto>>(new Map());
 
-  protected readonly seances = computed<SeanceJournal[]>(() => {
-    const historique = this.historique();
-    if (historique.etat !== 'pret') return [];
-    return historique.valeur.map(lireSeance).sort((a, b) => b.quand.getTime() - a.quand.getTime());
+  private readonly recu = computed(() => {
+    const journal = this.journal();
+    return journal.etat === 'pret' ? journal.valeur : null;
   });
-  protected readonly moisAffiche = computed(() => {
-    const demande = this.mois();
-    if (estUnMois(demande)) return demande;
-    return moisDe(this.seances()[0]?.quand ?? new Date());
+  private readonly moisDemande = computed(() => {
+    const mois = this.mois();
+    return estUnMois(mois) ? mois : undefined;
   });
-  protected readonly duMois = computed(() =>
-    this.seances().filter(({ jour }) => jour.startsWith(this.moisAffiche())),
+  protected readonly premierMois = computed(() => this.recu()?.premierMois ?? null);
+  protected readonly moisAffiche = computed(
+    () => this.moisDemande() ?? this.recu()?.mois ?? moisDe(new Date()),
+  );
+  protected readonly enRoute = computed(() => this.recu()?.mois !== this.moisAffiche());
+  protected readonly duMois = computed<SeanceJournal[]>(() =>
+    this.enRoute() ? [] : this.recu()!.seances.map(lireSeance),
   );
   protected readonly jours = computed(() => joursDuMois(this.moisAffiche(), this.duMois()));
   protected readonly nomDuMois = computed(() => {
@@ -76,7 +90,7 @@ export class Journal implements OnInit {
     );
   });
   protected readonly aUnAvant = computed(
-    () => moisDe(this.seances().at(-1)?.quand ?? new Date()) < this.moisAffiche(),
+    () => (this.premierMois() ?? moisDe(new Date())) < this.moisAffiche(),
   );
   protected readonly aUnApres = computed(() => this.moisAffiche() < moisDe(new Date()));
   protected readonly totaux = computed(() => {
@@ -87,7 +101,7 @@ export class Journal implements OnInit {
     return [
       {
         cle: seances.length > 1 ? 'journal.seances' : 'journal.seance',
-        valeur: String(seances.length),
+        valeur: this.enRoute() ? '–' : String(seances.length),
       },
       ...(kilos ? [{ cle: 'execution.kilos', valeur: this.nombre(kilos) }] : []),
       ...(minutes ? [{ cle: 'journal.duration', valeur: dureeComptee({ minutes, estimee }) }] : []),
@@ -110,21 +124,40 @@ export class Journal implements OnInit {
     protected readonly envois: EnvoisService,
     private dialogue: DialogueService,
     private api: ChironApi,
-    private auth: AuthService,
     private catalogue: CatalogueService,
     private i18n: I18nService,
     private router: Router,
     private fin: DestroyRef,
-  ) {}
+  ) {
+    effect(() => {
+      this.moisDemande();
+      untracked(() => this.charger());
+    });
+    fin.onDestroy(() => this.lecture?.unsubscribe());
+  }
 
   ngOnInit(): void {
-    this.envois.arrivee$.pipe(takeUntilDestroyed(this.fin)).subscribe(() => this.charger());
+    this.envois.arrivee$.pipe(takeUntilDestroyed(this.fin)).subscribe(() => {
+      this.charger();
+      this.chargerLesActivites();
+    });
     this.catalogue.charger();
-    this.charger();
+    this.chargerLesActivites();
   }
 
   protected charger(): void {
-    suivre(this.api.getHistorique(this.auth.getUsername()!), this.historique);
+    this.lecture?.unsubscribe();
+    this.moisIllisible.set(false);
+    this.lecture = this.api.getJournalDuMois(this.moisDemande()).subscribe({
+      next: (valeur) => this.journal.set({ etat: 'pret', valeur }),
+      error: () => {
+        if (this.journal().etat !== 'pret') this.journal.set({ etat: 'echec' });
+        this.moisIllisible.set(true);
+      },
+    });
+  }
+
+  private chargerLesActivites(): void {
     this.api.getActivites(JOURS_D_ACTIVITES, 'CHIRON_MUSCU').subscribe({
       next: (activites) => this.activites.set(activitesParSeance(activites)),
       error: () => undefined,

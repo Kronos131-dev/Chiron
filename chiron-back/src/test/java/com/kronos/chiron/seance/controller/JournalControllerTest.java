@@ -1,5 +1,6 @@
 package com.kronos.chiron.seance.controller;
 
+import com.kronos.chiron.seance.dto.JournalDuMoisDto;
 import com.kronos.chiron.seance.dto.PassagePrecedentDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.service.JournalService;
@@ -18,6 +19,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 
@@ -85,6 +87,26 @@ class JournalControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray())
                 .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void getMois_moisChoisi_litLeCompteDuJeton() throws Exception {
+        when(journalService.getMois("alice", YearMonth.of(2026, 11))).thenReturn(
+                new JournalDuMoisDto(YearMonth.of(2026, 11), YearMonth.of(2025, 1),
+                        List.of(new SeanceDto(1L, "Push Day",
+                                null, LocalDateTime.of(2026, 11, 3, 10, 0), null, 45, true, null, List.of()))));
+
+        mockMvc.perform(get("/api/journal/mois").param("mois", "2026-11").principal(ALICE))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mois").value("2026-11"))
+                .andExpect(jsonPath("$.premierMois").value("2025-01"))
+                .andExpect(jsonPath("$.seances[0].titre").value("Push Day"));
+    }
+
+    @Test
+    void getMois_moisIllisible_estRefuse() throws Exception {
+        mockMvc.perform(get("/api/journal/mois").param("mois", "2026-13").principal(ALICE))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
