@@ -1,6 +1,7 @@
 package com.kronos.chiron.core.exceptions;
 
 import com.kronos.chiron.coach.agent.AiUnavailableException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -14,6 +15,7 @@ import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
 @RestControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(ErrorResponseException.class)
@@ -33,22 +35,30 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AiUnavailableException.class)
     public ResponseEntity<Map<String, String>> handleAiUnavailable(AiUnavailableException ex) {
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("error", ex.getMessage()));
+        return repondre(HttpStatus.SERVICE_UNAVAILABLE, ex);
     }
 
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<Map<String, String>> handleNotFound(NoSuchElementException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", ex.getMessage()));
+        return repondre(HttpStatus.NOT_FOUND, ex);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleBadRequest(IllegalArgumentException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", ex.getMessage()));
+        return repondre(HttpStatus.BAD_REQUEST, ex);
     }
 
     @ExceptionHandler(SecurityException.class)
     public ResponseEntity<Map<String, String>> handleForbidden(SecurityException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", ex.getMessage()));
+        return repondre(HttpStatus.FORBIDDEN, ex);
+    }
+
+    // WHY: beaucoup d'exceptions de la JVM n'ont pas de message, et Map.of refuse une valeur nulle.
+    // Le gestionnaire échouait alors à son tour et rendait un 500 sans rapport avec la cause.
+    private static ResponseEntity<Map<String, String>> repondre(HttpStatus statut, RuntimeException ex) {
+        log.warn("REPONSE_EN_ERREUR statut={}", statut.value(), ex);
+        String message = ex.getMessage() != null ? ex.getMessage() : statut.getReasonPhrase();
+        return ResponseEntity.status(statut).body(Map.of("error", message));
     }
 
     private static String describe(FieldError error) {

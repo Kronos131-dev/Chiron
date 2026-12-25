@@ -42,7 +42,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         final String username;
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            log.info("JWT_FILTER {} NO_BEARER (header={})", path, authHeader == null
+            log.debug("JWT_FILTER {} NO_BEARER (header={})", path, authHeader == null
                     ? "null"
                     : "\"" + (authHeader.length() > 20 ? authHeader.substring(0, 20) + "..." : authHeader) + "\"");
             filterChain.doFilter(request, response);
@@ -70,7 +70,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     authToken.setDetails(
                             new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
-                    log.info("JWT_FILTER {} AUTH_OK user={}", path, username);
+                    log.debug("JWT_FILTER {} AUTH_OK user={}", path, username);
                 } else {
                     log.warn("JWT_FILTER {} TOKEN_INVALID user={}", path, username);
                 }
