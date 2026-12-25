@@ -1,9 +1,10 @@
 import { Cle, Decor, Geste } from '../geste';
 import { Bras, Pose, Triplet } from '../pose';
 import {
-  BARRE_SUR_LES_CLAVICULES,
-  MILIEU_DU_PIED,
   Repetition,
+  BARRE_SUR_LES_CLAVICULES,
+  EN_DEGRES,
+  MILIEU_DU_PIED,
   equilibrer,
   melanger,
   repeter,
@@ -11,12 +12,11 @@ import {
   selon,
   surLeThorax,
   surLesPieds,
-  EN_DEGRES,
 } from './appuis';
 import {
+  Dossier,
   AU_SOL,
   DECLINE,
-  Dossier,
   INCLINE,
   PETITS_DISQUES,
   PLAT,
@@ -28,10 +28,10 @@ import {
 import {
   Arc,
   BRAS_AU_ZENITH,
+  BRAS_JUSQU_A_LA_PAUME,
   PAUMES_FACE_A_FACE,
   POUCES_DEVANT,
   POUCES_EN_HAUT,
-  BRAS_JUSQU_A_LA_PAUME,
   PRONATION,
   coudeSous,
   enArc,
@@ -214,35 +214,35 @@ export const corpsGaine = ({
   return (epaule: number): Omit<Pose, 'bras'> => enPlanche(epaule, { mains, pieds, ecart, avance });
 };
 
-export function pomper({
+export function enPompe({
   ecart = 0.35,
   mains = 0,
   pieds = 0,
   bas = EPAULE_EN_BAS,
-  decor,
   corps = corpsGaine({ mains, pieds, ecart, bas }),
-}: Pompe = {}): Geste {
+}: Omit<Pompe, 'decor'> = {}): (part: number) => Pose {
   const main: Triplet = [ecart, mains + PAUME_AU_DESSUS_DU_SOL, MAINS_EN_Z];
   const [omoplatesEnBas, omoplatesEnHaut] = [9, -10];
   const haut = brasVerrouilles(
     (hauteur) => ({ ...corps(hauteur), omoplates: omoplatesEnHaut }),
     main,
   );
+  return (part) => {
+    const pose = {
+      ...corps(melanger(mains + bas, haut, part)),
+      omoplates: selon(part, omoplatesEnBas, 4, -1, omoplatesEnHaut),
+      tete: -14,
+    };
+    const coude = coudeSous(main, lEpaule(pose), [ecart < MAINS_SERREES ? -0.32 : 0.04, -1, 0]);
+    return { ...pose, bras: { main, coude, paume: [0, 0, 1] } };
+  };
+}
+
+export function pomper({ decor, ...pompe }: Pompe = {}): Geste {
   return {
     azimut: 62,
     ...(decor && { decor }),
-    cles: repeter(
-      (part) => {
-        const pose = {
-          ...corps(melanger(mains + bas, haut, part)),
-          omoplates: selon(part, omoplatesEnBas, 4, -1, omoplatesEnHaut),
-          tete: -14,
-        };
-        const coude = coudeSous(main, lEpaule(pose), [ecart < MAINS_SERREES ? -0.32 : 0.04, -1, 0]);
-        return { ...pose, bras: { main, coude, paume: [0, 0, 1] } };
-      },
-      { ...POUSSER, aller: 1, retour: 1.6, enBas: 0.2 },
-    ),
+    cles: repeter(enPompe(pompe), { ...POUSSER, aller: 1, retour: 1.6, enBas: 0.2 }),
   };
 }
 
@@ -732,7 +732,7 @@ export const POUSSEE = {
   dips: {
     azimut: 62,
     decor: [{ type: 'paralleles', hauteur: BARRES_PARALLELES, z: 0, ecart: 0.62 }],
-    cles: plonger([30, 14], [0.55, 0.25, -1]),
+    cles: plonger([36, 22], [0.75, 0.25, -1]),
   },
   dipsTriceps: {
     azimut: 62,

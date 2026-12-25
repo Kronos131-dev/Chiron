@@ -60,7 +60,9 @@ class ExerciceDefinitionControllerTest {
                 List.of(),
                 TypeEquipement.BARRE,
                 NiveauDifficulte.INTERMEDIAIRE,
-                null, null, null, null, MouvementType.POUSSEE, false, 1, null, List.of());
+                null, null, null, null, MouvementType.POUSSEE, false, 1,
+                "L'essentiel", "In short", "Pieds à plat.", "Feet flat.", "Décoller les fesses.", "Lifting your hips.",
+                List.of());
     }
 
     @Test
@@ -87,6 +89,8 @@ class ExerciceDefinitionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "max-age=600, private"))
                 .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].miseEnPlaceFr").value("Pieds à plat."))
+                .andExpect(jsonPath("$[0].erreursEn").value("Lifting your hips."))
                 .andExpect(jsonPath("$[1].nomFr").value("Squat à la barre"));
     }
 

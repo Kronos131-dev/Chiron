@@ -27,5 +27,10 @@ public record ExerciceDefinitionDto(
         boolean unilateral,
         int charges,
         String resumeFr,
+        String resumeEn,
+        String miseEnPlaceFr,
+        String miseEnPlaceEn,
+        String erreursFr,
+        String erreursEn,
         List<String> alias) {
 }

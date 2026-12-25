@@ -5,12 +5,15 @@ export type Triplet = [number, number, number];
 export interface Bras {
   main?: Triplet;
   avecLeBuste?: boolean;
+  avecLaTete?: boolean;
   coude?: Triplet;
   bras?: Triplet;
   avant?: Triplet;
   prise?: Triplet;
   paume?: Triplet;
+  pouce?: Triplet;
   vide?: boolean;
+  tendue?: boolean;
   auPoignet?: boolean;
   poignet?: number;
   haussement?: number;
@@ -41,6 +44,7 @@ export interface Pose {
   tete?: number;
   regard?: number;
   oreille?: number;
+  menton?: number;
   haussement?: number;
   omoplates?: number;
   bras: Bras;
@@ -214,12 +218,14 @@ export class Squelette {
     const demiTete = tourner(HAUT, (pose.regard ?? 0) / 2)
       .multiply(tourner(AVANT, (pose.oreille ?? 0) / 2))
       .multiply(tourner(DROITE, (pose.tete ?? 0) / 2));
-    const qCou = qThorax.clone().multiply(demiTete);
+    const avancee = tourner(DROITE, pose.menton ?? 0);
+    const qCou = qThorax.clone().multiply(demiTete).multiply(avancee);
     os.set('cou', { position: cou, rotation: qCou });
     const tete = this.suivre(cou, qCou, 'cou', 'tete');
-    const qTete = qCou.clone().multiply(demiTete);
+    const qTete = qCou.clone().multiply(avancee.clone().invert()).multiply(demiTete);
     os.set('tete', { position: tete, rotation: qTete });
     const sommet = this.suivre(tete, qTete, 'tete', 'sommet');
+    os.set('sommet', { position: sommet, rotation: qTete });
 
     const articulations = [bassin, thorax, tete, sommet];
     const mains = {} as CorpsPose['mains'];
@@ -279,7 +285,9 @@ export class Squelette {
       melange(
         poses
           .map(bras(cote))
-          .map(({ main, avecLeBuste, auPoignet }) => `${!!main} ${!!avecLeBuste} ${!!auPoignet}`),
+          .map(({ main, avecLeBuste, avecLaTete, auPoignet }) =>
+            [main, avecLeBuste, avecLaTete, auPoignet].map(Boolean).join(),
+          ),
       ),
     );
     const [jambeG, jambeD] = (['G', 'D'] as const).map((cote) =>
@@ -302,8 +310,9 @@ export class Squelette {
     });
   }
 
-  private brasVuDuBuste({ os, mains }: CorpsPose, bras: Bras, cote: Cote): Bras {
+  private brasVuDuBuste({ os, mains }: CorpsPose, ecrit: Bras, cote: Cote): Bras {
     const signe = cote === 'G' ? 1 : -1;
+    const bras = ecrit.avecLaTete ? mainDansLeMonde(ecrit, os.get('tete')!.rotation, cote) : ecrit;
     const { position, rotation } = os.get('thorax')!;
     const versLeBuste = rotation.clone().invert();
     const epaule = os.get(`brasHaut${cote}`)!.position;
@@ -322,6 +331,8 @@ export class Squelette {
       ...(bras.haussement !== undefined && { haussement: bras.haussement }),
       ...(bras.omoplates !== undefined && { omoplates: bras.omoplates }),
       ...(bras.vide && { vide: true }),
+      ...(bras.tendue && { tendue: true }),
+      ...(bras.pouce && { pouce: bras.pouce }),
       ...(bras.paume ? { paume: bras.paume } : { prise: bras.prise ?? [-1, 0, 0] }),
     };
   }
@@ -396,10 +407,8 @@ export class Squelette {
     cote: Cote,
     tronc: Pick<Pose, 'haussement' | 'omoplates'>,
   ): MainPosee {
-    const bras =
-      vuDuCorps.avecLeBuste && !vuDuCorps.main
-        ? versLeMonde(vuDuCorps, ['bras', 'avant', 'coude', 'prise', 'paume'], qThorax, cote)
-        : vuDuCorps;
+    const tete = os.get('tete')!;
+    const bras = brasDansLeMonde(vuDuCorps, qThorax, tete.rotation, cote);
     const haussement = bras.haussement ?? tronc.haussement ?? 0;
     const omoplates = bras.omoplates ?? tronc.omoplates ?? 0;
     const signe = cote === 'G' ? 1 : -1;
@@ -413,12 +422,14 @@ export class Squelette {
     const l2 = this.longueur('coude', 'poignet');
     const haut = HAUT.clone().applyQuaternion(qThorax);
     const but = bras.main && versVecteur(bras.main, signe);
-    if (but && bras.avecLeBuste) {
+    if (but && bras.avecLaTete) {
+      but.sub(this.auRepos('tete')).applyQuaternion(tete.rotation).add(tete.position);
+    } else if (but && bras.avecLeBuste) {
       but.sub(this.auRepos('thorax')).applyQuaternion(qThorax).add(thorax);
     }
     const versLeCoude = versVecteur(bras.coude ?? [0.4, -0.6, -0.7], signe);
     if (bras.main && bras.avecLeBuste) versLeCoude.applyQuaternion(qThorax);
-    const portee = bras.paume || bras.auPoignet ? 0 : DU_POIGNET_A_LA_PRISE;
+    const portee = bras.paume || bras.tendue || bras.auPoignet ? 0 : DU_POIGNET_A_LA_PRISE;
 
     let montee = haussement;
     let rotation = qThorax;
@@ -494,7 +505,7 @@ export class Squelette {
   private orienterLaMain(bras: Bras, f: Vector3, poignet: Vector3, signe: number): MainPosee {
     if (bras.paume) {
       const doigts = versVecteur(bras.paume, signe).normalize();
-      const versLePouce = new Vector3(-signe, 0, 0);
+      const versLePouce = versVecteur(bras.pouce ?? POUCE_VERS_LE_CORPS, signe);
       const x = perpendiculaire(versLePouce, doigts, AVANT).multiplyScalar(signe);
       const orientation = new Quaternion().setFromRotationMatrix(
         new Matrix4().makeBasis(x.clone(), doigts, x.clone().cross(doigts)),
@@ -503,6 +514,19 @@ export class Squelette {
     }
     const pouce = perpendiculaire(versVecteur(bras.prise ?? [-1, 0, 0], signe), f, HAUT);
     const x = pouce.clone().multiplyScalar(signe);
+    if (bras.tendue) {
+      const orientation = new Quaternion().setFromRotationMatrix(
+        new Matrix4().makeBasis(x.clone(), f.clone(), x.clone().cross(f)),
+      );
+      return {
+        poignet,
+        prise: poignet.clone(),
+        axe: pouce,
+        orientation,
+        aPlat: true,
+        tient: false,
+      };
+    }
     const doigts = f.clone().applyQuaternion(tourner(x, -(bras.poignet ?? 0)));
     const z = x.clone().cross(doigts);
     const orientation = new Quaternion().setFromRotationMatrix(
@@ -584,7 +608,7 @@ export class Squelette {
       .multiply(repere(orteils, dessus))
       .multiply(repere(AVANT, HAUT).invert());
     os.set(`pied${cote}`, { position: cheville, rotation: qPied });
-    const pli = jambe.pied && jambe.talon ? tourner(DROITE, -jambe.talon) : new Quaternion();
+    const pli = tourner(DROITE, jambe.pied ? -Math.max(0, jambe.talon ?? 0) : 0);
     os.set(`orteils${cote}`, {
       position: this.suivre(cheville, qPied, 'cheville', 'orteils', cote),
       rotation: qPied.clone().multiply(pli),
@@ -593,7 +617,28 @@ export class Squelette {
   }
 }
 
-const DIRECTIONS = new Set(['bras', 'avant', 'cuisse', 'tibia', 'pointe', 'prise', 'paume']);
+const mainDansLeMonde = (bras: Bras, tete: Quaternion, cote: Cote): Bras =>
+  versLeMonde(bras, ['prise', 'paume', 'pouce'], tete, cote);
+
+// WHY: une main croisée derrière la nuque suit le crâne, pas les épaules : dès que le menton descend,
+// une main donnée dans le repère du buste reste en l'air. Le coude, lui, se donne toujours au buste.
+function brasDansLeMonde(bras: Bras, buste: Quaternion, tete: Quaternion, cote: Cote): Bras {
+  if (bras.avecLaTete) return mainDansLeMonde(bras, tete, cote);
+  if (!bras.avecLeBuste || bras.main) return bras;
+  return versLeMonde(bras, ['bras', 'avant', 'coude', 'prise', 'paume', 'pouce'], buste, cote);
+}
+
+const POUCE_VERS_LE_CORPS: Triplet = [-1, 0, 0];
+const DIRECTIONS = new Set([
+  'bras',
+  'avant',
+  'cuisse',
+  'tibia',
+  'pointe',
+  'prise',
+  'paume',
+  'pouce',
+]);
 
 type Valeur = number | boolean | Triplet | Bras | Jambe | undefined;
 
@@ -644,6 +689,7 @@ function courber(
 }
 
 function entreDeux(cle: string, valeurs: Valeur[], troncon: Troncon): Valeur {
+  if (cle === 'pouce') valeurs = valeurs.map((valeur) => valeur ?? POUCE_VERS_LE_CORPS);
   const [veille, a, b, lendemain] = valeurs;
   if (valeurs.some((valeur) => typeof valeur === 'number')) {
     const nombres = valeurs.map((valeur) => (valeur as number) ?? 0);

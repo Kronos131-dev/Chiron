@@ -10,6 +10,7 @@ import {
   selon,
   surLesPieds,
 } from './appuis';
+import { BARRE_SUR_LE_DOS } from './jambes';
 import {
   POUCES_DEVANT,
   PRONATION,
@@ -19,9 +20,7 @@ import {
   lEpaule,
   saisirLaBarre,
 } from './membres';
-import { BARRE_SUR_LE_DOS } from './jambes';
-import { MAIN_LIBRE, surLeBuste } from './postures';
-import { MAINS_AUX_TEMPES } from './tronc';
+import { MAIN_LIBRE, mainsDerriereLaTete, surLeBuste } from './postures';
 
 export const COUDES_DERRIERE: Triplet = [0.4, 0, -1];
 const LOMBAIRES_NEUTRES = -4;
@@ -465,7 +464,7 @@ export const CHARNIERES = {
   },
   goodMorningLibre: {
     azimut: 68,
-    cles: repeter(sInclinerAvec(MAINS_AUX_TEMPES, 70, 6), EN_DESCENDANT_D_ABORD),
+    cles: repeter(sInclinerAvec(mainsDerriereLaTete([1, 0.1, -0.1]), 70, 6), EN_DESCENDANT_D_ABORD),
   },
   swing: {
     porte: 'jointes',

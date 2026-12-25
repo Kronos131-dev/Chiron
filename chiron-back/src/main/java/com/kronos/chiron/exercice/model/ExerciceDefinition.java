@@ -77,6 +77,21 @@ public class ExerciceDefinition {
     @Column(columnDefinition = "TEXT")
     private String resumeFr;
 
+    @Column(columnDefinition = "TEXT")
+    private String resumeEn;
+
+    @Column(columnDefinition = "TEXT")
+    private String miseEnPlaceFr;
+
+    @Column(columnDefinition = "TEXT")
+    private String miseEnPlaceEn;
+
+    @Column(columnDefinition = "TEXT")
+    private String erreursFr;
+
+    @Column(columnDefinition = "TEXT")
+    private String erreursEn;
+
     @Column(length = 100)
     private String movekitSlug;
 

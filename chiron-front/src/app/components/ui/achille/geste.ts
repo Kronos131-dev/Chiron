@@ -46,7 +46,14 @@ export type Decor =
   | { type: 'banc'; de: Triplet; a: Triplet; largeur?: number; dossier?: boolean }
   | { type: 'barreFixe'; hauteur: number; z: number; largeur?: number; poignees?: number }
   | { type: 'paralleles'; hauteur: number; z: number; ecart: number }
-  | { type: 'caisson'; lieu: Lieu; taille: Triplet; incline?: number; matiere?: Matiere }
+  | {
+      type: 'caisson';
+      lieu: Lieu;
+      taille: Triplet;
+      incline?: number;
+      matiere?: Matiere;
+      visibleEntre?: [bas: number, haut: number];
+    }
   | { type: 'boule'; lieu: Lieu; rayon: number; matiere?: Matiere }
   | { type: 'cone'; lieu: Triplet; hauteur: number }
   | { type: 'tige'; de: Lieu; a: Lieu; rayon: number; matiere?: Matiere }
@@ -54,11 +61,22 @@ export type Decor =
   | { type: 'boudin'; membre: 'chevilles' | 'cuisses' | 'genoux'; devant: number }
   | { type: 'plateau'; incline: number; fixe?: boolean }
   | { type: 'roue' }
+  | { type: 'volant'; lieu: Triplet; rayon: number; rapport?: number; jante?: boolean }
+  | { type: 'vagues'; ancre: Triplet; hauteur: number }
+  | { type: 'cordeASauter'; rayon: number }
+  | { type: 'eau'; hauteur: number }
   | { type: 'chariot' }
   | { type: 'epaulieres' }
   | { type: 'assistance'; hauteur: number };
 
-export type Effort = 'excentrique' | 'concentrique' | 'explosif' | 'passage' | 'tenue';
+export type Effort =
+  | 'excentrique'
+  | 'concentrique'
+  | 'explosif'
+  | 'passage'
+  | 'tenue'
+  | 'etirement'
+  | 'relachement';
 
 export interface Passage {
   part: number;

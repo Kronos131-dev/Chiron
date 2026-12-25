@@ -447,14 +447,14 @@ export const enroulerSousLaPoulie = (part: number): Pose => ({
 });
 
 const MAINS_AU_SOL: Bras = { ...EN_APPUI_BRAS_TENDUS.bras, coude: [0.8, 0.2, -0.6] };
-const ACCROUPI_MAINS_AU_SOL: Pose = {
+export const ACCROUPI_MAINS_AU_SOL: Pose = {
   bassin: [0, 0.41, -0.05],
   penche: 74,
   tete: -24,
   bras: MAINS_AU_SOL,
   jambe: { pied: [0.17, 0, 0], talon: 30, ouverture: 12, genou: [0.5, 0, 1] },
 };
-const PIEDS_QUI_VOLENT: Pose = {
+export const PIEDS_QUI_VOLENT: Pose = {
   ...EN_APPUI_BRAS_TENDUS,
   bassin: [0, 0.52, -0.02],
   penche: 86,

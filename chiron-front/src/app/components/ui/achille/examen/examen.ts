@@ -30,7 +30,7 @@ import {
 } from '../../../../service/chiron-api';
 import { I18nService } from '../../../../service/i18n.service';
 import { LocalizePipe, TranslatePipe } from '../../../../service/translate.pipe';
-import { etapesDeLExecution } from '../../../../shared/consignes';
+import { consigneParTemps, etapesDeLExecution } from '../../../../shared/consignes';
 import { demonstrationDe } from '../../../../shared/gestes';
 import { chaleursDeLExercice } from '../../../../shared/statue';
 import { Bouton } from '../../bouton/bouton';
@@ -112,10 +112,17 @@ export class ExamenAchille {
   );
   protected readonly consignes = computed(() => {
     const fiche = this.fiche();
-    if (fiche?.id !== this.exercice().id) return [];
-    const consignes = etapesDeLExecution(this.i18n.pick(fiche.descriptionFr, fiche.descriptionEn));
-    return consignes.length === this.demonstration()?.etapes.length ? consignes : [];
+    return fiche?.id === this.exercice().id
+      ? etapesDeLExecution(this.i18n.pick(fiche.descriptionFr, fiche.descriptionEn))
+      : [];
   });
+  protected readonly rangs = computed(() =>
+    consigneParTemps(
+      this.fiche()?.descriptionFr ?? '',
+      (this.demonstration()?.etapes ?? []).map(({ effort }) => effort),
+    ),
+  );
+  protected readonly consigneDuTemps = computed(() => this.rangs()[this.etape()] ?? null);
 
   private readonly fiche = signal<Pick<
     ExerciceDefinitionDto,

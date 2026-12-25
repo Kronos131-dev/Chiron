@@ -42,6 +42,15 @@ export const surLeBuste = (main: Triplet, coude: Triplet, prise?: Triplet): Bras
   ...(prise && { prise }),
 });
 
+export const mainsDerriereLaTete = (coude: Triplet): Bras => ({
+  main: [0.105, 1.645, -0.02],
+  coude,
+  avecLeBuste: true,
+  avecLaTete: true,
+  paume: [-0.87, 0.45, -0.12],
+  pouce: [0, -1, 0],
+});
+
 export const debout = (surcharge: Partial<Pose> = {}): Pose => ({
   bassin: [0, 0.914, 0],
   bras: LE_LONG,

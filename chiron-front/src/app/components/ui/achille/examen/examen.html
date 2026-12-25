@@ -154,12 +154,12 @@
       </p>
     }
     @if (demonstration()) {
-      @if (consignes().length) {
+      @if (consigneDuTemps() !== null) {
         <div class="mb-3 grid items-end paysage:hidden" aria-hidden="true">
           @for (consigne of consignes(); track $index) {
             <p
               class="text-lg leading-snug text-pretty transition-opacity duration-300 [grid-area:1/1]"
-              [class.opacity-0]="$index !== etape()"
+              [class.opacity-0]="$index !== consigneDuTemps()"
             >
               {{ consigne }}
             </p>

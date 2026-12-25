@@ -198,12 +198,26 @@ describe('la justesse des gestes', () => {
           if (!bras.main || bras.avecLeBuste || bras.poignet) continue;
           const [x, y, z] = bras.main;
           const { prise, poignet } = posee.mains[cote];
-          const tenue = bras.paume || bras.auPoignet ? poignet : prise;
+          const tenue = bras.paume || bras.tendue || bras.auPoignet ? poignet : prise;
           const manque = tenue.distanceTo(new Vector3(cote === 'G' ? x : -x, y, z));
           expect(manque, `${nom} ${cote}`).toBeLessThan(4 * CENTIMETRE);
         }
       }
     }
+  });
+
+  it('prend appui au sol sur la paume, jamais sur le dos de la main', () => {
+    const retournees = (Object.keys(MOUVEMENTS) as NomDeGeste[]).filter((nom) =>
+      rejouer(nom).some((image) =>
+        COTES.some((cote) => {
+          const { poignet, orientation, aPlat } = image.posee.mains[cote];
+          const enAppui = poignet.y < 0.06 && os(image, `brasHaut${cote}`).y > 0.3;
+          const dosDeLaMain = new Vector3(0, 0, 1).applyQuaternion(orientation);
+          return aPlat && enAppui && dosDeLaMain.y < -0.3;
+        }),
+      ),
+    );
+    expect(retournees).toEqual([]);
   });
 
   it('ne traverse jamais le sol', () => {

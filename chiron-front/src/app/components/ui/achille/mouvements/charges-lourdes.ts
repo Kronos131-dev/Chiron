@@ -539,13 +539,13 @@ const BRAS_AU_CIEL: Bras = {
   prise: PAUMES_FACE_A_FACE,
 };
 
-const POTEAUX_DU_TRAINEAU = { x: 0.24, z: 0.66 };
-const MAINS_SUR_LES_MONTANTS_DU_TRAINEAU = 0.86;
+export const POTEAUX_DU_TRAINEAU = { x: 0.24, z: 0.66 };
+export const MAINS_SUR_LES_MONTANTS_DU_TRAINEAU = 0.86;
 const depuisLesMontants = (x: number, y: number, z: number): Lieu => ({
   os: 'mains',
   ecart: [x, y - MAINS_SUR_LES_MONTANTS_DU_TRAINEAU, z],
 });
-const TRAINEAU_A_POUSSER: Decor[] = [
+export const TRAINEAU_A_POUSSER: Decor[] = [
   { type: 'caisson', lieu: depuisLesMontants(0, 0.07, 0.36), taille: [0.6, 0.07, 0.95] },
   {
     type: 'tige',

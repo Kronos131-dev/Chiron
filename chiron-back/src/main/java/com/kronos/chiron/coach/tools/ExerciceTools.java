@@ -205,8 +205,14 @@ class ExerciceTools implements Outillage {
                     .append(e.musclesSecondaires().stream().map(Ecrits::enClair).collect(joining(", ")));
         }
         String execution = Ecrits.estVide(e.descriptionFr()) ? e.resumeFr() : e.descriptionFr();
-        if (!Ecrits.estVide(execution)) fiche.append("\nExécution : ").append(execution.strip());
+        ajouter(fiche, "Mise en place", e.miseEnPlaceFr());
+        ajouter(fiche, "Exécution", execution);
+        ajouter(fiche, "Erreurs à éviter", e.erreursFr());
         return fiche.toString();
+    }
+
+    private static void ajouter(StringBuilder fiche, String titre, String texte) {
+        if (!Ecrits.estVide(texte)) fiche.append("\n").append(titre).append(" : ").append(texte.strip());
     }
 
     private static String nom(Enum<?> critere) {

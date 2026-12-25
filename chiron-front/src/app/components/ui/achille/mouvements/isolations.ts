@@ -26,6 +26,7 @@ import {
   brasPendants,
   melangerLesAxes,
   tirerVers,
+  paumeAuSol,
 } from './membres';
 import {
   LE_LONG,
@@ -232,7 +233,7 @@ const jambesAllongees = (part: number, versant = 0): Jambe => ({
 const MAINS_DERRIERE: Bras = {
   main: [0.26, 0.045, -0.2],
   coude: [0.6, 0.2, -1],
-  paume: [0.2, 0, -1],
+  ...paumeAuSol([0.2, -1]),
 };
 const assisAuSol = (jambe: Jambe, reste: Partial<Pose> = {}): Pose => ({
   ...ASSIS_AU_SOL,

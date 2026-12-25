@@ -132,12 +132,12 @@
     }
   }
 </div>
-@if (commentees().length) {
+@if (commentee()) {
   <div class="mt-2 grid px-5 lg:px-0" aria-hidden="true">
-    @for (consigne of commentees(); track $index) {
+    @for (consigne of consignes(); track $index) {
       <p
         class="max-w-prose text-lg leading-snug transition-opacity duration-300 [grid-area:1/1]"
-        [class.opacity-0]="$index !== etape()"
+        [class.opacity-0]="$index !== consigneDuTemps()"
       >
         {{ consigne }}
       </p>

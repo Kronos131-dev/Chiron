@@ -132,6 +132,11 @@ public class ExerciceDefinitionServiceImpl implements ExerciceDefinitionService 
                 e.isUnilateral(),
                 e.getCharges(),
                 e.getResumeFr(),
+                e.getResumeEn(),
+                e.getMiseEnPlaceFr(),
+                e.getMiseEnPlaceEn(),
+                e.getErreursFr(),
+                e.getErreursEn(),
                 List.copyOf(e.getAlias()));
     }
 

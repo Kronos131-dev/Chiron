@@ -36,6 +36,7 @@ import {
   balancier,
   lEpaule,
   melangerLesAxes,
+  paumeAuSol,
   pencherAvec,
   plierLeCoude,
 } from './membres';
@@ -44,6 +45,7 @@ import {
   MAIN_SUR_LA_HANCHE,
   TABOURET,
   enPlanche,
+  mainsDerriereLaTete,
   surLeBuste,
   surLesOrteils,
 } from './postures';
@@ -124,8 +126,6 @@ const surUnePente = (pose: Pose, degres: number, pied: Triplet): Pose => {
 const PENTE_DU_CRUNCH_INVERSE = 24;
 const PIED_DU_BANC_INCLINE: Triplet = [0, 0.43, 0.1];
 
-const POIGNETS_DERRIERE_LA_TETE = surLeBuste([0.12, 1.6, -0.08], [1, 0.1, 0.1], [0, 1, 0]);
-
 const PENTE_DE_LA_CHAISE = 45;
 const surLeBancDeCote: Chemin = (part) => {
   const [bas, cote] = [
@@ -143,7 +143,7 @@ const surLeBancDeCote: Chemin = (part) => {
     roulis: PENTE_DE_LA_CHAISE,
     flanc: melanger(44, -6, part),
     tete: 0,
-    bras: POIGNETS_DERRIERE_LA_TETE,
+    bras: mainsDerriereLaTete([1, 0.1, 0.1]),
     jambe: jambe(1, 0.12),
     jambeDroite: jambe(-1, -0.12),
   };
@@ -911,7 +911,7 @@ const COUCHE: Pose = {
   penche: -88,
   tete: 6,
   bras: BRAS_CHARGE,
-  brasDroit: { main: [0.62, 0.045, -0.32], coude: [0.4, 0, -1], paume: [1, 0, 0.35] },
+  brasDroit: { main: [0.62, 0.045, -0.32], coude: [0.4, 0, -1], ...paumeAuSol([1, 0.35]) },
   jambe: PIED_A_PLAT,
   jambeDroite: allongeeSurLeTalon(0.2, 0.8, 68),
 };
@@ -923,7 +923,7 @@ const SUR_LE_COUDE: Pose = {
   dos: 12,
   tete: 2,
   regard: 14,
-  brasDroit: { main: [0.62, 0.05, -0.12], coude: [0.2, -1, -0.8], paume: [0.7, 0, 0.7] },
+  brasDroit: { main: [0.62, 0.05, -0.12], coude: [0.2, -1, -0.8], ...paumeAuSol([0.7, 0.7]) },
 };
 const SUR_LA_MAIN: Pose = {
   ...COUCHE,
@@ -933,7 +933,7 @@ const SUR_LA_MAIN: Pose = {
   dos: 4,
   tete: 0,
   regard: 14,
-  brasDroit: { main: [0.5, 0.045, -0.24], coude: [0.7, 0.1, -0.7], paume: [0.8, 0, -0.3] },
+  brasDroit: { main: [0.5, 0.045, -0.24], coude: [0.7, 0.1, -0.7], ...paumeAuSol([0.8, -0.3]) },
 };
 const PONT_HAUT: Pose = {
   ...SUR_LA_MAIN,

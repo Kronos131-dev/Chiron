@@ -3,6 +3,7 @@ import {
   BufferGeometry,
   CapsuleGeometry,
   CylinderGeometry,
+  Float32BufferAttribute,
   Group,
   LatheGeometry,
   Material,
@@ -40,6 +41,12 @@ const TRANSPARENCE = 0.2;
 const HAUTEUR_DES_RAILS = 2.28;
 const DEMI_LARGEUR_DES_RAILS = 0.64;
 const DEMI_IMAGE = 0.84;
+const MAILLONS = 48;
+const FILS = 8;
+const RAYONS_DE_ROUE = 7;
+const DEMI_POIGNEE_DE_CORDE = 0.075;
+const ONDES_SUR_LA_CORDE = 9.5;
+const BASSIN_DE_NAGE = [1.9, 3];
 
 const tournerAutourDeX = (degres: number) =>
   new Quaternion().setFromAxisAngle(DROITE, MathUtils.degToRad(degres));
@@ -67,6 +74,20 @@ export function ligneDeLaBarre({
   const { position, rotation } = os.get('thorax')!;
   const creux = CREUX_DES_CLAVICULES.clone().applyQuaternion(rotation).add(position);
   return { milieu: milieu.lerp(creux, epaulee), axe };
+}
+
+const angleAutourDeX = ({ x, w }: Quaternion) => 2 * Math.atan2(x, w);
+
+function tourDeCorde(mains: CorpsPose['mains'], bascule: Quaternion, rayon: number): Vector3[] {
+  const versLeVentre = HAUT.clone().applyQuaternion(bascule).multiplyScalar(rayon);
+  const [gauche, droite] = COTES.map((cote) =>
+    mains[cote].prise.clone().addScaledVector(mains[cote].axe, DEMI_POIGNEE_DE_CORDE),
+  );
+  return Array.from({ length: MAILLONS + 1 }, (_, maillon) => {
+    const part = maillon / MAILLONS;
+    const creux = 1 - Math.abs(2 * part - 1) ** 2.8;
+    return gauche.clone().lerp(droite, part).addScaledVector(versLeVentre, creux);
+  });
 }
 
 function corpsDuDisque(rayon: number, epaisseur: number): LatheGeometry {
@@ -133,6 +154,15 @@ export class Agres {
     roughness: 0.95,
   });
 
+  private readonly eau = new MeshStandardMaterial({
+    color: 0x2c7fa6,
+    metalness: 0.1,
+    roughness: 0.12,
+    transparent: true,
+    opacity: 0.3,
+    depthWrite: false,
+  });
+
   private readonly rayonDesDisques: number;
   private readonly gabarit: number;
 
@@ -161,6 +191,9 @@ export class Agres {
   // ne compte pas : la suivre jusqu'au partenaire réduirait l'athlète à une silhouette.
   encombrement(decors: Decor[], corps: CorpsPose): Vector3[] {
     return decors.flatMap((decor) => {
+      if (decor.type === 'cordeASauter') {
+        return [tourDeCorde(corps.mains, corps.bascule, decor.rayon)[MAILLONS / 2]];
+      }
       const lieux =
         decor.type === 'tige' ? [decor.de, decor.a] : decor.type === 'boule' ? [decor.lieu] : [];
       const debord = decor.type === 'tige' || decor.type === 'boule' ? decor.rayon : 0;
@@ -188,6 +221,7 @@ export class Agres {
       this.toile,
       this.bois,
       this.pierre,
+      this.eau,
       ...this.matieresDesDisques,
     ]) {
       matiere.dispose();
@@ -207,13 +241,79 @@ export class Agres {
   }
 
   private tige(rayon: number, matiere: Material): (a: Vector3, b: Vector3) => void {
-    const tige = this.piece(new CylinderGeometry(rayon, rayon, 1, 14), matiere);
+    const facettes = Math.round(MathUtils.clamp(rayon * 320, 14, 56));
+    const tige = this.piece(new CylinderGeometry(rayon, rayon, 1, facettes), matiere);
     return (a, b) => {
       const axe = b.clone().sub(a);
       tige.position.copy(a).addScaledVector(axe, 0.5);
       tige.scale.y = Math.max(axe.length(), 1e-4);
       tige.quaternion.setFromUnitVectors(HAUT, axe.normalize());
     };
+  }
+
+  // WHY: une corde qui ondule change de forme à chaque image. Ses anneaux sont donc replacés un à un le
+  // long de la courbe, chacun hérité du précédent pour qu'elle ne vrille pas sur elle-même.
+  private corde(rayon: number, matiere: Material): (points: Vector3[]) => void {
+    const maille = new BufferGeometry();
+    const sommets = new Float32BufferAttribute((MAILLONS + 1) * FILS * 3, 3);
+    const normales = new Float32BufferAttribute((MAILLONS + 1) * FILS * 3, 3);
+    maille.setAttribute('position', sommets).setAttribute('normal', normales);
+    maille.setIndex(
+      Array.from({ length: MAILLONS * FILS }, (_, rang) => {
+        const [anneau, fil] = [Math.floor(rang / FILS) * FILS, rang % FILS];
+        const [a, b] = [anneau + fil, anneau + ((fil + 1) % FILS)];
+        return [a, b, a + FILS, b, b + FILS, a + FILS];
+      }).flat(),
+    );
+    const corde = this.piece(maille, matiere);
+    corde.frustumCulled = false;
+    return (points) => {
+      const travers = new Vector3(1, 0.01, 0.02);
+      points.forEach((point, rang) => {
+        const long = points[Math.min(rang + 1, MAILLONS)]
+          .clone()
+          .sub(points[Math.max(rang - 1, 0)])
+          .normalize();
+        travers.addScaledVector(long, -travers.dot(long)).normalize();
+        const autre = long.cross(travers);
+        for (let fil = 0; fil < FILS; fil++) {
+          const angle = (2 * Math.PI * fil) / FILS;
+          const [x, y, z] = travers
+            .clone()
+            .multiplyScalar(Math.cos(angle))
+            .addScaledVector(autre, Math.sin(angle));
+          const lieu = rang * FILS + fil;
+          normales.setXYZ(lieu, x, y, z);
+          sommets.setXYZ(lieu, point.x + x * rayon, point.y + y * rayon, point.z + z * rayon);
+        }
+      });
+      sommets.needsUpdate = normales.needsUpdate = true;
+    };
+  }
+
+  private volant(rayon: number, jante: boolean): Group {
+    const volant = new Group();
+    this.groupe.add(volant);
+    if (!jante) {
+      this.rouler(this.piece(corpsDuDisque(rayon, 0.05), this.fonte, volant), 0);
+      return volant;
+    }
+    const cercle = (r: number, section: number, matiere: Material) => {
+      const anneau = this.piece(new TorusGeometry(r, section, 10, 64), matiere, volant);
+      anneau.rotation.y = Math.PI / 2;
+    };
+    cercle(rayon - 0.018, 0.018, this.cuir);
+    cercle(rayon - 0.041, 0.008, this.acier);
+    this.rouler(this.piece(new CylinderGeometry(0.022, 0.022, 0.09, 18), this.fonte, volant), 0);
+    for (let rang = 0; rang < RAYONS_DE_ROUE; rang++) {
+      const rayonFin = this.piece(
+        new CylinderGeometry(0.0022, 0.0022, 2 * (rayon - 0.042), 6),
+        this.acier,
+        volant,
+      );
+      rayonFin.rotation.x = (Math.PI * rang) / RAYONS_DE_ROUE;
+    }
+    return volant;
   }
 
   private epauliere(cote: Cote): (corps: CorpsPose, versLeBati: Vector3) => void {
@@ -769,8 +869,9 @@ export class Agres {
     return auSol ? point.setY(0) : point;
   }
 
-  private orientationDe({ os: nom }: Attache, { os, bascule }: CorpsPose): Quaternion {
+  private orientationDe({ os: nom }: Attache, { os, mains, bascule }: CorpsPose): Quaternion {
     if (nom === 'objet') return bascule;
+    if (nom === 'mainG' || nom === 'mainD') return mains[nom === 'mainG' ? 'G' : 'D'].orientation;
     return os.get(nom === 'chevilles' ? 'piedG' : nom)?.rotation ?? new Quaternion();
   }
 
@@ -832,7 +933,8 @@ export class Agres {
         }
         break;
       case 'caisson': {
-        const { lieu, incline = 0 } = decor;
+        const { lieu, incline = 0, visibleEntre } = decor;
+        const demi = decor.taille[1] / 2;
         const caisson = this.piece(
           new BoxGeometry(...decor.taille),
           this[decor.matiere ?? 'fonte'],
@@ -841,6 +943,10 @@ export class Agres {
         this.suivis.push((corps) => {
           caisson.position.copy(this.lieuDe(lieu, corps));
           caisson.quaternion.copy(penche);
+          if (visibleEntre) {
+            const { y } = caisson.position;
+            caisson.visible = y - demi >= visibleEntre[0] && y + demi <= visibleEntre[1];
+          }
           if (!Array.isArray(lieu) && lieu.tourne) {
             caisson.quaternion.premultiply(this.orientationDe(lieu, corps));
           }
@@ -910,6 +1016,39 @@ export class Agres {
         });
         break;
       }
+      case 'volant': {
+        const volant = this.volant(decor.rayon, decor.jante ?? false);
+        volant.position.set(...decor.lieu);
+        this.suivis.push(({ bascule }) => {
+          const tour = (decor.rapport ?? 1) * angleAutourDeX(bascule);
+          volant.quaternion.setFromAxisAngle(DROITE, tour);
+        });
+        break;
+      }
+      case 'vagues':
+        this.faireOnduler(new Vector3(...decor.ancre), decor.hauteur);
+        break;
+      case 'cordeASauter': {
+        const corde = this.corde(0.0075, this.caoutchouc);
+        const poignees = COTES.map(() => this.tige(0.0135, this.cuir));
+        this.suivis.push(({ mains, bascule }) => {
+          COTES.forEach((cote, rang) => {
+            const { prise, axe } = mains[cote];
+            const demi = axe.clone().multiplyScalar(DEMI_POIGNEE_DE_CORDE);
+            poignees[rang](prise.clone().sub(demi), prise.clone().add(demi));
+          });
+          corde(tourDeCorde(mains, bascule, decor.rayon));
+        });
+        break;
+      }
+      case 'eau': {
+        const [large, long] = BASSIN_DE_NAGE;
+        const volume = this.piece(new BoxGeometry(large, decor.hauteur, long), this.eau);
+        volume.position.y = decor.hauteur / 2;
+        volume.castShadow = false;
+        volume.renderOrder = 2;
+        break;
+      }
       case 'roue': {
         const roue = this.rouler(
           this.piece(new CylinderGeometry(0.095, 0.095, 0.05, 32), this.fonte),
@@ -922,6 +1061,31 @@ export class Agres {
         });
       }
     }
+  }
+
+  // WHY: une vague part de la main et court jusqu'à l'ancre en s'éteignant. La main gauche et la droite
+  // battent en opposition ; la corde répète, avec retard, ce que chacune vient de faire.
+  private faireOnduler(ancre: Vector3, hauteur: number): void {
+    const cordes = COTES.map(() => this.corde(0.019, this.toile));
+    this.suivis.push(({ mains, bascule }) => {
+      COTES.forEach((cote, rang) => {
+        const { prise } = mains[cote];
+        const fin = ancre.clone().setX(rang ? -ancre.x : ancre.x);
+        const phase = angleAutourDeX(bascule) + (rang ? Math.PI : 0);
+        const milieu = prise.y - hauteur * Math.cos(phase);
+        cordes[rang](
+          Array.from({ length: MAILLONS + 1 }, (_, maillon) => {
+            const part = maillon / MAILLONS;
+            const vague = Math.cos(phase - ONDES_SUR_LA_CORDE * part);
+            const repos = fin.y + (milieu - fin.y) * (1 - part) ** 2.6;
+            const point = prise.clone().lerp(fin, part);
+            return point.setY(
+              Math.max(0.02, repos + hauteur * vague * (1 - part) ** 0.55 * (1 - 0.35 * part)),
+            );
+          }),
+        );
+      });
+    });
   }
 
   // WHY: une bande passée autour des deux jambes est une boucle : elle épouse le bord extérieur de
