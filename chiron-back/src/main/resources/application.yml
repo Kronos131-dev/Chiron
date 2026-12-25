@@ -13,10 +13,23 @@ spring:
     password: chiron_password
     driver-class-name: org.postgresql.Driver
 
+  # WHY: sans délai, une réponse de Google qui n'arrive jamais bloque son fil pour toujours. Vaut pour
+  # les clients bâtis sur le RestClient.Builder de Spring : la santé Google et la connexion Google.
+  http:
+    clients:
+      connect-timeout: 5s
+      read-timeout: 20s
+
   jpa:
     hibernate:
       ddl-auto: validate
     show-sql: false
+    properties:
+      # WHY: par défaut Hibernate garde sa connexion jusqu'à la fin de la requête HTTP, réponse
+      # comprise. Dix analyses de repas prenaient ainsi les dix connexions pendant tout l'appel à
+      # l'IA, et l'application entière attendait. Rendue après chaque transaction, elle ne sert
+      # plus que le temps des requêtes SQL ; les relations lues au dernier moment marchent encore.
+      hibernate.connection.handling_mode: DELAYED_ACQUISITION_AND_RELEASE_AFTER_TRANSACTION
 
   task:
     scheduling:

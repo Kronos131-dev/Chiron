@@ -9,12 +9,8 @@ import org.springframework.data.jpa.repository.Modifying;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 
 public interface SanteFrequenceCardiaqueRepository extends JpaRepository<SanteFrequenceCardiaque, Long> {
-
-    Optional<SanteFrequenceCardiaque> findByUtilisateurAndHorodatage(Utilisateur utilisateur,
-            LocalDateTime horodatage);
 
     List<SanteFrequenceCardiaque> findByUtilisateurAndHorodatageBetweenOrderByHorodatageAsc(Utilisateur utilisateur,
             LocalDateTime from, LocalDateTime to);

@@ -1,5 +1,6 @@
 package com.kronos.chiron.utilisateur.service.impl;
 
+import com.kronos.chiron.core.TransactionsTemoin;
 import org.springframework.web.ErrorResponseException;
 
 import org.springframework.http.HttpStatus;
@@ -30,12 +31,14 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -56,6 +59,8 @@ class SettingsServiceTest {
     @Mock
     private JwtService jwtService;
 
+    @Spy
+    private TransactionsTemoin transactions = new TransactionsTemoin();
     @Spy
     private Clock clock = Clock.system(ZoneId.of("Europe/Paris"));
 
@@ -260,6 +265,24 @@ class SettingsServiceTest {
         ArgumentCaptor<String> link = ArgumentCaptor.forClass(String.class);
         verify(emailService).sendPasswordResetEmail(anyString(), anyString(), link.capture());
         assertThat(link.getValue()).startsWith("https://chiron.app/reset-password?token=");
+    }
+
+    @Test
+    void forgotPassword_theMailServerAnswers_noTransactionIsOpen() {
+        // Given
+        AtomicBoolean ouvertePendantLEnvoi = new AtomicBoolean(true);
+        user.setEmail("yvain@chiron.app");
+        when(utilisateurRepository.findAllByEmailIgnoreCase("yvain@chiron.app")).thenReturn(List.of(user));
+        doAnswer(appel -> {
+            ouvertePendantLEnvoi.set(transactions.ouverte());
+            return null;
+        }).when(emailService).sendPasswordResetEmail(anyString(), anyString(), anyString());
+
+        // When
+        settingsService.forgotPassword("yvain@chiron.app");
+
+        // Then
+        assertThat(ouvertePendantLEnvoi).isFalse();
     }
 
     @Test

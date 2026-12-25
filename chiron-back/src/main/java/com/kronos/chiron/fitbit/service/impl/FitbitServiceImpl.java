@@ -24,6 +24,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.nio.charset.StandardCharsets;
@@ -35,6 +36,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 @Service
 @RequiredArgsConstructor
@@ -47,6 +49,7 @@ public class FitbitServiceImpl implements FitbitService {
     private final FitbitAuthSessionStore authSessionStore;
     private final ObjectProvider<SanteSyncService> santeSyncServiceProvider;
     private final SanteEffacementService santeEffacementService;
+    private final TransactionOperations transactions;
 
     private final Clock clock;
     @Value("${fitbit.authorize-url}")
@@ -64,8 +67,7 @@ public class FitbitServiceImpl implements FitbitService {
     @Transactional(readOnly = true)
     @Override
     public String buildAuthorizationUrl(String chironUsername) {
-        Utilisateur user = utilisateurRepository.findByUsername(chironUsername)
-                .orElseThrow(() -> notFound("Utilisateur introuvable : " + chironUsername));
+        Utilisateur user = utilisateur(chironUsername);
 
         String codeVerifier = generateCodeVerifier();
         String codeChallenge = deriveCodeChallenge(codeVerifier);
@@ -88,7 +90,6 @@ public class FitbitServiceImpl implements FitbitService {
                 .toUriString();
     }
 
-    @Transactional
     @Override
     public FitbitLinkStatus handleCallback(String code, String state) {
         FitbitAuthSessionStore.PendingAuth pending = authSessionStore.consume(state);
@@ -97,16 +98,7 @@ public class FitbitServiceImpl implements FitbitService {
         }
         FitbitClient.TokenResponse tr = fitbitClient.exchangeCode(code, pending.codeVerifier());
 
-        Utilisateur user = utilisateurRepository.findById(pending.chironUserId())
-                .orElseThrow(
-                        () -> notFound("Utilisateur introuvable id=" + pending.chironUserId()));
-
-        applyTokens(user, tr);
-        user.setFitbitLinkedAt(LocalDateTime.now(clock));
-        user.setFitbitAutorisationExpireAt(tr.refreshExpiresInSeconds() == null
-                ? null
-                : LocalDateTime.now(clock).plusSeconds(tr.refreshExpiresInSeconds()));
-        utilisateurRepository.save(user);
+        Utilisateur user = transactions.execute(transaction -> relier(pending.chironUserId(), tr));
         log.info("FITBIT_LINKED user={} fitbitUserId={}", user.getUsername(), tr.fitbitUserId());
         SanteSyncService santeSyncService = santeSyncServiceProvider.getIfAvailable();
         if (santeSyncService != null) {
@@ -115,22 +107,31 @@ public class FitbitServiceImpl implements FitbitService {
         return buildStatus(user);
     }
 
+    private Utilisateur relier(Long chironUserId, FitbitClient.TokenResponse tr) {
+        Utilisateur user = utilisateurRepository.findById(chironUserId)
+                .orElseThrow(() -> notFound("Utilisateur introuvable id=" + chironUserId));
+        applyTokens(user, tr);
+        user.setFitbitLinkedAt(LocalDateTime.now(clock));
+        user.setFitbitAutorisationExpireAt(tr.refreshExpiresInSeconds() == null
+                ? null
+                : LocalDateTime.now(clock).plusSeconds(tr.refreshExpiresInSeconds()));
+        utilisateurRepository.save(user);
+        return user;
+    }
+
     @Transactional(readOnly = true)
     @Override
     public FitbitLinkStatus getStatus(String chironUsername) {
-        Utilisateur user = utilisateurRepository.findByUsername(chironUsername)
-                .orElseThrow(() -> notFound("Utilisateur introuvable : " + chironUsername));
-        return buildStatus(user);
+        return buildStatus(utilisateur(chironUsername));
     }
 
-    @Transactional
     @Override
     public void unlink(String chironUsername, boolean effacerLesDonnees) {
-        Utilisateur user = utilisateurRepository.findByUsername(chironUsername)
-                .orElseThrow(() -> notFound("Utilisateur introuvable : " + chironUsername));
-        revoquerAcces(user);
-        if (effacerLesDonnees) santeEffacementService.effacer(user);
-        clearLink(user);
+        revoquerAcces(utilisateur(chironUsername));
+        modifier(chironUsername, user -> {
+            if (effacerLesDonnees) santeEffacementService.effacer(user);
+            clearLink(user);
+        });
         log.info("FITBIT_UNLINKED user={} donneesEffacees={}", chironUsername, effacerLesDonnees);
     }
 
@@ -147,17 +148,12 @@ public class FitbitServiceImpl implements FitbitService {
         }
     }
 
-    // WHY: NotLinkedException et ExpiredException sont des reponses, pas des pannes. Sans cette
-    // clause, la transaction partagee etait marquee rollback-only avant que l'appelant ne les
-    // attrape : son propre travail partait avec, et le commit rendait UnexpectedRollbackException.
-    // C'est ce qui vidait le rattrapage des calories d'un compte non lie et faisait repondre 500
-    // au tableau de bord sante du meme athlete — l'exception qu'on attrape ne dit rien de plus
-    // qu'un compte a relier, et le clearLink ci-dessous doit justement survivre.
-    @Transactional(noRollbackFor = {NotLinkedException.class, ExpiredException.class})
+    // WHY: pas de transaction ici. Google peut mettre des secondes à répondre, et la connexion
+    // à la base resterait prise tout ce temps : dix comptes à renouveler suffisaient à bloquer
+    // l'application entière. Chaque écriture ouvre la sienne, une fois la réponse reçue.
     @Override
     public String getValidToken(String chironUsername) {
-        Utilisateur user = utilisateurRepository.findByUsername(chironUsername)
-                .orElseThrow(() -> notFound("Utilisateur introuvable : " + chironUsername));
+        Utilisateur user = utilisateur(chironUsername);
 
         if (user.getFitbitRefreshTokenEncrypted() == null && user.getFitbitAccessTokenEncrypted() == null) {
             throw new NotLinkedException();
@@ -186,18 +182,19 @@ public class FitbitServiceImpl implements FitbitService {
         }
         try {
             FitbitClient.TokenResponse tr = fitbitClient.refresh(refreshToken);
-            applyTokens(user, tr);
-            utilisateurRepository.save(user);
+            modifier(chironUsername, courant -> {
+                applyTokens(courant, tr);
+                utilisateurRepository.save(courant);
+            });
             log.info("FITBIT_TOKEN_REFRESHED user={}", chironUsername);
             return tr.accessToken();
         } catch (FitbitClient.FitbitUnauthorizedException e) {
-            clearLink(user);
+            modifier(chironUsername, this::clearLink);
             log.info("FITBIT_EXPIRED user={} (refresh rejeté)", chironUsername);
             throw new ExpiredException();
         }
     }
 
-    @Transactional
     @Override
     public FitbitDashboardDto getDashboard(String chironUsername, int days) {
         int n = Math.max(1, Math.min(days, 30));
@@ -242,6 +239,15 @@ public class FitbitServiceImpl implements FitbitService {
             log.warn("FITBIT_DASHBOARD_UNAVAILABLE user={} : {}", chironUsername, e.getMessage());
             return FitbitDashboardDto.unavailable();
         }
+    }
+
+    private Utilisateur utilisateur(String chironUsername) {
+        return utilisateurRepository.findByUsername(chironUsername)
+                .orElseThrow(() -> notFound("Utilisateur introuvable : " + chironUsername));
+    }
+
+    private void modifier(String chironUsername, Consumer<Utilisateur> changement) {
+        transactions.executeWithoutResult(transaction -> changement.accept(utilisateur(chironUsername)));
     }
 
     private static Integer mostRecent(Map<LocalDate, Integer> byDate) {

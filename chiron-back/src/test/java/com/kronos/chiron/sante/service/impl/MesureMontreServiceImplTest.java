@@ -1,5 +1,6 @@
 package com.kronos.chiron.sante.service.impl;
 
+import com.kronos.chiron.core.TransactionsTemoin;
 import com.kronos.chiron.fitbit.client.FitbitClient;
 import com.kronos.chiron.fitbit.client.GoogleHealthDataType;
 import com.kronos.chiron.sante.model.SanteActivite;
@@ -27,7 +28,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -54,6 +57,8 @@ class MesureMontreServiceImplTest {
     @Mock
     private ActiviteFusionService activiteFusionService;
     @Spy
+    private TransactionsTemoin transactions = new TransactionsTemoin();
+    @Spy
     private Clock clock = Clock.fixed(Instant.parse("2026-08-17T20:00:00Z"), ZoneId.of("Europe/Paris"));
     @InjectMocks
     private MesureMontreServiceImpl service;
@@ -68,6 +73,7 @@ class MesureMontreServiceImplTest {
                 .statutEnrichissement(StatutEnrichissement.ABANDONNE).build();
         when(santeActiviteRepository.findByUtilisateurAndSourceAndStartTimeBetweenOrderByStartTimeAsc(any(), any(),
                 any(), any())).thenReturn(List.of(seance));
+        when(santeActiviteRepository.findById(7L)).thenReturn(Optional.of(seance));
         googleRepond("{\"rollupDataPoints\":[{\"totalCalories\":{\"kcalSum\":412.6}}]}");
     }
 
@@ -81,6 +87,24 @@ class MesureMontreServiceImplTest {
         assertThat(seance.isCaloriesEstimees()).isFalse();
         verify(fitbitClient).rollUp("token", GoogleHealthDataType.TOTAL_CALORIES,
                 Instant.parse("2026-08-17T16:00:00Z"), Instant.parse("2026-08-17T17:00:00Z"), 3600);
+    }
+
+    @Test
+    void mesurerSeances_googleRepond_aucuneTransactionNEstOuverte() {
+        // Given
+        AtomicBoolean ouvertePendantLAppel = new AtomicBoolean(true);
+        poulsPendant(12);
+        when(fitbitClient.rollUp(any(), any(), any(), any(), anyInt())).thenAnswer(appel -> {
+            ouvertePendantLAppel.set(transactions.ouverte());
+            return new JsonMapper().readTree("{}");
+        });
+
+        // When
+        service.mesurerSeances(user, "token", JOUR, JOUR);
+
+        // Then
+        verify(fitbitClient).rollUp(any(), any(), any(), any(), anyInt());
+        assertThat(ouvertePendantLAppel).isFalse();
     }
 
     @Test

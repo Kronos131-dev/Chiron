@@ -22,6 +22,8 @@ public class VisbodyMailService {
 
     private static final Logger log = LoggerFactory.getLogger(VisbodyMailService.class);
 
+    private static final String DELAI_MS = "20000";
+
     private final VisbodyImportService importService;
 
     @Value("${chiron.visbody.mailbox.enabled:false}")
@@ -50,6 +52,11 @@ public class VisbodyMailService {
         props.put("mail.imaps.host", host);
         props.put("mail.imaps.port", String.valueOf(port));
         props.put("mail.imaps.ssl.enable", "true");
+        // WHY: sans délai, JavaMail attend indéfiniment un serveur muet et garde pour lui l'un des
+        // quatre fils des tâches planifiées.
+        props.put("mail.imaps.connectiontimeout", DELAI_MS);
+        props.put("mail.imaps.timeout", DELAI_MS);
+        props.put("mail.imaps.writetimeout", DELAI_MS);
 
         Store store = null;
         Folder folder = null;

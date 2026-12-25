@@ -1,5 +1,6 @@
 package com.kronos.chiron.sante.service.impl;
 
+import com.kronos.chiron.core.TransactionsTemoin;
 import com.kronos.chiron.fitbit.service.FitbitService;
 import com.kronos.chiron.sante.model.SanteActivite;
 import com.kronos.chiron.sante.model.SourceActivite;
@@ -27,11 +28,14 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -53,6 +57,8 @@ class ActiviteEnrichissementServiceImplTest {
     private CaloriesSeanceService caloriesSeanceService;
 
     @Spy
+    private TransactionsTemoin transactions = new TransactionsTemoin();
+    @Spy
     private Clock clock = Clock.fixed(Instant.parse("2026-08-19T20:00:00Z"), ZoneId.of("Europe/Paris"));
 
     private ActiviteEnrichissementServiceImpl service;
@@ -64,7 +70,7 @@ class ActiviteEnrichissementServiceImplTest {
     @BeforeEach
     void setUp() {
         service = new ActiviteEnrichissementServiceImpl(santeActiviteRepository, fitbitService, santeSyncService,
-                activiteFusionService, caloriesSeanceService, clock);
+                activiteFusionService, caloriesSeanceService, transactions, clock);
         user = Utilisateur.builder().id(1L).username("athlete").build();
         debut = LocalDateTime.of(2026, 8, 19, 18, 0);
         fin = LocalDateTime.of(2026, 8, 19, 19, 15);
@@ -331,6 +337,24 @@ class ActiviteEnrichissementServiceImplTest {
 
         assertThat(activite.getStatutEnrichissement()).isEqualTo(StatutEnrichissement.ABANDONNE);
         assertThat(activite.getProchaineTentativeAt()).isNull();
+    }
+
+    @Test
+    void tenterEnrichissement_googleRepond_aucuneTransactionNEstOuverte() {
+        // Given
+        AtomicBoolean ouvertePendantLAppel = new AtomicBoolean(true);
+        when(santeActiviteRepository.findById(10L)).thenReturn(Optional.of(activiteEnAttente(0)));
+        doAnswer(appel -> {
+            ouvertePendantLAppel.set(transactions.ouverte());
+            return null;
+        }).when(santeSyncService).syncRecent(anyString(), anyInt());
+
+        // When
+        service.tenterEnrichissement(10L);
+
+        // Then
+        verify(santeSyncService).syncRecent(anyString(), anyInt());
+        assertThat(ouvertePendantLAppel).isFalse();
     }
 
     @Test

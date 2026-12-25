@@ -1,5 +1,6 @@
 package com.kronos.chiron.fitbit.service.impl;
 
+import com.kronos.chiron.core.TransactionsTemoin;
 import com.kronos.chiron.fitbit.client.FitbitClient;
 import com.kronos.chiron.fitbit.dto.FitbitDashboardDto;
 import com.kronos.chiron.fitbit.dto.FitbitLinkStatus;
@@ -23,13 +24,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.ObjectProvider;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.springframework.transaction.annotation.Transactional;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -54,6 +55,8 @@ class FitbitServiceTest {
     @Mock
     private SanteEffacementService santeEffacementService;
 
+    @Spy
+    private TransactionsTemoin transactions = new TransactionsTemoin();
     @Spy
     private Clock clock = Clock.system(ZoneId.of("Europe/Paris"));
 
@@ -99,22 +102,43 @@ class FitbitServiceTest {
         assertThat(user.getFitbitRefreshTokenEncrypted()).isNull();
     }
 
-    // WHY: le comportement tient entierement a l'annotation, et rien d'autre ne peut l'attraper
-    // sans monter un contexte Spring. Sans noRollbackFor, ces deux exceptions marquaient la
-    // transaction partagee rollback-only avant que l'appelant ne les attrape : le rattrapage des
-    // calories d'un compte non lie repartait vide et le tableau de bord sante rendait un 500.
     @Test
-    void getValidToken_neSaborde_pasLaTransactionDeLAppelant() throws Exception {
+    void getValidToken_googleRepond_aucuneTransactionNEstOuverte() {
         // Given
-        Transactional annotation = FitbitServiceImpl.class
-                .getMethod("getValidToken", String.class)
-                .getAnnotation(Transactional.class);
+        AtomicBoolean ouvertePendantLAppel = new AtomicBoolean(true);
+        user.setFitbitAccessTokenEncrypted("old-access");
+        user.setFitbitRefreshTokenEncrypted("enc-old-refresh");
+        user.setFitbitTokenExpiresAt(LocalDateTime.now(clock).minusMinutes(5));
+        when(tokenCipher.decrypt("enc-old-refresh")).thenReturn("old-refresh");
+        when(tokenCipher.encrypt(anyString())).thenReturn("enc");
+        when(fitbitClient.refresh("old-refresh")).thenAnswer(appel -> {
+            ouvertePendantLAppel.set(transactions.ouverte());
+            return new FitbitClient.TokenResponse("a", "r", 28800L, "activity", "FBUSER", null);
+        });
 
-        // When / Then
-        assertThat(annotation).isNotNull();
-        assertThat(annotation.noRollbackFor())
-                .containsExactlyInAnyOrder(FitbitService.NotLinkedException.class,
-                        FitbitService.ExpiredException.class);
+        // When
+        fitbitService.getValidToken("athlete");
+
+        // Then
+        assertThat(ouvertePendantLAppel).isFalse();
+    }
+
+    @Test
+    void handleCallback_success_rattrapeLHistoriqueUneFoisLesJetonsEnregistres() {
+        // Given
+        AtomicBoolean ouvertePendantLeRattrapage = new AtomicBoolean(true);
+        relier(null);
+        doAnswer(appel -> {
+            ouvertePendantLeRattrapage.set(transactions.ouverte());
+            return null;
+        }).when(santeSyncService).ensureBackfillAsync("athlete");
+
+        // When
+        fitbitService.handleCallback("code", "good-state");
+
+        // Then
+        verify(santeSyncService).ensureBackfillAsync("athlete");
+        assertThat(ouvertePendantLeRattrapage).isFalse();
     }
 
     @Test

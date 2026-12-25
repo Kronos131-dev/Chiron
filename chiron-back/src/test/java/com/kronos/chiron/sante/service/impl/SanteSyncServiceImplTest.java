@@ -1,5 +1,6 @@
 package com.kronos.chiron.sante.service.impl;
 
+import com.kronos.chiron.core.TransactionsTemoin;
 import com.kronos.chiron.fitbit.client.FitbitClient;
 import com.kronos.chiron.fitbit.client.GoogleHealthDataType;
 import com.kronos.chiron.fitbit.service.FitbitService;
@@ -32,15 +33,19 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 
+import org.springframework.test.util.ReflectionTestUtils;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -76,6 +81,8 @@ class SanteSyncServiceImplTest {
     @Mock
     private MesureMontreService mesureMontreService;
 
+    @Spy
+    private TransactionsTemoin transactions = new TransactionsTemoin();
     @Spy
     private Clock clock = Clock.fixed(java.time.Instant.parse("2026-08-17T10:00:00Z"), ZoneId.of("Europe/Paris"));
 
@@ -133,6 +140,25 @@ class SanteSyncServiceImplTest {
                 .allSatisfy(e -> assertThat(e.getDernierStatut()).isEqualTo(StatutSync.VIDE));
         verify(chargeCardioService).recalculerPlage(eq(user), any(), any());
         verify(scoreSommeilService).recalculerPlage(eq(user), any(), any());
+    }
+
+    @Test
+    void syncRecent_googleRepond_aucuneTransactionNEstOuverte() {
+        // Given
+        AtomicBoolean ouvertePendantUnAppel = new AtomicBoolean(false);
+        when(fitbitService.getValidToken("athlete")).thenReturn("token");
+        FitbitClient google = mock(FitbitClient.class, appel -> {
+            if (transactions.ouverte()) ouvertePendantUnAppel.set(true);
+            return null;
+        });
+        ReflectionTestUtils.setField(santeSyncService, "fitbitClient", google);
+
+        // When
+        santeSyncService.syncRecent("athlete", 1);
+
+        // Then
+        assertThat(mockingDetails(google).getInvocations()).isNotEmpty();
+        assertThat(ouvertePendantUnAppel).isFalse();
     }
 
     @Test

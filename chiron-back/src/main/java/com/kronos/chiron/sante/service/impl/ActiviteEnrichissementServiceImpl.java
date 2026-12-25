@@ -15,10 +15,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Optional;
+import java.util.function.Consumer;
 
 @Service
 @RequiredArgsConstructor
@@ -43,6 +46,7 @@ public class ActiviteEnrichissementServiceImpl implements ActiviteEnrichissement
     private final SanteSyncService santeSyncService;
     private final ActiviteFusionService activiteFusionService;
     private final CaloriesSeanceService caloriesSeanceService;
+    private final TransactionOperations transactions;
     private final Clock clock;
 
     @Override
@@ -77,19 +81,19 @@ public class ActiviteEnrichissementServiceImpl implements ActiviteEnrichissement
         });
     }
 
+    // WHY: aucune transaction n'enveloppe la tentative. Elle interroge Google une vingtaine de fois,
+    // et garderait la connexion à la base pendant toutes ces attentes.
     @Override
-    @Transactional
     public void tenterEnrichissement(Long activiteId) {
-        SanteActivite activite = santeActiviteRepository.findById(activiteId).orElse(null);
-        if (activite == null || activite.getStatutEnrichissement() != StatutEnrichissement.EN_ATTENTE) {
-            return;
-        }
+        String username = transactions.execute(transaction -> enAttente(activiteId)
+                .map(activite -> activite.getUtilisateur().getUsername()).orElse(null));
+        if (username == null) return;
 
-        String username = activite.getUtilisateur().getUsername();
         try {
             fitbitService.getValidToken(username);
         } catch (FitbitService.NotLinkedException | FitbitService.ExpiredException e) {
-            abandonner(activite, "Compte Google Health non lié ou expiré.");
+            siEncoreEnAttente(activiteId,
+                    activite -> abandonner(activite, "Compte Google Health non lié ou expiré."));
             return;
         }
 
@@ -99,10 +103,19 @@ public class ActiviteEnrichissementServiceImpl implements ActiviteEnrichissement
             log.warn("SANTE_ACTIVITE_SYNC_ECHEC activiteId={} message={}", activiteId, e.getMessage());
         }
 
-        if (activite.getStatutEnrichissement() == StatutEnrichissement.COMPLET) {
-            return;
-        }
+        siEncoreEnAttente(activiteId, this::conclureTentative);
+    }
 
+    private Optional<SanteActivite> enAttente(Long activiteId) {
+        return santeActiviteRepository.findById(activiteId)
+                .filter(activite -> activite.getStatutEnrichissement() == StatutEnrichissement.EN_ATTENTE);
+    }
+
+    private void siEncoreEnAttente(Long activiteId, Consumer<SanteActivite> suite) {
+        transactions.executeWithoutResult(transaction -> enAttente(activiteId).ifPresent(suite));
+    }
+
+    private void conclureTentative(SanteActivite activite) {
         activiteFusionService.fusionnerActivite(activite);
 
         boolean donneesTrouvees = activite.getFcMoyenne() != null && activite.getChargeCardio() != null;

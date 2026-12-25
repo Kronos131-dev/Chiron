@@ -23,8 +23,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,6 +42,7 @@ public class SettingsServiceImpl implements SettingsService {
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final JwtService jwtService;
+    private final TransactionOperations transactions;
 
     private final Clock clock;
     @Value("${chiron.frontend-url}")
@@ -120,14 +123,21 @@ public class SettingsServiceImpl implements SettingsService {
         return jwtService.generateToken(user);
     }
 
-    @Transactional
+    // WHY: les e-mails partent une fois la transaction close. Le serveur de messagerie peut mettre
+    // quinze secondes à répondre, et cette adresse s'appelle sans être connecté : dix demandes
+    // suffiraient à prendre toutes les connexions à la base.
     @Override
     public void forgotPassword(String email) {
         // WHY: l'appelant reçoit la même réponse que l'adresse existe ou non, pour ne pas la révéler.
-        utilisateurRepository.findAllByEmailIgnoreCase(email.strip()).forEach(this::envoyerUnLien);
+        List<LienAEnvoyer> liens = transactions.execute(transaction -> utilisateurRepository
+                .findAllByEmailIgnoreCase(email.strip()).stream().map(this::creerUnLien).toList());
+        liens.forEach(this::envoyer);
     }
 
-    private void envoyerUnLien(Utilisateur user) {
+    private record LienAEnvoyer(String email, String username, String adresse) {
+    }
+
+    private LienAEnvoyer creerUnLien(Utilisateur user) {
         tokenRepository.deleteByUtilisateurAndUsedFalse(user);
 
         String tokenValue = UUID.randomUUID().toString();
@@ -138,13 +148,17 @@ public class SettingsServiceImpl implements SettingsService {
                 .build();
         tokenRepository.save(token);
 
-        String resetLink = AdresseSite.origine(frontendUrl) + "/reset-password?token=" + tokenValue;
+        // WHY: la recherche ignore la casse, donc « ı » y vaut « i ». Répondre à l'adresse saisie
+        // enverrait le lien à quelqu'un d'autre : seule compte celle du compte.
+        return new LienAEnvoyer(user.getEmail(), user.getUsername(),
+                AdresseSite.origine(frontendUrl) + "/reset-password?token=" + tokenValue);
+    }
+
+    private void envoyer(LienAEnvoyer lien) {
         try {
-            // WHY: la recherche ignore la casse, donc « ı » y vaut « i ». Répondre à l'adresse saisie
-            // enverrait le lien à quelqu'un d'autre : seule compte celle du compte.
-            emailService.sendPasswordResetEmail(user.getEmail(), user.getUsername(), resetLink);
+            emailService.sendPasswordResetEmail(lien.email(), lien.username(), lien.adresse());
         } catch (Exception ex) {
-            log.warn("Échec de l'envoi de l'email de réinitialisation pour {} : {}", user.getUsername(),
+            log.warn("Échec de l'envoi de l'email de réinitialisation pour {} : {}", lien.username(),
                     ex.getMessage());
         }
     }

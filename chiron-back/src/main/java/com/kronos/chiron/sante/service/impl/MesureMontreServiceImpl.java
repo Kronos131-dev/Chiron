@@ -16,7 +16,7 @@ import com.kronos.chiron.utilisateur.model.Utilisateur;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 import tools.jackson.databind.JsonNode;
 
 import java.time.Clock;
@@ -39,6 +39,7 @@ public class MesureMontreServiceImpl implements MesureMontreService {
     private final SanteActiviteRepository santeActiviteRepository;
     private final SanteFrequenceCardiaqueRepository santeFrequenceCardiaqueRepository;
     private final ActiviteFusionService activiteFusionService;
+    private final TransactionOperations transactions;
     private final Clock clock;
 
     // WHY: une seule fenêtre, large comme l'intervalle entier. Google additionne alors lui-même
@@ -59,17 +60,23 @@ public class MesureMontreServiceImpl implements MesureMontreService {
     }
 
     @Override
-    @Transactional
     public void mesurerSeances(Utilisateur utilisateur, String token, LocalDate from, LocalDate to) {
-        santeActiviteRepository.findByUtilisateurAndSourceAndStartTimeBetweenOrderByStartTimeAsc(utilisateur,
-                SourceActivite.CHIRON_MUSCU, from.atStartOfDay(), to.plusDays(1).atStartOfDay()).stream()
-                .filter(this::montrePorteeJusquaLaFin)
-                .forEach(seance -> mesurer(seance, token));
+        List<SanteActivite> transmises = transactions.execute(transaction -> santeActiviteRepository
+                .findByUtilisateurAndSourceAndStartTimeBetweenOrderByStartTimeAsc(utilisateur,
+                        SourceActivite.CHIRON_MUSCU, from.atStartOfDay(), to.plusDays(1).atStartOfDay())
+                .stream().filter(this::montrePorteeJusquaLaFin).toList());
+        transmises.forEach(seance -> mesurer(seance, token));
     }
 
-    private void mesurer(SanteActivite seance, String token) {
+    private void mesurer(SanteActivite transmise, String token) {
+        Optional<Integer> calories = caloriesEntre(token, transmise.getStartTime(), transmise.getEndTime());
+        transactions.executeWithoutResult(transaction -> santeActiviteRepository.findById(transmise.getId())
+                .ifPresent(seance -> reporter(calories, seance)));
+    }
+
+    private void reporter(Optional<Integer> relevees, SanteActivite seance) {
         if (cardiaqueARecalculer(seance)) activiteFusionService.fusionnerActivite(seance);
-        caloriesEntre(token, seance.getStartTime(), seance.getEndTime()).ifPresent(calories -> {
+        relevees.ifPresent(calories -> {
             seance.setCalories(calories);
             seance.setCaloriesEstimees(false);
             santeActiviteRepository.save(seance);

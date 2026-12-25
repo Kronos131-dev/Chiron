@@ -32,7 +32,7 @@ import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.JsonNode;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -43,12 +43,14 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -61,6 +63,7 @@ public class SanteSyncServiceImpl implements SanteSyncService {
     private static final int TRANCHE_JOURS = 14;
     private static final int MESURE_SEANCES_JOURS = 7;
     private static final int MAX_PAGES = 50;
+    private static final int MESSAGE_MAX = 500;
     private static final int FENETRE_FC_SECONDES = 300;
     private static final double MILLIMETRES_PAR_METRE = 1000.0;
     private static final String[] CANDIDATS_ROLLUP = {"sum", "value", "kcalSum", "metersSum", "minutesSum",
@@ -83,11 +86,11 @@ public class SanteSyncServiceImpl implements SanteSyncService {
     private final ChargeCardioService chargeCardioService;
     private final ActiviteFusionService activiteFusionService;
     private final MesureMontreService mesureMontreService;
+    private final TransactionOperations transactions;
 
     private final Clock clock;
 
     @Async
-    @Transactional
     @Override
     public void ensureBackfillAsync(String chironUsername) {
         Utilisateur user = utilisateurRepository.findByUsername(chironUsername).orElse(null);
@@ -99,7 +102,7 @@ public class SanteSyncServiceImpl implements SanteSyncService {
         LocalDate from = today.minusDays(BACKFILL_JOURS - 1L);
         log.info("SANTE_BACKFILL_DEMARRE user={} depuis={} types={}", chironUsername, from, aRattraper.size());
         doSync(user, chironUsername, from, today, aRattraper);
-        marquerBackfillTermine(user, aRattraper);
+        ecrire(() -> marquerBackfillTermine(user, aRattraper));
         log.info("SANTE_BACKFILL_TERMINE user={}", chironUsername);
     }
 
@@ -125,7 +128,6 @@ public class SanteSyncServiceImpl implements SanteSyncService {
         }
     }
 
-    @Transactional
     @Override
     public void syncRecent(String chironUsername, int jours) {
         Utilisateur user = utilisateurRepository.findByUsername(chironUsername).orElse(null);
@@ -136,7 +138,6 @@ public class SanteSyncServiceImpl implements SanteSyncService {
                 EnumSet.allOf(GoogleHealthDataType.class));
     }
 
-    @Transactional
     @Override
     public void releverMontre(String chironUsername) {
         Utilisateur user = utilisateurRepository.findByUsername(chironUsername).orElse(null);
@@ -198,7 +199,7 @@ public class SanteSyncServiceImpl implements SanteSyncService {
         }
         if (types.contains(GoogleHealthDataType.SLEEP)) {
             syncSleep(user, token, from, to);
-            completerFcSommeil(user, from, to);
+            ecrire(() -> completerFcSommeil(user, from, to));
         }
         if (types.contains(GoogleHealthDataType.EXERCISE)) {
             syncExercises(user, token, from, to);
@@ -207,8 +208,17 @@ public class SanteSyncServiceImpl implements SanteSyncService {
             mesureMontreService.mesurerSeances(user, token, from, to);
         }
 
-        chargeCardioService.recalculerPlage(user, from, to);
-        scoreSommeilService.recalculerPlage(user, from, to);
+        ecrire(() -> {
+            chargeCardioService.recalculerPlage(user, from, to);
+            scoreSommeilService.recalculerPlage(user, from, to);
+        });
+    }
+
+    // WHY: une synchronisation fait des dizaines d'appels à Google. Une transaction autour de
+    // l'ensemble gardait une connexion à la base pendant toutes ces attentes, et l'échec d'une seule
+    // écriture faisait perdre le relevé entier. Chaque réponse reçue s'écrit dans la sienne.
+    private void ecrire(Runnable ecriture) {
+        transactions.executeWithoutResult(transaction -> ecriture.run());
     }
 
     // WHY: Google comble les heures sans mesure avec le métabolisme de base, et sa documentation ne
@@ -217,11 +227,9 @@ public class SanteSyncServiceImpl implements SanteSyncService {
     private void arreterLesCaloriesDuJourAMaintenant(Utilisateur user, String token, LocalDate date) {
         LocalDateTime maintenant = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
         if (!date.equals(maintenant.toLocalDate())) return;
-        mesureMontreService.caloriesEntre(token, date.atStartOfDay(), maintenant).ifPresent(calories -> {
-            SanteJour jour = jourDe(user, date);
-            jour.setCaloriesTotales(calories);
-            santeJourRepository.save(jour);
-        });
+        mesureMontreService.caloriesEntre(token, date.atStartOfDay(), maintenant)
+                .ifPresent(calories -> ecrire(
+                        () -> modifierLeJour(user, date, jour -> jour.setCaloriesTotales(calories))));
     }
 
     private void syncDailyRollup(Utilisateur user, String token, GoogleHealthDataType type, LocalDate from,
@@ -235,11 +243,7 @@ public class SanteSyncServiceImpl implements SanteSyncService {
                 Map<LocalDate, Double> parDate = GoogleHealthParser.dailyRollupByDate(reponse, type.camelCaseField(),
                         CANDIDATS_ROLLUP);
                 points += parDate.size();
-                for (Map.Entry<LocalDate, Double> e : parDate.entrySet()) {
-                    SanteJour jour = jourDe(user, e.getKey());
-                    appliquer.accept(jour, e.getValue());
-                    santeJourRepository.save(jour);
-                }
+                modifierLesJours(user, parDate, appliquer);
                 curseur = fin.plusDays(1);
             }
             marquerSucces(user, type, to, points);
@@ -258,13 +262,11 @@ public class SanteSyncServiceImpl implements SanteSyncService {
                 JsonNode reponse = fitbitClient.dailyRollUp(token, type, curseur, fin);
                 Map<LocalDate, GoogleHealthParser.ZoneMinutes> parDate = GoogleHealthParser.zoneMinutesByDate(reponse);
                 points += parDate.size();
-                for (Map.Entry<LocalDate, GoogleHealthParser.ZoneMinutes> e : parDate.entrySet()) {
-                    SanteJour jour = jourDe(user, e.getKey());
-                    jour.setMinutesZoneBruleuse(e.getValue().bruleuse());
-                    jour.setMinutesZoneCardio(e.getValue().cardio());
-                    jour.setMinutesZonePic(e.getValue().pic());
-                    santeJourRepository.save(jour);
-                }
+                modifierLesJours(user, parDate, (jour, zones) -> {
+                    jour.setMinutesZoneBruleuse(zones.bruleuse());
+                    jour.setMinutesZoneCardio(zones.cardio());
+                    jour.setMinutesZonePic(zones.pic());
+                });
                 curseur = fin.plusDays(1);
             }
             marquerSucces(user, type, to, points);
@@ -285,25 +287,38 @@ public class SanteSyncServiceImpl implements SanteSyncService {
                 JsonNode reponse = fitbitClient.rollUp(token, type, debutJour, finJour, FENETRE_FC_SECONDES);
                 List<GoogleHealthParser.FcBucket> buckets = GoogleHealthParser.heartRateBuckets(reponse);
                 points += buckets.size();
-                for (GoogleHealthParser.FcBucket b : buckets) {
-                    LocalDateTime horodatage = LocalDateTime.ofInstant(b.debut(), zone);
-                    SanteFrequenceCardiaque fc = santeFrequenceCardiaqueRepository
-                            .findByUtilisateurAndHorodatage(user, horodatage)
-                            .orElseGet(() -> SanteFrequenceCardiaque.builder().utilisateur(user)
-                                    .horodatage(horodatage).build());
-                    fc.setFcMin(b.min());
-                    fc.setFcMoyenne(b.moyenne());
-                    fc.setFcMax(b.max());
-                    fc.setNbEchantillons(b.nbEchantillons());
-                    santeFrequenceCardiaqueRepository.save(fc);
-                }
-                majFcJournalieres(user, jour, buckets);
+                enregistrerPouls(user, jour, buckets);
                 jour = jour.plusDays(1);
             }
             marquerSucces(user, type, to, points);
         } catch (RuntimeException e) {
             marquerEchec(user, type, e);
         }
+    }
+
+    private void enregistrerPouls(Utilisateur user, LocalDate jour, List<GoogleHealthParser.FcBucket> buckets) {
+        ecrire(() -> {
+            Map<LocalDateTime, SanteFrequenceCardiaque> connus = poulsConnus(user, jour);
+            for (GoogleHealthParser.FcBucket b : buckets) {
+                SanteFrequenceCardiaque fc = connus.computeIfAbsent(
+                        LocalDateTime.ofInstant(b.debut(), clock.getZone()), horodatage -> SanteFrequenceCardiaque
+                                .builder().utilisateur(user).horodatage(horodatage).build());
+                fc.setFcMin(b.min());
+                fc.setFcMoyenne(b.moyenne());
+                fc.setFcMax(b.max());
+                fc.setNbEchantillons(b.nbEchantillons());
+                santeFrequenceCardiaqueRepository.save(fc);
+            }
+            majFcJournalieres(user, jour, buckets);
+        });
+    }
+
+    private Map<LocalDateTime, SanteFrequenceCardiaque> poulsConnus(Utilisateur user, LocalDate jour) {
+        Map<LocalDateTime, SanteFrequenceCardiaque> connus = new HashMap<>();
+        santeFrequenceCardiaqueRepository.findByUtilisateurAndHorodatageBetweenOrderByHorodatageAsc(user,
+                jour.atStartOfDay(), jour.plusDays(1).atStartOfDay())
+                .forEach(releve -> connus.putIfAbsent(releve.getHorodatage(), releve));
+        return connus;
     }
 
     private void majFcJournalieres(Utilisateur user, LocalDate date, List<GoogleHealthParser.FcBucket> buckets) {
@@ -332,11 +347,7 @@ public class SanteSyncServiceImpl implements SanteSyncService {
                 Map<LocalDate, Double> parDate = GoogleHealthParser.dailyDoubleByDate(reponse, type.camelCaseField(),
                         CANDIDATS_LIST);
                 points += parDate.size();
-                for (Map.Entry<LocalDate, Double> e : parDate.entrySet()) {
-                    SanteJour jour = jourDe(user, e.getKey());
-                    appliquer.accept(jour, e.getValue());
-                    santeJourRepository.save(jour);
-                }
+                modifierLesJours(user, parDate, appliquer);
                 pageToken = GoogleHealthParser.nextPageToken(reponse);
                 pages++;
             } while (pageToken != null && pages < MAX_PAGES);
@@ -356,12 +367,10 @@ public class SanteSyncServiceImpl implements SanteSyncService {
                 JsonNode reponse = fitbitClient.listDataPoints(token, type, from, pageToken);
                 Map<LocalDate, GoogleHealthParser.VfcJour> parDate = GoogleHealthParser.hrvByDate(reponse);
                 points += parDate.size();
-                for (Map.Entry<LocalDate, GoogleHealthParser.VfcJour> e : parDate.entrySet()) {
-                    SanteJour jour = jourDe(user, e.getKey());
-                    jour.setVfcMs(e.getValue().vfcMs());
-                    jour.setVfcSommeilProfondMs(e.getValue().vfcSommeilProfondMs());
-                    santeJourRepository.save(jour);
-                }
+                modifierLesJours(user, parDate, (jour, vfc) -> {
+                    jour.setVfcMs(vfc.vfcMs());
+                    jour.setVfcSommeilProfondMs(vfc.vfcSommeilProfondMs());
+                });
                 pageToken = GoogleHealthParser.nextPageToken(reponse);
                 pages++;
             } while (pageToken != null && pages < MAX_PAGES);
@@ -382,28 +391,7 @@ public class SanteSyncServiceImpl implements SanteSyncService {
                 JsonNode reponse = fitbitClient.listDataPoints(token, type, from, pageToken);
                 List<GoogleHealthParser.SommeilBrut> sessions = GoogleHealthParser.sleepSessions(reponse, zone);
                 points += sessions.size();
-                for (GoogleHealthParser.SommeilBrut brut : sessions) {
-                    if (brut.debut() == null) continue;
-                    LocalDateTime debut = LocalDateTime.ofInstant(brut.debut(), zone);
-                    LocalDateTime fin = brut.fin() != null ? LocalDateTime.ofInstant(brut.fin(), zone) : null;
-                    SanteSommeil session = santeSommeilRepository.findByUtilisateurAndDebut(user, debut)
-                            .orElseGet(() -> SanteSommeil.builder().utilisateur(user).debut(debut).build());
-                    session.setDate(brut.date() != null ? brut.date() : debut.toLocalDate());
-                    session.setFin(fin);
-                    session.setExternalId(brut.externalId());
-                    session.setSieste(brut.sieste());
-                    session.setStadesDisponibles(brut.stadesDisponibles());
-                    session.setMinutesEndormi(brut.minutesEndormi());
-                    session.setMinutesEveille(brut.minutesEveille());
-                    session.setMinutesAvantEndormissement(brut.minutesAvantEndormissement());
-                    session.setMinutesApresReveil(brut.minutesApresReveil());
-                    session.setMinutesProfond(brut.minutesProfond());
-                    session.setMinutesLeger(brut.minutesLeger());
-                    session.setMinutesParadoxal(brut.minutesParadoxal());
-                    session.setMinutesAgite(brut.minutesAgite());
-                    session.setNbReveils(brut.nbReveils());
-                    santeSommeilRepository.save(session);
-                }
+                ecrire(() -> sessions.forEach(brut -> enregistrerSommeil(user, zone, brut)));
                 pageToken = GoogleHealthParser.nextPageToken(reponse);
                 pages++;
             } while (pageToken != null && pages < MAX_PAGES);
@@ -411,6 +399,29 @@ public class SanteSyncServiceImpl implements SanteSyncService {
         } catch (RuntimeException e) {
             marquerEchec(user, type, e);
         }
+    }
+
+    private void enregistrerSommeil(Utilisateur user, ZoneId zone, GoogleHealthParser.SommeilBrut brut) {
+        if (brut.debut() == null) return;
+        LocalDateTime debut = LocalDateTime.ofInstant(brut.debut(), zone);
+        LocalDateTime fin = brut.fin() != null ? LocalDateTime.ofInstant(brut.fin(), zone) : null;
+        SanteSommeil session = santeSommeilRepository.findByUtilisateurAndDebut(user, debut)
+                .orElseGet(() -> SanteSommeil.builder().utilisateur(user).debut(debut).build());
+        session.setDate(brut.date() != null ? brut.date() : debut.toLocalDate());
+        session.setFin(fin);
+        session.setExternalId(brut.externalId());
+        session.setSieste(brut.sieste());
+        session.setStadesDisponibles(brut.stadesDisponibles());
+        session.setMinutesEndormi(brut.minutesEndormi());
+        session.setMinutesEveille(brut.minutesEveille());
+        session.setMinutesAvantEndormissement(brut.minutesAvantEndormissement());
+        session.setMinutesApresReveil(brut.minutesApresReveil());
+        session.setMinutesProfond(brut.minutesProfond());
+        session.setMinutesLeger(brut.minutesLeger());
+        session.setMinutesParadoxal(brut.minutesParadoxal());
+        session.setMinutesAgite(brut.minutesAgite());
+        session.setNbReveils(brut.nbReveils());
+        santeSommeilRepository.save(session);
     }
 
     private void completerFcSommeil(Utilisateur user, LocalDate from, LocalDate to) {
@@ -441,9 +452,7 @@ public class SanteSyncServiceImpl implements SanteSyncService {
                 JsonNode reponse = fitbitClient.listDataPoints(token, type, from, pageToken);
                 List<GoogleHealthParser.ExerciceBrut> sessions = GoogleHealthParser.exerciseSessions(reponse);
                 points += sessions.size();
-                for (GoogleHealthParser.ExerciceBrut brut : sessions) {
-                    enregistrerActiviteGoogle(user, zone, brut);
-                }
+                ecrire(() -> sessions.forEach(brut -> enregistrerActiviteGoogle(user, zone, brut)));
                 pageToken = GoogleHealthParser.nextPageToken(reponse);
                 pages++;
             } while (pageToken != null && pages < MAX_PAGES);
@@ -546,6 +555,18 @@ public class SanteSyncServiceImpl implements SanteSyncService {
         activite.setProchaineTentativeAt(null);
     }
 
+    private <T> void modifierLesJours(Utilisateur user, Map<LocalDate, T> parDate,
+            BiConsumer<SanteJour, T> appliquer) {
+        ecrire(() -> parDate.forEach((date, valeur) -> modifierLeJour(user, date,
+                jour -> appliquer.accept(jour, valeur))));
+    }
+
+    private void modifierLeJour(Utilisateur user, LocalDate date, Consumer<SanteJour> changement) {
+        SanteJour jour = jourDe(user, date);
+        changement.accept(jour);
+        santeJourRepository.save(jour);
+    }
+
     private SanteJour jourDe(Utilisateur user, LocalDate date) {
         return santeJourRepository.findByUtilisateurAndDate(user, date)
                 .orElseGet(() -> SanteJour.builder().utilisateur(user).date(date).build());
@@ -562,12 +583,14 @@ public class SanteSyncServiceImpl implements SanteSyncService {
     // restait OK pendant que les écrans affichaient des tirets. Le nombre de points écrits
     // est donc enregistré, et zéro devient un statut à part entière.
     private void marquerSucces(Utilisateur user, GoogleHealthDataType type, LocalDate jusqua, int points) {
-        SanteSyncState etat = etatDe(user, type);
-        etat.setDerniereDateSynchronisee(jusqua);
-        etat.setDerniereExecution(LocalDateTime.now(clock));
-        etat.setDernierStatut(points > 0 ? StatutSync.OK : StatutSync.VIDE);
-        etat.setDernierMessage(points + " point(s)");
-        santeSyncStateRepository.save(etat);
+        ecrire(() -> {
+            SanteSyncState etat = etatDe(user, type);
+            etat.setDerniereDateSynchronisee(jusqua);
+            etat.setDerniereExecution(LocalDateTime.now(clock));
+            etat.setDernierStatut(points > 0 ? StatutSync.OK : StatutSync.VIDE);
+            etat.setDernierMessage(points + " point(s)");
+            santeSyncStateRepository.save(etat);
+        });
         if (points == 0) {
             log.warn("SANTE_SYNC_VIDE user={} type={} : appel réussi, aucune donnée exploitable",
                     user.getUsername(), type);
@@ -576,13 +599,19 @@ public class SanteSyncServiceImpl implements SanteSyncService {
 
     private void marquerEchec(Utilisateur user, GoogleHealthDataType type, RuntimeException e) {
         StatutSync statut = classifier(e);
-        SanteSyncState etat = etatDe(user, type);
-        etat.setDerniereExecution(LocalDateTime.now(clock));
-        etat.setDernierStatut(statut);
-        etat.setDernierMessage(e.getMessage());
-        santeSyncStateRepository.save(etat);
+        ecrire(() -> {
+            SanteSyncState etat = etatDe(user, type);
+            etat.setDerniereExecution(LocalDateTime.now(clock));
+            etat.setDernierStatut(statut);
+            etat.setDernierMessage(tronquer(e.getMessage()));
+            santeSyncStateRepository.save(etat);
+        });
         log.warn("SANTE_SYNC_ECHEC user={} type={} statut={} : {}", user.getUsername(), type, statut,
                 e.getMessage());
+    }
+
+    private static String tronquer(String message) {
+        return message == null || message.length() <= MESSAGE_MAX ? message : message.substring(0, MESSAGE_MAX);
     }
 
     private StatutSync classifier(RuntimeException e) {
