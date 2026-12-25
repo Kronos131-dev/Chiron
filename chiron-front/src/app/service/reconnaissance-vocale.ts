@@ -1,5 +1,4 @@
-import { registerPlugin } from '@capacitor/core';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { libererLaMemoireGraphique } from '../util/memoire-graphique';
 
 export interface EcouteurVocal {
@@ -17,6 +16,10 @@ export interface ReconnaissanceVocale {
   arreter(): void;
 }
 
+interface Abonnement {
+  remove(): Promise<void>;
+}
+
 interface ChironVoixPlugin {
   disponible(): Promise<{ disponible: boolean }>;
   demarrer(options: { langue: string }): Promise<void>;
@@ -24,11 +27,11 @@ interface ChironVoixPlugin {
   addListener(
     evenement: 'partiel' | 'final',
     ecouteur: (donnees: { texte: string }) => void,
-  ): Promise<{ remove: () => Promise<void> }>;
+  ): Promise<Abonnement>;
   addListener(
     evenement: 'erreur',
     ecouteur: (donnees: { raison: string }) => void,
-  ): Promise<{ remove: () => Promise<void> }>;
+  ): Promise<Abonnement>;
 }
 
 const ChironVoix = registerPlugin<ChironVoixPlugin>('ChironVoix');
@@ -68,7 +71,7 @@ class ReconnaissanceWeb implements ReconnaissanceVocale {
     };
     moteur.onerror = (evenement: any) => ecouteur.erreur(String(evenement?.error ?? 'erreur'));
     moteur.onend = () => {
-      this.moteur = null;
+      if (this.moteur === moteur) this.moteur = null;
     };
 
     this.moteur = moteur;
@@ -90,7 +93,7 @@ class ReconnaissanceWeb implements ReconnaissanceVocale {
 }
 
 export class ReconnaissanceNative implements ReconnaissanceVocale {
-  private abonnements: { remove: () => Promise<void> }[] = [];
+  private abonnements: Promise<Abonnement>[] = [];
   private ecouteur: EcouteurVocal | null = null;
 
   constructor(private voix: ChironVoixPlugin = ChironVoix) {}
@@ -107,18 +110,27 @@ export class ReconnaissanceNative implements ReconnaissanceVocale {
   demarrer(langue: string, ecouteur: EcouteurVocal): void {
     this.ecouteur = ecouteur;
     libererLaMemoireGraphique();
-    this.brancher()
-      .then(() => this.voix.demarrer({ langue: langue.startsWith('en') ? 'en' : 'fr' }))
-      .catch((erreur) => ecouteur.erreur(String(erreur?.message ?? erreur)));
+    this.ouvrirLeMicro(langue.startsWith('en') ? 'en' : 'fr', ecouteur).catch((erreur) => {
+      if (this.ecouteur !== ecouteur) return;
+      this.arreter();
+      ecouteur.erreur(String(erreur?.message ?? erreur));
+    });
   }
 
-  private async brancher(): Promise<void> {
-    if (this.abonnements.length) return;
-    this.abonnements.push(
-      await this.voix.addListener('partiel', ({ texte }) => this.ecouteur?.partiel?.(texte)),
-      await this.voix.addListener('final', ({ texte }) => this.ecouteur?.final(texte)),
-      await this.voix.addListener('erreur', ({ raison }) => this.ecouteur?.erreur(raison)),
-    );
+  // WHY: se brancher sur le téléphone prend un instant. Fermer la feuille pendant ce temps ouvrait quand
+  // même le micro après coup, sans plus personne pour l'écouter ni l'arrêter.
+  private async ouvrirLeMicro(langue: string, ecouteur: EcouteurVocal): Promise<void> {
+    if (!this.abonnements.length) this.abonnements = this.sAbonner();
+    await Promise.all(this.abonnements);
+    if (this.ecouteur === ecouteur) await this.voix.demarrer({ langue });
+  }
+
+  private sAbonner(): Promise<Abonnement>[] {
+    return [
+      this.voix.addListener('partiel', ({ texte }) => this.ecouteur?.partiel?.(texte)),
+      this.voix.addListener('final', ({ texte }) => this.ecouteur?.final(texte)),
+      this.voix.addListener('erreur', ({ raison }) => this.ecouteur?.erreur(raison)),
+    ];
   }
 
   // WHY: les abonnements n'étaient jamais retirés. Deux passages sur l'écran et chaque phrase
@@ -128,7 +140,7 @@ export class ReconnaissanceNative implements ReconnaissanceVocale {
     const anciens = this.abonnements;
     this.abonnements = [];
     this.ecouteur = null;
-    for (const abonnement of anciens) abonnement.remove().catch(() => {});
+    for (const abonnement of anciens) abonnement.then((pris) => pris.remove()).catch(() => {});
   }
 }
 

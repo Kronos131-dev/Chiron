@@ -15,6 +15,7 @@ describe('ReconnaissanceNative', () => {
     vi.clearAllMocks();
     voix.addListener.mockResolvedValue({ remove: vi.fn().mockResolvedValue(undefined) });
     voix.demarrer.mockResolvedValue(undefined);
+    voix.arreter.mockResolvedValue(undefined);
   });
 
   it('rend une erreur quand le téléphone refuse le micro', async () => {
@@ -42,5 +43,32 @@ describe('ReconnaissanceNative', () => {
     new ReconnaissanceNative(voix).demarrer('fr-FR', ecouteur);
 
     await vi.waitFor(() => expect(ordre).toEqual(['memoire', 'micro']));
+  });
+
+  it('n’ouvre pas le micro quand on referme avant qu’il soit prêt', async () => {
+    const remove = vi.fn().mockResolvedValue(undefined);
+    let brancher: (abonnement: { remove: typeof remove }) => void = () => {};
+    voix.addListener.mockReturnValue(new Promise((suite) => (brancher = suite)));
+    const reconnaissance = new ReconnaissanceNative(voix);
+
+    reconnaissance.demarrer('fr-FR', ecouteur);
+    reconnaissance.arreter();
+    brancher({ remove });
+
+    await vi.waitFor(() => expect(remove).toHaveBeenCalled());
+    expect(voix.demarrer).not.toHaveBeenCalled();
+    expect(ecouteur.erreur).not.toHaveBeenCalled();
+  });
+
+  it('n’ouvre qu’un seul micro quand on appuie plusieurs fois', async () => {
+    const reconnaissance = new ReconnaissanceNative(voix);
+
+    reconnaissance.demarrer('fr-FR', { ...ecouteur });
+    reconnaissance.arreter();
+    reconnaissance.demarrer('fr-FR', { ...ecouteur });
+    reconnaissance.demarrer('fr-FR', { ...ecouteur });
+
+    await vi.waitFor(() => expect(voix.demarrer).toHaveBeenCalled());
+    expect(voix.demarrer).toHaveBeenCalledOnce();
   });
 });
