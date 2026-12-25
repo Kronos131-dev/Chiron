@@ -89,6 +89,10 @@ public class DiscussionServiceImpl implements DiscussionService {
             nouveau.issue.completeExceptionally(e);
             throw e;
         } finally {
+            // WHY: sans effet si l'issue est déjà connue. Une erreur de la JVM échappe au catch, et
+            // l'envoi en double resterait à attendre une réponse qui ne viendra jamais.
+            nouveau.issue.completeExceptionally(
+                    new AiUnavailableException("Le coach IA est temporairement indisponible.", null));
             enCours.remove(repere);
         }
     }
