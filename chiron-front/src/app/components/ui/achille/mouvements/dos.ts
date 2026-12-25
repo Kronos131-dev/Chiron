@@ -579,6 +579,12 @@ export const DOS = differer({
     azimut: 35,
     cles: repeter(hausser(0.31, 0.02, POUCES_DEVANT), HAUSSER),
   }),
+  shrugLevier: () => ({
+    porte: 'mains',
+    pivot: [0.36, 0.34, -1.05],
+    azimut: 50,
+    cles: repeter(hausser(0.33, 0.02, POUCES_DEVANT), HAUSSER),
+  }),
   shrugBarre: () => ({
     porte: 'mains',
     azimut: 40,

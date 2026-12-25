@@ -452,6 +452,7 @@ const fenduDevantLaPoulie = (part: number): Appui => ({
 });
 
 const CORDE_SUR_LE_CABLE: Triplet = [0, 0.62, 1.4];
+const CORDE_EN_HAUT: Triplet = [0, 1.45, 1.4];
 
 // WHY: coudes à hauteur d'épaule, l'avant-bras ne suit plus le câble à la fin : les mains montent vers
 // les oreilles pendant que les bras s'ouvrent, et c'est l'arrière d'épaule qui tire.
@@ -985,6 +986,16 @@ export const TIRAGES_VARIANTES = differer({
     decor: ROWING_ASSIS,
     cles: repeter(
       coudesALaHauteurDesEpaules(CORDE_SUR_LE_CABLE, [0.24, 0.17, 0.2], [1, 0.42, -0.35]),
+      TIRER,
+    ),
+  }),
+  tirageVisageAssis: () => ({
+    porte: 'jointes',
+    azimut: 58,
+    ancre: CORDE_EN_HAUT,
+    decor: ROWING_ASSIS,
+    cles: repeter(
+      coudesALaHauteurDesEpaules(CORDE_EN_HAUT, [0.24, 0.38, 0.14], [1, -0.2, -0.3]),
       TIRER,
     ),
   }),

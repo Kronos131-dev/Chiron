@@ -558,6 +558,7 @@ export class Agres {
       if (charge === 'guidee') this.guider(barre);
       return;
     }
+    if (charge === 'aucune') return;
     if (porte === 'jointes') {
       this.tenirAuMilieu(charge);
       return;

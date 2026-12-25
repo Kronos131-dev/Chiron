@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import catalogue from '../../../scripts/poses/catalogue.json';
+import { MOUVEMENTS } from '../components/ui/achille/mouvements';
 import { demonstrationDe } from './gestes';
 
 const demontrer = (nomEn: string, typeEquipement: string, mouvement = 'POUSSEE') =>
@@ -69,6 +71,24 @@ describe('demonstrationDe', () => {
       geste: 'epauleSmith',
       charge: 'guidee',
     });
+  });
+
+  it('montre une machine, jamais une barre libre, pour un exercice sur machine', () => {
+    expect(demontrer('Leverage Incline Chest Press', 'MACHINE')).toEqual({
+      geste: 'developpeMachineIncline',
+      charge: 'levier',
+    });
+    const surMachine = catalogue.filter(
+      ({ nomEn, typeEquipement }) =>
+        typeEquipement === 'MACHINE' || /\b(smith|leverage|lever|machine)\b/i.test(nomEn),
+    );
+    const enBarreLibre = surMachine.filter((exercice) => {
+      const { geste, charge } = demonstrationDe(exercice)!;
+      return charge === 'barre' || (charge === 'levier' && !MOUVEMENTS[geste].pivot);
+    });
+
+    expect(surMachine.length).toBeGreaterThan(50);
+    expect(enBarreLibre.map(({ nomEn }) => nomEn)).toEqual([]);
   });
 
   it("ne montre pas un geste avec un matériel qu'il ne connaît pas", () => {

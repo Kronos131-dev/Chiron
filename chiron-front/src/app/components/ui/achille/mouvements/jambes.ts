@@ -218,15 +218,35 @@ export const SIEGE_HAUT: Decor[] = [
   { type: 'banc', de: [0, 0.5, -0.17], a: [0, 1.22, -0.35], largeur: 0.36, dossier: true },
 ];
 
-export const presse = (bassinAuxPieds: number): Pose => ({
+const SIEGE_DE_LA_PRESSE: Decor[] = [
+  { type: 'banc', de: [0, 0.3, 0.12], a: [0, 0.24, -0.16], largeur: 0.42, dossier: true },
+  { type: 'banc', de: [0, 0.28, -0.16], a: [0, 0.88, -0.78], largeur: 0.4 },
+  { type: 'plateau', incline: 0 },
+];
+const PIEDS_A_LA_PRESSE = 0.17;
+const PIEDS_SERRES = 0.08;
+
+export const presse = (bassinAuxPieds: number, ecart = PIEDS_A_LA_PRESSE): Pose => ({
   bassin: [0, 0.42, 0],
   penche: -48,
   tete: 10,
   bras: surLeBuste([0.32, 0.88, 0.02], [0.6, 0, -1], [0, 0, 1]),
   jambe: {
-    pied: [0.17, 0.3 + bassinAuxPieds * 0.66, 0.02 + bassinAuxPieds * 0.75],
-    genou: [0.35, 1, -0.4],
-    pointe: [0.2, 0.75, -0.66],
+    pied: [ecart, 0.3 + bassinAuxPieds * 0.66, 0.02 + bassinAuxPieds * 0.75],
+    genou: [ecart * 2, 1, -0.4],
+    pointe: [ecart * 1.2, 0.75, -0.66],
+  },
+});
+
+const presseAssise = (bassinAuxPieds: number): Pose => ({
+  bassin: [0, 0.5, 0],
+  penche: -22,
+  tete: 8,
+  bras: surLeBuste([0.32, 0.88, 0.02], [0.6, 0, -1], [0, 0, 1]),
+  jambe: {
+    pied: [PIEDS_A_LA_PRESSE, 0.62, bassinAuxPieds],
+    genou: [0.3, 1, 0.1],
+    pointe: [0.15, 1, 0.06],
   },
 });
 
@@ -322,6 +342,16 @@ export const chuter = (part: number): Pose => {
 
 export const JAMBES = differer({
   squat: () => ({ porte: 'dos', azimut: 58, cles: squat(DOS) }),
+  squatLarge: () => ({
+    porte: 'dos',
+    azimut: 34,
+    cles: squat({ ...DOS, ecart: 0.34, ouverture: 34, cuisse: [4, 96] }),
+  }),
+  squatSerre: () => ({
+    porte: 'dos',
+    azimut: 34,
+    cles: squat({ ...DOS, ecart: 0.1, ouverture: 6 }),
+  }),
   squatAvant: () => ({
     porte: 'clavicules',
     azimut: 52,
@@ -480,12 +510,22 @@ export const JAMBES = differer({
   }),
   presseACuisses: () => ({
     azimut: 72,
+    decor: SIEGE_DE_LA_PRESSE,
+    cles: entre(presse(0.86), presse(0.44), LENT_A_LA_DESCENTE),
+  }),
+  presseSerree: () => ({
+    azimut: 50,
+    decor: SIEGE_DE_LA_PRESSE,
+    cles: entre(presse(0.86, PIEDS_SERRES), presse(0.44, PIEDS_SERRES), LENT_A_LA_DESCENTE),
+  }),
+  presseHorizontale: () => ({
+    azimut: 72,
     decor: [
-      { type: 'banc', de: [0, 0.3, 0.12], a: [0, 0.24, -0.16], largeur: 0.42, dossier: true },
-      { type: 'banc', de: [0, 0.28, -0.16], a: [0, 0.88, -0.78], largeur: 0.4 },
+      { type: 'banc', de: [0, 0.4, 0.16], a: [0, 0.38, -0.16], largeur: 0.42, dossier: true },
+      { type: 'banc', de: [0, 0.42, -0.18], a: [0, 1.14, -0.5], largeur: 0.4 },
       { type: 'plateau', incline: 0 },
     ],
-    cles: entre(presse(0.86), presse(0.44), LENT_A_LA_DESCENTE),
+    cles: entre(presseAssise(0.87), presseAssise(0.46), LENT_A_LA_DESCENTE),
   }),
   extensionJambes: () => ({
     azimut: 62,

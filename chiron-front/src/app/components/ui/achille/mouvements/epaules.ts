@@ -377,7 +377,7 @@ export const EPAULES = differer({
         omoplates: melanger(-10, 14, part),
         bras: enArc({
           elevation: 88,
-          plan: melanger(2, 88, part),
+          plan: melanger(2, 70, part),
           flexion: 5,
           pli: [-1 + part, 0, part],
           prise: melangerLesAxes(PRONATION, POUCES_DEVANT, part),

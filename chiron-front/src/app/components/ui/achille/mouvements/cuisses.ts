@@ -1,7 +1,15 @@
 import { differer } from '../differe';
 import { Cle, Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
-import { Sagittal, equilibrer, repeter, selon, sousLesBras, surLesPieds } from './appuis';
+import {
+  BARRE_SUR_LES_CLAVICULES,
+  Sagittal,
+  equilibrer,
+  repeter,
+  selon,
+  sousLesBras,
+  surLesPieds,
+} from './appuis';
 import {
   DEBOUT,
   LE_LONG,
@@ -16,6 +24,7 @@ import {
 import {
   BANC_ARRIERE,
   BANC_DES_OMOPLATES,
+  BARRE_DEVANT,
   BARRE_SUR_LE_DOS,
   BRAS_PENDANTS,
   CONTRE_LA_POITRINE,
@@ -233,12 +242,17 @@ const PIEDS_AU_PLATEAU: Jambe = {
   genou: [0.35, 0.6, 1],
   pointe: [0.16, 0.5, 0.86],
 };
-export const surChariot = (hauteur: number, z: number): Pose => ({
+const PIEDS_SERRES_AU_PLATEAU: Jambe = {
+  pied: [0.08, 0.22, 0.62],
+  genou: [0.12, 0.6, 1],
+  pointe: [0.04, 0.5, 0.86],
+};
+export const surChariot = (hauteur: number, z: number, jambe = PIEDS_AU_PLATEAU): Pose => ({
   bassin: [0, hauteur, z],
   penche: -30,
   tete: 16,
   bras: surLeBuste([0.27, 1.5, 0.1], [0.6, -1, 0.2], [0, 1, 0]),
-  jambe: PIEDS_AU_PLATEAU,
+  jambe,
 });
 
 export const enPendule = (recul: number, flexion: number): Jambe => {
@@ -522,6 +536,21 @@ export const CUISSES = differer({
     decor: CAISSE_BASSE,
     cles: squat({ ...DOS_CHARGE, ...SUR_LA_CAISSE, ecart: 0.24 }, S_ASSEOIR),
   }),
+  squatAvantSurCaisse: () => ({
+    porte: 'clavicules',
+    azimut: 58,
+    decor: CAISSE_BASSE,
+    cles: squat(
+      {
+        bras: BARRE_DEVANT,
+        charge: BARRE_SUR_LES_CLAVICULES,
+        ...SUR_LA_CAISSE,
+        ecart: 0.24,
+        regard: 0.7,
+      },
+      S_ASSEOIR,
+    ),
+  }),
   squatSurCaisseHalteres: () => ({
     porte: 'mains',
     azimut: 55,
@@ -616,6 +645,15 @@ export const CUISSES = differer({
     azimut: 66,
     decor: [{ type: 'chariot' }, { type: 'plateau', incline: 0 }],
     cles: entre(surChariot(1.0, 0.14), surChariot(0.59, 0.38), LENT_A_LA_DESCENTE),
+  }),
+  hackSquatSerre: () => ({
+    azimut: 44,
+    decor: [{ type: 'chariot' }, { type: 'plateau', incline: 0 }],
+    cles: entre(
+      surChariot(1.0, 0.14, PIEDS_SERRES_AU_PLATEAU),
+      surChariot(0.59, 0.38, PIEDS_SERRES_AU_PLATEAU),
+      LENT_A_LA_DESCENTE,
+    ),
   }),
   squatSissy: () => ({
     porte: 'jointes',

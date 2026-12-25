@@ -319,6 +319,14 @@ export const BANCS = differer({
       touche: [0.02, 0.206],
       poussee: 0,
     }),
+  developpeDeclineLarge: () =>
+    surLeBancAvec({
+      dossier: DECLINE,
+      pont: 14,
+      ecart: 0.5,
+      touche: [0.02, 0.206],
+      poussee: 0,
+    }),
   developpeDeclineHalteres: () =>
     surLeBancAvec({
       ...HALTERES,

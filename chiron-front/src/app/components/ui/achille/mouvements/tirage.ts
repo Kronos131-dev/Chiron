@@ -87,6 +87,23 @@ const epauleAuContact = (tronc: Appui, contact: Sagittal): [number, number] => {
 
 // WHY: la barre ne bouge pas, c'est le corps qui se place sous elle. L'épaule part de la suspension
 // bras tendus et finit assez haut pour que le menton passe la barre ; le bassin s'en déduit.
+const DISQUE_A_LA_CEINTURE: Decor[] = [
+  {
+    type: 'tige',
+    de: { os: 'bassin', ecart: [0, 0, 0.13] },
+    a: { os: 'bassin', ecart: [0, -0.32, 0.2] },
+    rayon: 0.012,
+    matiere: 'acier',
+  },
+  {
+    type: 'tige',
+    de: { os: 'bassin', ecart: [0, -0.44, 0.18] },
+    a: { os: 'bassin', ecart: [0, -0.44, 0.22] },
+    rayon: 0.16,
+    matiere: 'fonte',
+  },
+];
+
 export function seHisser({
   ecart,
   prise = PRONATION,
@@ -253,6 +270,11 @@ export const TIRAGE = differer({
   traction: () => ({
     azimut: 150,
     decor: [BARRE_FIXE],
+    cles: repeter(seHisser({ ecart: 0.42 }), SE_HISSER),
+  }),
+  tractionLestee: () => ({
+    azimut: 72,
+    decor: [BARRE_FIXE, ...DISQUE_A_LA_CEINTURE],
     cles: repeter(seHisser({ ecart: 0.42 }), SE_HISSER),
   }),
   tractionLarge: () => ({

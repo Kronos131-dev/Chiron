@@ -539,7 +539,18 @@ const auSolUnBras = (jambe?: Jambe, jambeDroite?: Jambe, torsion = 0, reste = {}
   );
 };
 
-const INCLINE_UN_BRAS: Appui = ASSIS_ADOSSE;
+const DEPART_INCLINE: Triplet = [0.4, 1.37, 0.2];
+const machineInclinee = (): Geste => ({
+  porte: 'mains',
+  pivot: [0.5, 0.5, -0.5],
+  azimut: 56,
+  decor: dessiner(ASSISE_DROITE),
+  cles: pousserDevant({
+    pose: ASSIS_ADOSSE,
+    depart: DEPART_INCLINE,
+    arrivee: [0.27, 1.6, 0.46],
+  }),
+});
 const LEVIER_COUCHE: Dossier = PLAT;
 
 export const PRESSIONS = differer({
@@ -643,20 +654,19 @@ export const PRESSIONS = differer({
     }),
   }),
   developpeMachineInclineUnBras: () =>
-    pousserUnBras(
-      {
-        porte: 'mains',
-        pivot: [0.5, 0.5, -0.5],
-        azimut: 56,
-        decor: dessiner(ASSISE_DROITE),
-        cles: pousserDevant({
-          pose: INCLINE_UN_BRAS,
-          depart: [0.4, 1.37, 0.2],
-          arrivee: [0.27, 1.6, 0.46],
-        }),
-      },
-      { ...POIGNEE_AU_REPOS, main: [0.4, 1.37, 0.2] },
-    ),
+    pousserUnBras(machineInclinee(), { ...POIGNEE_AU_REPOS, main: DEPART_INCLINE }),
+  developpeMachineIncline: machineInclinee,
+  developpeMachineDecline: () => ({
+    porte: 'mains',
+    pivot: [0.56, 2.02, 0.1],
+    azimut: 56,
+    decor: dessiner(ASSISE_DROITE),
+    cles: pousserDevant({
+      pose: ASSIS_ADOSSE,
+      depart: [0.42, 1.18, 0.2],
+      arrivee: [0.3, 0.98, 0.5],
+    }),
+  }),
   developpeMachineCouche: () => ({
     porte: 'mains',
     pivot: [0.52, 0.62, -1.3],

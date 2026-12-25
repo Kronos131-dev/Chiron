@@ -1306,6 +1306,19 @@ export const JAMBES_VARIANTES = differer({
     ),
   }),
   souleveRoumainEnDeficit: () => roumainEnDeficit(PRONATION, 0.28, [0.12, 0.1, 0.085]),
+  souleveRoumainLevier: () => ({
+    porte: 'mains',
+    pivot: [0.36, 0.34, -1.05],
+    azimut: 60,
+    cles: repeter(
+      auFilDesJambes(
+        66,
+        { tibia: 4 },
+        { ecart: 0.31, devant: [0.03, 0.03, 0.03], prise: [0, 0, 1] },
+      ),
+      EN_DESCENDANT_D_ABORD,
+    ),
+  }),
   souleveRoumainHalteresEnDeficit: () => roumainEnDeficit([-1, 0, 0.35], 0.24, [0.13, 0.12, 0.115]),
   souleveRoumainVitesse: () => ({
     ...CHARNIERES.souleveRoumainHalteres,
