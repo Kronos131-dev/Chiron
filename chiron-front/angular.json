@@ -23,7 +23,15 @@
               {
                 "glob": "**/*",
                 "input": "public",
-                "ignore": ["images/badges/*.png", "images/themes/*.png", "images/greek-bg.png"]
+                "ignore": [
+                  "images/badges/*.png",
+                  "images/badges/{ephebe,hoplite,myrmidon,heros,olympien}.webp",
+                  "images/themes/*.png",
+                  "images/themes/README.md",
+                  "images/greek-bg.png",
+                  "images/Kronos_*.png",
+                  "images/spartiate_*.png"
+                ]
               },
               {
                 "glob": "zxing_reader.wasm",
