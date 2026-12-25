@@ -1,9 +1,6 @@
 import { DataTexture, Matrix4, NearestFilter, NoColorSpace, Quaternion } from 'three';
+import { LARGEUR_DE_LA_TEXTURE, TEXELS_PAR_CORRECTIF } from './decodage';
 import { CorpsPose, Cote } from './pose';
-
-const LARGEUR_DE_LA_TEXTURE = 2048;
-const OCTETS_PAR_SOMMET = 6;
-const TEXELS_PAR_CORRECTIF = 2;
 
 // WHY: bras au zénith, la régression sort de ce qu'elle a appris et retourne les normales de
 // l'aisselle, qui vire au blanc. Mesuré sur la peau posée : bornées à 0,4, il en reste neuf
@@ -25,8 +22,7 @@ export interface Chair {
   pentes: number[];
   haut: Noyaux;
   bas: Noyaux;
-  champs: Int8Array;
-  region: Uint8Array;
+  correctifs: Uint8Array;
 }
 
 // WHY: les coefficients de régression ont été appris sur ces traits, dans cet ordre exact
@@ -89,18 +85,12 @@ export function coefficients({ haut, bas, composantes }: Chair, pose: CorpsPose)
   ]);
 }
 
-export function textureDesCorrectifs({ champs, sommets, composantes }: Chair): DataTexture {
-  const texels = sommets * composantes * TEXELS_PAR_CORRECTIF;
-  const hauteur = Math.ceil(texels / LARGEUR_DE_LA_TEXTURE);
-  const donnees = new Uint8Array(LARGEUR_DE_LA_TEXTURE * hauteur * 4).fill(128);
-  for (let sommet = 0; sommet < sommets; sommet++) {
-    for (let k = 0; k < composantes; k++) {
-      const source = (k * sommets + sommet) * OCTETS_PAR_SOMMET;
-      const but = (sommet * composantes + k) * TEXELS_PAR_CORRECTIF * 4;
-      for (let i = 0; i < OCTETS_PAR_SOMMET; i++) donnees[but + i] = champs[source + i] + 128;
-    }
-  }
-  const texture = new DataTexture(donnees, LARGEUR_DE_LA_TEXTURE, hauteur);
+export function textureDesCorrectifs({ correctifs }: Chair): DataTexture {
+  const texture = new DataTexture(
+    correctifs,
+    LARGEUR_DE_LA_TEXTURE,
+    correctifs.length / (4 * LARGEUR_DE_LA_TEXTURE),
+  );
   texture.colorSpace = NoColorSpace;
   texture.magFilter = NearestFilter;
   texture.minFilter = NearestFilter;
