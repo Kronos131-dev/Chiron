@@ -1,7 +1,5 @@
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
 
-export type Vue = 'conseillee' | 'face' | 'profil' | 'dos' | 'dessus';
-
 const HAUTEUR_DU_REGARD = 0.2;
 const PLONGEE_MAXIMALE = 1.42;
 const CONTRE_PLONGEE_MAXIMALE = -0.3;
@@ -13,18 +11,9 @@ const PASSES_DE_CADRAGE = 4;
 const EPAISSEUR_DU_CORPS = 0.085;
 const MAILLE = 0.05;
 const DUREE_DU_REGARD = 0.7;
-const DUREE_DE_L_ENTREE = 2.2;
 const FREINAGE = 3.4;
 const VITESSE_NEGLIGEABLE = 0.03;
-const VITESSE_DU_TOUR = 0.42;
 const JEU_LATERAL = 1.15;
-
-const POINTS_DE_VUE: Record<Exclude<Vue, 'conseillee'>, { azimut: number; elevation: number }> = {
-  face: { azimut: 0, elevation: 0.1 },
-  profil: { azimut: 90, elevation: 0.1 },
-  dos: { azimut: 180, elevation: 0.16 },
-  dessus: { azimut: 0, elevation: PLONGEE_MAXIMALE },
-};
 
 interface Cap {
   azimut: number;
@@ -38,7 +27,6 @@ interface Trajet {
   depart: Cap;
   arrivee: Cap;
   part: number;
-  duree: number;
 }
 
 export interface Marges {
@@ -51,7 +39,6 @@ export class Orbite {
   private conseille = 0.6;
   private trajet: Trajet | null = null;
   private elan = { azimut: 0, elevation: 0 };
-  private enTour = false;
   private cible = new Vector3(0, 0.9, 0);
   private filature = new Vector3();
   private encombrement: Vector3[] = [];
@@ -71,7 +58,7 @@ export class Orbite {
 
   get enMouvement(): boolean {
     const { azimut, elevation } = this.elan;
-    return this.enTour || !!this.trajet || Math.hypot(azimut, elevation) > VITESSE_NEGLIGEABLE;
+    return !!this.trajet || Math.hypot(azimut, elevation) > VITESSE_NEGLIGEABLE;
   }
 
   viser(azimut: number): void {
@@ -107,26 +94,14 @@ export class Orbite {
     this.camera.updateProjectionMatrix();
   }
 
-  regarderDepuis(vue: Vue): void {
-    const point =
-      vue === 'conseillee'
-        ? { azimut: this.conseille, elevation: HAUTEUR_DU_REGARD }
-        : {
-            azimut: MathUtils.degToRad(POINTS_DE_VUE[vue].azimut),
-            elevation: POINTS_DE_VUE[vue].elevation,
-          };
-    this.allerVers({ ...point, zoom: 1, x: 0, y: 0 }, DUREE_DU_REGARD);
-  }
-
-  entrer(): void {
-    const arrivee = { ...this.cap };
-    this.cap = { ...arrivee, azimut: arrivee.azimut - 1.5, elevation: 0.62, zoom: 0.7 };
-    this.allerVers(arrivee, DUREE_DE_L_ENTREE);
-  }
-
-  faireLeTour(enTour: boolean): void {
-    this.arreter();
-    this.enTour = enTour;
+  revenir(): void {
+    this.allerVers({
+      azimut: this.conseille,
+      elevation: HAUTEUR_DU_REGARD,
+      zoom: 1,
+      x: 0,
+      y: 0,
+    });
   }
 
   tourner(azimut: number, elevation: number): void {
@@ -141,7 +116,6 @@ export class Orbite {
 
   arreter(): void {
     this.trajet = null;
-    this.enTour = false;
     this.elan = { azimut: 0, elevation: 0 };
   }
 
@@ -160,7 +134,6 @@ export class Orbite {
 
   suivre(secondes: number): void {
     if (this.trajet) this.poursuivre(this.trajet, secondes);
-    if (this.enTour) this.cap.azimut += VITESSE_DU_TOUR * secondes;
     const { elan, cap } = this;
     cap.azimut += elan.azimut * secondes;
     cap.elevation = this.borner(cap.elevation + elan.elevation * secondes);
@@ -190,7 +163,7 @@ export class Orbite {
     this.camera.lookAt(centre);
   }
 
-  private allerVers(cap: Cap, duree: number): void {
+  private allerVers(cap: Cap): void {
     const tour = 2 * Math.PI;
     const ecart = ((((cap.azimut - this.cap.azimut) % tour) + tour * 1.5) % tour) - Math.PI;
     this.arreter();
@@ -198,12 +171,11 @@ export class Orbite {
       depart: { ...this.cap },
       arrivee: { ...cap, azimut: this.cap.azimut + ecart },
       part: 0,
-      duree,
     };
   }
 
   private poursuivre(trajet: Trajet, secondes: number): void {
-    trajet.part = Math.min(1, trajet.part + secondes / trajet.duree);
+    trajet.part = Math.min(1, trajet.part + secondes / DUREE_DU_REGARD);
     const part = MathUtils.smootherstep(trajet.part, 0, 1);
     for (const axe of ['azimut', 'elevation', 'zoom', 'x', 'y'] as const) {
       this.cap[axe] = MathUtils.lerp(trajet.depart[axe], trajet.arrivee[axe], part);

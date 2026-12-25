@@ -92,7 +92,6 @@ export class Catalogue implements OnInit {
     const exercices = this.catalogue.exercices();
     return exercices.etat === 'pret' ? mouvementDuJour(exercices.valeur, new Date()) : null;
   });
-  protected readonly affiche = computed(() => [this.duJour() ?? []].flat());
 
   private readonly limite = linkedSignal({ source: this.resultats, computation: () => PAR_PALIER });
   private readonly fin = viewChild<ElementRef<HTMLElement>>('fin');
@@ -143,8 +142,8 @@ export class Catalogue implements OnInit {
     return !!demonstrationDe(exercice);
   }
 
-  protected examiner(exercices: ExerciceCatalogue[]): void {
-    void this.examen.ouvrir(exercices);
+  protected examiner(exercice: ExerciceCatalogue): void {
+    void this.examen.ouvrir([exercice]);
   }
 
   protected estChoisi(id: number): boolean {

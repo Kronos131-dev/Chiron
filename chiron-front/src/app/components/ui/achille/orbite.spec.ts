@@ -100,20 +100,11 @@ describe('Orbite', () => {
   it('revient à la vue conseillée par le plus court chemin', () => {
     orbite.tourner(2 * Math.PI - 0.5, 0.4);
     const depart = orbite.azimut;
-    orbite.regarderDepuis('conseillee');
+    orbite.revenir();
     laisserFaire(2);
 
     expect(Math.abs(orbite.azimut - depart)).toBeCloseTo(0.5);
     expect(orbite.azimut % (2 * Math.PI)).toBeCloseTo(0);
-  });
-
-  it('tourne d’elle-même jusqu’à ce qu’on la reprenne en main', () => {
-    orbite.faireLeTour(true);
-    laisserFaire(1);
-    expect(orbite.azimut).toBeGreaterThan(0.2);
-
-    orbite.tourner(0.01, 0);
-    expect(orbite.enMouvement).toBe(false);
   });
 
   it('avance avec l’athlète sans changer ni l’angle ni la taille à l’écran', () => {

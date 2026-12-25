@@ -1,13 +1,4 @@
-import {
-  Component,
-  OnInit,
-  computed,
-  effect,
-  input,
-  linkedSignal,
-  numberAttribute,
-  signal,
-} from '@angular/core';
+import { Component, OnInit, computed, effect, input, numberAttribute, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorPause, phosphorPlay, phosphorX } from '@ng-icons/phosphor-icons/regular';
@@ -23,7 +14,7 @@ import { Chargement, EN_ATTENTE, suivre } from '../../util/chargement';
 import { ilYA } from '../../util/dates';
 import { ExamenService } from '../../service/examen.service';
 import { etapesDeLExecution, lignes } from '../../shared/consignes';
-import { LecteurAchille } from '../ui/achille/lecteur/lecteur';
+import { EstradeAchille } from '../ui/achille/estrade/estrade';
 import { Bouton } from '../ui/bouton/bouton';
 import { Etat } from '../ui/etat/etat';
 import { Statue } from '../ui/statue/statue';
@@ -37,9 +28,9 @@ const ANIMATIONS_REDUITES = '(prefers-reduced-motion: reduce)';
   selector: 'app-exercice-detail',
   imports: [
     Bouton,
+    EstradeAchille,
     Etat,
     HeaderComponent,
-    LecteurAchille,
     LocalizePipe,
     NgIcon,
     RouterLink,
@@ -69,15 +60,9 @@ export class ExerciceDetailComponent implements OnInit {
       ? this.api.getExerciceImageUrl(this.id(), 0, COTE_DE_LA_VIGNETTE)
       : null,
   );
-  protected readonly statueIndisponible = signal(false);
-  protected readonly geste = computed(() => {
+  protected readonly demontrable = computed(() => {
     const fiche = this.fiche();
-    return fiche && !this.statueIndisponible() ? demonstrationDe(fiche) : null;
-  });
-  protected readonly statuePrete = linkedSignal({ source: this.id, computation: () => false });
-  protected readonly consigneEnCours = linkedSignal<number, number | null>({
-    source: this.id,
-    computation: () => null,
+    return fiche && demonstrationDe(fiche) ? fiche : null;
   });
   protected readonly image = computed(() => imageDuMuscle(this.fiche()?.musclePrincipal ?? null));
   protected readonly chaleurs = computed<Chaleurs>(() => {

@@ -3,6 +3,8 @@ import { provideRouter } from '@angular/router';
 import { EMPTY, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChironApi, ExerciceDefinitionDto, PassagePrecedent } from '../../service/chiron-api';
+import { ExamenService } from '../../service/examen.service';
+import { PhotographeService } from '../../service/photographe.service';
 import { ExerciceDetailComponent } from './exercice-detail';
 
 const FICHE: ExerciceDefinitionDto = {
@@ -45,7 +47,11 @@ describe('ExerciceDetailComponent', () => {
     api.getCatalogue.mockReset().mockReturnValue(of([]));
     await TestBed.configureTestingModule({
       imports: [ExerciceDetailComponent],
-      providers: [provideRouter([]), { provide: ChironApi, useValue: api }],
+      providers: [
+        provideRouter([]),
+        { provide: ChironApi, useValue: api },
+        { provide: PhotographeService, useValue: { photo: async () => null } },
+      ],
     }).compileComponents();
   });
 
@@ -112,12 +118,18 @@ describe('ExerciceDetailComponent', () => {
     expect(texte).toContain('82,5');
   });
 
-  it('retombe sur les photos quand la statue ne peut pas se montrer', async () => {
+  it('montre le mouvement en image, et ne lance la 3D qu’à la demande', () => {
+    api.getExerciceById.mockReturnValue(
+      of({ ...FICHE, nomEn: 'Barbell Bench Press - Medium Grip' }),
+    );
+    const examiner = vi.spyOn(TestBed.inject(ExamenService), 'ouvrir').mockResolvedValue();
     const element = ouvrir();
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(element.querySelector('app-lecteur-achille')).toBeNull();
-      expect(element.querySelector('img[src="/b.jpg"]')).not.toBeNull();
+    expect(element.querySelector('app-scene-achille')).toBeNull();
+
+    element.querySelector<HTMLElement>('app-estrade-achille button')!.click();
+
+    expect(examiner).toHaveBeenCalledWith([expect.objectContaining({ id: 7 })], {
+      depuisLaFiche: true,
     });
   });
 
@@ -126,7 +138,7 @@ describe('ExerciceDetailComponent', () => {
     const element = ouvrir();
 
     expect(element.querySelector('img[src="/b.jpg"]')).not.toBeNull();
-    expect(element.querySelector('app-lecteur-achille')).toBeNull();
+    expect(element.querySelector('app-estrade-achille')).toBeNull();
   });
 
   it("propose de réessayer quand la fiche n'arrive pas", () => {

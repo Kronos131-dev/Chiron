@@ -113,14 +113,13 @@ export class ExerciceActif {
   );
   protected readonly enScene = computed(() => {
     const fiche = this.seance().fiche();
-    return fiche && demonstrationDe(fiche) ? [fiche] : [];
+    return fiche && demonstrationDe(fiche) ? fiche : null;
   });
   protected readonly disques = computed(() =>
     this.chargeALaBarre() && this.charge()
       ? disquesParCote(this.charge(), this.barre()).map(({ poids }) => poids)
       : null,
   );
-  protected readonly marges = computed(() => ({ haut: 0, bas: this.chargeALaBarre() ? 44 : 12 }));
   protected readonly disquesLisibles = computed(() =>
     (this.disques() ?? []).map((poids) => this.nombre(poids)).join(' + '),
   );

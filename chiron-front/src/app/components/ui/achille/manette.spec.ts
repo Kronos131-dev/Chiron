@@ -8,7 +8,7 @@ describe('Manette', () => {
     lancer: vi.fn(),
     zoomer: vi.fn(),
     deplacer: vi.fn(),
-    regarderDepuis: vi.fn(),
+    revenir: vi.fn(),
   };
   let manette: Manette;
 
@@ -59,11 +59,11 @@ describe('Manette', () => {
   it('revient à la vue conseillée sur un double toucher', () => {
     manette.poser(doigt(1, 200, 200, 0));
     manette.lever(doigt(1, 201, 200, 60));
-    expect(orbite.regarderDepuis).not.toHaveBeenCalled();
+    expect(orbite.revenir).not.toHaveBeenCalled();
 
     manette.poser(doigt(1, 200, 200, 180));
     manette.lever(doigt(1, 200, 200, 240));
-    expect(orbite.regarderDepuis).toHaveBeenCalledWith('conseillee');
+    expect(orbite.revenir).toHaveBeenCalled();
   });
 
   it('se conduit aussi au clavier', () => {

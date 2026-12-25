@@ -56,10 +56,8 @@
     >
       <app-estrade-achille
         class="h-88 lg:h-112 lg:rounded-panneau"
-        [exercices]="affiche()"
-        [repetitions]="4"
-        [marges]="{ haut: 0, bas: 70 }"
-        (agrandir)="examiner(affiche())"
+        [exercice]="exercice"
+        (agrandir)="examiner(exercice)"
       />
       <div class="pointer-events-none absolute inset-x-0 bottom-0 px-5 pb-4 lg:px-8 lg:pb-7">
         <p class="font-semibold text-action">{{ 'achille.duJour' | t }}</p>
@@ -151,7 +149,7 @@
                       [attr.aria-label]="
                         'achille.voirDe' | t: { nom: exercice.nomFr | localize: exercice.nomEn }
                       "
-                      (click)="examiner([exercice])"
+                      (click)="examiner(exercice)"
                     >
                       <app-vignette-exercice class="size-18" [exercice]="exercice" />
                       <span

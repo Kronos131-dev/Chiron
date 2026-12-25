@@ -65,7 +65,7 @@ export class Manette {
     if (this.aSeulementTouche(evenement)) {
       const double = evenement.timeStamp - this.dernierToucher < DOUBLE_TOUCHER_MS;
       this.dernierToucher = double ? -Infinity : evenement.timeStamp;
-      if (double) orbite.regarderDepuis('conseillee');
+      if (double) orbite.revenir();
     } else this.lancer(orbite, evenement.timeStamp);
     this.signaler();
   }

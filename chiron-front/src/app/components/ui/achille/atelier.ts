@@ -28,14 +28,12 @@ import { Agres, MatieresDesAgres, ligneDeLaBarre } from './agres';
 import { coefficients, nuanceurDeLaChair } from './chair';
 import { Contraction } from './contraction';
 import type { Corps } from './corps';
-import { Deroule, Etape, Moment, harmoniserLeGeste } from './deroule';
+import { Deroule, Moment, harmoniserLeGeste } from './deroule';
 import type { Fonderie } from './fonderie';
-import { Charge, Geste, Porte } from './geste';
+import { Charge, Geste } from './geste';
 import { debout } from './mouvements/postures';
 import { CorpsPose, Cote, Squelette } from './pose';
 import { Marges, Orbite } from './orbite';
-import { Sanctuaire } from './sanctuaire';
-import { Trace } from './trace';
 
 const DEFINITION_MAX = 2;
 const DEFINITION_MIN = 1;
@@ -49,7 +47,6 @@ const PARCOURS_A_SUIVRE = 1.1;
 const DISTANCE_DE_PRES = 1.5;
 const RAYON_DU_DISQUE = 0.21;
 const RAYON_DU_DISQUE_AU_SOL = 0.26;
-const DEMI_BARRE = 0.95;
 const BARRE_A_L_IMAGE = 0.84;
 const DEMI_PLATEAU = 0.17;
 const DEBORD_DE_LA_CHARGE: Partial<Record<Charge, number>> = {
@@ -60,10 +57,8 @@ const DEBORD_DE_LA_CHARGE: Partial<Record<Charge, number>> = {
   ballon: 0.14,
   disque: 0.18,
 };
-const PORTES_A_LA_MAIN: Porte[] = ['mains', 'jointes', 'dos', 'clavicules'];
 const MONTEE_EN_CHALEUR = 0.25;
 const LONGUEUR_DE_MAIN = 0.2;
-const POINTS_DU_TRACE = 120;
 
 const GONFLEMENT = 0.0075;
 // WHY: sans volume déclaré, three le mesure à la première image en pliant chaque sommet du corps sur le
@@ -189,7 +184,6 @@ const ouvertureDesCuisses = ({ os }: CorpsPose): number => {
 };
 
 export class Atelier {
-  vitesse = 1;
   readonly orbite: Orbite;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(CHAMP, 1, 0.1, 30);
@@ -221,10 +215,7 @@ export class Atelier {
   private taille = { largeur: 1, hauteur: 1, marges: SANS_MARGE };
   private cadence = CADENCE_VISEE;
   private chaleursDuGeste: Chaleurs = {};
-  private trajectoireVisible = false;
   private enBarre = false;
-  private sanctuaire: Sanctuaire | null = null;
-  private trace: Trace | null = null;
 
   constructor(private readonly fonderie: Fonderie) {
     const { corps, rendu, environnement } = fonderie;
@@ -274,8 +265,6 @@ export class Atelier {
   jouer(geste: Geste, charge: Charge): void {
     const { poses } = this.monter(geste, charge);
     this.cadrer(geste, charge, poses);
-    this.effacerLaTrace();
-    if (this.trajectoireVisible) this.tracer();
     this.avancer(0);
   }
 
@@ -287,7 +276,6 @@ export class Atelier {
 
   composerLaPhoto(geste: Geste, charge: Charge, chaleurs: Chaleurs, cote: number): void {
     this.monter(geste, charge);
-    this.effacerLaTrace();
     this.instant = this.momentFort;
     this.chauffer(chaleurs);
     this.orbite.ajuster(cote, cote, SANS_MARGE);
@@ -320,52 +308,13 @@ export class Atelier {
     this.avancer(0);
   }
 
-  finApres(repetitions: number): number {
-    if (repetitions === Infinity) return Infinity;
-    return repetitions * (this.deroule?.duree ?? 0) + this.momentFort;
-  }
-
-  get ecoule(): number {
-    return this.instant;
-  }
-
   chauffer(chaleurs: Chaleurs): void {
     this.chaleursDuGeste = chaleurs;
     this.attiser(1);
   }
 
-  get etapes(): Etape[] {
-    return this.deroule?.etapes ?? [];
-  }
-
   get moment(): Moment | null {
     return this.deroule?.momentA(this.instant) ?? null;
-  }
-
-  get aUneTrajectoire(): boolean {
-    const { geste } = this.joue ?? {};
-    if (!geste?.porte || !PORTES_A_LA_MAIN.includes(geste.porte) || this.etapes.length < 2)
-      return false;
-    return !geste.cles.some(({ coupe }) => coupe);
-  }
-
-  montrerLaTrajectoire(visible: boolean): void {
-    this.trajectoireVisible = visible;
-    if (visible && !this.trace) {
-      this.tracer();
-      this.avancer(0);
-    }
-    if (this.trace) this.trace.groupe.visible = visible;
-  }
-
-  reprendreA(etape: number): void {
-    if (this.deroule) this.instant = this.deroule.debutDe(etape);
-    this.avancer(0);
-  }
-
-  eleverLeSanctuaire(): void {
-    this.sanctuaire ??= new Sanctuaire(this.scene);
-    this.sol.visible = false;
   }
 
   ajuster(largeur: number, hauteur: number, marges: Marges = SANS_MARGE): void {
@@ -384,12 +333,11 @@ export class Atelier {
 
   avancer(secondes: number): void {
     if (!this.deroule) return;
-    this.instant += secondes * this.vitesse;
-    this.attiser(secondes * this.vitesse);
+    this.instant += secondes;
+    this.attiser(secondes);
     const pose = this.poseCourante();
     this.appliquer(pose);
     this.agres?.suivre(pose);
-    this.trace?.suivre(this.pointsPortes(pose));
     this.orbite.accompagner(this.enFilature ? this.bassinAuSol(pose) : new Vector3());
   }
 
@@ -403,26 +351,6 @@ export class Atelier {
     this.ajuster(this.taille.largeur, this.taille.hauteur, this.taille.marges);
   }
 
-  // WHY: une répétition se lit à partir de son premier effort. Le temps mort qui ouvre la boucle
-  // appartient à la fin de la précédente.
-  get avancement(): number {
-    const { duree, origine } = this.deroule ?? { duree: 1, origine: 0 };
-    return (((this.instant - origine) % duree) + duree) % duree;
-  }
-
-  allerA(avancement: number): void {
-    this.instant = avancement + (this.deroule?.origine ?? 0);
-    this.avancer(0);
-  }
-
-  get duree(): number {
-    return this.deroule?.duree ?? 0;
-  }
-
-  animerLeDecor(secondes: number): void {
-    this.sanctuaire?.vivre(secondes);
-  }
-
   peindre(): void {
     this.orbite.placer();
     const { azimut, centre } = this.orbite;
@@ -432,7 +360,6 @@ export class Atelier {
     this.soleil.target.position.copy(centre);
     this.scene.environmentRotation.y = azimut;
     this.agres?.effacerDevant(this.camera.position);
-    this.sanctuaire?.suivreLOeil(this.camera.position);
     this.rendu.domElement.style.opacity = `${1 - (this.moment?.voile ?? 0)}`;
     this.rendu.render(this.scene, this.camera);
   }
@@ -440,8 +367,6 @@ export class Atelier {
   fermer(): void {
     this.agres?.liberer();
     this.matieresDesAgres.liberer();
-    this.trace?.liberer();
-    this.sanctuaire?.liberer();
     this.sol.geometry.dispose();
     this.matiere.dispose();
     this.chair.dispose();
@@ -622,32 +547,6 @@ export class Atelier {
       const visee = Math.max(this.chaleursDuGeste[muscle] ?? 0, renfort[muscle] ?? 0);
       this.chaleurs.value[rang] += (visee - this.chaleurs.value[rang]) * part;
     });
-  }
-
-  private pointsPortes(corps: CorpsPose): Vector3[] {
-    if (!this.enBarre) return [corps.mains.G.prise, corps.mains.D.prise];
-    const { milieu, axe } = ligneDeLaBarre(corps);
-    axe.setLength(DEMI_BARRE + 0.01);
-    return [milieu.clone().add(axe), milieu.clone().sub(axe)];
-  }
-
-  private effacerLaTrace(): void {
-    if (!this.trace) return;
-    this.scene.remove(this.trace.groupe);
-    this.trace.liberer();
-    this.trace = null;
-  }
-
-  private tracer(): void {
-    const { deroule } = this;
-    if (!deroule || !this.aUneTrajectoire) return;
-    const passages = Array.from({ length: POINTS_DU_TRACE }, (_, rang) =>
-      this.pointsPortes(
-        this.squelette.poser(deroule.poseA((rang * deroule.duree) / POINTS_DU_TRACE)),
-      ).map((point) => point.clone()),
-    );
-    this.trace = new Trace(passages, !this.enBarre);
-    this.scene.add(this.trace.groupe);
   }
 
   private bordsDuPlateau(os: CorpsPose['os']): Vector3[] {

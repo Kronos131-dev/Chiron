@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, OnInit, computed, input, signal } from '@angular/core';
+import { Component, OnInit, computed, input } from '@angular/core';
 import { CatalogueService } from '../../../service/catalogue.service';
 import { ApercuExercice, ExerciceCatalogue } from '../../../service/chiron-api';
 import { ExamenService } from '../../../service/examen.service';
@@ -43,8 +43,6 @@ export class ApercuSeance implements OnInit {
     this.lignes().filter(({ demontrable }) => demontrable),
   );
   protected readonly fiches = computed(() => this.demontrables().map(({ fiche }) => fiche!));
-  protected readonly rang = signal<number | null>(null);
-  protected readonly enScene = computed(() => this.demontrables()[this.rang() ?? -1] ?? null);
 
   constructor(
     protected readonly catalogue: CatalogueService,

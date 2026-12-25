@@ -2,8 +2,7 @@
   #cadre
   role="img"
   tabindex="0"
-  class="block size-full cursor-grab transition-opacity duration-300 outline-none select-none active:cursor-grabbing"
-  [class]="prise()"
+  class="block size-full cursor-grab touch-none transition-opacity duration-300 outline-none select-none active:cursor-grabbing"
   [class.opacity-0]="!visible()"
   [attr.aria-label]="libelle()"
   (pointerdown)="poser($event)"

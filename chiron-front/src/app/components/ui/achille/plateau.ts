@@ -123,7 +123,6 @@ export class Plateau {
     const vivant = new Atelier(fonderie);
     const chambre = new Atelier(fonderie);
     await horsDefilement();
-    vivant.eleverLeSanctuaire();
     return { fonderie, vivant, chambre };
   }
 

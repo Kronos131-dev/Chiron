@@ -1,11 +1,8 @@
 <div class="relative paysage:hidden">
-  @if (enScene().length) {
+  @if (enScene()) {
     <app-estrade-achille
       class="-mx-5 h-[min(17rem,31svh)] lg:mx-0 lg:h-104 lg:rounded-panneau [@media(max-height:40rem)]:h-40"
-      [exercices]="enScene()"
-      [disques]="disques()"
-      [marges]="marges()"
-      [reprise]="seance().faites()"
+      [exercice]="enScene()"
       (agrandir)="examiner()"
     >
       <img [src]="image()" alt="" class="size-full object-cover opacity-70" />
