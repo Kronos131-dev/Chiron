@@ -2,7 +2,14 @@ import { Decor, Geste } from '../geste';
 import { Jambe, Pose, Triplet } from '../pose';
 import { Repetition, melanger, repeter, resoudre } from './appuis';
 import { PRONATION, lEpaule, paumeAuSol } from './membres';
-import { MAIN_SUR_LA_HANCHE, assis, chaise, debout, surLeBuste } from './postures';
+import {
+  MAIN_SUR_LA_HANCHE,
+  assis,
+  chaise,
+  debout,
+  mainsDerriereLaTete,
+  surLeBuste,
+} from './postures';
 
 const RAYON = 0.075;
 const LONGUEUR = 0.36;
@@ -213,13 +220,12 @@ const lombaires = (z: number): Pose => ({
   jambe: PIEDS_AU_SOL,
 });
 
-const MAINS_DERRIERE_LA_TETE = surLeBuste([0.09, 1.6, -0.09], [1, 0.2, 0.1], [-1, 0.3, 0]);
 const extensionThoracique = (part: number): Pose => ({
   bassin: [0, 0.115, 0],
   penche: melanger(-60, -66, part),
   dos: melanger(20, -26, part),
   tete: melanger(12, -6, part),
-  bras: MAINS_DERRIERE_LA_TETE,
+  bras: mainsDerriereLaTete([1, 0.2, 0.1]),
   jambe: { pied: [0.15, 0, 0.47], genou: [0.1, 1, 0.3] },
   objet: [0, RAYON, -0.33],
   vol: 1,

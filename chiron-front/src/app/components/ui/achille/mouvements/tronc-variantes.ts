@@ -36,15 +36,16 @@ import {
   balancier,
   lEpaule,
   melangerLesAxes,
+  paumeAuSol,
   pencherAvec,
   plierLeCoude,
-  paumeAuSol,
 } from './membres';
 import {
   JAMBE_VERROUILLEE,
   MAIN_SUR_LA_HANCHE,
   TABOURET,
   enPlanche,
+  mainsDerriereLaTete,
   surLeBuste,
   surLesOrteils,
 } from './postures';
@@ -125,8 +126,6 @@ const surUnePente = (pose: Pose, degres: number, pied: Triplet): Pose => {
 const PENTE_DU_CRUNCH_INVERSE = 24;
 const PIED_DU_BANC_INCLINE: Triplet = [0, 0.43, 0.1];
 
-const POIGNETS_DERRIERE_LA_TETE = surLeBuste([0.12, 1.6, -0.08], [1, 0.1, 0.1], [0, 1, 0]);
-
 const PENTE_DE_LA_CHAISE = 45;
 const surLeBancDeCote: Chemin = (part) => {
   const [bas, cote] = [
@@ -144,7 +143,7 @@ const surLeBancDeCote: Chemin = (part) => {
     roulis: PENTE_DE_LA_CHAISE,
     flanc: melanger(44, -6, part),
     tete: 0,
-    bras: POIGNETS_DERRIERE_LA_TETE,
+    bras: mainsDerriereLaTete([1, 0.1, 0.1]),
     jambe: jambe(1, 0.12),
     jambeDroite: jambe(-1, -0.12),
   };
