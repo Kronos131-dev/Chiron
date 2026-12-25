@@ -48,6 +48,10 @@ spring:
     # supprimées alors qu'elles étaient déjà appliquées en prod). Sans ça, Flyway
     # échoue au démarrage : « Detected applied migration not resolved locally ».
     ignore-migration-patterns: "*:missing"
+    # Les photos des exercices (V11 à V15, 197 Mo de SQL) restent hors du jar : la production les a
+    # déjà en base, et Flyway les relisait en entier à chaque démarrage. Une base vide les reçoit si
+    # le dossier est là au premier lancement ; sans lui, l'application démarre et se passe de photos.
+    locations: classpath:db/migration,filesystem:${PHOTOS_EXERCICES_DIR:photos-exercices}
 
   servlet:
     multipart:
