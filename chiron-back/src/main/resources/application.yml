@@ -18,6 +18,11 @@ spring:
     username: chiron_user
     password: chiron_password
     driver-class-name: org.postgresql.Driver
+    # WHY: une connexion gardée vingt secondes n'attend plus la base, elle attend autre chose. Le
+    # journal reçoit alors la pile d'appels de qui la tient ; sans cela, une réserve vide ne dit que
+    # le nom de ceux qui attendent.
+    hikari:
+      leak-detection-threshold: 20000
 
   # WHY: sans délai, une réponse de Google qui n'arrive jamais bloque son fil pour toujours. Vaut pour
   # les clients bâtis sur le RestClient.Builder de Spring : la santé Google et la connexion Google.

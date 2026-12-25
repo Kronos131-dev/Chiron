@@ -25,6 +25,10 @@ container, `head -80` is the useful view, not `--tail`.
 | OpenRouter `429` / `rate limit` | Quota or credit exhausted upstream. The router already retried twice |
 | OpenRouter `404` on the model id | `CHIRON_AI_MODEL` points at a withdrawn or renamed model |
 | `JWT expired` on many requests at once | Expected — tokens last 30 days and expire in cohorts |
+| `BASE_SATURATION` | Requests have waited over 10 s for a database connection. The `Apparent connection leak detected` stacks that follow name the code holding them |
+| `BASE_FUITE` | At least one connection has been held for 10 minutes straight. Nothing shows on screen yet; find its `Apparent connection leak detected` stack earlier in the log |
+| `Apparent connection leak detected` | A connection held over 20 s. A later `was returned to the pool (unleaked)` means a slow transaction, not a leak |
+| `JWT_FILTER … BASE_INDISPONIBLE`, 503 to the client | The caller could not be looked up: the database is down or its pool is empty |
 | `OutOfMemoryError` or a container restarting on its own | Check `docker stats --no-stream` and `free -m` before suspecting the code |
 
 ## Frontend and nginx

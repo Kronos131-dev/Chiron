@@ -81,6 +81,7 @@ module-local Spring configuration (`nutrition/configuration/OlympusDbConfig`).
 | `nutrition/` | Olympus integration: `client/OlympusClient`, plus a read-only JDBC pool split across `configuration/` and `persistence/` |
 | `visbody/` | body-composition PDFs from a Gmail mailbox, parsed with PDFBox |
 | `boditrax/` | CSV import |
+| `surveillance/` | `VeilleDeLaBase`: reads the connection pool every five seconds, logs `BASE_SATURATION` or `BASE_FUITE` and notifies the admins' devices |
 | `core/` | `exceptions/` (`ErrorFactory`, `ChironTechnicalException`, `GlobalExceptionHandler`), `security/` (`AuthenticatedUserService`, `AdminRule`, `TokenCipherService`), `configuration/` (`CentralMapperConfig`, `OpenApiConfig`) |
 | `security/` | `SecurityConfig`, `JwtService`, `JwtAuthenticationFilter`, `ApplicationConfig`, `WebMvcConfig` |
 

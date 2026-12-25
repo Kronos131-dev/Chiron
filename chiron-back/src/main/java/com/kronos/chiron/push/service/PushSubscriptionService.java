@@ -15,4 +15,6 @@ public interface PushSubscriptionService {
     List<String> adresses(Utilisateur utilisateur);
 
     List<PushSubscription> pourLeBilanHebdo();
+
+    List<PushSubscription> desAdministrateurs();
 }

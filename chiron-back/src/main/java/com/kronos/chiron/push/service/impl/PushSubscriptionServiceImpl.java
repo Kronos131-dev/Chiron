@@ -5,6 +5,7 @@ import com.kronos.chiron.push.dto.PushSubscriptionRequestDto;
 import com.kronos.chiron.push.model.PushSubscription;
 import com.kronos.chiron.push.persistence.PushSubscriptionRepository;
 import com.kronos.chiron.push.service.PushSubscriptionService;
+import com.kronos.chiron.utilisateur.model.Role;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -58,6 +59,12 @@ public class PushSubscriptionServiceImpl implements PushSubscriptionService {
     @Transactional(readOnly = true)
     public List<PushSubscription> pourLeBilanHebdo() {
         return pushSubscriptionRepository.findByBilanHebdoTrue();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PushSubscription> desAdministrateurs() {
+        return pushSubscriptionRepository.findByBilanHebdoTrueAndUtilisateurRole(Role.ADMIN);
     }
 
     private void verifier(PushSubscriptionRequestDto request) {
