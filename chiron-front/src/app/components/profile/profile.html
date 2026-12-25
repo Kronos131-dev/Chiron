@@ -329,6 +329,10 @@
           </ul>
         </section>
 
+        @if (estLeMien()) {
+          <app-dernier-arret />
+        }
+
         <a appBouton ton="contour" class="verre mt-4 w-full" routerLink="/agora">
           <ng-icon name="phosphorMagnifyingGlass" size="1.25rem" />
           {{ 'profile.chercher' | t }}

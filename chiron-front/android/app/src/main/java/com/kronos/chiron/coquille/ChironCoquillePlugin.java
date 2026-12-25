@@ -1,6 +1,7 @@
 package com.kronos.chiron.coquille;
 
 import android.os.SystemClock;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -29,6 +30,28 @@ public class ChironCoquillePlugin extends Plugin {
     @PluginMethod
     public void prete(PluginCall appel) {
         prete = true;
+        appel.resolve();
+    }
+
+    @PluginMethod
+    public void dernierArret(PluginCall appel) {
+        try {
+            BoiteNoire.Arret arret = BoiteNoire.dernierArret(getContext());
+            JSObject reponse = new JSObject();
+            if (arret != null) {
+                reponse.put("raison", arret.raison());
+                reponse.put("moment", arret.moment());
+                reponse.put("detail", arret.detail());
+            }
+            appel.resolve(reponse);
+        } catch (RuntimeException refus) {
+            appel.reject("Historique refusé", refus);
+        }
+    }
+
+    @PluginMethod
+    public void oublierLArret(PluginCall appel) {
+        BoiteNoire.oublier(getContext());
         appel.resolve();
     }
 }

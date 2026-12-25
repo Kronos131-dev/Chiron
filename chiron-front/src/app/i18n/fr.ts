@@ -809,7 +809,6 @@ export const fr: Record<string, string> = {
   'session.saveError': "La séance n'a pas pu être enregistrée. Vérifie ta connexion et réessaie.",
   'session.voiceSilent': 'Rien entendu. Appuie et parle plus près du micro.',
   'session.noMic': 'Micro non disponible sur ce navigateur.',
-  'session.micError': 'Erreur micro : {{error}}',
   'session.coachError': 'Chiron n’a pas pu répondre (erreur {{statut}}).',
   'session.coachUnavailable':
     "Chiron n'a pas réussi à traiter ta demande. Réessaie dans un instant.",
@@ -872,6 +871,15 @@ export const fr: Record<string, string> = {
   'profile.supprimer.titre': 'Supprimer le compte de {{user}} ?',
   'profile.supprimer.message': "Toutes ses données seront effacées. C'est définitif.",
   'profile.supprimer.action': 'Supprimer le compte',
+  'arret.titre': "L'app s'est fermée toute seule",
+  'arret.raison.crash': 'Une erreur dans Chiron.',
+  'arret.raison.natif': 'Une erreur dans un composant du téléphone.',
+  'arret.raison.memoire': 'Le téléphone manquait de mémoire.',
+  'arret.raison.blocage': "L'app ne répondait plus.",
+  'arret.raison.page': "L'affichage s'est arrêté.",
+  'arret.copier': 'Copier le détail',
+  'arret.oublier': 'Masquer',
+  'arret.copieImpossible': 'Copie impossible.',
 
   // Tresor
   'tresor.title': 'Rangs',

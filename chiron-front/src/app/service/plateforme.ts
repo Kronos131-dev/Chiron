@@ -3,7 +3,21 @@ import { Browser } from '@capacitor/browser';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 
-const ChironCoquille = registerPlugin<{ prete(): Promise<void> }>('ChironCoquille');
+export type RaisonDArret = 'crash' | 'natif' | 'memoire' | 'blocage' | 'page';
+
+export interface Arret {
+  raison: RaisonDArret;
+  moment: number;
+  detail: string;
+}
+
+interface ChironCoquillePlugin {
+  prete(): Promise<void>;
+  dernierArret(): Promise<Partial<Arret>>;
+  oublierLArret(): Promise<void>;
+}
+
+const ChironCoquille = registerPlugin<ChironCoquillePlugin>('ChironCoquille');
 
 export function estNatif(): boolean {
   return Capacitor.isNativePlatform();
@@ -87,6 +101,18 @@ export function preparerCoquilleNative(
 
 export function leverLeRideau(): void {
   if (estNatif()) ChironCoquille.prete().catch(() => {});
+}
+
+export async function dernierArret(): Promise<Arret | null> {
+  if (!estNatif()) return null;
+  const { raison, moment, detail } = await ChironCoquille.dernierArret().catch(
+    (): Partial<Arret> => ({}),
+  );
+  return raison && moment ? { raison, moment, detail: detail ?? '' } : null;
+}
+
+export function oublierLArret(): void {
+  if (estNatif()) ChironCoquille.oublierLArret().catch(() => {});
 }
 
 export function quitterApplication(): void {

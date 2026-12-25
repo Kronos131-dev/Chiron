@@ -1,0 +1,16 @@
+@if (arret(); as arret) {
+  <section class="carte mt-4 p-5" aria-labelledby="titre-arret">
+    <h2 id="titre-arret" class="sous-titre">{{ 'arret.titre' | t }}</h2>
+    <p class="mt-2">{{ 'arret.raison.' + arret.raison | t }}</p>
+    <p class="mt-1 text-[0.9375rem] text-encre-douce">{{ quand() }}</p>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <button appBouton type="button" ton="contour" taille="moyen" (click)="copier(arret)">
+        <ng-icon name="phosphorCopy" size="1.25rem" />
+        {{ 'arret.copier' | t }}
+      </button>
+      <button appBouton type="button" ton="discret" taille="moyen" (click)="fermer()">
+        {{ 'arret.oublier' | t }}
+      </button>
+    </div>
+  </section>
+}

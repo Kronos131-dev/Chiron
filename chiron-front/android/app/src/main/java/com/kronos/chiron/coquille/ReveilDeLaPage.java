@@ -23,6 +23,9 @@ public final class ReveilDeLaPage extends WebViewListener {
 
     @Override
     public boolean onRenderProcessGone(WebView page, RenderProcessGoneDetail detail) {
+        if (activite.hasWindowFocus()) {
+            BoiteNoire.noter(activite, BoiteNoire.PAGE, detail.didCrash() ? "plantage" : "memoire");
+        }
         long maintenant = SystemClock.elapsedRealtime();
         if (maintenant - dernierReveil < RECHUTE_MS) return false;
         dernierReveil = maintenant;

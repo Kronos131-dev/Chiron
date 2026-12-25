@@ -805,7 +805,6 @@ export const en: Record<string, string> = {
   'session.saveError': 'The session could not be saved. Check your connection and try again.',
   'session.voiceSilent': 'Nothing heard. Press and speak closer to the mic.',
   'session.noMic': 'Microphone not available on this browser.',
-  'session.micError': 'Mic error: {{error}}',
   'session.coachUnavailable': "Chiron couldn't process your request. Try again in a moment.",
   'session.coachOffline': 'No network. The request never left the phone.',
   'session.coachExpired': 'Session expired. Sign in again.',
@@ -868,6 +867,15 @@ export const en: Record<string, string> = {
   'profile.supprimer.titre': "Delete {{user}}'s account?",
   'profile.supprimer.message': 'All of its data will be erased. This cannot be undone.',
   'profile.supprimer.action': 'Delete the account',
+  'arret.titre': 'The app closed by itself',
+  'arret.raison.crash': 'An error in Chiron.',
+  'arret.raison.natif': 'An error in a phone component.',
+  'arret.raison.memoire': 'The phone ran out of memory.',
+  'arret.raison.blocage': 'The app stopped responding.',
+  'arret.raison.page': 'The display stopped.',
+  'arret.copier': 'Copy the details',
+  'arret.oublier': 'Hide',
+  'arret.copieImpossible': 'Could not copy.',
 
   // Tresor
   'tresor.title': 'Ranks',

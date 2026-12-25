@@ -43,6 +43,7 @@ import { ChiffreVivant } from '../ui/chiffre-vivant/chiffre-vivant';
 import { Etat } from '../ui/etat/etat';
 import { Decor } from '../ui/monde/decor/decor';
 import { Portail } from '../ui/monde/portail/portail';
+import { DernierArret } from './dernier-arret/dernier-arret';
 
 const ICONE_PAR_DEFAUT = 'default_icon.png';
 
@@ -52,6 +53,7 @@ const ICONE_PAR_DEFAUT = 'default_icon.png';
     Bouton,
     ChiffreVivant,
     Decor,
+    DernierArret,
     Etat,
     HeaderComponent,
     NgIcon,
