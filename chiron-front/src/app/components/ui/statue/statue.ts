@@ -21,10 +21,6 @@ const ECRAN_LARGE = '(min-width: 64rem)';
 const ANIMATIONS_REDUITES = '(prefers-reduced-motion: reduce)';
 const DUREE_DE_CHAUFFE_MS = 1500;
 const DECALAGE_PAR_MUSCLE_MS = 110;
-const REPOS_ENTRE_DEUX_IMAGES_MS = 30;
-const PAS_MAXIMAL_MS = 100;
-const VEILLE_MS = 8000;
-const ASSOUPISSEMENT_MS = 1200;
 const DEFINITION_MAX = 2;
 const DEJA_EN_MEMOIRE_MS = 120;
 const APRES_LE_PASSAGE_MS = 420;
@@ -53,7 +49,6 @@ function estTiede(chaleurs: Chaleurs): boolean {
 export class Statue implements OnDestroy {
   readonly cadre = input<Cadre>('buste');
   readonly panoramique = input(false, { transform: booleanAttribute });
-  readonly vivante = input(false, { transform: booleanAttribute });
   readonly chaleurs = input<Chaleurs>({});
   readonly description = input('');
 
@@ -81,8 +76,6 @@ export class Statue implements OnDestroy {
   private chauffe = 0;
   private image = 0;
   private visible = false;
-  private eveilleeJusqua = 0;
-  private vivacite = 0;
   private continuer: FrameRequestCallback | null = null;
   private guetteur: IntersectionObserver | null = null;
 
@@ -160,14 +153,13 @@ export class Statue implements OnDestroy {
 
   private animer(forge: Forge, toile: HTMLCanvasElement, cadre: Cadre, cibles: Chaleurs): void {
     const immobile = matchMedia(ANIMATIONS_REDUITES).matches;
-    const vivante = this.vivante() && !immobile;
     const { muscles } = CADRES[cadre];
     const duree = DUREE_DE_CHAUFFE_MS + muscles.length * DECALAGE_PAR_MUSCLE_MS;
     const departs = { ...this.actuelles };
     const ordre = [...muscles].sort((a, b) => (cibles[b] ?? 0) - (cibles[a] ?? 0));
     let debut = 0;
-    let derniere = 0;
     let precedente = 0;
+    let achevee = false;
 
     const braises = (ecoule: number): Braise[] =>
       muscles.map((muscle) => {
@@ -182,25 +174,16 @@ export class Statue implements OnDestroy {
     this.continuer = (instant) => {
       debut ||= instant;
       const enPause = !immobile && enDefilement();
-      if (enPause) {
-        const attente = instant - (precedente || instant);
-        debut += attente;
-        derniere += derniere && attente;
-      }
+      if (enPause) debut += instant - (precedente || instant);
       precedente = instant;
-      const chauffeEnCours = derniere - debut < duree;
-      const ecoule = immobile ? duree : instant - debut;
-      const eveillee = vivante && instant < this.eveilleeJusqua;
-      if (!enPause && (chauffeEnCours || instant - derniere >= REPOS_ENTRE_DEUX_IMAGES_MS)) {
-        if (chauffeEnCours) forge.chauffer(braises(ecoule));
+      if (!enPause) {
+        const ecoule = immobile ? duree : instant - debut;
+        forge.chauffer(braises(ecoule));
         this.ajuster(toile, cadre);
-        const pas = Math.min(instant - derniere, PAS_MAXIMAL_MS) / ASSOUPISSEMENT_MS;
-        this.vivacite = Math.min(1, Math.max(0, this.vivacite + (eveillee ? pas : -pas)));
-        forge.peindre(instant / 1000, this.vivacite);
-        derniere = immobile ? debut + duree : instant;
+        forge.peindre();
+        achevee = ecoule >= duree;
       }
-      const reste = enPause || eveillee || this.vivacite > 0 || derniere - debut < duree;
-      this.image = this.visible && reste ? requestAnimationFrame(this.continuer!) : 0;
+      this.image = this.visible && !achevee ? requestAnimationFrame(this.continuer!) : 0;
     };
   }
 
@@ -218,27 +201,14 @@ export class Statue implements OnDestroy {
     this.guetteur = new IntersectionObserver((entrees) => {
       this.visible = entrees.at(-1)!.isIntersecting;
       cancelAnimationFrame(this.image);
-      this.image = 0;
-      this.reveiller();
+      this.image = this.visible ? requestAnimationFrame(this.continuer!) : 0;
     });
     this.guetteur.observe(toile);
-    if (!this.vivante()) return;
-    window.addEventListener('pointerdown', this.reveiller, { capture: true, passive: true });
-    document.addEventListener('visibilitychange', this.reveiller);
   }
-
-  // WHY: une statue qui rougeoie sans fin occupe la carte graphique tant que l'écran est allumé, même posé
-  // sur un banc. Elle vit quelques secondes, se fige braises posées, et repart au premier toucher.
-  private readonly reveiller = (): void => {
-    this.eveilleeJusqua = performance.now() + VEILLE_MS;
-    if (this.visible && !this.image) this.image = requestAnimationFrame(this.continuer!);
-  };
 
   private eteindre(): void {
     cancelAnimationFrame(this.image);
     this.guetteur?.disconnect();
-    window.removeEventListener('pointerdown', this.reveiller, { capture: true });
-    document.removeEventListener('visibilitychange', this.reveiller);
     void this.foyer?.forge.then((forge) => forge?.eteindre());
     this.foyer = null;
   }

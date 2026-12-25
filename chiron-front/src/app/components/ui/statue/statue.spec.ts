@@ -36,9 +36,8 @@ describe('Statue', () => {
     vi.restoreAllMocks();
   });
 
-  async function monter(vivante: boolean): Promise<void> {
+  async function monter(): Promise<void> {
     fixture = TestBed.createComponent(Statue);
-    fixture.componentRef.setInput('vivante', vivante);
     fixture.componentRef.setInput('chaleurs', { PECTORAUX: 1 });
     document.body.append(fixture.nativeElement);
     fixture.detectChanges();
@@ -54,40 +53,24 @@ describe('Statue', () => {
     return forge.peindre.mock.calls.length;
   }
 
-  const vivacite = () => forge.peindre.mock.calls.at(-1)![1] as number;
+  it('chauffe une fois, puis ne dessine plus rien, même quand on touche l’écran', async () => {
+    await monter();
+    expect(await dessinsPendant(5 * UNE_SECONDE)).toBeGreaterThan(20);
+    expect(forge.chauffer.mock.calls.at(-1)![0]).toContainEqual({ chaleur: 1, montee: 1 });
 
-  it('s’endort en douceur, puis ne dessine plus rien', async () => {
-    await monter(true);
-    expect(await dessinsPendant(5 * UNE_SECONDE)).toBeGreaterThan(100);
-    expect(vivacite()).toBe(1);
+    window.dispatchEvent(new Event('pointerdown'));
 
-    await dessinsPendant(5 * UNE_SECONDE);
-    expect(vivacite()).toBe(0);
     expect(await dessinsPendant(10 * UNE_SECONDE)).toBe(0);
   });
 
-  it('se réveille au toucher et au retour à l’écran', async () => {
-    await monter(true);
-    await dessinsPendant(12 * UNE_SECONDE);
-
-    window.dispatchEvent(new Event('pointerdown'));
-    expect(await dessinsPendant(2 * UNE_SECONDE)).toBeGreaterThan(30);
-    expect(vivacite()).toBe(1);
-
-    await dessinsPendant(12 * UNE_SECONDE);
+  it('suspend sa chauffe hors de l’écran et la termine à son retour', async () => {
+    await monter();
     alEcran(false);
-    window.dispatchEvent(new Event('pointerdown'));
-    expect(await dessinsPendant(UNE_SECONDE)).toBe(0);
+    expect(await dessinsPendant(5 * UNE_SECONDE)).toBe(0);
+
     alEcran(true);
-    expect(await dessinsPendant(UNE_SECONDE)).toBeGreaterThan(20);
-  });
 
-  it('reste figée une fois chauffée quand elle n’est pas vivante', async () => {
-    await monter(false);
-    await dessinsPendant(5 * UNE_SECONDE);
-
-    window.dispatchEvent(new Event('pointerdown'));
-
+    expect(await dessinsPendant(5 * UNE_SECONDE)).toBeGreaterThan(0);
     expect(await dessinsPendant(5 * UNE_SECONDE)).toBe(0);
   });
 });

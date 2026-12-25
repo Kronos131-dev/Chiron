@@ -1,14 +1,7 @@
 import { CADRES, Cadre } from '../../../shared/statue';
 import { horsDefilement } from '../../../util/defilement';
 import { NIVEAUX_DE_CHALEUR, paletteDuMetal } from '../../../util/incandescence';
-import {
-  ENVOLER_LES_ETINCELLES,
-  ETINCELLES,
-  FAIRE_ROUGEOYER,
-  FONDRE_LES_MUSCLES,
-  PEINDRE_UNE_ETINCELLE,
-  PLEIN_CADRE,
-} from './nuanceurs';
+import { FAIRE_ROUGEOYER, FONDRE_LES_MUSCLES, PLEIN_CADRE } from './nuanceurs';
 
 export interface Braise {
   chaleur: number;
@@ -18,7 +11,6 @@ export interface Braise {
 const UNITE_MUSCLES = 0;
 const UNITE_CHALEUR = 1;
 const UNITE_METAL = 2;
-const TAILLE_DES_ETINCELLES = 1 / 190;
 const PATIENCE_MS = 10;
 
 // WHY: découper une balise <img> la décode en entier à chaque morceau, sur le fil principal : une planche
@@ -31,7 +23,6 @@ async function lireLaPlanche(cadre: Cadre): Promise<ImageBitmap | null> {
 interface Nuanceurs {
   fondre: WebGLProgram;
   rougeoyer: WebGLProgram;
-  etinceler: WebGLProgram;
 }
 
 function lancerLaCompilation(
@@ -60,7 +51,6 @@ async function compiler(gl: WebGL2RenderingContext): Promise<Nuanceurs> {
   const nuanceurs = {
     fondre: lancerLaCompilation(gl, PLEIN_CADRE, FONDRE_LES_MUSCLES),
     rougeoyer: lancerLaCompilation(gl, PLEIN_CADRE, FAIRE_ROUGEOYER),
-    etinceler: lancerLaCompilation(gl, ENVOLER_LES_ETINCELLES, PEINDRE_UNE_ETINCELLE),
   };
   const enCours = (programme: WebGLProgram) =>
     enParallele && !gl.getProgramParameter(programme, enParallele.COMPLETION_STATUS_KHR);
@@ -90,20 +80,19 @@ export class Forge {
   private readonly hauteur: number;
   private readonly fondre: WebGLProgram;
   private readonly rougeoyer: WebGLProgram;
-  private readonly etinceler: WebGLProgram;
   private readonly creuset: WebGLFramebuffer;
-  private readonly reglages = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
+  private readonly braises: WebGLUniformLocation | null;
 
   private constructor(
     private readonly gl: WebGL2RenderingContext,
-    { fondre, rougeoyer, etinceler }: Nuanceurs,
+    { fondre, rougeoyer }: Nuanceurs,
     { largeur, hauteur, muscles }: (typeof CADRES)[Cadre],
   ) {
     this.largeur = largeur;
     this.hauteur = hauteur;
     this.fondre = this.preparerLaFonte(fondre, muscles.length);
     this.rougeoyer = this.preparerLeRougeoiement(rougeoyer);
-    this.etinceler = this.preparerLesEtincelles(etinceler);
+    this.braises = gl.getUniformLocation(fondre, 'braises');
     this.reserverLesMuscles(muscles.length);
     this.chargerLeMetal();
     this.creuset = this.creerLeCreuset();
@@ -127,15 +116,6 @@ export class Forge {
     return forge;
   }
 
-  // WHY: demander l'adresse d'un réglage au pilote est un aller-retour synchrone avec le processeur
-  // graphique. Une fois par programme suffit, pas six fois par image.
-  private reglage(programme: WebGLProgram, nom: string): WebGLUniformLocation | null {
-    const connus = this.reglages.get(programme) ?? new Map<string, WebGLUniformLocation | null>();
-    this.reglages.set(programme, connus);
-    if (!connus.has(nom)) connus.set(nom, this.gl.getUniformLocation(programme, nom));
-    return connus.get(nom)!;
-  }
-
   chauffer(braises: readonly Braise[]): void {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.creuset);
@@ -143,7 +123,7 @@ export class Forge {
     gl.disable(gl.BLEND);
     gl.useProgram(this.fondre);
     gl.uniform2fv(
-      this.reglage(this.fondre, 'braises'),
+      this.braises,
       braises.flatMap(({ chaleur, montee }) => [chaleur, montee]),
     );
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -151,32 +131,18 @@ export class Forge {
     gl.generateMipmap(gl.TEXTURE_2D);
   }
 
-  peindre(instant: number, vivacite: number): void {
+  peindre(): void {
     const { gl } = this;
     const { width, height } = gl.canvas;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, width, height);
     gl.disable(gl.BLEND);
     gl.useProgram(this.rougeoyer);
-    gl.uniform1f(this.reglage(this.rougeoyer, 'instant'), instant);
-    gl.uniform1f(this.reglage(this.rougeoyer, 'vivacite'), vivacite);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (vivacite) this.envolerLesEtincelles(instant, vivacite, width);
   }
 
   eteindre(): void {
     this.gl.getExtension('WEBGL_lose_context')?.loseContext();
-  }
-
-  private envolerLesEtincelles(instant: number, vivacite: number, largeur: number): void {
-    const { gl } = this;
-    gl.useProgram(this.etinceler);
-    gl.uniform1f(this.reglage(this.etinceler, 'instant'), instant);
-    gl.uniform1f(this.reglage(this.etinceler, 'vivacite'), vivacite);
-    gl.uniform1f(this.reglage(this.etinceler, 'grain'), largeur * TAILLE_DES_ETINCELLES);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.drawArrays(gl.POINTS, 0, ETINCELLES);
   }
 
   private preparerLaFonte(programme: WebGLProgram, muscles: number): WebGLProgram {
@@ -195,13 +161,6 @@ export class Forge {
     gl.uniform1i(gl.getUniformLocation(programme, 'chaleur'), UNITE_CHALEUR);
     gl.uniform1i(gl.getUniformLocation(programme, 'metal'), UNITE_METAL);
     gl.uniform2f(gl.getUniformLocation(programme, 'taille'), this.largeur, this.hauteur);
-    return programme;
-  }
-
-  private preparerLesEtincelles(programme: WebGLProgram): WebGLProgram {
-    const { gl } = this;
-    gl.useProgram(programme);
-    gl.uniform1i(gl.getUniformLocation(programme, 'chaleur'), UNITE_CHALEUR);
     return programme;
   }
 

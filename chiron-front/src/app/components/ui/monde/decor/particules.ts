@@ -71,6 +71,8 @@ const REGLAGES: Record<Atmosphere, Reglage> = {
 
 const DEFINITION_MAX = 2;
 const REPOS_ENTRE_DEUX_IMAGES_MS = 30;
+const DUREE_MS = 8000;
+const ARRET_EN_DOUCEUR_MS = 2000;
 
 function entre([min, max]: readonly [number, number]): number {
   return min + Math.random() * (max - min);
@@ -87,6 +89,8 @@ function naitre({ rayon, montee, teintes }: Reglage): Particule {
   };
 }
 
+// WHY: ce décor reste derrière l'écran tant qu'il est ouvert. Dessiné sans fin, il occupait le processeur
+// et vidait la batterie pour un détail : il s'anime à l'arrivée, ralentit, puis se fige.
 export function animerLesParticules(toile: HTMLCanvasElement, atmosphere: Atmosphere): () => void {
   const pinceau = toile.getContext('2d');
   if (!pinceau || matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
@@ -95,12 +99,18 @@ export function animerLesParticules(toile: HTMLCanvasElement, atmosphere: Atmosp
   const particules = Array.from({ length: reglage.nombre }, () => naitre(reglage));
   let image = 0;
   let precedente = 0;
+  let debut = 0;
+  let temps = 0;
 
   const peindre = (instant: number) => {
-    image = requestAnimationFrame(peindre);
+    debut ||= instant;
+    const reste = DUREE_MS - (instant - debut);
+    image = reste > 0 ? requestAnimationFrame(peindre) : 0;
     if (instant - precedente < REPOS_ENTRE_DEUX_IMAGES_MS) return;
-    const ecoule = Math.min(0.1, (instant - (precedente || instant)) / 1000);
+    const allure = Math.min(1, Math.max(0, reste / ARRET_EN_DOUCEUR_MS));
+    const ecoule = Math.min(0.1, (instant - (precedente || instant)) / 1000) * allure;
     precedente = instant;
+    temps += ecoule;
     const definition = Math.min(devicePixelRatio, DEFINITION_MAX);
     const largeur = toile.clientWidth;
     const hauteur = toile.clientHeight;
@@ -113,12 +123,12 @@ export function animerLesParticules(toile: HTMLCanvasElement, atmosphere: Atmosp
     pinceau.clearRect(0, 0, largeur, hauteur);
     pinceau.globalCompositeOperation = 'lighter';
     for (const particule of particules) {
-      const temps = instant / 1000 + particule.phase;
+      const age = temps + particule.phase;
       particule.y = (particule.y - (particule.montee * ecoule) / hauteur + 1) % 1;
-      const x = particule.x * largeur + Math.sin(temps * 0.6) * reglage.derive;
+      const x = particule.x * largeur + Math.sin(age * 0.6) * reglage.derive;
       const y = particule.y * hauteur;
       const bords = Math.sin(particule.y * Math.PI);
-      const force = bords * (0.55 + 0.45 * Math.sin(temps * reglage.scintillement));
+      const force = bords * (0.55 + 0.45 * Math.sin(age * reglage.scintillement));
       pinceau.fillStyle = `rgba(${particule.teinte}, ${(force * 0.22).toFixed(3)})`;
       pinceau.beginPath();
       pinceau.arc(x, y, particule.rayon * 3, 0, Math.PI * 2);
@@ -132,6 +142,7 @@ export function animerLesParticules(toile: HTMLCanvasElement, atmosphere: Atmosp
 
   const guetteur = new IntersectionObserver((entrees) => {
     cancelAnimationFrame(image);
+    debut = 0;
     image = entrees.at(-1)!.isIntersecting ? requestAnimationFrame(peindre) : 0;
   });
   guetteur.observe(toile);
