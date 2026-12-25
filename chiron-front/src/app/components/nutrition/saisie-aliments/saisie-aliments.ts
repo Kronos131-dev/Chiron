@@ -1,15 +1,6 @@
-import {
-  Component,
-  booleanAttribute,
-  OnInit,
-  computed,
-  input,
-  model,
-  output,
-  signal,
-} from '@angular/core';
+import { Component, computed, input, model, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { phosphorBarcode, phosphorSparkle } from '@ng-icons/phosphor-icons/regular';
+import { phosphorBarcode } from '@ng-icons/phosphor-icons/regular';
 import { Observable, Subscription, forkJoin, map, of } from 'rxjs';
 import { ChironApi } from '../../../service/chiron-api';
 import { DialogueService } from '../../../service/dialogue.service';
@@ -17,6 +8,7 @@ import { I18nService } from '../../../service/i18n.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import {
   Aliment,
+  DESCRIPTION_MAX,
   LigneRepas,
   LigneSaisie,
   MomentRepas,
@@ -32,41 +24,35 @@ import { LignesRepas } from '../lignes-repas/lignes-repas';
 import { RechercheAliment } from '../recherche-aliment/recherche-aliment';
 import { Scanner } from '../scanner/scanner';
 
-export const DESCRIPTION_MAX = 1000;
-
 @Component({
   selector: 'app-saisie-aliments',
   imports: [Bouton, Champ, LignesRepas, NgIcon, RechercheAliment, Redaction, Saisie, TranslatePipe],
-  providers: [provideIcons({ phosphorBarcode, phosphorSparkle })],
+  providers: [provideIcons({ phosphorBarcode })],
   templateUrl: './saisie-aliments.html',
   host: { class: 'block' },
 })
-export class SaisieAliments implements OnInit {
+export class SaisieAliments {
   protected readonly DESCRIPTION_MAX = DESCRIPTION_MAX;
   readonly libelle = input.required<string>();
   readonly titreLignes = input.required<string>();
   readonly moment = input<MomentRepas | null>(null);
-  readonly directe = input(false, { transform: booleanAttribute });
-  readonly probleme = model('');
   readonly lignes = model.required<LigneSaisie[]>();
-  readonly texte = model('');
-  readonly photos = model<string[]>([]);
-  readonly description = output<Redige>();
 
   protected readonly recherche = signal('');
   protected readonly descriptionOuverte = signal(false);
+  protected readonly chercheOuverte = computed(
+    () => !!this.recherche().trim() || (!this.lignes().length && !this.descriptionOuverte()),
+  );
+  protected readonly texte = signal('');
+  protected readonly photos = signal<string[]>([]);
+  protected readonly probleme = signal('');
   protected readonly analyse = signal<Subscription | null>(null);
-  protected readonly noteDirectement = computed(() => this.directe() && !this.lignes().length);
 
   constructor(
     private api: ChironApi,
     private dialogue: DialogueService,
     private i18n: I18nService,
   ) {}
-
-  ngOnInit(): void {
-    if (this.texte() || this.photos().length) this.descriptionOuverte.set(true);
-  }
 
   lignesEnregistrables(): Observable<LigneRepas[]> {
     return forkJoin(this.lignes().map((ligne) => this.enregistrable(ligne)));
@@ -77,15 +63,11 @@ export class SaisieAliments implements OnInit {
     this.recherche.set('');
   }
 
-  protected envoyer(redige: Redige): void {
+  protected decrire(): void {
+    this.texte.set(this.recherche().trim());
     this.probleme.set('');
-    if (this.noteDirectement()) this.description.emit(redige);
-    else this.analyser(redige);
-  }
-
-  protected interrompre(): void {
-    this.analyse()?.unsubscribe();
-    this.analyse.set(null);
+    this.descriptionOuverte.set(true);
+    this.recherche.set('');
   }
 
   protected scanner(ligne?: LigneSaisie): void {
@@ -96,7 +78,8 @@ export class SaisieAliments implements OnInit {
     });
   }
 
-  private analyser(redige: Redige): void {
+  protected analyser(redige: Redige): void {
+    this.probleme.set('');
     const analyse = new Subscription();
     this.analyse.set(analyse);
     analyse.add(
@@ -116,6 +99,11 @@ export class SaisieAliments implements OnInit {
         },
       }),
     );
+  }
+
+  protected interrompre(): void {
+    this.analyse()?.unsubscribe();
+    this.analyse.set(null);
   }
 
   private reprendre({ texte, photos }: Redige, probleme: string): void {

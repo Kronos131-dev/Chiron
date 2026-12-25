@@ -1755,8 +1755,8 @@ export const fr: Record<string, string> = {
 
   'saisie.chercher': 'Riz, poulet, banane…',
   'saisie.scanner': 'Scanner',
-  'saisie.decrire': "Décrire à l'IA",
-  'saisie.decrireTitre': "Décris tout d'un coup",
+  'saisie.introuvable': "Introuvable ? Décris-le à l'IA",
+  'saisie.decrireTitre': 'Décris ce que tu ne trouves pas',
   'saisie.decrireAide':
     "L'IA trouve les aliments et leurs grammes. Tu peux écrire, dicter ou prendre une photo.",
 

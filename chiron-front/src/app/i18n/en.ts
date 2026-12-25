@@ -1740,8 +1740,8 @@ export const en: Record<string, string> = {
 
   'saisie.chercher': 'Rice, chicken, banana…',
   'saisie.scanner': 'Scan',
-  'saisie.decrire': 'Describe to AI',
-  'saisie.decrireTitre': 'Describe it all at once',
+  'saisie.introuvable': 'Can’t find it? Describe it to the AI',
+  'saisie.decrireTitre': 'Describe what you cannot find',
   'saisie.decrireAide':
     'The AI finds the foods and their grams. You can type, dictate or take a photo.',
 

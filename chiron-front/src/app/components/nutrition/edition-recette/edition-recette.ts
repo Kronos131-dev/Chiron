@@ -10,6 +10,7 @@ import {
   Recette,
   ligneDepuisAliment,
   macrosDeLaLigne,
+  momentPour,
   sommeDesMacros,
 } from '../../../shared/nutrition';
 import { nombreLisible } from '../../../util/nombre';
@@ -29,6 +30,7 @@ const UN_REPAS = 1;
   templateUrl: './edition-recette.html',
 })
 export class EditionRecette {
+  protected readonly moment = momentPour(new Date());
   protected readonly nom = signal('');
   protected readonly lignes = signal<LigneSaisie[]>([]);
   protected readonly envoi = signal(false);

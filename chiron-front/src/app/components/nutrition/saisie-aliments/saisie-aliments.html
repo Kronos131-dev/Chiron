@@ -1,15 +1,28 @@
-<app-champ class="block" [libelle]="libelle()">
-  <input
-    #champ
-    appSaisie
-    type="search"
-    autocomplete="off"
-    [placeholder]="'saisie.chercher' | t"
-    [value]="recherche()"
-    (input)="recherche.set(champ.value)"
-  />
-</app-champ>
-@if (recherche().trim() || !lignes().length) {
+<div class="flex items-end gap-2">
+  <app-champ class="block min-w-0 flex-1" [libelle]="libelle()">
+    <input
+      #champ
+      appSaisie
+      type="search"
+      autocomplete="off"
+      [placeholder]="'saisie.chercher' | t"
+      [value]="recherche()"
+      (input)="recherche.set(champ.value)"
+    />
+  </app-champ>
+  <button
+    appBouton
+    type="button"
+    ton="contour"
+    taille="moyen"
+    class="min-h-13 shrink-0"
+    (click)="scanner()"
+  >
+    <ng-icon name="phosphorBarcode" size="1.375rem" aria-hidden="true" />
+    {{ 'saisie.scanner' | t }}
+  </button>
+</div>
+@if (chercheOuverte()) {
   <app-recherche-aliment
     class="mt-2"
     [texte]="recherche()"
@@ -17,51 +30,31 @@
     (choisies)="ajouter($event)"
   />
 }
-
-<div class="mt-3 grid grid-cols-[3fr_4fr] gap-2">
+@if (recherche().trim() && !descriptionOuverte()) {
   <button
     appBouton
     type="button"
-    ton="contour"
+    ton="discret"
     taille="moyen"
-    class="gap-1.5 px-2! whitespace-nowrap"
-    (click)="scanner()"
+    class="-ml-3 text-encre-douce"
+    (click)="decrire()"
   >
-    <ng-icon name="phosphorBarcode" size="1.25rem" aria-hidden="true" />
-    {{ 'saisie.scanner' | t }}
+    {{ 'saisie.introuvable' | t }}
   </button>
-  <button
-    appBouton
-    type="button"
-    ton="contour"
-    taille="moyen"
-    class="gap-1.5 px-2! whitespace-nowrap"
-    aria-controls="description-ia"
-    [attr.aria-expanded]="descriptionOuverte()"
-    (click)="descriptionOuverte.set(!descriptionOuverte())"
-  >
-    <ng-icon name="phosphorSparkle" size="1.25rem" aria-hidden="true" />
-    {{ 'saisie.decrire' | t }}
-  </button>
-</div>
+}
 
 @if (descriptionOuverte()) {
-  <section
-    id="description-ia"
-    class="mt-3 rounded-panneau bg-surface-haute p-4"
-    aria-labelledby="titre-ia"
-  >
+  <section class="mt-3 rounded-panneau bg-surface-haute p-4" aria-labelledby="titre-ia">
     <h4 id="titre-ia" class="font-semibold">{{ 'saisie.decrireTitre' | t }}</h4>
     <p class="mt-0.5 mb-3 text-[0.9375rem] text-encre-douce">{{ 'saisie.decrireAide' | t }}</p>
     <app-redaction
       [invite]="'saisie.decrireTitre' | t"
       [exemple]="'nutrition.exemple' | t"
       [longueurMax]="DESCRIPTION_MAX"
-      [directe]="noteDirectement()"
       [enCours]="!!analyse()"
       [(texte)]="texte"
       [(photos)]="photos"
-      (envoi)="envoyer($event)"
+      (envoi)="analyser($event)"
       (arret)="interrompre()"
     />
     @if (analyse()) {

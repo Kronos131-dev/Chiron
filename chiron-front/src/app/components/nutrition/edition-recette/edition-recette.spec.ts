@@ -1,6 +1,6 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { Observable, Subject, of } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChironApi } from '../../../service/chiron-api';
 import { DialogueService } from '../../../service/dialogue.service';
@@ -56,7 +56,10 @@ describe('EditionRecette', () => {
   const ouvrirFeuille = vi.fn(() => ({ closed: of(SKYR) }));
   const api = {
     chercherAliments: vi.fn(() => of([])),
-    analyserRepas: vi.fn(() => of(ANALYSE)),
+    getAlimentsRecents: vi.fn(() =>
+      of([{ aliment: SKYR, quantiteG: 150, unite: 'G', quantite: 150 }]),
+    ),
+    analyserRepas: vi.fn((): Observable<LigneAnalysee[]> => of(ANALYSE)),
     creerAliment: vi.fn(() => of({ ...RIZ, id: 900, nom: 'Yaourt grec' })),
     enregistrerRecette: vi.fn(() => of({})),
   };
@@ -71,8 +74,11 @@ describe('EditionRecette', () => {
     champ.dispatchEvent(new Event('input'));
     fixture.detectChanges();
   };
+  const chercher = (texte: string) =>
+    ecrire(page().querySelector<HTMLInputElement>('input[type="search"]')!, texte);
   const analyser = () => {
-    toucher(/Décrire à l'IA/);
+    chercher('yaourt grec');
+    toucher(/Décris-le à l'IA/);
     ecrire(page().querySelector('textarea')!, 'du riz et un yaourt grec de 150 g');
     page().querySelector<HTMLButtonElement>('button[aria-label="Envoyer"]')!.click();
     fixture.detectChanges();
@@ -143,13 +149,37 @@ describe('EditionRecette', () => {
     );
   });
 
-  it("ne mélange pas la recherche d'un aliment et la description à l'IA", () => {
+  it("ne propose l'IA qu'après une recherche, avec le texte déjà écrit", () => {
+    expect(page().textContent).not.toContain('IA');
     expect(page().querySelector('textarea')).toBeNull();
-    expect(page().querySelector<HTMLInputElement>('input[type="search"]')!.placeholder).toBe(
-      'Riz, poulet, banane…',
+    chercher('gâteau de mamie');
+    toucher(/Décris-le à l'IA/);
+
+    expect(page().querySelector('textarea')!.value).toBe('gâteau de mamie');
+    expect(page().querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('');
+  });
+
+  it("garde le texte quand l'analyse échoue", () => {
+    const reponse = new Subject<LigneAnalysee[]>();
+    api.analyserRepas.mockReturnValueOnce(reponse);
+    analyser();
+    reponse.error(new Error('réseau'));
+    fixture.detectChanges();
+
+    expect(page().textContent).toContain("L'analyse n'a pas abouti");
+    expect(page().querySelector('textarea')!.value).toBe('du riz et un yaourt grec de 150 g');
+  });
+
+  it('propose les produits déjà utilisés', () => {
+    toucher(/Skyr nature/);
+    toucher(/^\s*Enregistrer/);
+
+    expect(api.enregistrerRecette).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ingredients: [expect.objectContaining({ alimentId: 512, quantiteG: 150 })],
+      }),
+      undefined,
     );
-    toucher(/Décrire à l'IA/);
-    expect(page().querySelector('textarea')!.placeholder).toContain('200 g de poulet');
   });
 
   it('ramène une ancienne recette de plusieurs portions à un seul repas', () => {

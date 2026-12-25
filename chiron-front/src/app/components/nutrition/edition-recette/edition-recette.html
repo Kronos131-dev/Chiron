@@ -15,6 +15,7 @@
     class="mt-4"
     [libelle]="'recettes.ajouterIngredient' | t"
     [titreLignes]="'recettes.ingredients' | t"
+    [moment]="moment"
     [(lignes)]="lignes"
   />
   @if (lignes().length) {
