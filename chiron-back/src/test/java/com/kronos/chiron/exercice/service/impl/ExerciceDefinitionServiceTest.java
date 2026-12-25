@@ -18,9 +18,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.Resource;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 
@@ -35,6 +39,8 @@ class ExerciceDefinitionServiceTest {
     private ExerciceDefinitionRepository repository;
     @Mock
     private RechercheExercices recherche;
+    @Spy
+    private Clock clock = Clock.system(ZoneId.of("Europe/Paris"));
 
     @InjectMocks
     private ExerciceDefinitionServiceImpl service;
@@ -119,6 +125,19 @@ class ExerciceDefinitionServiceTest {
         // Then
         assertThat(catalogue).extracting(ExerciceCatalogueDto::id).containsExactly(2L, 1L);
         assertThat(catalogue).extracting(ExerciceCatalogueDto::photo).containsExactly(false, true);
+    }
+
+    @Test
+    void catalogue_reluDansLesDixMinutes_neRelitPasLaBase() {
+        Instant depart = Instant.parse("2026-12-25T10:00:00Z");
+        when(clock.instant()).thenReturn(depart, depart.plusSeconds(599), depart.plusSeconds(600));
+        when(repository.findAll()).thenReturn(List.of(buildDef(1L, "Abdos", "Abs", MuscleGroup.ABDOMINAUX)));
+
+        assertThat(service.catalogue()).isSameAs(service.catalogue());
+        verify(repository).findAll();
+
+        service.catalogue();
+        verify(repository, times(2)).findAll();
     }
 
     // ── getById ───────────────────────────────────────────────────────────────

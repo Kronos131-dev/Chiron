@@ -21,6 +21,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -32,12 +35,16 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ExerciceDefinitionServiceImpl implements ExerciceDefinitionService {
 
+    private static final Duration VALIDITE_DU_CATALOGUE = Duration.ofMinutes(10);
     private static final int RESULTATS_MAX = 50;
     private static final int LARGEUR_MIN = 80;
     private static final int LARGEUR_MAX = 960;
 
     private final ExerciceDefinitionRepository repository;
     private final RechercheExercices recherche;
+    private final Clock clock;
+
+    private volatile CatalogueGarde catalogueGarde;
 
     @Transactional(readOnly = true)
     @Override
@@ -62,6 +69,16 @@ public class ExerciceDefinitionServiceImpl implements ExerciceDefinitionService 
     @Transactional(readOnly = true)
     @Override
     public List<ExerciceCatalogueDto> catalogue() {
+        CatalogueGarde garde = catalogueGarde;
+        Instant maintenant = clock.instant();
+        if (garde == null || !maintenant.isBefore(garde.expire())) {
+            garde = new CatalogueGarde(lireLeCatalogue(), maintenant.plus(VALIDITE_DU_CATALOGUE));
+            catalogueGarde = garde;
+        }
+        return garde.fiches();
+    }
+
+    private List<ExerciceCatalogueDto> lireLeCatalogue() {
         return repository.findAll().stream()
                 .sorted(Comparator.comparing(ExerciceDefinition::getUsageCount).reversed()
                         .thenComparing(ExerciceDefinition::nomAffiche, String.CASE_INSENSITIVE_ORDER))
@@ -156,5 +173,8 @@ public class ExerciceDefinitionServiceImpl implements ExerciceDefinitionService 
                 e.getGifPath() != null,
                 e.getCardioType(),
                 e.getWodType());
+    }
+
+    private record CatalogueGarde(List<ExerciceCatalogueDto> fiches, Instant expire) {
     }
 }
