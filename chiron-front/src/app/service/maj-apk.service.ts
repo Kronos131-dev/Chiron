@@ -12,6 +12,7 @@ const ETIQUETTE = /^android-v1\.(\d+)$/;
 const CLE_REFUS = 'chiron.majApkRefusee';
 const JOUR_MS = 86_400_000;
 const ENTRE_DEUX_CONTROLES_MS = 600_000;
+const CADENCE_MS = 60_000;
 
 export interface VersionPubliee {
   version: string;
@@ -56,16 +57,16 @@ export class MajApkService {
   init(): void {
     if (!estNatif()) return;
     void this.navigation.premierEcran.then(() => this.verifier());
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') void this.verifier();
-    });
+    document.addEventListener('visibilitychange', () => this.verifierSiVisible());
+    // WHY: une version publiée pendant que l'application est ouverte, ou un contrôle tombé pendant une
+    // séance, attendrait sinon que l'athlète quitte l'application puis y revienne.
+    setInterval(() => this.verifierSiVisible(), CADENCE_MS);
   }
 
   async verifier(): Promise<void> {
     const maintenant = Date.now();
-    const refusee = maintenant - Number(localStorage.getItem(CLE_REFUS) ?? 0) < JOUR_MS;
     const tropTot = maintenant - this.dernierControle < ENTRE_DEUX_CONTROLES_MS;
-    if (refusee || tropTot || this.occupe()) return;
+    if (tropTot || this.occupe()) return;
     this.dernierControle = maintenant;
     try {
       const [installee, reponse] = await Promise.all([
@@ -73,11 +74,21 @@ export class MajApkService {
         fetch(DERNIERE_VERSION),
       ]);
       const version = reponse.ok ? versionAInstaller(await reponse.json(), installee) : null;
-      if (version) await this.proposer(version);
-      else if (!reponse.ok) this.dernierControle = 0;
+      if (version && !this.refusee(version)) await this.proposer(version);
     } catch {
       this.dernierControle = 0;
     }
+  }
+
+  private verifierSiVisible(): void {
+    if (document.visibilityState === 'visible') void this.verifier();
+  }
+
+  // WHY: le pipeline publie plusieurs versions par jour. Un refus ne vaut que pour la version vue :
+  // retenir la seule date ferait taire pendant un jour toutes celles qui la suivent.
+  private refusee({ version }: VersionPubliee): boolean {
+    const [refusee, date] = (localStorage.getItem(CLE_REFUS) ?? '').split(' ');
+    return refusee === version && Date.now() - Number(date) < JOUR_MS;
   }
 
   // WHY: une fenêtre qui surgit pendant une séance ou par-dessus une saisie ferait perdre le fil.
@@ -95,7 +106,7 @@ export class MajApkService {
     this.dialogue
       .ouvrirFeuille<boolean, VersionPubliee>(MiseAJour, version)
       .closed.subscribe((lancee) => {
-        if (!lancee) localStorage.setItem(CLE_REFUS, String(Date.now()));
+        if (!lancee) localStorage.setItem(CLE_REFUS, `${version.version} ${Date.now()}`);
       });
   }
 }

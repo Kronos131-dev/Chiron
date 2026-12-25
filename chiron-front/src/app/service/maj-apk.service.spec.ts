@@ -1,4 +1,5 @@
 import { Dialog } from '@angular/cdk/dialog';
+import { Capacitor } from '@capacitor/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,14 +36,16 @@ describe('MajApkService', () => {
   const fermeture = new Subject<boolean | undefined>();
   const ouvrirFeuille = vi.fn(() => ({ closed: fermeture }));
   let url: string;
+  let derniere: string;
   let service: MajApkService;
 
   beforeEach(() => {
     localStorage.clear();
     ouvrirFeuille.mockClear();
     url = '/';
+    derniere = 'android-v1.210';
     vi.stubGlobal('fetch', () =>
-      Promise.resolve({ ok: true, json: () => Promise.resolve(publication('android-v1.210')) }),
+      Promise.resolve({ ok: true, json: () => Promise.resolve(publication(derniere)) }),
     );
     TestBed.configureTestingModule({
       providers: [
@@ -52,7 +55,10 @@ describe('MajApkService', () => {
         },
         { provide: DialogueService, useValue: { ouvrirFeuille } },
         { provide: Dialog, useValue: { openDialogs: [] } },
-        { provide: NavigationService, useValue: { url: () => url } },
+        {
+          provide: NavigationService,
+          useValue: { url: () => url, premierEcran: Promise.resolve() },
+        },
       ],
     });
     service = TestBed.inject(MajApkService);
@@ -72,6 +78,43 @@ describe('MajApkService', () => {
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 86_400_000);
     await service.verifier();
     expect(ouvrirFeuille).toHaveBeenCalledTimes(2);
+    vi.restoreAllMocks();
+  });
+
+  it('propose une version plus récente malgré le refus de la précédente', async () => {
+    await service.verifier();
+    fermeture.next(false);
+    derniere = 'android-v1.211';
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 3_600_000);
+
+    await service.verifier();
+
+    expect(ouvrirFeuille).toHaveBeenCalledTimes(2);
+    vi.restoreAllMocks();
+  });
+
+  it('ignore la date seule qu une ancienne version a laissée', async () => {
+    localStorage.setItem('chiron.majApkRefusee', String(Date.now()));
+
+    await service.verifier();
+
+    expect(ouvrirFeuille).toHaveBeenCalledOnce();
+  });
+
+  it('propose une version publiée pendant que l application reste ouverte', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    derniere = 'android-v1.209';
+    service.init();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(ouvrirFeuille).not.toHaveBeenCalled();
+
+    derniere = 'android-v1.210';
+    await vi.advanceTimersByTimeAsync(600_000);
+    await vi.dynamicImportSettled();
+
+    expect(ouvrirFeuille).toHaveBeenCalledOnce();
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
