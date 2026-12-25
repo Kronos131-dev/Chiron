@@ -14,6 +14,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { CADRES, Cadre, Chaleurs } from '../../../shared/statue';
+import { enDefilement, horsDefilement } from '../../../util/defilement';
 import { Braise, Forge } from './forge';
 
 const ECRAN_LARGE = '(min-width: 64rem)';
@@ -24,7 +25,7 @@ const REPOS_ENTRE_DEUX_IMAGES_MS = 30;
 const DEFINITION_MAX = 2;
 const DEJA_EN_MEMOIRE_MS = 120;
 const APRES_LE_PASSAGE_MS = 420;
-const APRES_LE_DEFILEMENT_MS = 140;
+const AVANCE = '200px';
 
 function ralentir(avancement: number): number {
   return 1 - (1 - avancement) ** 3;
@@ -79,14 +80,11 @@ export class Statue implements OnDestroy {
   private visible = false;
   private continuer: FrameRequestCallback | null = null;
   private guetteur: IntersectionObserver | null = null;
-  private dernierDefilement = -Infinity;
-  private readonly auDefilement = () => (this.dernierDefilement = performance.now());
 
   constructor(ecrans: BreakpointObserver) {
     this.ecranLarge = toSignal(ecrans.observe(ECRAN_LARGE).pipe(map(({ matches }) => matches)), {
       initialValue: ecrans.isMatched(ECRAN_LARGE),
     });
-    window.addEventListener('scroll', this.auDefilement, { passive: true });
     afterRenderEffect(() => {
       this.rallumages();
       const cadre = this.cadrage();
@@ -99,7 +97,6 @@ export class Statue implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    window.removeEventListener('scroll', this.auDefilement);
     this.chauffe++;
     this.eteindre();
   }
@@ -135,7 +132,25 @@ export class Statue implements OnDestroy {
   // suite. Le faire pendant le passage d'un écran à l'autre le faisait saccader.
   private async allumerAuCalme(toile: HTMLCanvasElement, cadre: Cadre): Promise<Forge | null> {
     await new Promise((suite) => setTimeout(suite, APRES_LE_PASSAGE_MS));
+    await this.approche(toile);
+    await horsDefilement();
     return toile.isConnected ? Forge.allumer(toile, cadre) : null;
+  }
+
+  private approche(toile: HTMLCanvasElement): Promise<void> {
+    return new Promise((suite) => {
+      this.guetteur?.disconnect();
+      const guetteur = new IntersectionObserver(
+        (entrees) => {
+          if (!entrees.at(-1)!.isIntersecting) return;
+          guetteur.disconnect();
+          suite();
+        },
+        { rootMargin: AVANCE },
+      );
+      guetteur.observe(toile);
+      this.guetteur = guetteur;
+    });
   }
 
   private animer(forge: Forge, toile: HTMLCanvasElement, cadre: Cadre, cibles: Chaleurs): void {
@@ -161,7 +176,7 @@ export class Statue implements OnDestroy {
 
     this.continuer = (instant) => {
       debut ||= instant;
-      const enPause = !immobile && instant - this.dernierDefilement < APRES_LE_DEFILEMENT_MS;
+      const enPause = !immobile && enDefilement();
       if (enPause) {
         const attente = instant - (precedente || instant);
         debut += attente;

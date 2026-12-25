@@ -1,4 +1,5 @@
 import { CADRES, Cadre } from '../../../shared/statue';
+import { horsDefilement } from '../../../util/defilement';
 import { NIVEAUX_DE_CHALEUR, paletteDuMetal } from '../../../util/incandescence';
 import {
   ENVOLER_LES_ETINCELLES,
@@ -18,18 +19,26 @@ const UNITE_MUSCLES = 0;
 const UNITE_CHALEUR = 1;
 const UNITE_METAL = 2;
 const TAILLE_DES_ETINCELLES = 1 / 190;
+const PATIENCE_MS = 10;
 
-async function decouperLaPlanche(cadre: Cadre): Promise<ImageBitmap[]> {
-  const { largeur, hauteur, muscles } = CADRES[cadre];
-  const planche = new Image();
-  planche.src = `/images/statue/${cadre}-chaleur.webp`;
-  await planche.decode();
-  return Promise.all(
-    muscles.map((_, rang) => createImageBitmap(planche, 0, rang * hauteur, largeur, hauteur)),
-  );
+// WHY: découper une balise <img> la décode en entier à chaque morceau, sur le fil principal : une planche
+// de quatorze muscles figeait un téléphone deux secondes. Lue en fichier, elle se décode une fois, à part.
+async function lireLaPlanche(cadre: Cadre): Promise<ImageBitmap | null> {
+  const reponse = await fetch(`/images/statue/${cadre}-chaleur.webp`);
+  return reponse.ok ? createImageBitmap(await reponse.blob()) : null;
 }
 
-function compiler(gl: WebGL2RenderingContext, sommets: string, fragments: string): WebGLProgram {
+interface Nuanceurs {
+  fondre: WebGLProgram;
+  rougeoyer: WebGLProgram;
+  etinceler: WebGLProgram;
+}
+
+function lancerLaCompilation(
+  gl: WebGL2RenderingContext,
+  sommets: string,
+  fragments: string,
+): WebGLProgram {
   const programme = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, sommets],
@@ -41,8 +50,24 @@ function compiler(gl: WebGL2RenderingContext, sommets: string, fragments: string
     gl.attachShader(programme, nuanceur);
   }
   gl.linkProgram(programme);
-  gl.useProgram(programme);
   return programme;
+}
+
+// WHY: poser une question à un nuanceur attend la fin de sa compilation, sur le fil principal. L'extension
+// dit s'il est prêt sans attendre ; sans elle, on garde l'arrêt, faute de mieux.
+async function compiler(gl: WebGL2RenderingContext): Promise<Nuanceurs> {
+  const enParallele = gl.getExtension('KHR_parallel_shader_compile');
+  const nuanceurs = {
+    fondre: lancerLaCompilation(gl, PLEIN_CADRE, FONDRE_LES_MUSCLES),
+    rougeoyer: lancerLaCompilation(gl, PLEIN_CADRE, FAIRE_ROUGEOYER),
+    etinceler: lancerLaCompilation(gl, ENVOLER_LES_ETINCELLES, PEINDRE_UNE_ETINCELLE),
+  };
+  const enCours = (programme: WebGLProgram) =>
+    enParallele && !gl.getProgramParameter(programme, enParallele.COMPLETION_STATUS_KHR);
+  while (!gl.isContextLost() && Object.values(nuanceurs).some(enCours)) {
+    await new Promise((suite) => setTimeout(suite, PATIENCE_MS));
+  }
+  return nuanceurs;
 }
 
 function creerTexture(
@@ -71,14 +96,15 @@ export class Forge {
 
   private constructor(
     private readonly gl: WebGL2RenderingContext,
-    couches: ImageBitmap[],
+    { fondre, rougeoyer, etinceler }: Nuanceurs,
+    { largeur, hauteur, muscles }: (typeof CADRES)[Cadre],
   ) {
-    this.largeur = couches[0].width;
-    this.hauteur = couches[0].height;
-    this.fondre = this.preparerLaFonte(couches.length);
-    this.rougeoyer = this.preparerLeRougeoiement();
-    this.etinceler = this.preparerLesEtincelles();
-    this.chargerLesMuscles(couches);
+    this.largeur = largeur;
+    this.hauteur = hauteur;
+    this.fondre = this.preparerLaFonte(fondre, muscles.length);
+    this.rougeoyer = this.preparerLeRougeoiement(rougeoyer);
+    this.etinceler = this.preparerLesEtincelles(etinceler);
+    this.reserverLesMuscles(muscles.length);
     this.chargerLeMetal();
     this.creuset = this.creerLeCreuset();
   }
@@ -86,8 +112,19 @@ export class Forge {
   static async allumer(toile: HTMLCanvasElement, cadre: Cadre): Promise<Forge | null> {
     const gl = toile.getContext('webgl2', { antialias: false, powerPreference: 'low-power' });
     if (!gl) return null;
-    const couches = await decouperLaPlanche(cadre).catch(() => []);
-    return couches.length && !gl.isContextLost() ? new Forge(gl, couches) : null;
+    const [nuanceurs, planche] = await Promise.all([
+      compiler(gl),
+      lireLaPlanche(cadre).catch(() => null),
+    ]);
+    await horsDefilement();
+    if (!planche || gl.isContextLost()) return null;
+    const forge = new Forge(gl, nuanceurs, CADRES[cadre]);
+    for (const rang of CADRES[cadre].muscles.keys()) {
+      await horsDefilement();
+      forge.chargerLeMuscle(planche, rang);
+    }
+    planche.close();
+    return forge;
   }
 
   // WHY: demander l'adresse d'un réglage au pilote est un aller-retour synchrone avec le processeur
@@ -141,18 +178,18 @@ export class Forge {
     gl.drawArrays(gl.POINTS, 0, ETINCELLES);
   }
 
-  private preparerLaFonte(muscles: number): WebGLProgram {
+  private preparerLaFonte(programme: WebGLProgram, muscles: number): WebGLProgram {
     const { gl } = this;
-    const programme = compiler(gl, PLEIN_CADRE, FONDRE_LES_MUSCLES);
+    gl.useProgram(programme);
     gl.uniform1f(gl.getUniformLocation(programme, 'sens'), 1);
     gl.uniform1i(gl.getUniformLocation(programme, 'muscles'), UNITE_MUSCLES);
     gl.uniform1i(gl.getUniformLocation(programme, 'nombre'), muscles);
     return programme;
   }
 
-  private preparerLeRougeoiement(): WebGLProgram {
+  private preparerLeRougeoiement(programme: WebGLProgram): WebGLProgram {
     const { gl } = this;
-    const programme = compiler(gl, PLEIN_CADRE, FAIRE_ROUGEOYER);
+    gl.useProgram(programme);
     gl.uniform1f(gl.getUniformLocation(programme, 'sens'), -1);
     gl.uniform1i(gl.getUniformLocation(programme, 'chaleur'), UNITE_CHALEUR);
     gl.uniform1i(gl.getUniformLocation(programme, 'metal'), UNITE_METAL);
@@ -160,22 +197,26 @@ export class Forge {
     return programme;
   }
 
-  private preparerLesEtincelles(): WebGLProgram {
+  private preparerLesEtincelles(programme: WebGLProgram): WebGLProgram {
     const { gl } = this;
-    const programme = compiler(gl, ENVOLER_LES_ETINCELLES, PEINDRE_UNE_ETINCELLE);
+    gl.useProgram(programme);
     gl.uniform1i(gl.getUniformLocation(programme, 'chaleur'), UNITE_CHALEUR);
     return programme;
   }
 
-  private chargerLesMuscles(couches: ImageBitmap[]): void {
+  private reserverLesMuscles(nombre: number): void {
+    const { gl, largeur, hauteur } = this;
+    creerTexture(gl, UNITE_MUSCLES, gl.TEXTURE_2D_ARRAY, gl.LINEAR);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.R8, largeur, hauteur, nombre);
+  }
+
+  private chargerLeMuscle(planche: ImageBitmap, rang: number): void {
     const { gl, largeur, hauteur } = this;
     const cible = gl.TEXTURE_2D_ARRAY;
-    creerTexture(gl, UNITE_MUSCLES, cible, gl.LINEAR);
-    gl.texStorage3D(cible, 1, gl.R8, largeur, hauteur, couches.length);
-    couches.forEach((couche, rang) => {
-      gl.texSubImage3D(cible, 0, 0, 0, rang, largeur, hauteur, 1, gl.RED, gl.UNSIGNED_BYTE, couche);
-      couche.close();
-    });
+    gl.activeTexture(gl.TEXTURE0 + UNITE_MUSCLES);
+    gl.pixelStorei(gl.UNPACK_SKIP_ROWS, rang * hauteur);
+    gl.texSubImage3D(cible, 0, 0, 0, rang, largeur, hauteur, 1, gl.RED, gl.UNSIGNED_BYTE, planche);
+    gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
   }
 
   private chargerLeMetal(): void {
