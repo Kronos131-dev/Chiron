@@ -29,30 +29,30 @@ public class ChironVoixPlugin extends Plugin {
 
     @PluginMethod
     public void disponible(PluginCall appel) {
-        JSObject reponse = new JSObject();
-        reponse.put("disponible", SpeechRecognizer.isRecognitionAvailable(getContext()));
-        appel.resolve(reponse);
+        sansFermerLApplication(appel, () -> {
+            JSObject reponse = new JSObject();
+            reponse.put("disponible", SpeechRecognizer.isRecognitionAvailable(getContext()));
+            appel.resolve(reponse);
+        });
     }
 
     @PluginMethod
     public void demarrer(PluginCall appel) {
-        if (getPermissionState(MICRO) != PermissionState.GRANTED) {
-            requestPermissionForAlias(MICRO, appel, "microRendu");
-            return;
-        }
-        ouvrir(appel);
+        sansFermerLApplication(appel, () -> {
+            if (getPermissionState(MICRO) == PermissionState.GRANTED) ouvrir(appel);
+            else requestPermissionForAlias(MICRO, appel, "microRendu");
+        });
     }
 
     @PermissionCallback
     private void microRendu(PluginCall appel) {
-        if (getPermissionState(MICRO) != PermissionState.GRANTED) {
-            appel.reject("micro-refuse");
-            return;
-        }
-        ouvrir(appel);
+        sansFermerLApplication(appel, () -> {
+            if (getPermissionState(MICRO) == PermissionState.GRANTED) ouvrir(appel);
+            else appel.reject("micro-refuse");
+        });
     }
 
-    private void ouvrir(PluginCall appel) {
+    private synchronized void ouvrir(PluginCall appel) {
         arreterEcoute();
         ecoute = new Ecoute(
             getContext(),
@@ -80,11 +80,23 @@ public class ChironVoixPlugin extends Plugin {
 
     @PluginMethod
     public void arreter(PluginCall appel) {
-        arreterEcoute();
-        appel.resolve();
+        sansFermerLApplication(appel, () -> {
+            arreterEcoute();
+            appel.resolve();
+        });
     }
 
-    private void arreterEcoute() {
+    // WHY: Capacitor relance toute exception d'un plugin sur son propre fil, ce qui ferme l'application.
+    // Un micro que le téléphone refuse ne doit pas emporter la séance : la page repasse au clavier.
+    private void sansFermerLApplication(PluginCall appel, Runnable geste) {
+        try {
+            geste.run();
+        } catch (RuntimeException refus) {
+            appel.reject("moteur", refus);
+        }
+    }
+
+    private synchronized void arreterEcoute() {
         if (ecoute == null) return;
         ecoute.arreter();
         ecoute = null;

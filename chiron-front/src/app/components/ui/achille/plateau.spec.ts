@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Atelier } from './atelier';
 import type { Fonderie } from './fonderie';
+import { libererLaMemoireGraphique } from '../../../util/memoire-graphique';
 import { Equipement, Locataire, Plateau } from './plateau';
 
 const DEUX_MINUTES_MS = 120_000;
@@ -100,6 +101,17 @@ describe('Plateau', () => {
     plateau.rendre(visite);
 
     await vi.advanceTimersByTimeAsync(DEUX_MINUTES_MS);
+
+    expect(plateau.montes[0].fonderie.fermer).toHaveBeenCalledOnce();
+  });
+
+  it('rend la mémoire tout de suite quand le micro s’ouvre', async () => {
+    const visite = ecran();
+    await plateau.louer(visite);
+    plateau.rendre(visite);
+
+    libererLaMemoireGraphique();
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(plateau.montes[0].fonderie.fermer).toHaveBeenCalledOnce();
   });

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Chaleurs } from '../../../shared/statue';
 import { horsDefilement } from '../../../util/defilement';
+import { quandLaMemoirePresse } from '../../../util/memoire-graphique';
 import { Atelier } from './atelier';
 import { Fonderie } from './fonderie';
 import { Charge, Geste } from './geste';
@@ -38,6 +39,7 @@ export class Plateau {
       this.compterLeSursis();
       if (document.visibilityState === 'visible' && !this.equipement) void this.installer();
     });
+    quandLaMemoirePresse(() => void this.demonter());
   }
 
   louer(locataire: Locataire): Promise<void> {

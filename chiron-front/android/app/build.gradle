@@ -65,6 +65,7 @@ dependencies {
     testImplementation "junit:junit:$junitVersion"
     // WHY: l'org.json fourni aux tests par Android est une coquille vide qui rend null partout.
     testImplementation "org.json:json:$orgJsonVersion"
+    testImplementation "org.robolectric:robolectric:$robolectricVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')

@@ -1,5 +1,6 @@
 import { registerPlugin } from '@capacitor/core';
 import { Capacitor } from '@capacitor/core';
+import { libererLaMemoireGraphique } from '../util/memoire-graphique';
 
 export interface EcouteurVocal {
   partiel?(texte: string): void;
@@ -52,6 +53,7 @@ class ReconnaissanceWeb implements ReconnaissanceVocale {
       return;
     }
     this.arreter();
+    libererLaMemoireGraphique();
     const moteur = new Moteur();
     moteur.lang = langue;
     moteur.continuous = false;
@@ -102,11 +104,10 @@ class ReconnaissanceNative implements ReconnaissanceVocale {
 
   demarrer(langue: string, ecouteur: EcouteurVocal): void {
     this.ecouteur = ecouteur;
-    this.brancher().then(() =>
-      ChironVoix.demarrer({ langue: langue.startsWith('en') ? 'en' : 'fr' }).catch((erreur) =>
-        ecouteur.erreur(String(erreur?.message ?? erreur)),
-      ),
-    );
+    libererLaMemoireGraphique();
+    this.brancher()
+      .then(() => ChironVoix.demarrer({ langue: langue.startsWith('en') ? 'en' : 'fr' }))
+      .catch((erreur) => ecouteur.erreur(String(erreur?.message ?? erreur)));
   }
 
   private async brancher(): Promise<void> {

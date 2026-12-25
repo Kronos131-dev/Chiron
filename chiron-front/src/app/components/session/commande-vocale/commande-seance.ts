@@ -29,7 +29,8 @@ import { SeanceEnCours } from '../seance-en-cours';
 export type EtapeDeCommande = 'ecoute' | 'texte' | 'envoi' | 'proposition' | 'reponse' | 'applique';
 
 const SILENCE_MAX_MS = 12_000;
-const RIEN_ENTENDU = ['no-speech', 'aborted'];
+const RIEN_ENTENDU = ['no-speech', 'aborted', 'erreur-6', 'erreur-7'];
+const MICRO_INTERDIT = ['not-allowed', 'permission', 'micro-refuse'];
 const RIEN_DIT: ActionSeance = {
   type: 'AJOUTER_SERIES',
   cible: null,
@@ -96,7 +97,11 @@ export class CommandeSeance {
         this.revenirAuTexte(
           RIEN_ENTENDU.includes(raison)
             ? this.i18n.t('session.voiceSilent')
-            : this.i18n.t('session.micError', { error: raison }),
+            : this.i18n.t(
+                MICRO_INTERDIT.includes(raison)
+                  ? 'course.micError.permission'
+                  : 'course.micError.autre',
+              ),
         );
       },
     });
