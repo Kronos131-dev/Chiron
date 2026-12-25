@@ -3,6 +3,7 @@ import { Muscle } from '../../../shared/statue';
 import { Chair, Noyaux } from './chair';
 import { FICHIER_DU_CORPS } from './fichiers';
 import { Triplet } from './pose';
+import { Moitie, mettreUneSemelle } from './semelle';
 
 const PAS_DE_LA_MAIN = 100_000;
 const PLAGE_UNIE_DE_LA_CARTE = 0.004;
@@ -106,27 +107,48 @@ export function decoder(fichier: ArrayBuffer): Corps {
     const axe = i % 3;
     return enTete.min[axe] + (valeur / 65535) * (enTete.max[axe] - enTete.min[axe]);
   });
-  const sommets = positions.length / 3;
-  const os = lire('os') as Uint8Array;
+  const moitie = mettreUneSemelle(
+    {
+      position: positions,
+      normale: lire('normale').slice(),
+      carte: lire('carte'),
+      os: lire('os'),
+      poids: lire('poids'),
+      muscles: lire('muscles'),
+      forces: lire('forces'),
+      matiere: lire('matiere'),
+      ombre: lire('ombre'),
+      region: lire('region'),
+      faces: lire('faces'),
+      champs: lire('champs'),
+    } as Moitie,
+    enTete.sol,
+    {
+      pied: enTete.os.indexOf('piedD'),
+      orteils: enTete.os.indexOf('orteilsD'),
+      cheville: enTete.os.indexOf('chevilleD'),
+      tibia: enTete.os.indexOf('jambeD'),
+      zDesOrteils: enTete.reperes['orteils'][2],
+    },
+  );
+  const sommets = moitie.region.length;
+  const { os } = moitie;
   const opposes = autreCote(enTete.os);
   const osDesDeuxCotes = dedouble(os) as Uint8Array;
   for (let i = 0; i < os.length; i++) osDesDeuxCotes[os.length + i] = opposes[os[i]];
 
   const peau = new BufferGeometry();
-  peau.setAttribute('position', new BufferAttribute(enMiroir(positions, 3), 3));
-  peau.setAttribute('normal', new BufferAttribute(deLongueurUn(enMiroir(lire('normale'), 3)), 3));
-  peau.setAttribute('uv', new BufferAttribute(dedouble(lire('carte') as Uint16Array), 2, true));
+  peau.setAttribute('position', new BufferAttribute(enMiroir(moitie.position, 3), 3));
+  peau.setAttribute('normal', new BufferAttribute(deLongueurUn(enMiroir(moitie.normale, 3)), 3));
+  peau.setAttribute('uv', new BufferAttribute(dedouble(moitie.carte), 2, true));
   peau.setAttribute('skinIndex', new BufferAttribute(osDesDeuxCotes, 4));
-  peau.setAttribute(
-    'skinWeight',
-    new BufferAttribute(dedouble(lire('poids') as Uint8Array), 4, true),
-  );
-  peau.setAttribute('muscles', new BufferAttribute(dedouble(lire('muscles') as Uint8Array), 2));
-  peau.setAttribute('forces', new BufferAttribute(dedouble(lire('forces') as Uint8Array), 2, true));
-  peau.setAttribute('matiere', new BufferAttribute(dedouble(lire('matiere') as Uint8Array), 1));
-  peau.setAttribute('ombre', new BufferAttribute(dedouble(lire('ombre') as Uint8Array), 1, true));
-  peau.setAttribute('region', new BufferAttribute(dedouble(lire('region') as Uint8Array), 1));
-  peau.setIndex(new BufferAttribute(facesEnMiroir(lire('faces') as Uint16Array, sommets), 1));
+  peau.setAttribute('skinWeight', new BufferAttribute(dedouble(moitie.poids), 4, true));
+  peau.setAttribute('muscles', new BufferAttribute(dedouble(moitie.muscles), 2));
+  peau.setAttribute('forces', new BufferAttribute(dedouble(moitie.forces), 2, true));
+  peau.setAttribute('matiere', new BufferAttribute(dedouble(moitie.matiere), 1));
+  peau.setAttribute('ombre', new BufferAttribute(dedouble(moitie.ombre), 1, true));
+  peau.setAttribute('region', new BufferAttribute(dedouble(moitie.region), 1));
+  peau.setIndex(new BufferAttribute(facesEnMiroir(moitie.faces, sommets), 1));
 
   const main = (nom: string) => {
     const geometrie = new BufferGeometry();
@@ -161,8 +183,8 @@ export function decoder(fichier: ArrayBuffer): Corps {
     chair: {
       ...enTete.chair,
       sommets,
-      champs: lire('champs') as Int8Array,
-      region: lire('region') as Uint8Array,
+      champs: moitie.champs,
+      region: moitie.region,
     },
   };
 }
