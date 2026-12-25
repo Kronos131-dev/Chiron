@@ -71,6 +71,7 @@ public final class CourseService extends Service {
     private final Mesure mesure = new Mesure();
     private final Phrases phrases = new Phrases();
     private final CommandeInterpreter interpreterCommandes = new CommandeInterpreter();
+    private final ReposDuMicro reposDuMicro = new ReposDuMicro();
 
     private Annonceur annonceur;
     private Ecoute ecoute;
@@ -168,6 +169,7 @@ public final class CourseService extends Service {
         if (annonceur != null) annonceur.relacher();
         Archive.effacer(this);
         mesure.reinitialiser();
+        reposDuMicro.seLever();
         enPause = false;
         ouvrirUneCoupure = false;
         msAccumules = 0;
@@ -284,10 +286,12 @@ public final class CourseService extends Service {
             // voiture de s'ajouter à la sortie — ici comme dans le tracker web et le serveur.
             ouvrirUneCoupure = true;
             ecouterGps();
+            rouvrirLeMicro();
             dire(phrases.t("resumed"), false);
         } else {
             accumulerLeTemps();
             enPause = true;
+            reposDuMicro.entrerEnPause(System.currentTimeMillis());
             couperGps();
             archiver();
             dire(phrases.t("paused"), false);
@@ -441,7 +445,10 @@ public final class CourseService extends Service {
         boucle.postDelayed(this::tick, TICK_MS);
         publierEtat();
         rafraichirLaNotification();
-        if (enPause) return;
+        if (enPause) {
+            coucherLeMicro();
+            return;
+        }
         archiverDeTempsEnTemps();
         annoncerLObjectif();
         annoncerLesPaliers();
@@ -811,12 +818,30 @@ public final class CourseService extends Service {
         else guetteur.reprendre();
     }
 
+    // WHY: un athlète qui dit « reprends » à un micro fermé courrait sans être mesuré, et ne le
+    // découvrirait qu'à l'arrivée. La coupure se dit donc à voix haute, avec le moyen de repartir.
+    private void coucherLeMicro() {
+        if (fenetreOuverte() || attendUneConfirmation()) return;
+        if (!reposDuMicro.doitSeCoucher(System.currentTimeMillis())) return;
+        reposDuMicro.seCoucher();
+        if (guetteur == null || !guetteur.actif()) return;
+        guetteur.arreter();
+        dire(phrases.t("micOff"), false);
+        publierEtat();
+    }
+
+    private void rouvrirLeMicro() {
+        boolean couche = reposDuMicro.estCouche();
+        reposDuMicro.seLever();
+        if (couche && motCleVoulu && guetteur != null) guetteur.demarrer();
+    }
+
     private void reglerLeMotCle(boolean voulu) {
         if (voulu == motCleVoulu || guetteur == null) return;
         motCleVoulu = voulu;
         if (voulu) {
             motCleIndisponible = null;
-            guetteur.demarrer();
+            if (!reposDuMicro.estCouche()) guetteur.demarrer();
         } else {
             guetteur.arreter();
         }

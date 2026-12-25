@@ -71,6 +71,7 @@ export const CLES_PHRASES: Record<string, string> = {
   finishCancelled: 'course.say.finishCancelled',
   paused: 'course.say.paused',
   resumed: 'course.say.resumed',
+  micOff: 'course.say.micOff',
   finished: 'course.say.finished',
   km: 'course.say.km',
   metres: 'course.say.metres',

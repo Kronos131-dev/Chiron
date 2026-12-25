@@ -502,7 +502,7 @@ export const en: Record<string, string> = {
   'course.wakeWord': 'Talking to Chiron',
   'course.wakeWordToggle': 'Microphone always on',
   'course.wakeWordHint':
-    'On, Chiron takes your orders without you touching anything. Off, the mic only opens when you press the on-screen button. Either way it goes through the phone microphone, never the headset one — your music stays at full quality — and nothing leaves the device.',
+    'On, Chiron takes your orders without you touching anything. When paused, it turns off after two minutes and comes back when you resume. Off, the mic only opens when you press the on-screen button. Either way it goes through the phone microphone, never the headset one — your music stays at full quality — and nothing leaves the device.',
   'course.wakeWordUnavailable.modele':
     'Offline recognition is not installed. Download the French language in the phone voice typing settings, or use the mic button.',
   'course.wakeWordUnavailable.version':
@@ -596,6 +596,7 @@ export const en: Record<string, string> = {
   'course.say.started': 'Here we go. | Find your rhythm.',
   'course.say.paused': 'Paused. | I am keeping count.',
   'course.say.resumed': 'Back on.',
+  'course.say.micOff': 'Mic off. | Resume from your phone.',
   'course.say.finished': 'Done. | Good run.',
   'course.say.goalReached':
     'Target reached. | {{km}} kilometres in {{temps}}. | Keep going if you want.',

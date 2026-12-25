@@ -506,7 +506,7 @@ export const fr: Record<string, string> = {
   'course.wakeWord': 'Parler à Chiron',
   'course.wakeWordToggle': 'Micro toujours ouvert',
   'course.wakeWordHint':
-    "Ouvert, Chiron prend tes ordres sans que tu touches à rien. Fermé, le micro ne s'allume qu'en appuyant sur le bouton de l'écran. Dans les deux cas il passe par le micro du téléphone, jamais par celui du casque — ta musique reste en qualité pleine — et rien ne quitte l'appareil.",
+    "Ouvert, Chiron prend tes ordres sans que tu touches à rien. En pause, il se coupe au bout de deux minutes et revient quand tu repars. Fermé, le micro ne s'allume qu'en appuyant sur le bouton de l'écran. Dans les deux cas il passe par le micro du téléphone, jamais par celui du casque — ta musique reste en qualité pleine — et rien ne quitte l'appareil.",
   'course.wakeWordUnavailable.modele':
     "La reconnaissance hors-ligne n'est pas installée. Télécharge la langue française dans les réglages de saisie vocale du téléphone, ou sers-toi du bouton micro.",
   'course.wakeWordUnavailable.version':
@@ -600,6 +600,7 @@ export const fr: Record<string, string> = {
   'course.say.started': "C'est parti. | Trouve ton rythme.",
   'course.say.paused': 'Pause. | Je garde le compte.',
   'course.say.resumed': 'On repart.',
+  'course.say.micOff': 'Je coupe le micro. | Reprends depuis le téléphone.',
   'course.say.finished': 'Terminé. | Bien couru.',
   'course.say.goalReached':
     'Objectif atteint. | {{km}} kilomètres en {{temps}}. | Continue si tu veux.',
