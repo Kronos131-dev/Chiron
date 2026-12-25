@@ -732,7 +732,7 @@ export const POUSSEE = {
   dips: {
     azimut: 62,
     decor: [{ type: 'paralleles', hauteur: BARRES_PARALLELES, z: 0, ecart: 0.62 }],
-    cles: plonger([30, 14], [0.55, 0.25, -1]),
+    cles: plonger([36, 22], [0.75, 0.25, -1]),
   },
   dipsTriceps: {
     azimut: 62,

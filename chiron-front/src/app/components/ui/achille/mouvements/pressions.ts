@@ -40,7 +40,6 @@ import {
   croiser,
   ecarte,
   fendu,
-  plonger,
   pomper,
   pousserDevant,
 } from './poussee';
@@ -544,10 +543,6 @@ const LEVIER_COUCHE: Dossier = PLAT;
 
 export const PRESSIONS = {
   developpeCoucheChaines: avecDecor(parLaDescente(BANCS.developpeCouche), ...CHAINES),
-  developpeCoucheBandes: avecDecor(
-    parLaDescente(BANCS.developpeCouche),
-    ...bandesDepuis(0.04, BUTEE_Z),
-  ),
   developpeCoucheBandesInversees: avecDecor(
     parLaDescente(BANCS.developpeCouche),
     ...bandesDepuis(2.2, BUTEE_Z),
@@ -993,10 +988,6 @@ export const PRESSIONS = {
         jambe: { pied: [0.1, 0.54, 0.93], talon: -45, genou: [0.05, 1, 0] },
       })),
     ).cles,
-  },
-  dipsPenche: {
-    ...POUSSEE.dips,
-    cles: parLaDescente({ cles: plonger([36, 22], [0.75, 0.25, -1]) }).cles,
   },
   montesDeCoudes: {
     azimut: 62,
