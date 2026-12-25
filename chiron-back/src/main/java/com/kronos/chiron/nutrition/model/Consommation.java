@@ -14,6 +14,8 @@ import java.time.LocalDateTime;
 @Builder
 public class Consommation {
 
+    private static final String CLE_DU_PLANNING = "semaine-";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -58,4 +60,12 @@ public class Consommation {
 
     @Column(name = "cree_le", nullable = false)
     private LocalDateTime creeLe;
+
+    public static String cleDuPlanning(LocalDate jour) {
+        return CLE_DU_PLANNING + jour;
+    }
+
+    public boolean vientDuPlanning() {
+        return cle != null && cle.startsWith(CLE_DU_PLANNING);
+    }
 }

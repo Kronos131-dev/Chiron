@@ -56,6 +56,7 @@ import java.util.stream.IntStream;
 public class JournalAlimentaireServiceImpl implements JournalAlimentaireService {
 
     private static final int PERIODE_MAX_JOURS = 400;
+    private static final int RATTRAPAGE_MAX_JOURS = 7;
 
     private final ConsommationRepository consommations;
     private final RecetteRepository recettes;
@@ -130,19 +131,16 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
         return enregistrer(u, demande.vers(), demande.cle(), copies);
     }
 
-    // WHY: un seul aliment noté suffit à dire que l'athlète a tenu son journal ce jour-là. Compléter avec
-    // le planning compterait deux fois un repas mangé autrement que prévu.
+    // WHY: la date du dernier jour repris distingue une journée jamais traitée d'une journée que l'athlète a
+    // vidée exprès après coup. Sans elle, chaque redémarrage du serveur y remettrait le planning.
     @Transactional
     @Override
-    public boolean noterCeQuiEtaitPrevu(String username, LocalDate jour) {
+    public long reprendreLePlanning(String username, LocalDate jusquAu) {
         Utilisateur u = utilisateur(username);
-        if (!consommations.duJour(u.getId(), jour).isEmpty()) return false;
-        List<Consommation> prevues = repasPrevus.deLUtilisateur(u.getId()).stream()
-                .filter(p -> p.getJourSemaine() == jour.getDayOfWeek())
-                .flatMap(p -> lignes(p, p.getMoment()).stream()).toList();
-        if (prevues.isEmpty()) return false;
-        enregistrer(u, jour, "semaine-" + jour, prevues);
-        return true;
+        LocalDate debut = premierJourAReprendre(u.getPlanningReprisLe(), jusquAu);
+        if (debut.isAfter(jusquAu)) return 0;
+        u.setPlanningReprisLe(jusquAu);
+        return debut.datesUntil(jusquAu.plusDays(1)).filter(jour -> noterCeQuiEtaitPrevu(u, jour)).count();
     }
 
     @Transactional
@@ -152,6 +150,7 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
         Consommation c = consommations.findByUtilisateurIdAndIdIn(u.getId(), List.of(id)).stream().findFirst()
                 .orElseThrow(() -> notFound("aliment consommé", id));
         LigneRequest ligne = demande.ligne();
+        if (c.vientDuPlanning()) c.setCle(null);
         c.setMoment(demande.moment());
         c.setAliment(aliments.charger(u.getId(), List.of(ligne.alimentId())).get(ligne.alimentId()));
         c.setQuantiteG(ligne.quantiteG());
@@ -223,6 +222,29 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
             return new NutrimentDto(nutriment, nutriment.getFamille(), nutriment.getUnite(),
                     Math.round(apport * 100) / 100.0, reference, kcal > 0 ? documentees / kcal : 0);
         }).toList();
+    }
+
+    private static LocalDate premierJourAReprendre(LocalDate dernierRepris, LocalDate jusquAu) {
+        if (dernierRepris == null) return jusquAu;
+        LocalDate suivant = dernierRepris.plusDays(1);
+        LocalDate auPlusTot = jusquAu.minusDays(RATTRAPAGE_MAX_JOURS - 1L);
+        return suivant.isBefore(auPlusTot) ? auPlusTot : suivant;
+    }
+
+    // WHY: un seul aliment noté suffit à dire que l'athlète a tenu son journal ce jour-là. Compléter avec
+    // le planning compterait deux fois un repas mangé autrement que prévu.
+    private boolean noterCeQuiEtaitPrevu(Utilisateur u, LocalDate jour) {
+        if (!consommations.duJour(u.getId(), jour).isEmpty()) return false;
+        List<Consommation> prevues = prevues(u, jour);
+        if (prevues.isEmpty()) return false;
+        enregistrer(u, jour, Consommation.cleDuPlanning(jour), prevues);
+        return true;
+    }
+
+    private List<Consommation> prevues(Utilisateur u, LocalDate jour) {
+        return repasPrevus.deLUtilisateur(u.getId()).stream()
+                .filter(p -> p.getJourSemaine() == jour.getDayOfWeek())
+                .flatMap(p -> lignes(p, p.getMoment()).stream()).toList();
     }
 
     private void rejoindre(Utilisateur u, Long id, List<Consommation> nouvelles) {
@@ -318,7 +340,6 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
     }
 
     private List<RepasPrevuDto> prevus(Utilisateur u, LocalDate jour, List<Consommation> prises) {
-        if (jour.isBefore(LocalDate.now(clock))) return List.of();
         Set<Long> manges = prises.stream().map(Consommation::getRepasPrevuId).filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         return semaineType.duJour(u.getId(), jour.getDayOfWeek()).stream()

@@ -85,8 +85,9 @@ class NutritionTools implements Outillage {
             @P(value = "Le jour, ou le dernier jour de la période, AAAA-MM-JJ ; aujourd'hui par défaut", required = false) String date,
             @P(value = "Période en jours, 365 au plus", required = false) Integer nbJours) {
         String username = username(tour);
-        LocalDate jour = Ecrits.lireJour(date, LocalDate.now(clock));
-        if (nbJours == null || nbJours <= 1) return Resultat.lu(journee(journal.journee(username, jour)));
+        LocalDate aujourdhui = LocalDate.now(clock);
+        LocalDate jour = Ecrits.lireJour(date, aujourdhui);
+        if (nbJours == null || nbJours <= 1) return Resultat.lu(journee(journal.journee(username, jour), aujourdhui));
         return Resultat.lu(periode(username, jour, Math.min(nbJours, PERIODE_MAX_JOURS)));
     }
 
@@ -251,9 +252,13 @@ class NutritionTools implements Outillage {
         return valeur >= 0 && valeur <= max;
     }
 
-    private static String journee(JourneeDto journee) {
+    private static String journee(JourneeDto journee, LocalDate aujourdhui) {
         StringBuilder texte = new StringBuilder(bilan(journee));
         if (journee.consommations().isEmpty()) texte.append("\nRien n'est enregistré ce jour-là.");
+        if (journee.consommations().stream().anyMatch(ConsommationDto::duPlanning)) {
+            texte.append(
+                    "\nL'athlète n'avait rien noté : son planning a été compté comme mangé, sans qu'il le confirme.");
+        }
         for (MomentRepas moment : MomentRepas.values()) {
             List<ConsommationDto> lignes = journee.consommations().stream().filter(c -> c.moment() == moment).toList();
             if (lignes.isEmpty()) continue;
@@ -261,7 +266,9 @@ class NutritionTools implements Outillage {
             lignes.forEach(c -> texte.append("\n  #").append(c.id()).append(" ").append(enUneLigne(c)));
         }
         if (!journee.prevus().isEmpty()) {
-            texte.append("\nPrévus, pas encore pris : ").append(noms(journee.prevus()));
+            texte.append(
+                    journee.jour().isBefore(aujourdhui) ? "\nPrévus, jamais notés : " : "\nPrévus, pas encore pris : ")
+                    .append(noms(journee.prevus()));
         }
         return texte.toString();
     }

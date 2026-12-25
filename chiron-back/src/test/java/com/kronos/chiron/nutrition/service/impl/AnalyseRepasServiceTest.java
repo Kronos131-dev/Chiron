@@ -384,7 +384,7 @@ class AnalyseRepasServiceTest {
     private static ConsommationDto note(long id, Aliment aliment, double grammes, UniteMenagere unite,
             double quantite) {
         return new ConsommationDto(id, MomentRepas.DINER, AlimentDto.de(aliment), grammes, unite, quantite,
-                MacrosDto.de(aliment, grammes), null, null, null);
+                MacrosDto.de(aliment, grammes), null, null, null, false);
     }
 
     private record Lu(Observation observation) {

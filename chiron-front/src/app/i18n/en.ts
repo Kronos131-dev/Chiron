@@ -1714,6 +1714,8 @@ export const en: Record<string, string> = {
   'repas.decrireExemple': '200 g of rice, 2 eggs…',
   'repas.alimentSeul': 'Single food',
   'repas.prevus': 'Planned today',
+  'repas.duPlanning': 'Nothing was logged: your plan counts as eaten.',
+  'repas.pasCommePrevu': 'That is not what I ate',
   'repas.mesRepas': 'My meals',
   'repas.touche': 'Tap a meal to add it to your day.',
   'repas.chercher': 'Search a meal',

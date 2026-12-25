@@ -14,6 +14,7 @@ import { BarreMacro } from '../ui/barre-macro/barre-macro';
 import { Bouton } from '../ui/bouton/bouton';
 import { Etat } from '../ui/etat/etat';
 import { ChoixJour } from './choix-jour/choix-jour';
+import { JourDuPlanning } from './jour-du-planning/jour-du-planning';
 import { Micronutriments } from './micronutriments/micronutriments';
 import { RepasManges } from './repas-manges/repas-manges';
 import { RoueEnergie } from './roue-energie/roue-energie';
@@ -26,6 +27,7 @@ import { RoueEnergie } from './roue-energie/roue-energie';
     ChoixJour,
     Etat,
     HeaderComponent,
+    JourDuPlanning,
     RepasManges,
     RoueEnergie,
     TranslatePipe,

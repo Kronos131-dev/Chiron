@@ -32,6 +32,7 @@ const CONSOMMATION = {
   macros: MACROS,
   lot: null,
   lotNom: null,
+  duPlanning: false,
 };
 const NOTE: RepasNote = {
   journee: {

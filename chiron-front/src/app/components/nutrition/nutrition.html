@@ -7,6 +7,7 @@
     <app-choix-jour />
 
     @if (resume(); as jourRempli) {
+      <app-jour-du-planning [consommations]="jourRempli.consommations" />
       <section class="carte mt-4 p-5" [attr.aria-label]="'nutrition.bilan' | t">
         <app-roue-energie
           [mangees]="jourRempli.kcal"

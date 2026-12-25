@@ -1,0 +1,15 @@
+@if (lignes().length) {
+  <section class="mt-4 rounded-panneau bg-surface-haute px-5 pt-4 pb-2">
+    <p>{{ 'repas.duPlanning' | t }}</p>
+    <button
+      appBouton
+      type="button"
+      ton="discret"
+      taille="moyen"
+      class="-ml-4 text-action!"
+      (click)="retirer()"
+    >
+      {{ 'repas.pasCommePrevu' | t }}
+    </button>
+  </section>
+}

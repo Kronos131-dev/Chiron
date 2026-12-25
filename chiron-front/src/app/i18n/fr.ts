@@ -1729,6 +1729,8 @@ export const fr: Record<string, string> = {
   'repas.decrireExemple': '200 g de riz, 2 œufs…',
   'repas.alimentSeul': 'Aliment seul',
   'repas.prevus': 'Prévus aujourd’hui',
+  'repas.duPlanning': "Rien n'était noté : ton planning compte comme mangé.",
+  'repas.pasCommePrevu': "Ce n'était pas ça",
   'repas.mesRepas': 'Mes repas',
   'repas.touche': "Touche un repas pour l'ajouter à ta journée.",
   'repas.chercher': 'Chercher un repas',

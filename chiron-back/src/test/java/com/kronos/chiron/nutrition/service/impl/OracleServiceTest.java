@@ -190,7 +190,7 @@ class OracleServiceTest {
 
     private static ConsommationDto consommation(long id, double grammes, MomentRepas moment) {
         return new ConsommationDto(id, moment, RIZ, grammes, UniteMenagere.G, grammes, MacrosDto.AUCUN, null, null,
-                null);
+                null, false);
     }
 
     private static JourneeDto journee(List<ConsommationDto> lignes) {

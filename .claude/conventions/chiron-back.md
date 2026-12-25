@@ -168,7 +168,7 @@ One catalogue of tools, two callers: the coach in the app and an external assist
 
 ## Database
 
-Migrations in `src/main/resources/db/migration/`, named `V<n>__snake_case.sql`, currently V0 to V87.
+Migrations in `src/main/resources/db/migration/`, named `V<n>__snake_case.sql`, currently V0 to V88.
 `ddl-auto: validate` — an entity field without a migration fails startup. V34 to V36 were deleted
 after having run in production, which is why `spring.flyway.ignore-migration-patterns: "*:missing"` is
 set. **An applied migration is never edited**; a hook blocks it. Apply the `add-flyway-migration`

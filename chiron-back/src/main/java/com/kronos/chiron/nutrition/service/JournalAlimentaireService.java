@@ -24,7 +24,7 @@ public interface JournalAlimentaireService {
 
     AjoutDto copier(String username, CopieRequest demande);
 
-    boolean noterCeQuiEtaitPrevu(String username, LocalDate jour);
+    long reprendreLePlanning(String username, LocalDate jusquAu);
 
     JourneeDto modifier(String username, Long id, ModificationConsommationRequest demande);
 

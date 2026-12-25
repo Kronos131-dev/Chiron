@@ -134,6 +134,10 @@ public class Utilisateur implements UserDetails {
     @JsonIgnore
     private LocalDateTime nutritionImporteeLe;
 
+    @Column(name = "planning_repris_le")
+    @JsonIgnore
+    private LocalDate planningReprisLe;
+
     @Column(name = "fitbit_access_token_encrypted", columnDefinition = "TEXT")
     @JsonIgnore
     private String fitbitAccessTokenEncrypted;

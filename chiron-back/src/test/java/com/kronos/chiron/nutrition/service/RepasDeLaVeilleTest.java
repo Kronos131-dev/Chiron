@@ -3,13 +3,12 @@ package com.kronos.chiron.nutrition.service;
 import com.kronos.chiron.nutrition.persistence.RepasPrevuRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.Mock;
-import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Clock;
-import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -27,18 +26,29 @@ class RepasDeLaVeilleTest {
     private RepasPrevuRepository repasPrevus;
     @Mock
     private JournalAlimentaireService journal;
-    @Spy
-    private Clock clock = Clock.fixed(Instant.parse("2026-12-23T03:00:00Z"), ZoneId.of("Europe/Paris"));
-    @InjectMocks
-    private RepasDeLaVeille repasDeLaVeille;
+
+    @ParameterizedTest
+    @CsvSource({"2026-12-23T03:00:00Z, 2026-12-22", "2026-12-23T13:30:00Z, 2026-12-22",
+            "2026-12-23T01:30:00Z, 2026-12-21"})
+    void noterCeQuiEtaitPrevu_atFourOrAtStartup_stopsAtTheLastFinishedDay(Instant maintenant, LocalDate dernierJour) {
+        when(repasPrevus.athletesAReprendre(dernierJour)).thenReturn(List.of("danae"));
+
+        repasDeLaVeille(maintenant).noterCeQuiEtaitPrevu();
+
+        verify(journal).reprendreLePlanning("danae", dernierJour);
+    }
 
     @Test
     void noterCeQuiEtaitPrevu_oneAccountFailing_doesNotStopTheOthers() {
-        when(repasPrevus.athletesSansRienDeNote(DayOfWeek.TUESDAY, MARDI)).thenReturn(List.of("danae", "persee"));
-        when(journal.noterCeQuiEtaitPrevu("danae", MARDI)).thenThrow(new IllegalStateException("base"));
+        when(repasPrevus.athletesAReprendre(MARDI)).thenReturn(List.of("danae", "persee"));
+        when(journal.reprendreLePlanning("danae", MARDI)).thenThrow(new IllegalStateException("base"));
 
-        repasDeLaVeille.noterCeQuiEtaitPrevu();
+        repasDeLaVeille(Instant.parse("2026-12-23T03:00:00Z")).noterCeQuiEtaitPrevu();
 
-        verify(journal).noterCeQuiEtaitPrevu("persee", MARDI);
+        verify(journal).reprendreLePlanning("persee", MARDI);
+    }
+
+    private RepasDeLaVeille repasDeLaVeille(Instant maintenant) {
+        return new RepasDeLaVeille(repasPrevus, journal, Clock.fixed(maintenant, ZoneId.of("Europe/Paris")));
     }
 }

@@ -21,7 +21,9 @@ import com.kronos.chiron.nutrition.persistence.RecetteRepository;
 import com.kronos.chiron.nutrition.persistence.RepasPrevuRepository;
 import com.kronos.chiron.nutrition.service.AlimentService;
 import com.kronos.chiron.nutrition.service.SemaineTypeService;
+import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -32,6 +34,7 @@ public class SemaineTypeServiceImpl implements SemaineTypeService {
     private final RecetteRepository recettes;
     private final UtilisateurRepository utilisateurRepository;
     private final AlimentService aliments;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     @Override
@@ -53,6 +56,7 @@ public class SemaineTypeServiceImpl implements SemaineTypeService {
             throw badRequest("Un repas prévu porte soit un aliment, soit une recette");
         }
         Utilisateur u = utilisateur(username);
+        if (!repository.existsByUtilisateurId(u.getId())) compterDesAujourdhui(u);
         RepasPrevu prevu = RepasPrevu.builder().utilisateur(u).jourSemaine(d.jourSemaine()).moment(d.moment())
                 .quantite(d.quantite()).build();
         if (d.recetteId() != null) {
@@ -73,6 +77,12 @@ public class SemaineTypeServiceImpl implements SemaineTypeService {
     public void supprimer(String username, Long id) {
         repository.delete(repository.findByIdAndUtilisateurId(id, utilisateur(username).getId())
                 .orElseThrow(() -> notFound("repas prévu", id)));
+    }
+
+    // WHY: un planning ne dit rien des jours où il n'existait pas. Le premier repas prévu fixe donc le point de
+    // départ de la reprise, sinon la veille serait remplie avec des repas jamais mangés.
+    private void compterDesAujourdhui(Utilisateur u) {
+        u.setPlanningReprisLe(LocalDate.now(clock).minusDays(1));
     }
 
     private RepasPrevuDto dto(RepasPrevu p) {

@@ -44,6 +44,7 @@ const consommation = (id: number, mange: Aliment, quantiteG: number): Consommati
   macros: macrosPour(mange, quantiteG),
   lot: 'l1',
   lotNom: null,
+  duPlanning: false,
 });
 const journeeAvec = (...consommations: Consommation[]): Journee => ({
   jour: JOUR,

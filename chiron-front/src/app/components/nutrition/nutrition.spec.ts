@@ -18,6 +18,25 @@ const VIDE: Journee = {
   consommations: [],
   prevus: [],
 };
+const ligne = (id: number, duPlanning = false): Consommation => ({
+  id,
+  moment: 'DEJEUNER',
+  aliment: {
+    ...MACROS,
+    id,
+    nom: `Aliment ${id}`,
+    source: 'CIQUAL',
+    personnel: false,
+    portionG: null,
+  },
+  quantiteG: 100,
+  unite: 'G',
+  quantite: 100,
+  macros: MACROS,
+  lot: 'lot-1',
+  lotNom: 'Shaker',
+  duPlanning,
+});
 
 describe('Nutrition', () => {
   let fixture: ComponentFixture<Nutrition>;
@@ -30,6 +49,12 @@ describe('Nutrition', () => {
     getImportOlympus: vi.fn(() => of({ disponible: false, pseudo: null, importeLe: null })),
     supprimerConsommations: vi.fn(() => of(VIDE)),
     importerOlympus: vi.fn(() => of({ disponible: false, pseudo: 'danae', importeLe: JOUR })),
+  };
+  const toucher = (libelle: RegExp) => {
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+      .find((bouton) => libelle.test(bouton.textContent!))!
+      .click();
+    fixture.detectChanges();
   };
   const texte = () => (fixture.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
 
@@ -58,24 +83,6 @@ describe('Nutrition', () => {
   });
 
   it('montre un repas mangé sous son nom et le retire en entier', () => {
-    const ligne = (id: number): Consommation => ({
-      id,
-      moment: 'DEJEUNER',
-      aliment: {
-        ...MACROS,
-        id,
-        nom: `Aliment ${id}`,
-        source: 'CIQUAL',
-        personnel: false,
-        portionG: null,
-      },
-      quantiteG: 100,
-      unite: 'G',
-      quantite: 100,
-      macros: MACROS,
-      lot: 'lot-1',
-      lotNom: 'Shaker',
-    });
     api.getJournee.mockReturnValueOnce(of({ ...VIDE, consommations: [ligne(1), ligne(2)] }));
     fixture.detectChanges();
     const page = fixture.nativeElement as HTMLElement;
@@ -83,11 +90,22 @@ describe('Nutrition', () => {
     expect(page.querySelectorAll('summary')).toHaveLength(1);
     expect(page.querySelector('summary')!.textContent).toContain('Shaker');
     expect(page.querySelector('summary')!.textContent).toContain('918');
-    [...page.querySelectorAll('button')]
-      .find((bouton) => /Retirer ce repas/.test(bouton.textContent!))!
-      .click();
+    toucher(/Retirer ce repas/);
 
     expect(api.supprimerConsommations).toHaveBeenCalledWith(JOUR, [1, 2]);
+  });
+
+  it('dit quand le planning a compté comme mangé, et retire ces lignes', () => {
+    api.getJournee.mockReturnValueOnce(
+      of({ ...VIDE, consommations: [ligne(1, true), ligne(2, true), ligne(3)] }),
+    );
+    fixture.detectChanges();
+
+    expect(texte()).toContain("Rien n'était noté");
+    toucher(/Ce n'était pas ça/);
+
+    expect(api.supprimerConsommations).toHaveBeenCalledWith(JOUR, [1, 2]);
+    expect(texte()).not.toContain("Rien n'était noté");
   });
 
   it('renvoie l ancien raccourci d ajout vers la page des repas', () => {

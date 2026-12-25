@@ -2,7 +2,6 @@ package com.kronos.chiron.nutrition.persistence;
 
 import com.kronos.chiron.nutrition.model.RepasPrevu;
 import org.springframework.data.jpa.repository.Query;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -14,11 +13,12 @@ public interface RepasPrevuRepository extends JpaRepository<RepasPrevu, Long> {
     List<RepasPrevu> deLUtilisateur(Long utilisateurId);
 
     @Query("""
-            select distinct p.utilisateur.username from RepasPrevu p
-            where p.jourSemaine = ?1
-              and not exists (select c.id from Consommation c where c.utilisateur = p.utilisateur and c.jour = ?2)
+            select distinct u.username from RepasPrevu p join p.utilisateur u
+            where u.planningReprisLe is null or u.planningReprisLe < ?1
             """)
-    List<String> athletesSansRienDeNote(DayOfWeek jourSemaine, LocalDate jour);
+    List<String> athletesAReprendre(LocalDate jour);
+
+    boolean existsByUtilisateurId(Long utilisateurId);
 
     Optional<RepasPrevu> findByIdAndUtilisateurId(Long id, Long utilisateurId);
 

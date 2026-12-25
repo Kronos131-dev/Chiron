@@ -45,6 +45,7 @@ export interface Consommation extends Quantite {
   macros: Macros;
   lot: string | null;
   lotNom: string | null;
+  duPlanning: boolean;
 }
 
 export interface RepasMange {

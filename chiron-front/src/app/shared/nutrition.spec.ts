@@ -66,6 +66,7 @@ describe('regrouperParRepas', () => {
       macros: { kcal: 50, proteines: 3, glucides: 5, lipides: 2 },
       lot,
       lotNom: lot && 'Shaker',
+      duPlanning: false,
     });
     const repas = regrouperParRepas([ligne(1, 'a'), ligne(2, null), ligne(3, 'a'), ligne(4, 'b')]);
 

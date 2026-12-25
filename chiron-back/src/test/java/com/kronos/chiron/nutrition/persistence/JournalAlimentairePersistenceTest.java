@@ -2,8 +2,10 @@ package com.kronos.chiron.nutrition.persistence;
 
 import com.kronos.chiron.nutrition.dto.AjoutDto;
 import com.kronos.chiron.nutrition.dto.AjoutRepasRequest;
+import com.kronos.chiron.nutrition.dto.ConsommationDto;
 import com.kronos.chiron.nutrition.dto.JourneeDto;
 import com.kronos.chiron.nutrition.dto.LigneRequest;
+import com.kronos.chiron.nutrition.dto.ModificationConsommationRequest;
 import com.kronos.chiron.nutrition.dto.PeseeDto;
 import com.kronos.chiron.nutrition.dto.RecetteDto;
 import com.kronos.chiron.nutrition.dto.RecetteRequest;
@@ -62,6 +64,8 @@ import static org.mockito.Mockito.when;
 class JournalAlimentairePersistenceTest {
 
     private static final LocalDate MERCREDI = LocalDate.of(2026, 6, 3);
+    private static final LocalDate MARDI = MERCREDI.minusDays(1);
+    private static final LocalDate LUNDI = MERCREDI.minusDays(2);
 
     @Autowired
     private TestEntityManager em;
@@ -86,6 +90,7 @@ class JournalAlimentairePersistenceTest {
     @MockitoBean
     private PasswordEncoder passwordEncoder;
 
+    private Utilisateur athlete;
     private Aliment riz;
     private Aliment oeuf;
 
@@ -93,7 +98,7 @@ class JournalAlimentairePersistenceTest {
     void setUp() {
         when(clock.instant()).thenReturn(Instant.parse("2026-06-03T10:00:00Z"));
         when(clock.getZone()).thenReturn(ZoneId.of("Europe/Paris"));
-        em.persist(Utilisateur.builder().username("athlete").olympusUsername("ancien").build());
+        athlete = em.persist(Utilisateur.builder().username("athlete").olympusUsername("ancien").build());
         em.persist(Utilisateur.builder().username("autre").build());
         riz = em.persist(aliment("Riz blanc, cru", 350, 7, 78, 1));
         oeuf = em.persist(aliment("Oeuf cru", 140, 12, 1, 10));
@@ -148,33 +153,87 @@ class JournalAlimentairePersistenceTest {
     }
 
     @Test
-    void noterCeQuiEtaitPrevu_dayWithNothingNoted_countsThePlanAsEaten() {
-        RecetteDto recette = recettes.creer("athlete",
-                new RecetteRequest("Riz sauté", 2.0, List.of(ligne(riz, 200), ligne(oeuf, 100))));
-        prevoir(DayOfWeek.WEDNESDAY, MomentRepas.DEJEUNER, null, riz.getId(), 80.0);
-        prevoir(DayOfWeek.WEDNESDAY, MomentRepas.DINER, recette.id(), null, null);
-        prevoir(DayOfWeek.THURSDAY, MomentRepas.DINER, null, oeuf.getId(), 100.0);
+    void journee_pastDay_stillProposesWhatWasPlanned() {
+        prevoir(DayOfWeek.MONDAY, MomentRepas.DEJEUNER, null, riz.getId(), 80.0);
 
-        assertThat(repasPrevus.athletesSansRienDeNote(DayOfWeek.WEDNESDAY, MERCREDI)).containsExactly("athlete");
-        assertThat(journal.noterCeQuiEtaitPrevu("athlete", MERCREDI)).isTrue();
-
-        JourneeDto jour = journal.journee("athlete", MERCREDI);
-        assertThat(jour.total().kcal()).isCloseTo(280 + 350 + 70, within(0.5));
-        assertThat(jour.consommations()).extracting(c -> c.moment()).containsExactly(MomentRepas.DEJEUNER,
-                MomentRepas.DINER, MomentRepas.DINER);
-        assertThat(jour.prevus()).isEmpty();
-        assertThat(repasPrevus.athletesSansRienDeNote(DayOfWeek.WEDNESDAY, MERCREDI)).isEmpty();
-        assertThat(journal.noterCeQuiEtaitPrevu("athlete", MERCREDI)).isFalse();
+        assertThat(journal.journee("athlete", LUNDI).prevus()).hasSize(1);
     }
 
     @Test
-    void noterCeQuiEtaitPrevu_somethingNotedByHand_leavesTheDayAlone() {
-        prevoir(DayOfWeek.WEDNESDAY, MomentRepas.DINER, null, riz.getId(), 80.0);
-        journal.ajouter("athlete", lignes("main", ligne(oeuf, 100)));
+    void reprendreLePlanning_severalMissedNights_fillsEveryEmptyDayOnce() {
+        prevoirTousLesJours();
+        dejaReprisJusquAu(LUNDI.minusDays(1));
+        journal.ajouter("athlete", new AjoutRepasRequest("main", MARDI, MomentRepas.DINER, List.of(ligne(oeuf, 100)),
+                null, null, null));
 
-        assertThat(repasPrevus.athletesSansRienDeNote(DayOfWeek.WEDNESDAY, MERCREDI)).isEmpty();
-        assertThat(journal.noterCeQuiEtaitPrevu("athlete", MERCREDI)).isFalse();
-        assertThat(journal.journee("athlete", MERCREDI).total().kcal()).isEqualTo(140);
+        assertThat(repasPrevus.athletesAReprendre(MERCREDI)).containsExactly("athlete");
+        assertThat(journal.reprendreLePlanning("athlete", MERCREDI)).isEqualTo(2);
+
+        assertThat(journal.journee("athlete", LUNDI).total().kcal()).isEqualTo(280);
+        assertThat(journal.journee("athlete", LUNDI).prevus()).isEmpty();
+        assertThat(journal.journee("athlete", MARDI).total().kcal()).isEqualTo(140);
+        assertThat(journal.journee("athlete", MERCREDI).consommations()).extracting(ConsommationDto::duPlanning)
+                .containsExactly(true);
+        assertThat(repasPrevus.athletesAReprendre(MERCREDI)).isEmpty();
+        assertThat(journal.reprendreLePlanning("athlete", MERCREDI)).isZero();
+    }
+
+    @Test
+    void reprendreLePlanning_dayEmptiedOnPurpose_isNeverFilledAgain() {
+        prevoirTousLesJours();
+        dejaReprisJusquAu(MARDI);
+        journal.reprendreLePlanning("athlete", MERCREDI);
+        journal.supprimer("athlete", MERCREDI, journal.journee("athlete", MERCREDI).consommations().stream()
+                .map(ConsommationDto::id).toList());
+
+        journal.reprendreLePlanning("athlete", MERCREDI);
+        journal.reprendreLePlanning("athlete", MERCREDI.plusDays(1));
+
+        assertThat(journal.journee("athlete", MERCREDI).consommations()).isEmpty();
+        assertThat(journal.journee("athlete", MERCREDI.plusDays(1)).consommations()).hasSize(1);
+    }
+
+    @Test
+    void reprendreLePlanning_longSilence_goesBackAWeekAtMost() {
+        prevoirTousLesJours();
+        dejaReprisJusquAu(MERCREDI.minusDays(30));
+
+        assertThat(journal.reprendreLePlanning("athlete", MERCREDI)).isEqualTo(7);
+
+        assertThat(journal.journee("athlete", MERCREDI.minusDays(6)).consommations()).hasSize(1);
+        assertThat(journal.journee("athlete", MERCREDI.minusDays(7)).consommations()).isEmpty();
+    }
+
+    @Test
+    void reprendreLePlanning_accountNeverTakenOver_fillsTheLastFinishedDayOnly() {
+        prevoirTousLesJours();
+        dejaReprisJusquAu(null);
+
+        assertThat(repasPrevus.athletesAReprendre(MARDI)).containsExactly("athlete");
+        assertThat(journal.reprendreLePlanning("athlete", MARDI)).isEqualTo(1);
+
+        assertThat(journal.journee("athlete", LUNDI).consommations()).isEmpty();
+    }
+
+    @Test
+    void reprendreLePlanning_planningBornToday_leavesEarlierDaysAlone() {
+        prevoirTousLesJours();
+
+        assertThat(repasPrevus.athletesAReprendre(MARDI)).isEmpty();
+        assertThat(journal.reprendreLePlanning("athlete", MARDI)).isZero();
+        assertThat(journal.reprendreLePlanning("athlete", MERCREDI)).isEqualTo(1);
+    }
+
+    @Test
+    void modifier_lineTakenFromThePlanning_becomesConfirmed() {
+        prevoirTousLesJours();
+        journal.reprendreLePlanning("athlete", MERCREDI);
+        Long id = journal.journee("athlete", MERCREDI).consommations().getFirst().id();
+
+        JourneeDto jour = journal.modifier("athlete", id,
+                new ModificationConsommationRequest(MomentRepas.DINER, ligne(riz, 100)));
+
+        assertThat(jour.consommations()).extracting(ConsommationDto::duPlanning).containsExactly(false);
     }
 
     @Test
@@ -290,9 +349,20 @@ class JournalAlimentairePersistenceTest {
         assertThat(pesees.entre("athlete", MERCREDI.minusDays(9), MERCREDI)).hasSize(1);
     }
 
-    private void prevoir(DayOfWeek jour, MomentRepas moment, Long recetteId, Long alimentId, Double grammes) {
-        semaine.ajouter("athlete", new RepasPrevuRequest(jour, moment, recetteId, alimentId, grammes,
-                alimentId == null ? null : UniteMenagere.G, alimentId == null ? 1.0 : grammes));
+    private Long prevoir(DayOfWeek jour, MomentRepas moment, Long recetteId, Long alimentId, Double grammes) {
+        RepasPrevuDto prevu = semaine.ajouter("athlete", new RepasPrevuRequest(jour, moment, recetteId, alimentId,
+                grammes, alimentId == null ? null : UniteMenagere.G, alimentId == null ? 1.0 : grammes));
+        em.flush();
+        return prevu.id();
+    }
+
+    private void prevoirTousLesJours() {
+        for (DayOfWeek jour : DayOfWeek.values())
+            prevoir(jour, MomentRepas.DEJEUNER, null, riz.getId(), 80.0);
+    }
+
+    private void dejaReprisJusquAu(LocalDate jour) {
+        athlete.setPlanningReprisLe(jour);
         em.flush();
     }
 
