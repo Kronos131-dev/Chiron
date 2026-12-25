@@ -92,10 +92,14 @@ public class FitbitServiceImpl implements FitbitService {
 
     @Override
     public FitbitLinkStatus handleCallback(String code, String state) {
-        FitbitAuthSessionStore.PendingAuth pending = authSessionStore.consume(state);
+        FitbitAuthSessionStore.PendingAuth pending = authSessionStore.find(state);
         if (pending == null) {
             throw new InvalidStateException();
         }
+        return pending.liaison().obtenir(() -> lier(code, pending));
+    }
+
+    private FitbitLinkStatus lier(String code, FitbitAuthSessionStore.PendingAuth pending) {
         FitbitClient.TokenResponse tr = fitbitClient.exchangeCode(code, pending.codeVerifier());
 
         Utilisateur user = transactions.execute(transaction -> relier(pending.chironUserId(), tr));

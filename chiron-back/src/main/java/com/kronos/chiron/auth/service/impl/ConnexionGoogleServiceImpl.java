@@ -63,20 +63,21 @@ public class ConnexionGoogleServiceImpl implements ConnexionGoogleService {
 
     @Override
     public RetourGoogleDto revenir(String code, String etat, String erreur) {
-        Optional<RegistreGoogle.Depart> depart = registre.reprendre(etat);
-        boolean natif = depart.map(RegistreGoogle.Depart::natif).orElse(false);
-        if (depart.isEmpty()) {
-            return retour(natif, "erreur=expiree");
-        }
+        return registre.retrouver(etat)
+                .map(depart -> depart.retour().obtenir(() -> conclure(depart, code, erreur)))
+                .orElseGet(() -> retour(false, "erreur=expiree"));
+    }
+
+    private RetourGoogleDto conclure(RegistreGoogle.Depart depart, String code, String erreur) {
         if (erreur != null || code == null) {
-            return retour(natif, "erreur=refus");
+            return retour(depart.natif(), "erreur=refus");
         }
         try {
-            IdentiteGoogle identite = google.identifier(code, depart.get().verificateurPkce());
-            return retour(natif, "code=" + registre.prouver(depart.get(), identite));
+            IdentiteGoogle identite = google.identifier(code, depart.verificateurPkce());
+            return retour(depart.natif(), "code=" + registre.prouver(depart, identite));
         } catch (ErrorResponseException e) {
             log.warn("CONNEXION_GOOGLE_ECHEC : {}", e.getBody().getDetail(), e);
-            return retour(natif, "erreur=echec");
+            return retour(depart.natif(), "erreur=echec");
         }
     }
 

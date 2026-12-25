@@ -8,6 +8,7 @@ import com.kronos.chiron.auth.dto.DepartGoogleRequest;
 import com.kronos.chiron.auth.dto.InscriptionGoogleRequest;
 import com.kronos.chiron.auth.dto.PreuveGoogleRequest;
 import com.kronos.chiron.auth.dto.RattachementGoogleRequest;
+import com.kronos.chiron.auth.dto.RetourGoogleDto;
 import com.kronos.chiron.auth.dto.SessionGoogleDto;
 import com.kronos.chiron.auth.service.AuthenticationService;
 import com.kronos.chiron.auth.service.RegistreGoogle;
@@ -36,6 +37,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -148,12 +154,53 @@ class ConnexionGoogleServiceTest {
     }
 
     @Test
-    void revenir_etatInconnuOuDejaServi_estExpire() {
+    void revenir_etatInconnuOuTropVieux_estExpire() {
         String etat = partir(false);
-        service.revenir("code-google", etat, null);
+        when(clock.instant()).thenReturn(MAINTENANT.plus(Duration.ofMinutes(16)));
 
         assertThat(service.revenir("code-google", etat, null).adresse()).endsWith("?erreur=expiree");
+        assertThat(service.revenir("code-google", "inconnu", null).adresse()).endsWith("?erreur=expiree");
         assertThat(service.revenir("code-google", null, null).adresse()).endsWith("?erreur=expiree");
+    }
+
+    @Test
+    void revenir_memeRetourOuvertDeuxFois_rendLaMemeReponseSansRedemanderAGoogle() {
+        // Given
+        String etat = partir(true);
+
+        // When
+        RetourGoogleDto premier = service.revenir("code-google", etat, null);
+        RetourGoogleDto second = service.revenir("code-google", etat, null);
+
+        // Then
+        assertThat(premier.adresse()).startsWith("chiron://connexion-google?code=");
+        assertThat(second).isEqualTo(premier);
+        verify(google).identifier(eq("code-google"), anyString());
+    }
+
+    @Test
+    void revenir_deuxRetoursEnMemeTemps_attendLaReponseDuPremier() throws Exception {
+        // Given
+        String etat = partir(true);
+        CountDownLatch chezGoogle = new CountDownLatch(1);
+        CountDownLatch googleRepond = new CountDownLatch(1);
+        when(google.identifier(eq("code-google"), anyString())).thenAnswer(appel -> {
+            chezGoogle.countDown();
+            googleRepond.await(5, TimeUnit.SECONDS);
+            return ZOE;
+        });
+
+        try (ExecutorService navigateurs = Executors.newFixedThreadPool(2)) {
+            // When
+            Future<RetourGoogleDto> premier = navigateurs.submit(() -> service.revenir("code-google", etat, null));
+            assertThat(chezGoogle.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<RetourGoogleDto> second = navigateurs.submit(() -> service.revenir("code-google", etat, null));
+            googleRepond.countDown();
+
+            // Then
+            assertThat(second.get(5, TimeUnit.SECONDS)).isEqualTo(premier.get(5, TimeUnit.SECONDS));
+        }
+        verify(google).identifier(eq("code-google"), anyString());
     }
 
     @Test

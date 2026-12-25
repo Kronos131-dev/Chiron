@@ -1,6 +1,8 @@
 package com.kronos.chiron.auth.service;
 
 import com.kronos.chiron.auth.client.IdentiteGoogle;
+import com.kronos.chiron.auth.dto.RetourGoogleDto;
+import com.kronos.chiron.core.security.ReponseUnique;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +22,8 @@ public class RegistreGoogle {
     private static final Duration DUREE = Duration.ofMinutes(15);
     private static final int PLACES = 5_000;
 
-    public record Depart(String defi, boolean natif, String verificateurPkce, Instant creeLe) {
+    public record Depart(String defi, boolean natif, String verificateurPkce, Instant creeLe,
+            ReponseUnique<RetourGoogleDto> retour) {
     }
 
     private record Preuve(String defi, IdentiteGoogle identite, Instant creeLe) {
@@ -32,12 +35,12 @@ public class RegistreGoogle {
 
     public synchronized String ouvrir(String defi, boolean natif, String verificateurPkce) {
         String etat = SecretUrl.nouveau();
-        departs.put(etat, new Depart(defi, natif, verificateurPkce, clock.instant()));
+        departs.put(etat, new Depart(defi, natif, verificateurPkce, clock.instant(), new ReponseUnique<>()));
         return etat;
     }
 
-    public synchronized Optional<Depart> reprendre(String etat) {
-        return Optional.ofNullable(etat).map(departs::remove).filter(depart -> encoreValable(depart.creeLe()));
+    public synchronized Optional<Depart> retrouver(String etat) {
+        return Optional.ofNullable(etat).map(departs::get).filter(depart -> encoreValable(depart.creeLe()));
     }
 
     public synchronized String prouver(Depart depart, IdentiteGoogle identite) {

@@ -1,5 +1,7 @@
 package com.kronos.chiron.fitbit.service;
 
+import com.kronos.chiron.core.security.ReponseUnique;
+import com.kronos.chiron.fitbit.dto.FitbitLinkStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -15,7 +17,8 @@ public class FitbitAuthSessionStore {
 
     private static final Duration TTL = Duration.ofMinutes(10);
 
-    public record PendingAuth(Long chironUserId, String codeVerifier, Instant createdAt) {
+    public record PendingAuth(Long chironUserId, String codeVerifier, Instant createdAt,
+            ReponseUnique<FitbitLinkStatus> liaison) {
     }
 
     private final ConcurrentHashMap<String, PendingAuth> pending = new ConcurrentHashMap<>();
@@ -25,13 +28,13 @@ public class FitbitAuthSessionStore {
     public String register(Long chironUserId, String codeVerifier) {
         purgeExpired();
         String state = UUID.randomUUID().toString();
-        pending.put(state, new PendingAuth(chironUserId, codeVerifier, clock.instant()));
+        pending.put(state, new PendingAuth(chironUserId, codeVerifier, clock.instant(), new ReponseUnique<>()));
         return state;
     }
 
-    public PendingAuth consume(String state) {
+    public PendingAuth find(String state) {
         if (state == null) return null;
-        PendingAuth p = pending.remove(state);
+        PendingAuth p = pending.get(state);
         if (p == null) return null;
         if (p.createdAt().plus(TTL).isBefore(clock.instant())) return null;
         return p;

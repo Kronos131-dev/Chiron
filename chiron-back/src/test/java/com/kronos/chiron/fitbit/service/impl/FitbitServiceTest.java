@@ -17,6 +17,7 @@ import java.time.Clock;
 
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
+import com.kronos.chiron.core.security.ReponseUnique;
 import com.kronos.chiron.core.security.TokenCipherService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -194,7 +195,7 @@ class FitbitServiceTest {
 
     @Test
     void handleCallback_unknownState_throwsInvalidState() {
-        when(authSessionStore.consume("bad-state")).thenReturn(null);
+        when(authSessionStore.find("bad-state")).thenReturn(null);
 
         assertThatThrownBy(() -> fitbitService.handleCallback("code", "bad-state"))
                 .isInstanceOf(FitbitService.InvalidStateException.class);
@@ -202,8 +203,9 @@ class FitbitServiceTest {
 
     @Test
     void handleCallback_success_triggersSanteBackfill() {
-        when(authSessionStore.consume("good-state"))
-                .thenReturn(new FitbitAuthSessionStore.PendingAuth(1L, "verifier", java.time.Instant.now()));
+        when(authSessionStore.find("good-state"))
+                .thenReturn(new FitbitAuthSessionStore.PendingAuth(1L, "verifier", java.time.Instant.now(),
+                        new ReponseUnique<>()));
         when(utilisateurRepository.findById(1L)).thenReturn(Optional.of(user));
         when(fitbitClient.exchangeCode("code", "verifier"))
                 .thenReturn(new FitbitClient.TokenResponse("access", "refresh", 28800L, "activity", null, null));
@@ -240,9 +242,24 @@ class FitbitServiceTest {
         assertThat(status.expireLe()).isNull();
     }
 
+    @Test
+    void handleCallback_memeRetourOuvertDeuxFois_neRedemandeRienAGoogle() {
+        // Given
+        relier(null);
+
+        // When
+        FitbitLinkStatus premier = fitbitService.handleCallback("code", "good-state");
+        FitbitLinkStatus second = fitbitService.handleCallback("code", "good-state");
+
+        // Then
+        assertThat(second).isEqualTo(premier);
+        verify(fitbitClient).exchangeCode("code", "verifier");
+    }
+
     private void relier(Long finDansSecondes) {
-        when(authSessionStore.consume("good-state"))
-                .thenReturn(new FitbitAuthSessionStore.PendingAuth(1L, "verifier", java.time.Instant.now()));
+        when(authSessionStore.find("good-state"))
+                .thenReturn(new FitbitAuthSessionStore.PendingAuth(1L, "verifier", java.time.Instant.now(),
+                        new ReponseUnique<>()));
         when(utilisateurRepository.findById(1L)).thenReturn(Optional.of(user));
         when(fitbitClient.exchangeCode("code", "verifier"))
                 .thenReturn(new FitbitClient.TokenResponse("a", "r", 28800L, "activity", null, finDansSecondes));
@@ -251,8 +268,9 @@ class FitbitServiceTest {
 
     @Test
     void handleCallback_noSanteSyncServiceAvailable_doesNotThrow() {
-        when(authSessionStore.consume("good-state"))
-                .thenReturn(new FitbitAuthSessionStore.PendingAuth(1L, "verifier", java.time.Instant.now()));
+        when(authSessionStore.find("good-state"))
+                .thenReturn(new FitbitAuthSessionStore.PendingAuth(1L, "verifier", java.time.Instant.now(),
+                        new ReponseUnique<>()));
         when(utilisateurRepository.findById(1L)).thenReturn(Optional.of(user));
         when(fitbitClient.exchangeCode("code", "verifier"))
                 .thenReturn(new FitbitClient.TokenResponse("access", "refresh", 28800L, "activity", null, null));
