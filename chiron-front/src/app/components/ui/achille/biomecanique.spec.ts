@@ -206,6 +206,20 @@ describe('la justesse des gestes', () => {
     }
   });
 
+  it('prend appui au sol sur la paume, jamais sur le dos de la main', () => {
+    const retournees = (Object.keys(MOUVEMENTS) as NomDeGeste[]).filter((nom) =>
+      rejouer(nom).some((image) =>
+        COTES.some((cote) => {
+          const { poignet, orientation, aPlat } = image.posee.mains[cote];
+          const enAppui = poignet.y < 0.06 && os(image, `brasHaut${cote}`).y > 0.3;
+          const dosDeLaMain = new Vector3(0, 0, 1).applyQuaternion(orientation);
+          return aPlat && enAppui && dosDeLaMain.y < -0.3;
+        }),
+      ),
+    );
+    expect(retournees).toEqual([]);
+  });
+
   it('ne traverse jamais le sol', () => {
     for (const nom of Object.keys(MOUVEMENTS) as NomDeGeste[]) {
       for (const image of rejouer(nom)) {

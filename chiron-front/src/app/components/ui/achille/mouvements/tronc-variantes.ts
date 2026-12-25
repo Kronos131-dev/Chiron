@@ -38,6 +38,7 @@ import {
   melangerLesAxes,
   pencherAvec,
   plierLeCoude,
+  paumeAuSol,
 } from './membres';
 import {
   JAMBE_VERROUILLEE,
@@ -911,7 +912,7 @@ const COUCHE: Pose = {
   penche: -88,
   tete: 6,
   bras: BRAS_CHARGE,
-  brasDroit: { main: [0.62, 0.045, -0.32], coude: [0.4, 0, -1], paume: [1, 0, 0.35] },
+  brasDroit: { main: [0.62, 0.045, -0.32], coude: [0.4, 0, -1], ...paumeAuSol([1, 0.35]) },
   jambe: PIED_A_PLAT,
   jambeDroite: allongeeSurLeTalon(0.2, 0.8, 68),
 };
@@ -923,7 +924,7 @@ const SUR_LE_COUDE: Pose = {
   dos: 12,
   tete: 2,
   regard: 14,
-  brasDroit: { main: [0.62, 0.05, -0.12], coude: [0.2, -1, -0.8], paume: [0.7, 0, 0.7] },
+  brasDroit: { main: [0.62, 0.05, -0.12], coude: [0.2, -1, -0.8], ...paumeAuSol([0.7, 0.7]) },
 };
 const SUR_LA_MAIN: Pose = {
   ...COUCHE,
@@ -933,7 +934,7 @@ const SUR_LA_MAIN: Pose = {
   dos: 4,
   tete: 0,
   regard: 14,
-  brasDroit: { main: [0.5, 0.045, -0.24], coude: [0.7, 0.1, -0.7], paume: [0.8, 0, -0.3] },
+  brasDroit: { main: [0.5, 0.045, -0.24], coude: [0.7, 0.1, -0.7], ...paumeAuSol([0.8, -0.3]) },
 };
 const PONT_HAUT: Pose = {
   ...SUR_LA_MAIN,

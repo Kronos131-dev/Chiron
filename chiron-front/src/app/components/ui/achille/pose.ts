@@ -10,6 +10,7 @@ export interface Bras {
   avant?: Triplet;
   prise?: Triplet;
   paume?: Triplet;
+  pouce?: Triplet;
   vide?: boolean;
   tendue?: boolean;
   auPoignet?: boolean;
@@ -327,6 +328,7 @@ export class Squelette {
       ...(bras.omoplates !== undefined && { omoplates: bras.omoplates }),
       ...(bras.vide && { vide: true }),
       ...(bras.tendue && { tendue: true }),
+      ...(bras.pouce && { pouce: bras.pouce }),
       ...(bras.paume ? { paume: bras.paume } : { prise: bras.prise ?? [-1, 0, 0] }),
     };
   }
@@ -403,7 +405,12 @@ export class Squelette {
   ): MainPosee {
     const bras =
       vuDuCorps.avecLeBuste && !vuDuCorps.main
-        ? versLeMonde(vuDuCorps, ['bras', 'avant', 'coude', 'prise', 'paume'], qThorax, cote)
+        ? versLeMonde(
+            vuDuCorps,
+            ['bras', 'avant', 'coude', 'prise', 'paume', 'pouce'],
+            qThorax,
+            cote,
+          )
         : vuDuCorps;
     const haussement = bras.haussement ?? tronc.haussement ?? 0;
     const omoplates = bras.omoplates ?? tronc.omoplates ?? 0;
@@ -499,7 +506,7 @@ export class Squelette {
   private orienterLaMain(bras: Bras, f: Vector3, poignet: Vector3, signe: number): MainPosee {
     if (bras.paume) {
       const doigts = versVecteur(bras.paume, signe).normalize();
-      const versLePouce = new Vector3(-signe, 0, 0);
+      const versLePouce = versVecteur(bras.pouce ?? POUCE_VERS_LE_CORPS, signe);
       const x = perpendiculaire(versLePouce, doigts, AVANT).multiplyScalar(signe);
       const orientation = new Quaternion().setFromRotationMatrix(
         new Matrix4().makeBasis(x.clone(), doigts, x.clone().cross(doigts)),
@@ -611,7 +618,17 @@ export class Squelette {
   }
 }
 
-const DIRECTIONS = new Set(['bras', 'avant', 'cuisse', 'tibia', 'pointe', 'prise', 'paume']);
+const POUCE_VERS_LE_CORPS: Triplet = [-1, 0, 0];
+const DIRECTIONS = new Set([
+  'bras',
+  'avant',
+  'cuisse',
+  'tibia',
+  'pointe',
+  'prise',
+  'paume',
+  'pouce',
+]);
 
 type Valeur = number | boolean | Triplet | Bras | Jambe | undefined;
 
@@ -662,6 +679,7 @@ function courber(
 }
 
 function entreDeux(cle: string, valeurs: Valeur[], troncon: Troncon): Valeur {
+  if (cle === 'pouce') valeurs = valeurs.map((valeur) => valeur ?? POUCE_VERS_LE_CORPS);
   const [veille, a, b, lendemain] = valeurs;
   if (valeurs.some((valeur) => typeof valeur === 'number')) {
     const nombres = valeurs.map((valeur) => (valeur as number) ?? 0);

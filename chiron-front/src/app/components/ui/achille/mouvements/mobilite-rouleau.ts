@@ -1,7 +1,7 @@
 import { Decor, Geste } from '../geste';
 import { Jambe, Pose, Triplet } from '../pose';
 import { Repetition, melanger, repeter, resoudre } from './appuis';
-import { PRONATION, lEpaule } from './membres';
+import { PRONATION, lEpaule, paumeAuSol } from './membres';
 import { MAIN_SUR_LA_HANCHE, assis, chaise, debout, surLeBuste } from './postures';
 
 const RAYON = 0.075;
@@ -109,7 +109,7 @@ const enAppuiArriere = (penche: number, bassin: Triplet, mainZ: number): Omit<Po
   penche,
   dos: 6,
   tete: 22,
-  bras: { main: [0.29, 0.045, mainZ], coude: [0.5, 0.1, -1], paume: [0.5, 0, -1] },
+  bras: { main: [0.29, 0.045, mainZ], coude: [0.5, 0.1, -1], ...paumeAuSol([0.5, -1]) },
 });
 const jambeCroiseePardessus = (haut: number): Pick<Pose, 'jambe' | 'jambeDroite'> => ({
   jambe: {
@@ -231,7 +231,7 @@ const fessier = (z: number): Pose => ({
   roulis: -20,
   dos: 10,
   tete: 20,
-  bras: { main: [0.42, 0.045, -0.44], coude: [0.6, 0, -1], paume: [0.4, 0, -1] },
+  bras: { main: [0.42, 0.045, -0.44], coude: [0.6, 0, -1], ...paumeAuSol([0.4, -1]) },
   brasDroit: { main: [0.1, 0.6, 0.16], coude: [0.8, -0.6, 0], paume: [-1, 0.1, 0.5] },
   jambe: {
     cuisse: [0.62, 0.32, 0.72],

@@ -17,6 +17,13 @@ export const PAUMES_FACE_A_FACE: Triplet = [0, 0, -1];
 export const POUCES_DEVANT: Triplet = [0, 0, 1];
 export const POUCES_EN_HAUT: Triplet = [0, 1, 0];
 
+// WHY: une main à plat se lit par la direction de ses doigts, pouce vers le corps. Doigts tournés
+// vers l'arrière, cette règle la retourne paume au plafond : le pouce doit alors pointer dehors.
+export const paumeAuSol = ([dehors, devant]: [number, number]): Pick<Bras, 'paume' | 'pouce'> => ({
+  paume: [dehors, 0, devant],
+  pouce: [-devant, 0, dehors],
+});
+
 const normer = (vecteur: Triplet): Triplet => {
   const norme = Math.hypot(...vecteur) || 1;
   return vecteur.map((axe) => axe / norme) as Triplet;

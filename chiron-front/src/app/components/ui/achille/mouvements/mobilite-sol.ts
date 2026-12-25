@@ -1,7 +1,7 @@
 import { Cle, Decor, Geste } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { Repetition, EN_DEGRES, jalonner, melanger, repeter, resoudre } from './appuis';
-import { BRAS_JUSQU_A_LA_PAUME, lEpaule, melangerLesAxes } from './membres';
+import { BRAS_JUSQU_A_LA_PAUME, lEpaule, melangerLesAxes, paumeAuSol } from './membres';
 import { surLeBuste } from './postures';
 import { aGenoux, auSol } from './tronc';
 
@@ -241,7 +241,7 @@ const basculerLesGenoux = (chute: number): Pose => {
   const main = (sens: 1 | -1): Bras => ({
     main: [0.28 - sens * 0.05 * chute, PAUME_AU_SOL, -0.19 - sens * 0.05 * chute],
     coude: [0.5, 0.1, -1],
-    paume: [0.6, 0, -1],
+    ...paumeAuSol([0.6, -1]),
   });
   return {
     ...assise,
@@ -272,7 +272,7 @@ const tournerLesHanches = (chute: number): Pose => {
     penche: -24,
     dos: 4,
     tete: 16,
-    bras: { main: [0.27, PAUME_AU_SOL, -0.38], coude: [0.5, 0.1, -1], paume: [0.5, 0, -1] },
+    bras: { main: [0.27, PAUME_AU_SOL, -0.38], coude: [0.5, 0.1, -1], ...paumeAuSol([0.5, -1]) },
     ...jambesTombees(chute, assise, PIEDS_LARGES),
   };
 };
