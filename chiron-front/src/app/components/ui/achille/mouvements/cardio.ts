@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste, Lieu } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor, Lieu } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { melanger } from './appuis';
 import { POUCES_EN_HAUT, PRONATION } from './membres';
@@ -705,27 +706,27 @@ const GRIMPEUR: Decor[] = [
   }),
 ];
 
-export const CARDIO = {
-  velo: { azimut: 82, continu: true, decor: VELO, cles: pedaler(enSelle(46), 0.72) },
-  veloDAppartement: {
+export const CARDIO = differer({
+  velo: () => ({ azimut: 82, continu: true, decor: VELO, cles: pedaler(enSelle(46), 0.72) }),
+  veloDAppartement: () => ({
     azimut: 76,
     continu: true,
     decor: VELO_D_APPARTEMENT,
     cles: pedaler(enSelle(42), 0.72),
-  },
-  veloAllonge: {
+  }),
+  veloAllonge: () => ({
     azimut: 74,
     continu: true,
     decor: VELO_ALLONGE,
     cles: pedaler(ALLONGE_SUR_LE_VELO, 0.8),
-  },
-  veloAVentilateur: {
+  }),
+  veloAVentilateur: () => ({
     azimut: 66,
     continu: true,
     decor: VELO_A_VENTILATEUR,
     cles: pedaler(A_L_ASSAUT, 0.85),
-  },
-  elliptique: {
+  }),
+  elliptique: () => ({
     azimut: 70,
     continu: true,
     decor: ELLIPTIQUE,
@@ -733,24 +734,24 @@ export const CARDIO = {
       { pied: surLeRail, bassin: [0, 1.055, -0.02], penche: 4, axe: MOYEU_ARRIERE },
       1.15,
     ),
-  },
-  fouleeEnArc: {
+  }),
+  fouleeEnArc: () => ({
     azimut: 66,
     continu: true,
     decor: MACHINE_A_ARC,
     cles: glisser({ pied: surLArc, bassin: [0, 1.03, 0.0], penche: 6, axe: [0, 0.34, 0.8] }, 1.1),
-  },
-  stepper: { azimut: 118, continu: true, decor: STEPPER, cles: grimperSurPlace(1.3) },
-  escalierSansFin: {
+  }),
+  stepper: () => ({ azimut: 118, continu: true, decor: STEPPER, cles: grimperSurPlace(1.3) }),
+  escalierSansFin: () => ({
     azimut: 116,
     continu: true,
     decor: ESCALIER_SANS_FIN,
     cles: monterSansFin(1.6),
-  },
-  grimpeurVertical: {
+  }),
+  grimpeurVertical: () => ({
     azimut: 122,
     continu: true,
     decor: GRIMPEUR,
     cles: grimperALaColonne(1.15),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

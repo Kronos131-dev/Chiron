@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste, Lieu, Matiere } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor, Lieu, Matiere } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
   EN_DEGRES,
@@ -758,28 +759,28 @@ const tirerSousLeMenton = (part: number): Pose => {
   };
 };
 
-export const CHARGES_LOURDES = {
-  chargerUnePierre: {
+export const CHARGES_LOURDES = differer({
+  chargerUnePierre: () => ({
     azimut: 62,
     decor: [PIERRE, QUAI],
     cles: chargerUnFardeau({ rayon: RAYON_DE_LA_PIERRE, large: 0.2 }),
-  },
-  chargerUnTonneau: {
+  }),
+  chargerUnTonneau: () => ({
     azimut: 58,
     decor: [...TONNEAU, QUAI],
     cles: chargerUnFardeau({ rayon: 0.19, large: 0.24 }),
-  },
-  chargerUnSacDeSable: {
+  }),
+  chargerUnSacDeSable: () => ({
     azimut: 58,
     decor: [...SAC_DE_SABLE, QUAI],
     cles: chargerUnFardeau({ rayon: 0.17, large: 0.22 }),
-  },
-  hisserLeSimulateurDePierre: {
+  }),
+  hisserLeSimulateurDePierre: () => ({
     azimut: 62,
     decor: SIMULATEUR_DE_PIERRE,
     cles: chargerUnFardeau({ rayon: 0.19, large: 0.16, quai: false }),
-  },
-  escalierDeForce: {
+  }),
+  escalierDeForce: () => ({
     azimut: 62,
     decor: [
       ...POIDS_A_POIGNEE,
@@ -791,8 +792,8 @@ export const CHARGES_LOURDES = {
       },
     ],
     cles: hisserSurLaMarche(),
-  },
-  retournementDePneu: {
+  }),
+  retournementDePneu: () => ({
     azimut: 66,
     decor: [
       {
@@ -804,22 +805,22 @@ export const CHARGES_LOURDES = {
       },
     ],
     cles: retournerLePneu(),
-  },
-  pousseeDeTraineau: {
+  }),
+  pousseeDeTraineau: () => ({
     azimut: 76,
     continu: true,
     decor: TRAINEAU_A_POUSSER,
     cles: pousserLeTraineau(),
-  },
-  traineauDeveloppe: {
+  }),
+  traineauDeveloppe: () => ({
     porte: 'jointes',
     azimut: 62,
     ancre: CROCHETS_DES_POIGNEES,
     sansColonne: true,
     decor: TRAINEAU_DERRIERE,
     cles: avancerPuisPousser(),
-  },
-  traineauAuHarnais: {
+  }),
+  traineauAuHarnais: () => ({
     azimut: 62,
     continu: true,
     decor: [...TRAINEAU_DERRIERE, ...sangleDepuis('thorax', [0.12, 0.05, -0.14])],
@@ -832,8 +833,8 @@ export const CHARGES_LOURDES = {
         tete: -9,
       }),
     }),
-  },
-  traineauAReculons: {
+  }),
+  traineauAReculons: () => ({
     porte: 'jointes',
     azimut: 62,
     continu: true,
@@ -848,8 +849,8 @@ export const CHARGES_LOURDES = {
         prise: POUCES_EN_HAUT,
       },
     })),
-  },
-  traineauBrasLeves: {
+  }),
+  traineauBrasLeves: () => ({
     porte: 'jointes',
     azimut: 62,
     continu: true,
@@ -857,14 +858,14 @@ export const CHARGES_LOURDES = {
     sansColonne: true,
     decor: TRAINEAU,
     cles: aReculons(() => ({ penche: -5, dos: -3, tete: 4, haussement: 8, bras: BRAS_AU_CIEL })),
-  },
-  traineauMainSurMain: {
+  }),
+  traineauMainSurMain: () => ({
     azimut: 62,
     continu: true,
     decor: CORDE_DU_TRAINEAU,
     cles: tirerMainSurMain(),
-  },
-  rowingTraineau: {
+  }),
+  rowingTraineau: () => ({
     porte: 'jointes',
     azimut: 62,
     ancre: CORDES_DU_TRAINEAU,
@@ -888,8 +889,8 @@ export const CHARGES_LOURDES = {
       }),
       TIRER,
     ),
-  },
-  marcheDeLOursTraineau: {
+  }),
+  marcheDeLOursTraineau: () => ({
     azimut: 66,
     continu: true,
     decor: [
@@ -903,14 +904,14 @@ export const CHARGES_LOURDES = {
       },
     ],
     cles: ELANS.marcheDeLOurs.cles,
-  },
-  marcheAuCadre: {
+  }),
+  marcheAuCadre: () => ({
     azimut: 50,
     continu: true,
     decor: CADRE_CHARGE,
     cles: enMarchant({ duree: 0.6, reste: () => ({ bras: CHARGES_LE_LONG_DU_CORPS }) }),
-  },
-  marcheAuJoug: {
+  }),
+  marcheAuJoug: () => ({
     azimut: 40,
     continu: true,
     decor: ossature,
@@ -918,8 +919,8 @@ export const CHARGES_LOURDES = {
       duree: 0.5,
       reste: () => ({ bras: MAINS_SUR_LES_MONTANTS, penche: 5, dos: -5, tete: -2 }),
     }),
-  },
-  roueDeConan: {
+  }),
+  roueDeConan: () => ({
     azimut: 40,
     continu: true,
     decor: BRAS_DE_ROUE,
@@ -927,8 +928,8 @@ export const CHARGES_LOURDES = {
       duree: 0.45,
       reste: () => ({ bras: AU_CREUX_DES_COUDES, penche: -5, dos: -4, tete: -2 }),
     }),
-  },
-  tirageSumoKettlebell: {
+  }),
+  tirageSumoKettlebell: () => ({
     porte: 'jointes',
     azimut: 34,
     cles: [
@@ -956,8 +957,8 @@ export const CHARGES_LOURDES = {
         par: jalonner(tirerSousLeMenton, 3),
       },
     ],
-  },
-  flexionDeHancheElastique: {
+  }),
+  flexionDeHancheElastique: () => ({
     porte: 'cheville',
     azimut: -62,
     ancre: [-0.1, 0.1, -1.1],
@@ -980,8 +981,8 @@ export const CHARGES_LOURDES = {
         effortRetour: 'excentrique',
       },
     ),
-  },
-  pompeAtomique: {
+  }),
+  pompeAtomique: () => ({
     ...AUX_PIEDS,
     cles: [
       {
@@ -1006,5 +1007,5 @@ export const CHARGES_LOURDES = {
         par: jalonner(genouxRamenes, 3),
       },
     ],
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

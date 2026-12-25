@@ -1,4 +1,4 @@
-import { Geste } from '../geste';
+import { differer } from '../differe';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { EPAULE, melanger, repeter, selon, surLeThorax } from './appuis';
 import {
@@ -310,56 +310,56 @@ const battre = (part: number): Pose =>
     },
   });
 
-export const ETIREMENTS_SUR_LE_DOS = {
-  ischiosALaSangle: {
+export const ETIREMENTS_SUR_LE_DOS = differer({
+  ischiosALaSangle: () => ({
     azimut: 74,
     decor: sangleAuPied('mainG', 'mainD'),
     cles: etirer(leverALaSangle),
-  },
-  ischiosGenouTendu: {
+  }),
+  ischiosGenouTendu: () => ({
     azimut: 74,
     cles: etirer(tendreLeGenou(102, [92, 18], ALLONGEE), { aller: 1.8, enHaut: 1 }),
-  },
-  ischiosUneJambePliee: {
+  }),
+  ischiosUneJambePliee: () => ({
     azimut: 74,
     cles: etirer(tendreLeGenou(104, [62, 10], GENOUX_PLIES)),
-  },
-  ischiosContracteRelache: {
+  }),
+  ischiosContracteRelache: () => ({
     azimut: 74,
     cles: contracterPuisCeder(jambeCedee(60, 86), { ISCHIO_JAMBIERS: 1, FESSIERS: 0.7 }),
-  },
-  adducteursALaSangle: {
+  }),
+  adducteursALaSangle: () => ({
     azimut: 28,
     decor: sangleAuPied('mainG'),
     cles: etirer(versLeCote),
-  },
-  bandeletteALaSangle: {
+  }),
+  bandeletteALaSangle: () => ({
     azimut: -28,
     decor: sangleAuPied('mainD'),
     cles: etirer(parDessusLeCorps),
-  },
-  adducteursContracteRelache: {
+  }),
+  adducteursContracteRelache: () => ({
     azimut: 118,
     cles: contracterPuisCeder(ouvrirEnCiseaux, { ADDUCTEURS: 1 }),
-  },
-  papillonAllonge: { azimut: 112, cles: contracterPuisCeder(papillon, { ADDUCTEURS: 1 }) },
-  jambeALaMainOpposee: { azimut: 18, cles: dUnCoteALAutre(traverser) },
-  chevilleSurLeGenou: { azimut: 58, cles: etirer(chevilleSurLeGenou) },
-  tibiaEnTraversContracteRelache: {
+  }),
+  papillonAllonge: () => ({ azimut: 112, cles: contracterPuisCeder(papillon, { ADDUCTEURS: 1 }) }),
+  jambeALaMainOpposee: () => ({ azimut: 18, cles: dUnCoteALAutre(traverser) }),
+  chevilleSurLeGenou: () => ({ azimut: 58, cles: etirer(chevilleSurLeGenou) }),
+  tibiaEnTraversContracteRelache: () => ({
     azimut: 50,
     cles: contracterPuisCeder(tibiaEnTravers, { FESSIERS: 1 }),
-  },
-  genouEnTravers: { azimut: -38, cles: etirer(guiderLeGenou) },
-  genouEnTraversContracteRelache: {
+  }),
+  genouEnTravers: () => ({ azimut: -38, cles: etirer(guiderLeGenou) }),
+  genouEnTraversContracteRelache: () => ({
     azimut: -38,
     cles: contracterPuisCeder(
       (part) => ({ ...genouEnTravers(melanger(0.55, 1, part)), bras: EN_CROIX }),
       { FESSIERS: 0.9, ABDUCTEURS: 0.9 },
     ),
-  },
-  unGenouALaPoitrine: { azimut: 74, cles: etirer(unGenouALaPoitrine) },
-  deuxGenouxALaPoitrine: { azimut: 74, cles: etirer(deuxGenouxALaPoitrine) },
-  basculeJusquAuPont: {
+  }),
+  unGenouALaPoitrine: () => ({ azimut: 74, cles: etirer(unGenouALaPoitrine) }),
+  deuxGenouxALaPoitrine: () => ({ azimut: 74, cles: etirer(deuxGenouxALaPoitrine) }),
+  basculeJusquAuPont: () => ({
     azimut: 74,
     cles: repeter(deroulerJusquAuPont, {
       aller: 3,
@@ -370,8 +370,8 @@ export const ETIREMENTS_SUR_LE_DOS = {
       effortRetour: 'excentrique',
       paliers: 9,
     }),
-  },
-  toucherLesOrteils: {
+  }),
+  toucherLesOrteils: () => ({
     azimut: 74,
     cles: repeter(toucherLesOrteils, {
       aller: 1.1,
@@ -381,9 +381,9 @@ export const ETIREMENTS_SUR_LE_DOS = {
       effortAller: 'concentrique',
       effortRetour: 'excentrique',
     }),
-  },
-  ciseauxAuSol: {
+  }),
+  ciseauxAuSol: () => ({
     azimut: 74,
     cles: repeter(battre, { ...EN_RYTHME, aller: 0.7, retour: 0.7, enHaut: 0, enBas: 0 }),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

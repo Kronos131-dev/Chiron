@@ -1,4 +1,5 @@
 import { Chaleurs } from '../../../../shared/statue';
+import { differer } from '../differe';
 import { Cle, Decor, Geste } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
@@ -263,96 +264,106 @@ const HALTERES: Developpe = {
   priseEnBas: [-1, 0, 0.5],
 };
 
-export const BANCS = {
-  developpeCouche: surLeBancAvec({ pont: PONT_DE_FORCE }, {}, TEMPO_DE_FORCE),
-  developpeCoucheLarge: surLeBancAvec(
-    { pont: PONT_DE_FORCE, ecart: 0.5, touche: [0.02, 0.206] },
-    {},
-    TEMPO_DE_FORCE,
-  ),
-  developpeCoucheSerre: surLeBancAvec({
-    pont: 22,
-    ecart: 0.26,
-    touche: [-0.035, 0.202],
-    coudes: [0.6, -0.5, 0.8],
-  }),
-  developpeCoucheHalteres: surLeBancAvec(HALTERES),
-  developpeCoucheGuide: surLeBancAvec({
-    pont: 18,
-    touche: [0.05, 0.208],
-    verticale: true,
-    poussee: 0,
-  }),
-  developpeCoucheSerreGuide: surLeBancAvec({
-    pont: 16,
-    ecart: 0.26,
-    touche: [0.02, 0.206],
-    coudes: [0.6, -0.5, 0.8],
-    verticale: true,
-    poussee: 0,
-  }),
-  developpeIncline: surLeBancAvec(
-    { dossier: INCLINE, pont: 14, touche: [0.115, 0.206], arrivee: 0.01, crochet: 0.6 },
-    { azimut: 64 },
-  ),
-  developpeInclineRaide: surLeBancAvec(
-    { dossier: TRES_INCLINE, pont: 10, touche: [0.15, 0.19], arrivee: 0.01, crochet: 0.6 },
-    { azimut: 60 },
-  ),
-  developpeInclineHalteres: surLeBancAvec(
-    { ...HALTERES, dossier: INCLINE, pont: 12, touche: [0.12, 0.19] },
-    { azimut: 60, ancre: [1.05, 0.2, -0.35] },
-  ),
-  developpeInclineGuide: surLeBancAvec(
-    { dossier: INCLINE, pont: 10, touche: [0.115, 0.206], verticale: true, poussee: 0 },
-    { azimut: 64 },
-  ),
-  developpeDecline: surLeBancAvec({
-    dossier: DECLINE,
-    pont: 14,
-    touche: [0.02, 0.206],
-    poussee: 0,
-  }),
-  developpeDeclineHalteres: surLeBancAvec({
-    ...HALTERES,
-    dossier: DECLINE,
-    pont: 10,
-    touche: [0.03, 0.2],
-    poussee: 0,
-  }),
-  developpeDeclineGuide: surLeBancAvec({
-    dossier: DECLINE,
-    pont: 10,
-    touche: [0.05, 0.206],
-    verticale: true,
-    poussee: 0,
-  }),
-  developpeALaGorge: surLeBancAvec({
-    pont: 8,
-    ecart: 0.5,
-    touche: [0.15, 0.17],
-    crochet: 0.9,
-    poussee: 0,
-  }),
-  developpeNeutre: surLeBancAvec({
-    ...HALTERES,
-    ecart: [0.34, 0.2],
-    touche: [0.0, 0.2],
-    coudes: [0.5, -0.4, 0.8],
-    prise: PAUMES_FACE_A_FACE,
-    priseEnBas: PAUMES_FACE_A_FACE,
-  }),
-  developpeInclineNeutre: surLeBancAvec(
-    {
+export const BANCS = differer({
+  developpeCouche: () => surLeBancAvec({ pont: PONT_DE_FORCE }, {}, TEMPO_DE_FORCE),
+  developpeCoucheLarge: () =>
+    surLeBancAvec({ pont: PONT_DE_FORCE, ecart: 0.5, touche: [0.02, 0.206] }, {}, TEMPO_DE_FORCE),
+  developpeCoucheSerre: () =>
+    surLeBancAvec({
+      pont: 22,
+      ecart: 0.26,
+      touche: [-0.035, 0.202],
+      coudes: [0.6, -0.5, 0.8],
+    }),
+  developpeCoucheHalteres: () => surLeBancAvec(HALTERES),
+  developpeCoucheGuide: () =>
+    surLeBancAvec({
+      pont: 18,
+      touche: [0.05, 0.208],
+      verticale: true,
+      poussee: 0,
+    }),
+  developpeCoucheSerreGuide: () =>
+    surLeBancAvec({
+      pont: 16,
+      ecart: 0.26,
+      touche: [0.02, 0.206],
+      coudes: [0.6, -0.5, 0.8],
+      verticale: true,
+      poussee: 0,
+    }),
+  developpeIncline: () =>
+    surLeBancAvec(
+      { dossier: INCLINE, pont: 14, touche: [0.115, 0.206], arrivee: 0.01, crochet: 0.6 },
+      { azimut: 64 },
+    ),
+  developpeInclineRaide: () =>
+    surLeBancAvec(
+      { dossier: TRES_INCLINE, pont: 10, touche: [0.15, 0.19], arrivee: 0.01, crochet: 0.6 },
+      { azimut: 60 },
+    ),
+  developpeInclineHalteres: () =>
+    surLeBancAvec(
+      { ...HALTERES, dossier: INCLINE, pont: 12, touche: [0.12, 0.19] },
+      { azimut: 60, ancre: [1.05, 0.2, -0.35] },
+    ),
+  developpeInclineGuide: () =>
+    surLeBancAvec(
+      { dossier: INCLINE, pont: 10, touche: [0.115, 0.206], verticale: true, poussee: 0 },
+      { azimut: 64 },
+    ),
+  developpeDecline: () =>
+    surLeBancAvec({
+      dossier: DECLINE,
+      pont: 14,
+      touche: [0.02, 0.206],
+      poussee: 0,
+    }),
+  developpeDeclineHalteres: () =>
+    surLeBancAvec({
       ...HALTERES,
-      dossier: INCLINE,
-      pont: 12,
+      dossier: DECLINE,
+      pont: 10,
+      touche: [0.03, 0.2],
+      poussee: 0,
+    }),
+  developpeDeclineGuide: () =>
+    surLeBancAvec({
+      dossier: DECLINE,
+      pont: 10,
+      touche: [0.05, 0.206],
+      verticale: true,
+      poussee: 0,
+    }),
+  developpeALaGorge: () =>
+    surLeBancAvec({
+      pont: 8,
+      ecart: 0.5,
+      touche: [0.15, 0.17],
+      crochet: 0.9,
+      poussee: 0,
+    }),
+  developpeNeutre: () =>
+    surLeBancAvec({
+      ...HALTERES,
       ecart: [0.34, 0.2],
-      touche: [0.07, 0.19],
+      touche: [0.0, 0.2],
       coudes: [0.5, -0.4, 0.8],
       prise: PAUMES_FACE_A_FACE,
       priseEnBas: PAUMES_FACE_A_FACE,
-    },
-    { azimut: 60 },
-  ),
-} satisfies Record<string, Geste>;
+    }),
+  developpeInclineNeutre: () =>
+    surLeBancAvec(
+      {
+        ...HALTERES,
+        dossier: INCLINE,
+        pont: 12,
+        ecart: [0.34, 0.2],
+        touche: [0.07, 0.19],
+        coudes: [0.5, -0.4, 0.8],
+        prise: PAUMES_FACE_A_FACE,
+        priseEnBas: PAUMES_FACE_A_FACE,
+      },
+      { azimut: 60 },
+    ),
+});

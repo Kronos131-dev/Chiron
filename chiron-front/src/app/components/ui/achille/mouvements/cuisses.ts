@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { Sagittal, equilibrer, repeter, selon, sousLesBras, surLesPieds } from './appuis';
 import {
@@ -434,24 +435,36 @@ const CHARGE_BASSE = (hauteur: number, z: number): Bras => ({
 const DEVANT_LE_MENTON = surLeBuste([0.05, 1.43, 0.34], [0.7, -1, 0], [0, 1, 0]);
 const DISQUE_SUR_LA_POITRINE = surLeBuste([0.16, 1.3, 0.2], [0.6, -1, -0.1], [0, 1, 0]);
 
-export const CUISSES = {
-  fenteAvant: { porte: 'mains', azimut: 64, cles: repeter(avancer(BRAS_PENDANTS), FENTE) },
-  fenteAvantBarre: { porte: 'dos', azimut: 64, cles: repeter(avancer(BARRE_SUR_LE_DOS), FENTE) },
-  fenteAvantGobelet: {
+export const CUISSES = differer({
+  fenteAvant: () => ({ porte: 'mains', azimut: 64, cles: repeter(avancer(BRAS_PENDANTS), FENTE) }),
+  fenteAvantBarre: () => ({
+    porte: 'dos',
+    azimut: 64,
+    cles: repeter(avancer(BARRE_SUR_LE_DOS), FENTE),
+  }),
+  fenteAvantGobelet: () => ({
     porte: 'jointes',
     azimut: 64,
     cles: repeter(avancer(CONTRE_LA_POITRINE), FENTE),
-  },
-  fenteArriere: { porte: 'mains', azimut: 64, cles: repeter(reculer(BRAS_PENDANTS), FENTE) },
-  fenteArriereBarre: { porte: 'dos', azimut: 64, cles: repeter(reculer(BARRE_SUR_LE_DOS), FENTE) },
-  fenteArriereGobelet: {
+  }),
+  fenteArriere: () => ({
+    porte: 'mains',
+    azimut: 64,
+    cles: repeter(reculer(BRAS_PENDANTS), FENTE),
+  }),
+  fenteArriereBarre: () => ({
+    porte: 'dos',
+    azimut: 64,
+    cles: repeter(reculer(BARRE_SUR_LE_DOS), FENTE),
+  }),
+  fenteArriereGobelet: () => ({
     porte: 'jointes',
     azimut: 64,
     cles: repeter(reculer(CONTRE_LA_POITRINE), FENTE),
-  },
-  fenteMarchee: { porte: 'mains', azimut: 64, cles: marcherEnFente(BRAS_PENDANTS) },
-  fenteMarcheeBarre: { porte: 'dos', azimut: 64, cles: marcherEnFente(BARRE_SUR_LE_DOS) },
-  fenteCroisee: {
+  }),
+  fenteMarchee: () => ({ porte: 'mains', azimut: 64, cles: marcherEnFente(BRAS_PENDANTS) }),
+  fenteMarcheeBarre: () => ({ porte: 'dos', azimut: 64, cles: marcherEnFente(BARRE_SUR_LE_DOS) }),
+  fenteCroisee: () => ({
     porte: 'jointes',
     azimut: 30,
     cles: repeter(
@@ -478,44 +491,44 @@ export const CUISSES = {
       }),
       FENTE,
     ),
-  },
-  fenteSautee: { azimut: 62, cles: sauterEnFente() },
-  fenteBulgareGobelet: {
+  }),
+  fenteSautee: () => ({ azimut: 62, cles: sauterEnFente() }),
+  fenteBulgareGobelet: () => ({
     porte: 'jointes',
     azimut: 64,
     decor: [BANC_ARRIERE],
     cles: repeter(enBulgare(CONTRE_LA_POITRINE), LENT_A_LA_DESCENTE),
-  },
-  monteeDeGenou: {
+  }),
+  monteeDeGenou: () => ({
     porte: 'mains',
     azimut: 64,
     decor: [MARCHE],
     cles: repeter(monterSurLaMarche(BRAS_PENDANTS, leverLeGenou), MONTEE),
-  },
-  monteeDeGenouBarre: {
+  }),
+  monteeDeGenouBarre: () => ({
     porte: 'dos',
     azimut: 64,
     decor: [MARCHE],
     cles: repeter(monterSurLaMarche(BARRE_SUR_LE_DOS, leverLeGenou), MONTEE),
-  },
-  squatSurCaisse: {
+  }),
+  squatSurCaisse: () => ({
     azimut: 55,
     decor: CAISSE_BASSE,
     cles: squat({ ...SANS_CHARGE, ...SUR_LA_CAISSE }, S_ASSEOIR),
-  },
-  squatSurCaisseBarre: {
+  }),
+  squatSurCaisseBarre: () => ({
     porte: 'dos',
     azimut: 58,
     decor: CAISSE_BASSE,
     cles: squat({ ...DOS_CHARGE, ...SUR_LA_CAISSE, ecart: 0.24 }, S_ASSEOIR),
-  },
-  squatSurCaisseHalteres: {
+  }),
+  squatSurCaisseHalteres: () => ({
     porte: 'mains',
     azimut: 55,
     decor: CAISSE_BASSE,
     cles: squat({ ...LE_LONG_DU_CORPS, ...SUR_LA_CAISSE }, S_ASSEOIR),
-  },
-  squatZercher: {
+  }),
+  squatZercher: () => ({
     porte: 'coudes',
     azimut: 50,
     cles: squat({
@@ -524,8 +537,8 @@ export const CUISSES = {
       aplomb: 0.11,
       tibia: [3, 36],
     }),
-  },
-  squatChargesAuxEpaules: {
+  }),
+  squatChargesAuxEpaules: () => ({
     porte: 'mains',
     azimut: 48,
     cles: squat({
@@ -535,16 +548,16 @@ export const CUISSES = {
       cuisse: [4, 103],
       regard: 0.7,
     }),
-  },
-  squatPlie: {
+  }),
+  squatPlie: () => ({
     porte: 'jointes',
     azimut: 28,
     cles: repeter(
       enPlie((hauteur) => ({ bras: CHARGE_BASSE(hauteur, 0.12) }), 0.1, [0.1, 0.02]),
       LENT_A_LA_DESCENTE,
     ),
-  },
-  squatJefferson: {
+  }),
+  squatJefferson: () => ({
     porte: 'mains',
     azimut: 35,
     cles: repeter(
@@ -558,13 +571,13 @@ export const CUISSES = {
       ),
       LENT_A_LA_DESCENTE,
     ),
-  },
-  pistoletCharge: {
+  }),
+  pistoletCharge: () => ({
     porte: 'jointes',
     azimut: 62,
     cles: repeter(surUneJambe(DEVANT_LE_MENTON, [0.15, 0.1], 0.07), LENT_A_LA_DESCENTE),
-  },
-  presseUneJambe: {
+  }),
+  presseUneJambe: () => ({
     azimut: 72,
     decor: [
       { type: 'banc', de: [0, 0.3, 0.12], a: [0, 0.24, -0.16], largeur: 0.42, dossier: true },
@@ -579,8 +592,8 @@ export const CUISSES = {
         jambeDroite: { pied: [0.2, 0, 0.42], genou: [0.2, 1, 0.4] },
       },
     })),
-  },
-  legCurlDebout: {
+  }),
+  legCurlDebout: () => ({
     azimut: 66,
     decor: [
       { type: 'boudin', membre: 'chevilles', devant: -0.1 },
@@ -598,13 +611,13 @@ export const CUISSES = {
         jambeDroite: { pied: [0.1, 0, -0.1], genou: [0.1, 0, 1] },
       }),
     })),
-  },
-  hackSquat: {
+  }),
+  hackSquat: () => ({
     azimut: 66,
     decor: [{ type: 'chariot' }, { type: 'plateau', incline: 0 }],
     cles: entre(surChariot(1.0, 0.14), surChariot(0.59, 0.38), LENT_A_LA_DESCENTE),
-  },
-  squatSissy: {
+  }),
+  squatSissy: () => ({
     porte: 'jointes',
     azimut: 66,
     cles: entre(
@@ -622,8 +635,8 @@ export const CUISSES = {
       },
       LENT_A_LA_DESCENTE,
     ),
-  },
-  squatCosaque: {
+  }),
+  squatCosaque: () => ({
     porte: 'jointes',
     azimut: 15,
     cles: [1, -1].map((cote) => ({
@@ -636,8 +649,8 @@ export const CUISSES = {
         pose: enCosaque(lieu * cote),
       })),
     })),
-  },
-  molletsMachine: {
+  }),
+  molletsMachine: () => ({
     azimut: 66,
     decor: [
       { type: 'epaulieres' },
@@ -647,8 +660,8 @@ export const CUISSES = {
       surLaCale(surLeBuste([0.25, 1.52, 0.12], [0.6, -1, 0.2], [0, 1, 0]), { penche: 0 }),
       MOLLETS,
     ),
-  },
-  molletsPresse: {
+  }),
+  molletsPresse: () => ({
     azimut: 72,
     decor: [
       { type: 'banc', de: [0, 0.3, 0.12], a: [0, 0.24, -0.16], largeur: 0.42, dossier: true },
@@ -660,8 +673,8 @@ export const CUISSES = {
       pause: 0.35,
       pose: { ...presse(0.86), jambe: { ...presse(0.86).jambe, pointe: [0.15, 0.8, pointe] } },
     })),
-  },
-  molletsAssisMachine: {
+  }),
+  molletsAssisMachine: () => ({
     azimut: 62,
     decor: [TABOURET, CALE_ASSISE, { type: 'boudin', membre: 'cuisses', devant: 0.13 }],
     cles: repeter(
@@ -677,8 +690,8 @@ export const CUISSES = {
         }),
       MOLLETS,
     ),
-  },
-  molletsUneJambe: {
+  }),
+  molletsUneJambe: () => ({
     porte: 'mains',
     azimut: 62,
     decor: [{ type: 'caisson', lieu: [0, 0.05, 0.2], taille: [0.52, 0.1, 0.24] }],
@@ -692,8 +705,8 @@ export const CUISSES = {
         jambeDroite: { cuisse: [0.03, -1, 0.1], tibia: [0, -0.4, -1], genou: [0, 0, 1] },
       };
     }, MOLLETS),
-  },
-  extensionUneJambe: {
+  }),
+  extensionUneJambe: () => ({
     azimut: 62,
     decor: [...SIEGE_HAUT, { type: 'boudin', membre: 'chevilles', devant: 0.095 }],
     cles: entre(
@@ -704,8 +717,8 @@ export const CUISSES = {
       },
       { enHaut: 0.4 },
     ),
-  },
-  legCurlUneJambe: {
+  }),
+  legCurlUneJambe: () => ({
     azimut: 70,
     decor: [
       { type: 'banc', de: [0, 0.5, -0.36], a: [0, 0.5, 0.76], largeur: 0.38 },
@@ -727,20 +740,20 @@ export const CUISSES = {
         jambeDroite: { cuisse: [0.05, -0.03, -1], tibia: [0, 0.05, -1], genou: [0, -1, 0] },
       },
     })),
-  },
-  abductionDebout: {
+  }),
+  abductionDebout: () => ({
     porte: 'cheville',
     azimut: 12,
     ancre: [0.85, 0.12, 0.02],
     cles: entre(jambeLibre([0.02, -1, 0.1]), jambeLibre([0.62, -1, 0]), { enHaut: 0.4 }),
-  },
-  adductionDebout: {
+  }),
+  adductionDebout: () => ({
     porte: 'cheville',
     azimut: 12,
     ancre: [-1.15, 0.12, 0.1],
     cles: entre(jambeLibre([0.5, -1, 0.08]), jambeLibre([-0.28, -1, 0.24]), { enHaut: 0.4 }),
-  },
-  kickbackDebout: {
+  }),
+  kickbackDebout: () => ({
     porte: 'cheville',
     azimut: 70,
     ancre: [0, 0.12, 0.6],
@@ -757,39 +770,39 @@ export const CUISSES = {
         }),
       { aller: 1.1, retour: 1.6, enHaut: 0.45 },
     ),
-  },
-  kickbackAuSol: {
+  }),
+  kickbackAuSol: () => ({
     azimut: 66,
     cles: entre(
       aQuatrePattes(...A_GENOUX),
       aQuatrePattes([0.02, 0.24, -1], [0, 1, -0.1], [0, -1, 0]),
       { enHaut: 0.4 },
     ),
-  },
-  ouvertureDeHanche: {
+  }),
+  ouvertureDeHanche: () => ({
     azimut: -42,
     cles: entre(
       aQuatrePattes(...A_GENOUX),
       aQuatrePattes([1, -0.16, 0.05], [0.05, -0.05, -1], [1, 0, 0]),
       { enHaut: 0.4 },
     ),
-  },
-  pontUneJambe: {
+  }),
+  pontUneJambe: () => ({
     azimut: 70,
     cles: repeter(
       pont((part) => ({ jambeDroite: JAMBE_EN_L_AIR(part) })),
       TENIR_LE_PONT,
     ),
-  },
-  pontFessierCharge: {
+  }),
+  pontFessierCharge: () => ({
     porte: 'hanches',
     azimut: 70,
     cles: repeter(
       pont(() => ({ bras: surLeBuste([0.36, 1.0, 0.16], [1, 0.2, -0.6]) })),
       TENIR_LE_PONT,
     ),
-  },
-  hipThrustUneJambe: {
+  }),
+  hipThrustUneJambe: () => ({
     porte: 'hanches',
     azimut: 72,
     decor: [BANC_DES_OMOPLATES],
@@ -804,9 +817,9 @@ export const CUISSES = {
       }),
       TENIR_LE_PONT,
     ),
-  },
-  monteesDeGenoux: { azimut: 62, continu: true, cles: monterLesGenoux() },
-  sautSurCaisse: {
+  }),
+  monteesDeGenoux: () => ({ azimut: 62, continu: true, cles: monterLesGenoux() }),
+  sautSurCaisse: () => ({
     azimut: 62,
     decor: [{ type: 'caisson', lieu: [0, 0.24, 0.78], taille: [0.66, 0.48, 0.56] }],
     cles: [
@@ -873,8 +886,8 @@ export const CUISSES = {
         }),
       },
     ],
-  },
-  sautGroupe: {
+  }),
+  sautGroupe: () => ({
     azimut: 60,
     cles: sauter({
       bassin: [0, 1.27, 0.02],
@@ -883,16 +896,16 @@ export const CUISSES = {
       bras: { bras: [0.25, -0.6, 0.8], avant: [-0.05, -0.2, 1], paume: [0, -0.2, 1] },
       jambe: { pied: [0.13, 0.76, 0.12], talon: 30, genou: [0.15, 0.5, 1] },
     }),
-  },
-  sautEtoile: {
+  }),
+  sautEtoile: () => ({
     azimut: 15,
     cles: sauter({
       bassin: [0, 1.24, 0.02],
       bras: { bras: [0.85, 0.7, 0.05], avant: [0.75, 0.75, 0.05], paume: [0.7, 0.75, 0] },
       jambe: { pied: [0.48, 0.36, 0], talon: 34, ouverture: 20, genou: [0.4, 0, 1] },
     }),
-  },
-  sautsDeCheville: {
+  }),
+  sautsDeCheville: () => ({
     azimut: 60,
     continu: true,
     cles: [
@@ -907,5 +920,5 @@ export const CUISSES = {
       },
       { duree: 0.12, pose: debout({ bassin: [0, 1.0, 0.03], jambe: { ...DEBOUT, talon: 44 } }) },
     ],
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

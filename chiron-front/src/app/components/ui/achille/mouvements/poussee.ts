@@ -1,3 +1,4 @@
+import { differer } from '../differe';
 import { Cle, Decor, Geste } from '../geste';
 import { Bras, Pose, Triplet } from '../pose';
 import {
@@ -590,8 +591,8 @@ const leverLaBarre = (part: number): Pose => {
 
 const POULIES_BASSES: Triplet = [0.52, 0.1, -0.5];
 
-export const POUSSEE = {
-  developpeAuSol: {
+export const POUSSEE = differer({
+  developpeAuSol: () => ({
     porte: 'mains',
     azimut: 62,
     cles: enPoussant(
@@ -605,8 +606,8 @@ export const POUSSEE = {
       }),
       { enBas: 0.5 },
     ),
-  },
-  developpeAuSolHalteres: {
+  }),
+  developpeAuSolHalteres: () => ({
     porte: 'mains',
     azimut: 62,
     cles: enPoussant(
@@ -621,8 +622,8 @@ export const POUSSEE = {
       }),
       { enBas: 0.5 },
     ),
-  },
-  developpeMachine: {
+  }),
+  developpeMachine: () => ({
     porte: 'mains',
     pivot: [0.56, 2.02, 0.1],
     azimut: 58,
@@ -632,8 +633,8 @@ export const POUSSEE = {
       depart: [0.43, 1.28, 0.21],
       arrivee: [0.36, 1.32, 0.54],
     }),
-  },
-  developpePoulie: {
+  }),
+  developpePoulie: () => ({
     porte: 'jointes',
     azimut: 50,
     ancre: [0.75, 1.25, -0.85],
@@ -642,8 +643,8 @@ export const POUSSEE = {
       depart: [0.42, 1.3, 0.17],
       arrivee: [0.17, 1.36, 0.545],
     }),
-  },
-  developpePoulieAssis: {
+  }),
+  developpePoulieAssis: () => ({
     porte: 'jointes',
     azimut: 50,
     ancre: [0.75, 1.2, -0.85],
@@ -653,40 +654,43 @@ export const POUSSEE = {
       depart: [0.42, 1.3, 0.19],
       arrivee: [0.18, 1.36, 0.545],
     }),
-  },
-  pompe: POMPE,
-  pompeSerree: pomper({ ecart: 0.17, bas: 0.25 }),
-  pompeLarge: pomper({ ecart: 0.48 }),
-  pompeInclinee: pomper({
-    mains: 0.43,
-    bas: 0.25,
-    decor: [{ type: 'banc', de: [-0.55, 0.39, 0.5], a: [0.55, 0.39, 0.5] }],
   }),
-  pompeDeclinee: pomper({
-    pieds: 0.43,
-    decor: [{ type: 'banc', de: [-0.42, 0.39, -0.8], a: [0.42, 0.39, -0.8] }],
-  }),
-  pompeProfonde: pomper({
-    mains: 0.18,
-    ecart: 0.37,
-    bas: 0.13,
-    decor: [-0.37, 0.37].map((x) => ({
-      type: 'caisson',
-      lieu: [x, 0.09, 0.46],
-      taille: [0.24, 0.18, 0.34],
-    })),
-  }),
-  pompeGenoux: pomper({ corps: surLesGenoux, bas: 0.24 }),
-  pompePique: { azimut: 66, cles: repeter(enPique, POUSSER) },
-  pompePoirier: {
+  pompe: () => POMPE,
+  pompeSerree: () => pomper({ ecart: 0.17, bas: 0.25 }),
+  pompeLarge: () => pomper({ ecart: 0.48 }),
+  pompeInclinee: () =>
+    pomper({
+      mains: 0.43,
+      bas: 0.25,
+      decor: [{ type: 'banc', de: [-0.55, 0.39, 0.5], a: [0.55, 0.39, 0.5] }],
+    }),
+  pompeDeclinee: () =>
+    pomper({
+      pieds: 0.43,
+      decor: [{ type: 'banc', de: [-0.42, 0.39, -0.8], a: [0.42, 0.39, -0.8] }],
+    }),
+  pompeProfonde: () =>
+    pomper({
+      mains: 0.18,
+      ecart: 0.37,
+      bas: 0.13,
+      decor: [-0.37, 0.37].map((x) => ({
+        type: 'caisson',
+        lieu: [x, 0.09, 0.46],
+        taille: [0.24, 0.18, 0.34],
+      })),
+    }),
+  pompeGenoux: () => pomper({ corps: surLesGenoux, bas: 0.24 }),
+  pompePique: () => ({ azimut: 66, cles: repeter(enPique, POUSSER) }),
+  pompePoirier: () => ({
     azimut: 48,
     decor: [{ type: 'caisson', lieu: [0, 1.15, -0.2], taille: [1.2, 2.3, 0.08] }],
     cles: repeter(enPoirier, POUSSER),
-  },
-  ecarteCouche: ecarte({}, { ancre: [1.15, 0.2, -0.45] }),
-  ecarteIncline: ecarte({ dossier: INCLINE }, { ancre: [1.15, 0.15, -0.35] }),
-  ecarteDecline: ecarte({ dossier: DECLINE }),
-  ecartePoulie: {
+  }),
+  ecarteCouche: () => ecarte({}, { ancre: [1.15, 0.2, -0.45] }),
+  ecarteIncline: () => ecarte({ dossier: INCLINE }, { ancre: [1.15, 0.15, -0.35] }),
+  ecarteDecline: () => ecarte({ dossier: DECLINE }),
+  ecartePoulie: () => ({
     porte: 'jointes',
     azimut: 24,
     ancre: [1.05, 1.95, -0.2],
@@ -696,8 +700,8 @@ export const POUSSEE = {
       ferme: [0.02, -0.72, 0.8],
       prise: PAUMES_FACE_A_FACE,
     }),
-  },
-  ecartePoulieBasse: {
+  }),
+  ecartePoulieBasse: () => ({
     porte: 'jointes',
     azimut: 24,
     ancre: [1.05, 0.14, -0.25],
@@ -707,8 +711,8 @@ export const POUSSEE = {
       ferme: [0.02, 0.12, 1],
       prise: [0.7, 0.7, 0],
     }),
-  },
-  ecarteMachine: {
+  }),
+  ecarteMachine: () => ({
     porte: 'mains',
     pivot: [0.36, 2.05, -0.1],
     azimut: 32,
@@ -728,29 +732,29 @@ export const POUSSEE = {
         }),
       };
     }, OUVRIR),
-  },
-  dips: {
+  }),
+  dips: () => ({
     azimut: 62,
     decor: [{ type: 'paralleles', hauteur: BARRES_PARALLELES, z: 0, ecart: 0.62 }],
     cles: plonger([36, 22], [0.75, 0.25, -1]),
-  },
-  dipsTriceps: {
+  }),
+  dipsTriceps: () => ({
     azimut: 62,
     decor: [{ type: 'paralleles', hauteur: BARRES_PARALLELES, z: 0, ecart: 0.62 }],
     cles: plonger([14, 5], [0.12, 0.25, -1]),
-  },
-  dipsAnneaux: {
+  }),
+  dipsAnneaux: () => ({
     porte: 'jointes',
     azimut: 55,
     ancre: [0.31, 2.6, 0.02],
     cles: plonger([24, 8], [0.3, 0.25, -1]),
-  },
-  dipsBanc: {
+  }),
+  dipsBanc: () => ({
     azimut: 66,
     decor: [REBORD],
     cles: repeter(surLeRebord, { ...POUSSER, retour: 1.6 }),
-  },
-  pullover: {
+  }),
+  pullover: () => ({
     porte: 'jointes',
     azimut: 70,
     decor: dessiner(PLAT),
@@ -771,21 +775,21 @@ export const POUSSEE = {
       },
       { ...POUSSER, retour: 2 },
     ),
-  },
-  developpeMilitaire: {
+  }),
+  developpeMilitaire: () => ({
     porte: 'mains',
     azimut: 52,
     disques: PETITS_DISQUES,
     cles: repeter(militaire, { ...POUSSER, paliers: 7 }),
-  },
-  developpeMilitaireHalteres: {
+  }),
+  developpeMilitaireHalteres: () => ({
     porte: 'mains',
     sousLesPieds: true,
     ancre: POULIES_BASSES,
     azimut: 35,
     cles: developperAuDessus(DEBOUT_GAINE),
-  },
-  developpeMilitaireNeutre: {
+  }),
+  developpeMilitaireNeutre: () => ({
     porte: 'mains',
     azimut: 40,
     cles: developperAuDessus(DEBOUT_GAINE, {
@@ -793,42 +797,42 @@ export const POUSSEE = {
       bas: 46,
       prises: [PAUMES_FACE_A_FACE, PAUMES_FACE_A_FACE],
     }),
-  },
-  developpeAssis: {
+  }),
+  developpeAssis: () => ({
     porte: 'mains',
     pivot: [0.52, 1.25, -0.75],
     ancre: POULIES_BASSES,
     azimut: 38,
     decor: dessiner(ASSISE_DROITE),
     cles: developperAuDessus(ASSIS_ADOSSE),
-  },
-  developpeAssisBarre: {
+  }),
+  developpeAssisBarre: () => ({
     porte: 'mains',
     azimut: 52,
     disques: PETITS_DISQUES,
     decor: dessiner(ASSISE_DROITE),
     cles: barreAssise(false),
-  },
-  developpeAssisGuide: {
+  }),
+  developpeAssisGuide: () => ({
     porte: 'mains',
     azimut: 52,
     disques: PETITS_DISQUES,
     decor: dessiner(ASSISE_DROITE),
     cles: barreAssise(true),
-  },
-  pousseeDeJambes: {
+  }),
+  pousseeDeJambes: () => ({
     porte: 'mains',
     azimut: 45,
     disques: PETITS_DISQUES,
     cles: elanDesJambes(),
-  },
-  elevationLaterale: {
+  }),
+  elevationLaterale: () => ({
     porte: 'mains',
     ancre: [0.13, 0.03, 0],
     azimut: 20,
     cles: lateralement(PENCHE_VERS_L_AVANT, LATERALE),
-  },
-  elevationFrontaleHalteres: {
+  }),
+  elevationFrontaleHalteres: () => ({
     porte: 'mains',
     ancre: [0, 0.12, -0.75],
     azimut: 60,
@@ -836,12 +840,12 @@ export const POUSSEE = {
       ...FRONTALE(part),
       prise: melangerLesAxes([-0.6, 0, 0.6], PRONATION, part),
     })),
-  },
-  elevationFrontale: {
+  }),
+  elevationFrontale: () => ({
     porte: 'mains',
     ancre: [0, 0.12, -0.75],
     azimut: 60,
     disques: PETITS_DISQUES,
     cles: repeter(leverLaBarre, LEVER),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

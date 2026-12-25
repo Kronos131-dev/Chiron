@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor } from '../geste';
 import { Bras, Pose, Triplet } from '../pose';
 import { jalonner, melanger, selon, surLeThorax, surLesPieds } from './appuis';
 import { POING_DERRIERE, POING_DEVANT } from './course';
@@ -742,21 +743,25 @@ const MASSE: Decor[] = [
   },
 ];
 
-export const LANCERS = {
-  passeDePoitrine: { porte: 'jointes', azimut: 62, cles: passer() },
-  renvoiDeBalle: { porte: 'jointes', azimut: 62, cles: renvoyer() },
-  pousseeAGenoux: { porte: 'jointes', azimut: 66, cles: pousserAGenoux() },
-  pousseeTroisAppuis: { porte: 'jointes', azimut: 66, cles: pousserEnPartant(enTroisAppuis()) },
-  pousseePuisCourse: { porte: 'jointes', azimut: 70, cles: pousserEnPartant(enGarde()) },
-  lancerAuDessus: { porte: 'jointes', azimut: 64, cles: lancerAuDessus() },
-  lancerDerriereSoi: { porte: 'jointes', azimut: 66, cles: lancerDerriereSoi() },
-  passeDansLeDos: { porte: 'jointes', azimut: 24, cles: passerDansLeDos() },
-  lancerAuPlafond: { porte: 'jointes', azimut: 58, cles: lancerAuPlafond() },
-  lancerEnSeRelevant: { porte: 'jointes', azimut: 66, cles: lancerEnSeRelevant(false) },
-  lancerEnSeRelevantUnBras: {
+export const LANCERS = differer({
+  passeDePoitrine: () => ({ porte: 'jointes', azimut: 62, cles: passer() }),
+  renvoiDeBalle: () => ({ porte: 'jointes', azimut: 62, cles: renvoyer() }),
+  pousseeAGenoux: () => ({ porte: 'jointes', azimut: 66, cles: pousserAGenoux() }),
+  pousseeTroisAppuis: () => ({
+    porte: 'jointes',
+    azimut: 66,
+    cles: pousserEnPartant(enTroisAppuis()),
+  }),
+  pousseePuisCourse: () => ({ porte: 'jointes', azimut: 70, cles: pousserEnPartant(enGarde()) }),
+  lancerAuDessus: () => ({ porte: 'jointes', azimut: 64, cles: lancerAuDessus() }),
+  lancerDerriereSoi: () => ({ porte: 'jointes', azimut: 66, cles: lancerDerriereSoi() }),
+  passeDansLeDos: () => ({ porte: 'jointes', azimut: 24, cles: passerDansLeDos() }),
+  lancerAuPlafond: () => ({ porte: 'jointes', azimut: 58, cles: lancerAuPlafond() }),
+  lancerEnSeRelevant: () => ({ porte: 'jointes', azimut: 66, cles: lancerEnSeRelevant(false) }),
+  lancerEnSeRelevantUnBras: () => ({
     azimut: 60,
     decor: [{ type: 'boule', lieu: { os: 'objet' }, rayon: BALLE_D_UNE_MAIN, matiere: 'cuir' }],
     cles: lancerEnSeRelevant(true),
-  },
-  masseSurPneu: { azimut: 58, decor: [...PNEU, ...MASSE], cles: frapperLePneu() },
-} satisfies Record<string, Geste>;
+  }),
+  masseSurPneu: () => ({ azimut: 58, decor: [...PNEU, ...MASSE], cles: frapperLePneu() }),
+});

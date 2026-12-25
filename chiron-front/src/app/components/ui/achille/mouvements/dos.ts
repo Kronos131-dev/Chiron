@@ -1,4 +1,5 @@
-import { Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
   BRAS_TENDU,
@@ -330,23 +331,31 @@ export const hausser =
 
 export const BANC_SOUS_LES_PIEDS = 0.415;
 
-export const DOS = {
-  rowingBarre: { porte: 'mains', azimut: 66, cles: repeter(rowing({ ecart: 0.34 }), TIRER) },
-  rowingGuide: {
+export const DOS = differer({
+  rowingBarre: () => ({
+    porte: 'mains',
+    azimut: 66,
+    cles: repeter(rowing({ ecart: 0.34 }), TIRER),
+  }),
+  rowingGuide: () => ({
     porte: 'mains',
     azimut: 66,
     cles: repeter(rowing({ ecart: 0.34, arrivee: surLeRail(0.2) }), TIRER),
-  },
-  rowingSupination: {
+  }),
+  rowingSupination: () => ({
     porte: 'mains',
     azimut: 66,
     cles: repeter(
       rowing({ ecart: 0.27, tronc: buste(48), arrivee: [-0.15, 0.19], prise: SUPINATION }),
       TIRER,
     ),
-  },
-  rowingHalteres: { porte: 'mains', azimut: 60, cles: repeter(auxHalteres(buste(56)), TIRER) },
-  rowingYates: {
+  }),
+  rowingHalteres: () => ({
+    porte: 'mains',
+    azimut: 60,
+    cles: repeter(auxHalteres(buste(56)), TIRER),
+  }),
+  rowingYates: () => ({
     porte: 'mains',
     azimut: 66,
     cles: repeter(
@@ -358,8 +367,8 @@ export const DOS = {
       }),
       TIRER,
     ),
-  },
-  rowingPendlay: {
+  }),
+  rowingPendlay: () => ({
     porte: 'mains',
     azimut: 66,
     cles: repeter(
@@ -371,14 +380,14 @@ export const DOS = {
       }),
       { ...TIRER, aller: 0.75, retour: 1.1, enBas: 0.6, enHaut: 0.12, effortAller: 'explosif' },
     ),
-  },
-  rowingUnBras: {
+  }),
+  rowingUnBras: () => ({
     porte: 'mains',
     azimut: -58,
     decor: [{ type: 'banc', de: [0.14, 0.38, 0.5], a: [0.14, 0.38, -0.72], largeur: 0.3 }],
     cles: repeter(rowingAuBanc, TIRER),
-  },
-  rowingUnBrasLibre: {
+  }),
+  rowingUnBrasLibre: () => ({
     porte: 'mains',
     azimut: 60,
     cles: repeter(
@@ -388,8 +397,8 @@ export const DOS = {
       ),
       TIRER,
     ),
-  },
-  rowingLandmine: {
+  }),
+  rowingLandmine: () => ({
     porte: 'jointes',
     azimut: 66,
     ancre: [0, 0.03, -1.15],
@@ -404,8 +413,8 @@ export const DOS = {
       }),
       TIRER,
     ),
-  },
-  rowingDeboutSurBanc: {
+  }),
+  rowingDeboutSurBanc: () => ({
     porte: 'mains',
     azimut: 66,
     decor: [{ type: 'banc', de: [0, 0.38, 0.42], a: [0, 0.38, -0.62], largeur: 0.42 }],
@@ -413,8 +422,8 @@ export const DOS = {
       rowing({ ecart: 0.34, tronc: buste(56, { hauteur: BANC_SOUS_LES_PIEDS }) }),
       TIRER,
     ),
-  },
-  rowingSurBanc: {
+  }),
+  rowingSurBanc: () => ({
     porte: 'mains',
     azimut: 66,
     decor: [BANC_HAUT],
@@ -427,14 +436,14 @@ export const DOS = {
       }),
       TIRER,
     ),
-  },
-  rowingIncline: {
+  }),
+  rowingIncline: () => ({
     porte: 'mains',
     azimut: 62,
     decor: [bancVentral(VENTRAL, 50)],
     cles: repeter(auxHalteres(surLeVentre), TIRER),
-  },
-  rowingCoudesOuverts: {
+  }),
+  rowingCoudesOuverts: () => ({
     porte: 'mains',
     azimut: 40,
     decor: [bancVentral(VENTRAL, 50)],
@@ -448,8 +457,8 @@ export const DOS = {
       }),
       TIRER,
     ),
-  },
-  tirageHorizontal: {
+  }),
+  tirageHorizontal: () => ({
     porte: 'mains',
     azimut: 62,
     ancre: POULIE_BASSE,
@@ -467,8 +476,8 @@ export const DOS = {
       }),
       TIRER,
     ),
-  },
-  tirageHorizontalUnBras: {
+  }),
+  tirageHorizontalUnBras: () => ({
     porte: 'mains',
     azimut: 62,
     ancre: POIGNEE_D_UN_COTE,
@@ -490,8 +499,8 @@ export const DOS = {
       ),
       TIRER,
     ),
-  },
-  rowingPoulieDebout: {
+  }),
+  rowingPoulieDebout: () => ({
     porte: 'mains',
     azimut: 62,
     ancre: POULIE_AU_VENTRE,
@@ -507,8 +516,8 @@ export const DOS = {
       }),
       TIRER,
     ),
-  },
-  rowingPoulieUnBras: {
+  }),
+  rowingPoulieUnBras: () => ({
     porte: 'mains',
     azimut: 62,
     ancre: POULIE_AU_VENTRE_A_GAUCHE,
@@ -530,15 +539,15 @@ export const DOS = {
       ),
       TIRER,
     ),
-  },
-  rowingMachine: {
+  }),
+  rowingMachine: () => ({
     porte: 'mains',
     azimut: 140,
     pivot: [0.3, 1.95, 0.55],
     decor: POITRINE_CALEE,
     cles: repeter(contreLeCoussin(), TIRER),
-  },
-  rowingUnBrasMachine: {
+  }),
+  rowingUnBrasMachine: () => ({
     porte: 'mains',
     azimut: 140,
     pivot: [0.3, 1.95, 0.55],
@@ -550,40 +559,40 @@ export const DOS = {
       ),
       TIRER,
     ),
-  },
-  rowingInverse: {
+  }),
+  rowingInverse: () => ({
     azimut: 66,
     decor: [{ type: 'barreFixe', hauteur: HAUTEUR_DU_RACK, z: sousLaBarre(0.36)(0).bras.main![2] }],
     cles: repeter(sousLaBarre(0.36), TIRER),
-  },
-  rowingEnPlanche: {
+  }),
+  rowingEnPlanche: () => ({
     porte: 'mains',
     azimut: 52,
     cles: [
       ...repeter(enPlancheTirer('gauche'), { ...TIRER, aller: 0.9, retour: 1.1 }),
       ...repeter(enPlancheTirer('droite'), { ...TIRER, aller: 0.9, retour: 1.1 }),
     ],
-  },
-  shrug: {
+  }),
+  shrug: () => ({
     porte: 'mains',
     sousLesPieds: true,
     azimut: 35,
     cles: repeter(hausser(0.31, 0.02, POUCES_DEVANT), HAUSSER),
-  },
-  shrugBarre: {
+  }),
+  shrugBarre: () => ({
     porte: 'mains',
     azimut: 40,
     ancre: [0, 0.1, 0.4],
     cles: repeter(hausser(0.3, 0.138, PRONATION), HAUSSER),
-  },
-  shrugArriere: {
+  }),
+  shrugArriere: () => ({
     porte: 'mains',
     azimut: 145,
     cles: repeter(hausser(0.29, -0.175, PRONATION), HAUSSER),
-  },
-  shrugHexagonal: {
+  }),
+  shrugHexagonal: () => ({
     porte: 'mains',
     azimut: 35,
     cles: repeter(hausser(0.32, 0.03, POUCES_DEVANT), HAUSSER),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

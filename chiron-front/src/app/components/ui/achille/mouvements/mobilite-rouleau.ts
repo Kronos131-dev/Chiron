@@ -1,4 +1,5 @@
-import { Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Decor } from '../geste';
 import { Jambe, Pose, Triplet } from '../pose';
 import { Repetition, melanger, repeter, resoudre } from './appuis';
 import { PRONATION, lEpaule, paumeAuSol } from './membres';
@@ -302,18 +303,18 @@ const voutePlantaire = (z: number): Pose =>
     jambeDroite: { pied: [0.15, 0, 0.34], genou: [0.1, 1, 0.5] },
   });
 
-export const ROULEAU = {
-  massageDesQuadriceps: {
+export const ROULEAU = differer({
+  massageDesQuadriceps: () => ({
     azimut: 68,
     decor: rouleau([LONGUEUR / 2, 0, 0]),
     cles: masser(quadriceps, 0.13, (z) => [0.15, RAYON, z - 0.21]),
-  },
-  massageDesAdducteurs: {
+  }),
+  massageDesAdducteurs: () => ({
     azimut: 28,
     decor: DANS_L_AXE,
     cles: masser(adducteurs, 0.08, (x) => [x + 0.29, RAYON, 0.03]),
-  },
-  massageDesMollets: {
+  }),
+  massageDesMollets: () => ({
     azimut: 66,
     decor: EN_TRAVERS,
     cles: masser(
@@ -321,8 +322,8 @@ export const ROULEAU = {
       0.1,
       (z) => [0.08, RAYON, z + 0.6],
     ),
-  },
-  massageDesIschios: {
+  }),
+  massageDesIschios: () => ({
     azimut: 66,
     decor: EN_TRAVERS,
     cles: masser(
@@ -330,52 +331,52 @@ export const ROULEAU = {
       0.1,
       (z) => [0.08, RAYON, z + 0.22],
     ),
-  },
-  massageDeLaBandeletteIliotibiale: {
+  }),
+  massageDeLaBandeletteIliotibiale: () => ({
     azimut: 14,
     decor: DANS_L_AXE,
     cles: masser(tenseurDuFasciaLata, 0.1, (x) => [x + 0.24, RAYON, 0]),
-  },
-  massageDesPeroniers: {
+  }),
+  massageDesPeroniers: () => ({
     azimut: 14,
     decor: DANS_L_AXE,
     cles: masser(peroniers, 0.09, (x) => [x + 0.64, RAYON, 0]),
-  },
-  massageDuBrachial: {
+  }),
+  massageDuBrachial: () => ({
     azimut: 14,
     decor: DANS_L_AXE,
     cles: masser(brachial, 0.04, (x) => [x - 0.45, RAYON, 0]),
-  },
-  massageDuGrandDorsal: {
+  }),
+  massageDuGrandDorsal: () => ({
     azimut: 14,
     decor: DANS_L_AXE,
     cles: masser(grandDorsal, 0.05, (x) => [x - 0.36, RAYON, 0]),
-  },
-  massageDuHautDuDos: {
+  }),
+  massageDuHautDuDos: () => ({
     azimut: 72,
     decor: EN_TRAVERS,
     cles: masser(rhomboides, 0.08, (z) => [0, RAYON, z - 0.38]),
-  },
-  massageDuBasDuDos: {
+  }),
+  massageDuBasDuDos: () => ({
     azimut: 72,
     decor: EN_TRAVERS,
     cles: masser(lombaires, 0.05, (z) => [0, RAYON, z - 0.12]),
-  },
-  extensionThoraciqueAuRouleau: {
+  }),
+  extensionThoraciqueAuRouleau: () => ({
     azimut: 76,
     decor: EN_TRAVERS,
     cles: repeter(extensionThoracique, { ...MASSER, aller: 2, retour: 1.8 }),
-  },
-  massageDuFessier: {
+  }),
+  massageDuFessier: () => ({
     azimut: 40,
     decor: EN_TRAVERS,
     cles: masser(fessier, 0.05, (z) => [0.04, RAYON, z - 0.02]),
-  },
-  massageDeLaNuque: { azimut: 140, decor: BATON_DE_MASSAGE, cles: repeter(nuque, MASSER) },
-  massageDesTibias: { azimut: 52, decor: BATON_DE_MASSAGE, cles: repeter(tibias, MASSER) },
-  massageDeLaVoutePlantaire: {
+  }),
+  massageDeLaNuque: () => ({ azimut: 140, decor: BATON_DE_MASSAGE, cles: repeter(nuque, MASSER) }),
+  massageDesTibias: () => ({ azimut: 52, decor: BATON_DE_MASSAGE, cles: repeter(tibias, MASSER) }),
+  massageDeLaVoutePlantaire: () => ({
     azimut: 60,
     decor: [...chaise(0, -0.02), ...rouleau([0.07, 0, 0], TUBE)],
     cles: masser(voutePlantaire, 0.06, (z) => [0.13, TUBE, z + 0.4]),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

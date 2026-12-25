@@ -1,3 +1,4 @@
+import { differer } from '../differe';
 import { Decor, Geste } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { EN_DEGRES, Repetition, jalonner, melanger, repeter, resoudre, selon } from './appuis';
@@ -545,25 +546,19 @@ const BARRES_ROULANTES: Decor[] = (['mainG', 'mainD'] as const).flatMap<Decor>((
   },
 ]);
 
-export const BRAS_VARIANTES = {
-  extensionCoucheePronation: extensionCouchee(PRONATION, [0.1, -0.1, -1]),
-  extensionDeclineHalteres: extensionCouchee(
-    PAUMES_FACE_A_FACE,
-    [0, -0.24, -1],
-    [-0.02, 1, -0.24],
-    DECLINE,
-  ),
-  extensionCoucheeUnBrasPronation: dUnSeulBras(
-    extensionCouchee(PRONATION, [-1, 0.05, -0.35], [0.02, 1, -0.04]),
-    MAIN_AU_TRICEPS,
-    { azimut: 30 },
-  ),
-  extensionCoucheeUnBrasSupination: dUnSeulBras(
-    extensionCouchee(SUPINATION, [0, -0.1, -1], [0.02, 1, -0.04]),
-    MAIN_AU_TRICEPS,
-    { azimut: 40 },
-  ),
-  extensionCoucheeCorde: {
+export const BRAS_VARIANTES = differer({
+  extensionCoucheePronation: () => extensionCouchee(PRONATION, [0.1, -0.1, -1]),
+  extensionDeclineHalteres: () =>
+    extensionCouchee(PAUMES_FACE_A_FACE, [0, -0.24, -1], [-0.02, 1, -0.24], DECLINE),
+  extensionCoucheeUnBrasPronation: () =>
+    dUnSeulBras(extensionCouchee(PRONATION, [-1, 0.05, -0.35], [0.02, 1, -0.04]), MAIN_AU_TRICEPS, {
+      azimut: 30,
+    }),
+  extensionCoucheeUnBrasSupination: () =>
+    dUnSeulBras(extensionCouchee(SUPINATION, [0, -0.1, -1], [0.02, 1, -0.04]), MAIN_AU_TRICEPS, {
+      azimut: 40,
+    }),
+  extensionCoucheeCorde: () => ({
     porte: 'jointes',
     azimut: 66,
     ancre: [0, 0.35, -1.9],
@@ -581,8 +576,8 @@ export const BRAS_VARIANTES = {
       undefined,
       LENTEMENT,
     ),
-  },
-  barreDerriereLaTete: {
+  }),
+  barreDerriereLaTete: () => ({
     porte: 'mains',
     azimut: 66,
     disques: 0.13,
@@ -600,8 +595,8 @@ export const BRAS_VARIANTES = {
       undefined,
       LENTEMENT,
     ),
-  },
-  barreAuMenton: {
+  }),
+  barreAuMenton: () => ({
     porte: 'mains',
     azimut: 66,
     disques: 0.13,
@@ -619,8 +614,8 @@ export const BRAS_VARIANTES = {
       undefined,
       LENTEMENT,
     ),
-  },
-  extensionMachine: {
+  }),
+  extensionMachine: () => ({
     porte: 'mains',
     azimut: 56,
     pivot: [0.37, 0.95, 0.38],
@@ -635,8 +630,8 @@ export const BRAS_VARIANTES = {
         prise: POUCES_EN_HAUT,
       },
     ),
-  },
-  extensionAGenouxSurBanc: {
+  }),
+  extensionAGenouxSurBanc: () => ({
     porte: 'mains',
     azimut: 66,
     ancre: [0, 2.15, -0.5],
@@ -649,8 +644,8 @@ export const BRAS_VARIANTES = {
       ecart: 0.1,
       prise: PRONATION,
     }),
-  },
-  extensionTraineau: {
+  }),
+  extensionTraineau: () => ({
     ...BRAS.extensionNuqueCorde,
     ancre: [0, 0.14, -1.9],
     sansColonne: true,
@@ -659,8 +654,8 @@ export const BRAS_VARIANTES = {
       { type: 'tige', de: [0, 0.05, -2.15], a: [0, 0.2, -2.15], rayon: 0.2, matiere: 'fonte' },
       { type: 'tige', de: [0, 0.05, -2.15], a: [0, 0.5, -2.15], rayon: 0.024 },
     ],
-  },
-  extensionNuquePoulieUnBras: {
+  }),
+  extensionNuquePoulieUnBras: () => ({
     porte: 'mains',
     azimut: 62,
     ancre: [0.2, 0.12, -0.75],
@@ -675,8 +670,8 @@ export const BRAS_VARIANTES = {
         paume: [-0.8, 0.5, -0.3],
       },
     ),
-  },
-  extensionNuqueServiette: {
+  }),
+  extensionNuqueServiette: () => ({
     azimut: 66,
     decor: [SERVIETTE],
     cles: etendre(DEBOUT_GAINE, {
@@ -686,8 +681,8 @@ export const BRAS_VARIANTES = {
       ecart: 0.05,
       prise: [0, 0.4, -1],
     }),
-  },
-  extensionCroiseePoulie: {
+  }),
+  extensionCroiseePoulie: () => ({
     porte: 'mains',
     azimut: 20,
     ancre: [-0.95, 2.05, 0.15],
@@ -696,8 +691,8 @@ export const BRAS_VARIANTES = {
       (part) => ({ ...DEBOUT_GAINE, bras: extensionDeCoudeCroisee(part), brasDroit: MAIN_LIBRE }),
       ETENDRE,
     ),
-  },
-  extensionSuspendueAGenoux: {
+  }),
+  extensionSuspendueAGenoux: () => ({
     porte: 'jointes',
     azimut: 66,
     ancre: ACCROCHE_AU_DESSUS,
@@ -709,46 +704,45 @@ export const BRAS_VARIANTES = {
       effortAller: 'excentrique',
       effortRetour: 'concentrique',
     }),
-  },
-  extensionALaBarreFixe: {
+  }),
+  extensionALaBarreFixe: () => ({
     azimut: 62,
     decor: [{ type: 'barreFixe', hauteur: HAUTEUR_DE_LA_BARRE, z: BARRE_AU_RACK, largeur: 1.5 }],
     cles: repeter(pousserLaBarre, LENTEMENT),
-  },
-  kickbackUnBras: dUnSeulBras(
-    { porte: 'mains', azimut: 62, cles: BRAS.kickback.cles },
-    MAIN_SUR_LE_GENOU_DEBOUT,
-  ),
-  kickbackAssis: {
+  }),
+  kickbackUnBras: () =>
+    dUnSeulBras({ porte: 'mains', azimut: 62, cles: BRAS.kickback.cles }, MAIN_SUR_LE_GENOU_DEBOUT),
+  kickbackAssis: () => ({
     porte: 'mains',
     azimut: 66,
     decor: [TABOURET],
     cles: repeter((part) => ({ ...ASSIS_PENCHE, bras: enKickback(part) }), ETENDRE),
-  },
-  kickbackAssisUnBras: dUnSeulBras(
-    {
-      porte: 'mains',
-      azimut: 58,
-      decor: [TABOURET],
-      cles: repeter((part) => ({ ...ASSIS_PENCHE, bras: enKickback(part) }), ETENDRE),
-    },
-    MAIN_SUR_LE_GENOU,
-  ),
+  }),
+  kickbackAssisUnBras: () =>
+    dUnSeulBras(
+      {
+        porte: 'mains',
+        azimut: 58,
+        decor: [TABOURET],
+        cles: repeter((part) => ({ ...ASSIS_PENCHE, bras: enKickback(part) }), ETENDRE),
+      },
+      MAIN_SUR_LE_GENOU,
+    ),
 
-  curlSac: {
+  curlSac: () => ({
     azimut: 46,
     decor: SAC_A_DOS,
     cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.07, EN_SUPINATION, DEVANT_SOI, 108),
-  },
-  curlInclineBarre: {
+  }),
+  curlInclineBarre: () => ({
     porte: 'mains',
     azimut: 66,
     disques: 0.13,
     decor: [bancVentral(VENTRAL, 48)],
     cles: tenirUneBarre(SUR_LE_VENTRE, 0.29, EN_SUPINATION, { bras: [0.04, -1, 0.02] }, 124),
-  },
-  curlSerreBande: avecDecor(BRAS.curlSerre, ...bandeDesMainsAuxPieds(0.34)),
-  curlInclineInterieur: {
+  }),
+  curlSerreBande: () => avecDecor(BRAS.curlSerre, ...bandeDesMainsAuxPieds(0.34)),
+  curlInclineInterieur: () => ({
     porte: 'mains',
     azimut: 26,
     decor: BRAS.curlIncline.decor,
@@ -756,8 +750,8 @@ export const BRAS_VARIANTES = {
       ...BRAS.curlIncline.cles[0].pose,
       bras: pose.bras,
     })).cles,
-  },
-  curlGobelet: {
+  }),
+  curlGobelet: () => ({
     porte: 'jointes',
     azimut: 46,
     cles: tenirUneBarre(
@@ -767,8 +761,8 @@ export const BRAS_VARIANTES = {
       DEVANT_SOI,
       118,
     ),
-  },
-  curlCouchePoulie: {
+  }),
+  curlCouchePoulie: () => ({
     porte: 'mains',
     azimut: 66,
     ancre: [0, 0.2, 1.5],
@@ -779,8 +773,8 @@ export const BRAS_VARIANTES = {
       { bras: [0.06, 0.05, 1], vers: [0, 1, 0] },
       118,
     ),
-  },
-  curlCoucheHaut: {
+  }),
+  curlCoucheHaut: () => ({
     porte: 'mains',
     azimut: 62,
     ancre: [0, 2.35, 0.15],
@@ -792,8 +786,8 @@ export const BRAS_VARIANTES = {
       { bras: [-0.04, 1, 0.12], vers: [0, 0, -1] },
       116,
     ),
-  },
-  curlBancHaut: {
+  }),
+  curlBancHaut: () => ({
     porte: 'mains',
     azimut: 66,
     disques: 0.13,
@@ -805,8 +799,8 @@ export const BRAS_VARIANTES = {
       { bras: [0, -1, 0.34], vers: [0, 0, 1] },
       108,
     ),
-  },
-  curlCouche: {
+  }),
+  curlCouche: () => ({
     porte: 'mains',
     azimut: 58,
     decor: dessiner(PLAT),
@@ -822,27 +816,29 @@ export const BRAS_VARIANTES = {
       }),
       FLECHIR,
     ),
-  },
-  curlPupitreUnBras: dUnSeulBras(auPupitre(EN_SUPINATION), {
-    main: [0.24, 0.93, 0.3],
-    coude: [1, -0.2, -0.4],
-    paume: [-0.5, -0.4, 0.9],
   }),
-  curlPupitreMarteau: auPupitre((part) => melangerLesAxes([0, 0.7, 0.7], [0, 0.6, -0.8], part)),
-  curlPupitreInverse: {
+  curlPupitreUnBras: () =>
+    dUnSeulBras(auPupitre(EN_SUPINATION), {
+      main: [0.24, 0.93, 0.3],
+      coude: [1, -0.2, -0.4],
+      paume: [-0.5, -0.4, 0.9],
+    }),
+  curlPupitreMarteau: () =>
+    auPupitre((part) => melangerLesAxes([0, 0.7, 0.7], [0, 0.6, -0.8], part)),
+  curlPupitreInverse: () => ({
     porte: 'mains',
     azimut: 60,
     disques: 0.13,
     decor: PUPITRE,
     cles: tenirUneBarre(AU_PUPITRE, 0.2, EN_PRONATION, { bras: SUR_LE_PUPITRE }, 108),
-  },
-  curlPupitreZottman: zottmanAuPupitre(),
-  curlDisque: {
+  }),
+  curlPupitreZottman: () => zottmanAuPupitre(),
+  curlDisque: () => ({
     azimut: 50,
     decor: DISQUE_A_DEUX_MAINS,
     cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.17, EN_PRONATION, DEVANT_SOI, 108),
-  },
-  curlConcentrationBarre: {
+  }),
+  curlConcentrationBarre: () => ({
     porte: 'mains',
     azimut: 40,
     disques: 0.13,
@@ -854,8 +850,8 @@ export const BRAS_VARIANTES = {
       { bras: [0.02, -1, 0.22] },
       106,
     ),
-  },
-  curlConcentrationDebout: {
+  }),
+  curlConcentrationDebout: () => ({
     porte: 'mains',
     azimut: 30,
     cles: flechirLibre(
@@ -864,8 +860,8 @@ export const BRAS_VARIANTES = {
       () => [0.06, -1, 0.04],
       MAIN_SUR_LE_GENOU_DEBOUT,
     ),
-  },
-  curlSurDossier: {
+  }),
+  curlSurDossier: () => ({
     porte: 'mains',
     azimut: 58,
     decor: [DERRIERE_LE_DOSSIER, { type: 'banc', de: [0, 0.4, 1.12], a: [0, 0.4, 0.74] }],
@@ -874,15 +870,15 @@ export const BRAS_VARIANTES = {
       coude: [1, -0.1, -0.3],
       paume: [-0.4, -0.5, 0.8],
     }),
-  },
-  curlSuspenduDeCote: {
+  }),
+  curlSuspenduDeCote: () => ({
     porte: 'mains',
     azimut: 8,
     ancre: ACCROCHE_DE_COTE,
     ancreUnique: true,
     cles: repeter(curlDeCote, FLECHIR),
-  },
-  curlServiette: {
+  }),
+  curlServiette: () => ({
     azimut: 58,
     decor: [TABOURET, ...serviettes],
     cles: [
@@ -896,19 +892,21 @@ export const BRAS_VARIANTES = {
         },
       },
     ],
-  },
-  curlLarge: {
+  }),
+  curlLarge: () => ({
     porte: 'mains',
     azimut: 42,
     disques: PETITS_DISQUES,
     cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.42, EN_SUPINATION, {}, 128),
-  },
+  }),
 
-  flexionPoignets: auxPoignets(enroulerLePoignet, { ancre: [0, 0.12, 1.35] }),
-  extensionPoignets: auxPoignets(releverLePoignet),
-  flexionPoignetUnBras: dUnSeulBras(auxPoignets(enroulerLePoignet), AUTRE_AVANT_BRAS_AU_REPOS),
-  extensionPoignetUnBras: dUnSeulBras(auxPoignets(releverLePoignet), AUTRE_AVANT_BRAS_AU_REPOS),
-  flexionPoignetsDosBarre: {
+  flexionPoignets: () => auxPoignets(enroulerLePoignet, { ancre: [0, 0.12, 1.35] }),
+  extensionPoignets: () => auxPoignets(releverLePoignet),
+  flexionPoignetUnBras: () =>
+    dUnSeulBras(auxPoignets(enroulerLePoignet), AUTRE_AVANT_BRAS_AU_REPOS),
+  extensionPoignetUnBras: () =>
+    dUnSeulBras(auxPoignets(releverLePoignet), AUTRE_AVANT_BRAS_AU_REPOS),
+  flexionPoignetsDosBarre: () => ({
     porte: 'mains',
     azimut: 128,
     disques: PETITS_DISQUES,
@@ -920,8 +918,8 @@ export const BRAS_VARIANTES = {
       }),
       POIGNETS,
     ),
-  },
-  flexionDesDoigts: {
+  }),
+  flexionDesDoigts: () => ({
     porte: 'mains',
     azimut: 46,
     disques: PETITS_DISQUES,
@@ -938,92 +936,95 @@ export const BRAS_VARIANTES = {
       }),
       { ...POIGNETS, retour: 1.7 },
     ),
-  },
-  excentriqueExtenseurs: freinerSeul(releverLePoignet, -1),
-  excentriqueFlechisseurs: freinerSeul(enroulerLePoignet, -1),
-  pronationSupination: dUnSeulBras(
-    {
-      porte: 'mains',
-      azimut: 34,
-      cles: repeter(
-        (part) => ({
-          ...DEBOUT_GAINE,
-          bras: { ...COUDE_AU_CORPS_A_90, prise: tournerLAvantBras(part) },
-        }),
-        {
-          aller: 1.6,
-          retour: 1.6,
-          enHaut: 0.3,
-          enBas: 0.3,
-          effortAller: 'concentrique',
-          effortRetour: 'concentrique',
-        },
-      ),
-    },
-    MAIN_LIBRE,
-  ),
-  pronationCouchee: dUnSeulBras(
-    {
-      porte: 'mains',
-      azimut: 24,
-      decor: [BANC_VENTRAL_PLAT],
-      cles: repeter(
-        (part) => ({
-          ...COUDE_SUR_LE_BANC_VENTRAL,
-          bras: {
-            bras: [1, 0.02, 0.05],
-            avant: [0, -1, 0.02],
-            coude: [0, 1, 0],
-            prise: [selon(part, 1, 0, -1), 0, selon(part, 0, 1, 0)],
+  }),
+  excentriqueExtenseurs: () => freinerSeul(releverLePoignet, -1),
+  excentriqueFlechisseurs: () => freinerSeul(enroulerLePoignet, -1),
+  pronationSupination: () =>
+    dUnSeulBras(
+      {
+        porte: 'mains',
+        azimut: 34,
+        cles: repeter(
+          (part) => ({
+            ...DEBOUT_GAINE,
+            bras: { ...COUDE_AU_CORPS_A_90, prise: tournerLAvantBras(part) },
+          }),
+          {
+            aller: 1.6,
+            retour: 1.6,
+            enHaut: 0.3,
+            enBas: 0.3,
+            effortAller: 'concentrique',
+            effortRetour: 'concentrique',
           },
-        }),
-        POIGNETS,
-      ),
-    },
-    TETE_SUR_LA_MAIN,
-  ),
-  supinationCouchee: dUnSeulBras(
-    {
-      porte: 'mains',
-      azimut: 20,
-      decor: [{ type: 'banc', de: [-0.75, 0.4, 0], a: [0.95, 0.4, 0] }],
-      cles: repeter(
-        (part) => ({
-          ...SUR_LE_COTE,
-          bras: {
-            bras: [0.05, -1, 0.02],
-            avant: [0, 0, 1],
-            coude: [0, 0, -1],
-            avecLeBuste: true,
-            prise: [selon(part, -1, 0, 1), selon(part, 0, 1, 0), 0],
-          },
-        }),
-        POIGNETS,
-      ),
-    },
-    {
-      bras: [0.12, 1, 0.12],
-      avant: [-0.5, 0.35, 0.9],
-      avecLeBuste: true,
-      paume: [-0.5, 0.4, 0.8],
-    },
-  ),
-  pinceDeDisques: {
+        ),
+      },
+      MAIN_LIBRE,
+    ),
+  pronationCouchee: () =>
+    dUnSeulBras(
+      {
+        porte: 'mains',
+        azimut: 24,
+        decor: [BANC_VENTRAL_PLAT],
+        cles: repeter(
+          (part) => ({
+            ...COUDE_SUR_LE_BANC_VENTRAL,
+            bras: {
+              bras: [1, 0.02, 0.05],
+              avant: [0, -1, 0.02],
+              coude: [0, 1, 0],
+              prise: [selon(part, 1, 0, -1), 0, selon(part, 0, 1, 0)],
+            },
+          }),
+          POIGNETS,
+        ),
+      },
+      TETE_SUR_LA_MAIN,
+    ),
+  supinationCouchee: () =>
+    dUnSeulBras(
+      {
+        porte: 'mains',
+        azimut: 20,
+        decor: [{ type: 'banc', de: [-0.75, 0.4, 0], a: [0.95, 0.4, 0] }],
+        cles: repeter(
+          (part) => ({
+            ...SUR_LE_COTE,
+            bras: {
+              bras: [0.05, -1, 0.02],
+              avant: [0, 0, 1],
+              coude: [0, 0, -1],
+              avecLeBuste: true,
+              prise: [selon(part, -1, 0, 1), selon(part, 0, 1, 0), 0],
+            },
+          }),
+          POIGNETS,
+        ),
+      },
+      {
+        bras: [0.12, 1, 0.12],
+        avant: [-0.5, 0.35, 0.9],
+        avecLeBuste: true,
+        paume: [-0.5, 0.4, 0.8],
+      },
+    ),
+  pinceDeDisques: () => ({
     azimut: 42,
     decor: [disqueDansLaMain('mainG', 0.026), disqueDansLaMain('mainD', 0.026)],
     cles: [{ duree: 1, pose: { ...DEBOUT_GAINE, bras: BRAS_LE_LONG } }],
-  },
-  serrageDeDisquesALaMain: {
+  }),
+  serrageDeDisquesALaMain: () => ({
     azimut: 42,
     decor: [disqueDansLaMain('mainG'), disqueDansLaMain('mainD')],
     cles: repeter(
       (part) => ({ ...DEBOUT_GAINE, bras: { ...BRAS_LE_LONG, poignet: melanger(-6, 22, part) } }),
       { ...POIGNETS, aller: 0.7, enHaut: 0.8 },
     ),
-  },
-  rouleauDePoignet: enroulerLaCorde(),
-  rotationsDePoignets: tordreLaBarre(),
-  ecarteBarresRoulantes: {
+  }),
+  rouleauDePoignet: () => enroulerLaCorde(),
+  rotationsDePoignets: () => tordreLaBarre(),
+  ecarteBarresRoulantes: () => ({
     azimut: 28,
     decor: BARRES_ROULANTES,
     cles: repeter(ecarterLesBarres, {
@@ -1034,5 +1035,5 @@ export const BRAS_VARIANTES = {
       effortAller: 'excentrique',
       effortRetour: 'concentrique',
     }),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

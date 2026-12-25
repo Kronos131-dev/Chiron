@@ -1,3 +1,4 @@
+import { differer, reunir } from '../differe';
 import { Geste } from '../geste';
 import { ABDOS } from './abdos';
 import { BANCS } from './bancs';
@@ -39,60 +40,60 @@ import { TIRAGES_VARIANTES } from './tirages-variantes';
 import { TRONC } from './tronc';
 import { TRONC_VARIANTES } from './tronc-variantes';
 
-const depuisLeHaut = <Gestes extends Record<string, Geste>>(
-  gestes: Gestes,
-  noms: (keyof Gestes)[],
-): Gestes => ({
-  ...gestes,
-  ...Object.fromEntries(
-    noms.map((nom) => {
-      const [bas, ...suite] = gestes[nom].cles;
-      return [nom, { ...gestes[nom], cles: [...suite, bas] }];
-    }),
-  ),
-});
-
-const DECRITS = {
-  ...JAMBES,
-  ...TIRAGE,
-  ...POUSSEE,
-  ...TRONC,
-  ...HALTEROPHILIE,
-  ...ABDOS,
-  ...BANCS,
-  ...BRAS,
-  ...CHARNIERES,
-  ...CUISSES,
-  ...DOS,
-  ...ELANS,
-  ...EPAULES,
-  ...SANGLES,
-  ...PRESSIONS,
-  ...EPAULES_VARIANTES,
-  ...BRAS_VARIANTES,
-  ...ISOLATIONS,
-  ...JAMBES_VARIANTES,
-  ...TIRAGES_VARIANTES,
-  ...CHARGES_LOURDES,
-  ...TRONC_VARIANTES,
-  ...EXPLOSIFS,
-  ...COURSES,
-  ...LANCERS,
-  ...HALTEROPHILIE_VARIANTES,
-  ...ELANS_VARIANTES,
-  ...CARDIO,
-  ...CARDIO_LIBRE,
-  ...NAGES,
-  ...ROULEAU,
-  ...MOBILITE_DEBOUT,
-  ...MOBILITE_SOL,
-  ...ETIREMENTS_SUR_LE_DOS,
-  ...ETIREMENTS_AU_SOL,
-  ...ETIREMENTS_ASSIS,
-  ...ETIREMENTS_EN_FENTE,
-  ...ETIREMENTS_DEBOUT,
-  ...ETIREMENTS_DES_BRAS,
+const commencerEnHaut = (geste: Geste): Geste => {
+  const [bas, ...suite] = geste.cles;
+  return { ...geste, cles: [...suite, bas] };
 };
+
+function depuisLeHaut<Nom extends string>(
+  gestes: Record<Nom, Geste>,
+  noms: Nom[],
+): Record<Nom, Geste> {
+  const retournes = noms.map((nom) => [nom, () => commencerEnHaut(gestes[nom])] as const);
+  return reunir(gestes, differer(Object.fromEntries(retournes)));
+}
+
+const DECRITS = reunir(
+  JAMBES,
+  TIRAGE,
+  POUSSEE,
+  TRONC,
+  HALTEROPHILIE,
+  ABDOS,
+  BANCS,
+  BRAS,
+  CHARNIERES,
+  CUISSES,
+  DOS,
+  ELANS,
+  EPAULES,
+  SANGLES,
+  PRESSIONS,
+  EPAULES_VARIANTES,
+  BRAS_VARIANTES,
+  ISOLATIONS,
+  JAMBES_VARIANTES,
+  TIRAGES_VARIANTES,
+  CHARGES_LOURDES,
+  TRONC_VARIANTES,
+  EXPLOSIFS,
+  COURSES,
+  LANCERS,
+  HALTEROPHILIE_VARIANTES,
+  ELANS_VARIANTES,
+  CARDIO,
+  CARDIO_LIBRE,
+  NAGES,
+  ROULEAU,
+  MOBILITE_DEBOUT,
+  MOBILITE_SOL,
+  ETIREMENTS_SUR_LE_DOS,
+  ETIREMENTS_AU_SOL,
+  ETIREMENTS_ASSIS,
+  ETIREMENTS_EN_FENTE,
+  ETIREMENTS_DEBOUT,
+  ETIREMENTS_DES_BRAS,
+);
 
 // WHY: au couché, aux pompes ou aux dips, une répétition commence bras tendus et par la descente.
 // L'ordre des temps à l'écran suit celui des consignes, pas celui où le geste est décrit.

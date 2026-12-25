@@ -1,4 +1,5 @@
-import { Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { EN_DEGRES, melanger, repeter, resoudre, selon } from './appuis';
 import { auFilDuTour, surUnCycle } from './cardio';
@@ -508,9 +509,9 @@ const jambeAvant = ({ bassin }: Tronc): Triplet => {
   return jambeJusqua(hanche, [0.12, 0.0889, 0.36], [0.1, 0.6, 1], [0, 0, 1]).cuisse!;
 };
 
-export const ETIREMENTS_AU_SOL = {
-  adducteursSurLeCote: { azimut: 20, cles: etirer(ramenerVersLEpaule) },
-  quadricepsALaSangleSurLeCote: {
+export const ETIREMENTS_AU_SOL = differer({
+  adducteursSurLeCote: () => ({ azimut: 20, cles: etirer(ramenerVersLEpaule) }),
+  quadricepsALaSangleSurLeCote: () => ({
     azimut: 158,
     decor: sangleAuPied('mainG'),
     cles: etirer(
@@ -526,8 +527,8 @@ export const ETIREMENTS_AU_SOL = {
         0.4,
       ),
     ),
-  },
-  quadricepsSurLeCote: {
+  }),
+  quadricepsSurLeCote: () => ({
     azimut: 158,
     cles: etirer(
       quadricepsSurLeCote(
@@ -541,25 +542,25 @@ export const ETIREMENTS_AU_SOL = {
         ],
       ),
     ),
-  },
-  allongementDuFlanc: { azimut: 14, cles: etirer(allongerLeFlanc) },
-  quadricepsAuBordDuBanc: {
+  }),
+  allongementDuFlanc: () => ({ azimut: 14, cles: etirer(allongerLeFlanc) }),
+  quadricepsAuBordDuBanc: () => ({
     azimut: 66,
     decor: [COTE_DU_BANC],
     cles: etirer(pendreAuBordDuBanc),
-  },
-  quadricepsSurLeVentreContracteRelache: {
+  }),
+  quadricepsSurLeVentreContracteRelache: () => ({
     azimut: 74,
     cles: contracterPuisCeder(plierALaLimite, { QUADRICEPS: 1 }),
-  },
-  quadricepsSurLeVentreALaSangle: {
+  }),
+  quadricepsSurLeVentreALaSangle: () => ({
     azimut: 74,
     decor: sangleAuPied('mainG', 'mainD'),
     cles: etirer(releverLaCuisse),
-  },
-  demiArc: { azimut: 74, cles: etirer(demiArc) },
-  scorpion: { azimut: 150, cles: dUnCoteALAutre(passerLeScorpion) },
-  extensionLombaireAuSol: {
+  }),
+  demiArc: () => ({ azimut: 74, cles: etirer(demiArc) }),
+  scorpion: () => ({ azimut: 150, cles: dUnCoteALAutre(passerLeScorpion) }),
+  extensionLombaireAuSol: () => ({
     azimut: 74,
     cles: repeter(decollerLaPoitrine, {
       aller: 1.2,
@@ -569,10 +570,10 @@ export const ETIREMENTS_AU_SOL = {
       effortAller: 'concentrique',
       effortRetour: 'excentrique',
     }),
-  },
-  quadricepsAQuatrePattes: { azimut: 74, cles: etirer(quadricepsAQuatrePattes) },
-  poseDeLEnfant: { azimut: 74, cles: etirer(poseDeLEnfant) },
-  extensionDeJambeAQuatrePattes: {
+  }),
+  quadricepsAQuatrePattes: () => ({ azimut: 74, cles: etirer(quadricepsAQuatrePattes) }),
+  poseDeLEnfant: () => ({ azimut: 74, cles: etirer(poseDeLEnfant) }),
+  extensionDeJambeAQuatrePattes: () => ({
     azimut: 74,
     cles: repeter(tendreDerriere, {
       aller: 1.4,
@@ -582,19 +583,19 @@ export const ETIREMENTS_AU_SOL = {
       effortAller: 'concentrique',
       effortRetour: 'excentrique',
     }),
-  },
-  cerclesDuGenouAQuatrePattes: { azimut: 128, cles: surUnCycle(cerclerLeGenou, 3.6, 18) },
-  avantBrasAQuatrePattes: { azimut: 60, cles: etirer(reculerSurLesPoignets) },
-  pectorauxSurBallon: {
+  }),
+  cerclesDuGenouAQuatrePattes: () => ({ azimut: 128, cles: surUnCycle(cerclerLeGenou, 3.6, 18) }),
+  avantBrasAQuatrePattes: () => ({ azimut: 60, cles: etirer(reculerSurLesPoignets) }),
+  pectorauxSurBallon: () => ({
     azimut: 34,
     decor: [{ type: 'boule', lieu: BALLON_A_COTE, rayon: RAYON_DU_BALLON, matiere: 'caoutchouc' }],
     cles: etirer(ouvrirSurLeBallon),
-  },
-  regardAuPlafond: { azimut: 74, cles: etirer(ouvrirVersLeCiel) },
-  pyramideSurBallon: {
+  }),
+  regardAuPlafond: () => ({ azimut: 74, cles: etirer(ouvrirVersLeCiel) }),
+  pyramideSurBallon: () => ({
     azimut: 74,
     decor: [BALLON_SOUS_LE_VENTRE],
     cles: etirer(pendreSurLeBallon),
-  },
-  flechisseursAGenoux: { azimut: 70, cles: etirer(avancerLesHanches(surLaCuisseAvant)) },
-} satisfies Record<string, Geste>;
+  }),
+  flechisseursAGenoux: () => ({ azimut: 70, cles: etirer(avancerLesHanches(surLaCuisseAvant)) }),
+});

@@ -1,4 +1,5 @@
-import { Cle, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle } from '../geste';
 import { Pose, Triplet } from '../pose';
 import {
   Repetition,
@@ -498,20 +499,20 @@ const epaulerSurLeRail = (): Cle[] => {
 
 const JAMBES_ECARTEES = { tibia: 1, ecart: 0.36, ouverture: 24, resserre: 19 };
 
-export const HALTEROPHILIE_VARIANTES = {
-  shrugDEpaule: { porte: 'mains', azimut: 56, cles: hausserEnExtension(PRISE_D_EPAULE) },
-  shrugDArrache: { porte: 'mains', azimut: 56, cles: hausserEnExtension(PRISE_D_ARRACHE) },
-  tirageHautDArrache: { porte: 'mains', azimut: 56, cles: tirerHaut() },
-  arracheEnMuscle: { porte: 'mains', azimut: 56, cles: arracherEnMuscle() },
-  epauleSmith: { porte: 'mains', azimut: 62, cles: epaulerSurLeRail() },
-  epauleFendu: {
+export const HALTEROPHILIE_VARIANTES = differer({
+  shrugDEpaule: () => ({ porte: 'mains', azimut: 56, cles: hausserEnExtension(PRISE_D_EPAULE) }),
+  shrugDArrache: () => ({ porte: 'mains', azimut: 56, cles: hausserEnExtension(PRISE_D_ARRACHE) }),
+  tirageHautDArrache: () => ({ porte: 'mains', azimut: 56, cles: tirerHaut() }),
+  arracheEnMuscle: () => ({ porte: 'mains', azimut: 56, cles: arracherEnMuscle() }),
+  epauleSmith: () => ({ porte: 'mains', azimut: 62, cles: epaulerSurLeRail() }),
+  epauleFendu: () => ({
     porte: 'mains',
     azimut: 62,
     cles: enFente(tirerDuSol(EPAULE_DU_SOL), RECU_EN_FENTE, AU_CONTACT_DU_BUSTE, (appui) =>
       surLesEpaules({ ...appui, haussement: 4 }),
     ),
-  },
-  arracheFendu: {
+  }),
+  arracheFendu: () => ({
     porte: 'mains',
     azimut: 62,
     cles: enFente(
@@ -520,8 +521,8 @@ export const HALTEROPHILIE_VARIANTES = {
       DEVANT_LE_VISAGE,
       avecPriseDArrache,
     ),
-  },
-  jetePuissance: {
+  }),
+  jetePuissance: () => ({
     porte: 'mains',
     azimut: 56,
     cles: [
@@ -529,8 +530,8 @@ export const HALTEROPHILIE_VARIANTES = {
       ...jeterLaBarre(EN_QUART_DE_SQUAT, { pieds: PIEDS_SOUS_LES_HANCHES }),
       { duree: 0.7, pause: 0.5, effort: 'concentrique', pose: tenueDuJete(PIEDS_RASSEMBLES) },
     ],
-  },
-  jeteAccroupi: {
+  }),
+  jeteAccroupi: () => ({
     porte: 'mains',
     azimut: 56,
     cles: [
@@ -542,8 +543,8 @@ export const HALTEROPHILIE_VARIANTES = {
       }),
       seReleverBrasTendus(98, PRISE_DU_JETE),
     ],
-  },
-  pousseeDeJambesNuque: {
+  }),
+  pousseeDeJambesNuque: () => ({
     porte: 'mains',
     azimut: 126,
     disques: PETITS_DISQUES,
@@ -557,8 +558,8 @@ export const HALTEROPHILIE_VARIANTES = {
         chute: 0.62,
       }),
     ],
-  },
-  livraisonAuxEpaules: {
+  }),
+  livraisonAuxEpaules: () => ({
     porte: 'mains',
     azimut: 50,
     disques: PETITS_DISQUES,
@@ -571,15 +572,15 @@ export const HALTEROPHILIE_VARIANTES = {
       effortAller: 'explosif',
       effortRetour: 'passage',
     }),
-  },
-  equilibreDArrache: {
+  }),
+  equilibreDArrache: () => ({
     porte: 'mains',
     azimut: 60,
     cles: balancerSousLaBarre(PIEDS_SOUS_LES_HANCHES),
-  },
-  equilibreDArracheElance: { porte: 'mains', azimut: 60, cles: balancerSousLaBarre() },
-  equilibreDuJete: { porte: 'mains', azimut: 66, cles: equilibrerLeJete() },
-  appelDuJete: {
+  }),
+  equilibreDArracheElance: () => ({ porte: 'mains', azimut: 60, cles: balancerSousLaBarre() }),
+  equilibreDuJete: () => ({ porte: 'mains', azimut: 66, cles: equilibrerLeJete() }),
+  appelDuJete: () => ({
     porte: 'mains',
     azimut: 60,
     cles: repeter(
@@ -587,8 +588,8 @@ export const HALTEROPHILIE_VARIANTES = {
         surLesEpaules({ ...flechirAvantLElan(part, PIEDS_SOUS_LES_HANCHES), haussement: 4 }),
       DESCENDRE_PUIS_POUSSER,
     ),
-  },
-  squatFrankenstein: {
+  }),
+  squatFrankenstein: () => ({
     porte: 'clavicules',
     azimut: 56,
     cles: squat({
@@ -597,14 +598,14 @@ export const HALTEROPHILIE_VARIANTES = {
       charge: BARRE_SUR_LES_CLAVICULES,
       aplomb: 0.045,
     }),
-  },
-  sautDepuisLesGenoux: { porte: 'dos', azimut: 62, cles: sauterDepuisLesGenoux() },
-  souleveJambesEcartees: {
+  }),
+  sautDepuisLesGenoux: () => ({ porte: 'dos', azimut: 62, cles: sauterDepuisLesGenoux() }),
+  souleveJambesEcartees: () => ({
     porte: 'mains',
     azimut: 42,
     cles: repeter(
       auFilDesJambes(80, JAMBES_ECARTEES, { ecart: 0.2, devant: [0.12, 0.13, 0.13] }),
       EN_DESCENDANT_D_ABORD,
     ),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

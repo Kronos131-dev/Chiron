@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor } from '../geste';
 import { Bras, Pose, Triplet } from '../pose';
 import { Repetition, enCharniere, jalonner, melanger, repeter, selon } from './appuis';
 import { DECLINE, Dossier, INCLINE, PETITS_DISQUES, PLAT, dessiner, installer } from './bancs';
@@ -222,46 +223,46 @@ const auFront = (dossier: Dossier, ecart: number, prise: Triplet = PRONATION): C
 
 export const PENCHE_EN_AVANT: Appui = { ...enCharniere(66, { tibia: 8 }), dos: -4, tete: -16 };
 
-export const BRAS = {
-  curl: { porte: 'mains', azimut: 38, cles: flechirLibre(DEBOUT_GAINE, EN_TOURNANT) },
-  curlBarre: {
+export const BRAS = differer({
+  curl: () => ({ porte: 'mains', azimut: 38, cles: flechirLibre(DEBOUT_GAINE, EN_TOURNANT) }),
+  curlBarre: () => ({
     porte: 'mains',
     azimut: 50,
     disques: PETITS_DISQUES,
     cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.29, EN_SUPINATION),
-  },
-  curlSerre: {
+  }),
+  curlSerre: () => ({
     porte: 'mains',
     azimut: 50,
     disques: PETITS_DISQUES,
     cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.16, EN_SUPINATION),
-  },
-  curlMarteau: {
+  }),
+  curlMarteau: () => ({
     porte: 'mains',
     ancre: [0, 0.12, 0.62],
     azimut: 38,
     cles: flechirLibre(DEBOUT_GAINE, EN_MARTEAU),
-  },
-  curlMarteauCorde: {
+  }),
+  curlMarteauCorde: () => ({
     porte: 'jointes',
     ancre: [0, 0.12, 0.62],
     azimut: 50,
     cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.1, EN_MARTEAU),
-  },
-  curlInverse: {
+  }),
+  curlInverse: () => ({
     porte: 'mains',
     ancre: [0, 0.12, 0.62],
     azimut: 50,
     disques: PETITS_DISQUES,
     cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.27, EN_PRONATION),
-  },
-  curlPoulie: {
+  }),
+  curlPoulie: () => ({
     porte: 'mains',
     azimut: 54,
     ancre: [0, 0.12, 0.62],
     cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.23, EN_SUPINATION),
-  },
-  curlIncline: {
+  }),
+  curlIncline: () => ({
     porte: 'mains',
     azimut: 56,
     decor: dessiner(CURL_INCLINE),
@@ -270,8 +271,8 @@ export const BRAS = {
       -1,
       0.02 + 0.06 * part,
     ]),
-  },
-  curlInclineMarteau: {
+  }),
+  curlInclineMarteau: () => ({
     porte: 'mains',
     azimut: 56,
     decor: dessiner(CURL_INCLINE),
@@ -280,8 +281,8 @@ export const BRAS = {
       -1,
       0.02 + 0.06 * part,
     ]),
-  },
-  curlPupitre: {
+  }),
+  curlPupitre: () => ({
     porte: 'mains',
     ancre: [0, 0.15, 1.2],
     pivot: [0.37, 0.82, 0.36],
@@ -289,25 +290,25 @@ export const BRAS = {
     disques: 0.13,
     decor: PUPITRE,
     cles: tenirUneBarre(AU_PUPITRE, 0.2, EN_SUPINATION, { bras: SUR_LE_PUPITRE }, 112),
-  },
-  curlAssis: {
+  }),
+  curlAssis: () => ({
     porte: 'mains',
     azimut: 40,
     decor: dessiner(ASSISE_DROITE),
     cles: flechirLibre(ASSIS_ADOSSE, EN_TOURNANT),
-  },
-  curlInterieurAssis: {
+  }),
+  curlInterieurAssis: () => ({
     porte: 'mains',
     azimut: 25,
     decor: dessiner(ASSISE_DROITE),
     cles: repeter((part) => ({ ...ASSIS_ADOSSE, bras: ouvertVersLExterieur(part) }), FLECHIR),
-  },
-  curlInterieur: {
+  }),
+  curlInterieur: () => ({
     porte: 'mains',
     azimut: 25,
     cles: repeter((part) => ({ ...DEBOUT_GAINE, bras: ouvertVersLExterieur(part) }), FLECHIR),
-  },
-  curlConcentration: {
+  }),
+  curlConcentration: () => ({
     porte: 'mains',
     azimut: 30,
     decor: [{ type: 'banc', de: [0, 0.4, 0.2], a: [0, 0.4, -0.5] }],
@@ -317,22 +318,22 @@ export const BRAS = {
       () => [0.02, -1, 0.2],
       MAIN_SUR_LA_CUISSE,
     ),
-  },
-  curlZottman: { porte: 'mains', azimut: 38, cles: zottman() },
-  curlUnBras: {
+  }),
+  curlZottman: () => ({ porte: 'mains', azimut: 38, cles: zottman() }),
+  curlUnBras: () => ({
     porte: 'mains',
     azimut: 38,
     ancre: [0.24, 0.12, 0.62],
     ancreUnique: true,
     cles: flechirLibre(DEBOUT_GAINE, EN_SUPINATION, coudeAuCorps, MAIN_LIBRE),
-  },
-  curlMarteauUnBras: {
+  }),
+  curlMarteauUnBras: () => ({
     porte: 'mains',
     azimut: 38,
     cles: flechirLibre(DEBOUT_GAINE, EN_MARTEAU, coudeAuCorps, MAIN_LIBRE),
-  },
-  curlMarteauCroise: { porte: 'mains', azimut: 28, cles: marteauCroise() },
-  curlPouliesHautes: {
+  }),
+  curlMarteauCroise: () => ({ porte: 'mains', azimut: 28, cles: marteauCroise() }),
+  curlPouliesHautes: () => ({
     porte: 'jointes',
     azimut: 18,
     ancre: [1.25, 1.75, 0],
@@ -343,8 +344,8 @@ export const BRAS = {
       }),
       FLECHIR,
     ),
-  },
-  curlBayesien: {
+  }),
+  curlBayesien: () => ({
     porte: 'mains',
     azimut: 66,
     ancre: [0.24, 0.12, -0.95],
@@ -355,27 +356,27 @@ export const BRAS = {
       (part) => [0.11, -1, -0.44 + 0.1 * part],
       MAIN_LIBRE,
     ),
-  },
-  curlTraine: {
+  }),
+  curlTraine: () => ({
     porte: 'mains',
     azimut: 66,
     disques: PETITS_DISQUES,
     cles: repeter(curlTraine, FLECHIR),
-  },
-  curlAraignee: {
+  }),
+  curlAraignee: () => ({
     porte: 'mains',
     azimut: 66,
     disques: 0.13,
     decor: [bancVentral(VENTRAL, 48)],
     cles: tenirUneBarre(SUR_LE_VENTRE, 0.24, EN_SUPINATION, { bras: [0, -1, 0.06] }, 122),
-  },
-  curlInclineVentral: {
+  }),
+  curlInclineVentral: () => ({
     porte: 'mains',
     azimut: 66,
     decor: [bancVentral(VENTRAL, 48)],
     cles: flechirLibre(SUR_LE_VENTRE, EN_MARTEAU, () => [0.02, -1, 0.06]),
-  },
-  extensionPoulie: {
+  }),
+  extensionPoulie: () => ({
     porte: 'mains',
     azimut: 56,
     ancre: [0, 2.1, 0.5],
@@ -385,8 +386,8 @@ export const BRAS = {
       ecart: 0.17,
       prise: PRONATION,
     }),
-  },
-  extensionPoulieInversee: {
+  }),
+  extensionPoulieInversee: () => ({
     porte: 'mains',
     azimut: 56,
     ancre: [0, 2.1, 0.5],
@@ -396,8 +397,8 @@ export const BRAS = {
       ecart: 0.17,
       prise: SUPINATION,
     }),
-  },
-  extensionPoulieUnBras: {
+  }),
+  extensionPoulieUnBras: () => ({
     porte: 'mains',
     azimut: 56,
     ancre: [0.18, 2.1, 0.5],
@@ -407,8 +408,8 @@ export const BRAS = {
       { ferme: 112, bras: LE_LONG_DES_COTES, prise: [0, 0.8, 0.6] },
       MAIN_LIBRE,
     ),
-  },
-  extensionNuque: {
+  }),
+  extensionNuque: () => ({
     porte: 'jointes',
     azimut: 62,
     cles: etendre(DEBOUT_GAINE, {
@@ -418,8 +419,8 @@ export const BRAS = {
       ecart: 0.05,
       prise: EN_ARRIERE,
     }),
-  },
-  extensionNuqueAssise: {
+  }),
+  extensionNuqueAssise: () => ({
     porte: 'jointes',
     azimut: 60,
     decor: [TABOURET],
@@ -430,8 +431,8 @@ export const BRAS = {
       ecart: 0.05,
       prise: EN_ARRIERE,
     }),
-  },
-  extensionNuqueBarre: {
+  }),
+  extensionNuqueBarre: () => ({
     porte: 'mains',
     azimut: 62,
     disques: 0.13,
@@ -442,8 +443,8 @@ export const BRAS = {
       ecart: 0.17,
       prise: PRONATION,
     }),
-  },
-  extensionNuqueUnBras: {
+  }),
+  extensionNuqueUnBras: () => ({
     porte: 'mains',
     azimut: 56,
     cles: etendre(
@@ -456,8 +457,8 @@ export const BRAS = {
       },
       MAIN_LIBRE,
     ),
-  },
-  extensionNuqueCorde: {
+  }),
+  extensionNuqueCorde: () => ({
     porte: 'jointes',
     azimut: 70,
     ancre: [0, 0.14, -0.95],
@@ -468,37 +469,37 @@ export const BRAS = {
       ecart: 0.09,
       prise: [0, 0.4, -1],
     }),
-  },
-  barreAuFront: {
+  }),
+  barreAuFront: () => ({
     porte: 'mains',
     ancre: [0, 0.5, -1.75],
     azimut: 66,
     disques: 0.13,
     decor: dessiner(PLAT),
     cles: auFront(PLAT, 0.18),
-  },
-  barreAuFrontDecline: {
+  }),
+  barreAuFrontDecline: () => ({
     porte: 'mains',
     azimut: 66,
     disques: 0.13,
     decor: dessiner(DECLINE),
     cles: auFront(DECLINE, 0.18),
-  },
-  barreAuFrontIncline: {
+  }),
+  barreAuFrontIncline: () => ({
     porte: 'mains',
     azimut: 66,
     disques: 0.13,
     ancre: [0, 0.2, -1.4],
     decor: dessiner(INCLINE),
     cles: auFront(INCLINE, 0.18),
-  },
-  haltereAuFront: {
+  }),
+  haltereAuFront: () => ({
     porte: 'mains',
     azimut: 66,
     decor: dessiner(PLAT),
     cles: auFront(PLAT, 0.22, [0, 0, -1]),
-  },
-  kickback: {
+  }),
+  kickback: () => ({
     porte: 'mains',
     ancre: [0.12, 0.35, 0.95],
     azimut: 70,
@@ -514,5 +515,5 @@ export const BRAS = {
       }),
       ETENDRE,
     ),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

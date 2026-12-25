@@ -1,4 +1,5 @@
-import { Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
   Repetition,
@@ -177,9 +178,9 @@ export const MAIN_A_LA_TEMPE: Bras = {
 };
 export const LARGEUR_DES_PIEDS = surLesPieds({ ecart: 0.17, ouverture: 10, tibia: 3, cuisse: 4 });
 
-export const ABDOS = {
-  plancheLaterale: { azimut: 25, cles: [{ duree: 1, pose: surLeFlanc() }] },
-  gainageCreux: {
+export const ABDOS = differer({
+  plancheLaterale: () => ({ azimut: 25, cles: [{ duree: 1, pose: surLeFlanc() }] }),
+  gainageCreux: () => ({
     azimut: 62,
     cles: [
       {
@@ -187,8 +188,8 @@ export const ABDOS = {
         pose: auSol({ penche: -84, dos: 26, tete: 6, bras: brasLances(158), jambe: tendues(13) }),
       },
     ],
-  },
-  couteau: {
+  }),
+  couteau: () => ({
     azimut: 62,
     cles: repeter(
       (part) =>
@@ -199,8 +200,8 @@ export const ABDOS = {
         }),
       { ...MONTER, aller: 1.1 },
     ),
-  },
-  crunchGroupe: {
+  }),
+  crunchGroupe: () => ({
     azimut: 62,
     cles: repeter(
       (part) =>
@@ -214,8 +215,8 @@ export const ABDOS = {
         }),
       { ...MONTER, aller: 1.1 },
     ),
-  },
-  touchesDeTalons: {
+  }),
+  touchesDeTalons: () => ({
     azimut: 30,
     cles: ([1, -1] as const).map((cote) => ({
       duree: 0.8,
@@ -229,13 +230,13 @@ export const ABDOS = {
         jambe: GENOUX_PLIES,
       }),
     })),
-  },
-  jambesAuBanc: {
+  }),
+  jambesAuBanc: () => ({
     azimut: 62,
     decor: [{ type: 'banc', de: [0, 0.4, 0.14], a: [0, 0.4, -0.62] }],
     cles: repeter(assisEnEquilibre, MONTER),
-  },
-  crunchDecline: {
+  }),
+  crunchDecline: () => ({
     azimut: 62,
     decor: PIEDS_CALES,
     cles: repeter((part) => ({ ...enSeRelevantDuBanc(part, -98, 40), bras: MAINS_AUX_TEMPES }), {
@@ -243,8 +244,8 @@ export const ABDOS = {
       aller: 1,
       enHaut: 0.5,
     }),
-  },
-  releveDecline: {
+  }),
+  releveDecline: () => ({
     azimut: 62,
     decor: PIEDS_CALES,
     cles: repeter(
@@ -254,18 +255,18 @@ export const ABDOS = {
       }),
       { ...MONTER, aller: 1.5, retour: 2.1, paliers: 7 },
     ),
-  },
-  releveDeveloppe: {
+  }),
+  releveDeveloppe: () => ({
     porte: 'mains',
     azimut: 62,
     decor: PIEDS_CALES,
     cles: repeter(releverEtDevelopper, { aller: 2, retour: 2.3, enHaut: 0.35, paliers: 9 }),
-  },
-  hanchesHautes: {
+  }),
+  hanchesHautes: () => ({
     azimut: 60,
     cles: repeter((part) => surLesCoudes(20 * part), { aller: 1, retour: 1.4, enHaut: 0.35 }),
-  },
-  plancheAraignee: {
+  }),
+  plancheAraignee: () => ({
     azimut: 48,
     cles: alterner({
       neutre: EN_APPUI_BRAS_TENDUS,
@@ -275,18 +276,18 @@ export const ABDOS = {
       tenue: 0.25,
       repos: 0.05,
     }),
-  },
-  genouxAuxBarres: {
+  }),
+  genouxAuxBarres: () => ({
     azimut: 60,
     decor: PARALLELES,
     cles: repeter(monterLesGenoux, { ...MONTER, aller: 1.1 }),
-  },
-  equerre: {
+  }),
+  equerre: () => ({
     azimut: 60,
     decor: PARALLELES,
     cles: [{ duree: 1, pose: enAppui({ penche: -10, dos: 12, tete: 4, jambe: tendues(3) }) }],
-  },
-  flexionUnCote: {
+  }),
+  flexionUnCote: () => ({
     porte: 'mains',
     azimut: 28,
     ancre: [1.0, 0.12, 0],
@@ -300,8 +301,8 @@ export const ABDOS = {
       }),
       { aller: 1.3, retour: 1.7, paliers: 3 },
     ),
-  },
-  flexionLateraleBarre: {
+  }),
+  flexionLateraleBarre: () => ({
     porte: 'dos',
     azimut: 12,
     cles: ([1, -1] as const).map((cote) => ({
@@ -309,8 +310,8 @@ export const ABDOS = {
       pause: 0.2,
       pose: { ...LARGEUR_DES_PIEDS, flanc: cote * 26, bras: BARRE_SUR_LE_DOS },
     })),
-  },
-  rotationAssiseBarre: {
+  }),
+  rotationAssiseBarre: () => ({
     porte: 'dos',
     azimut: 25,
     decor: [TABOURET],
@@ -319,10 +320,10 @@ export const ABDOS = {
       pause: 0.2,
       pose: assis({ torsion: cote * 40, bras: BARRE_SUR_LE_DOS }),
     })),
-  },
-  rouleauBarre: {
+  }),
+  rouleauBarre: () => ({
     porte: 'mains',
     azimut: 64,
     cles: repeter(rouler(0.25, 0.225), ROULER),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

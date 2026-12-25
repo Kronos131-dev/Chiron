@@ -1,4 +1,5 @@
-import { Cle, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { EN_DEGRES, melanger, resoudre, selon } from './appuis';
 import { Tronc, ajouter, etirer, longueur } from './etirements-communs';
@@ -278,9 +279,9 @@ const deroulerLaChenille = (): Cle[] => {
   ];
 };
 
-export const ETIREMENTS_EN_FENTE = {
-  fenteDuCoureur: { azimut: 72, cles: etirer(tendreLaJambeAvant) },
-  fenteSpiderman: {
+export const ETIREMENTS_EN_FENTE = differer({
+  fenteDuCoureur: () => ({ azimut: 72, cles: etirer(tendreLaJambeAvant) }),
+  fenteSpiderman: () => ({
     azimut: 60,
     cles: [
       ...avancerUnPied,
@@ -292,7 +293,7 @@ export const ETIREMENTS_EN_FENTE = {
         }),
       ),
     ],
-  },
-  sautPiedsAuxMains: { azimut: 60, cles: sauterVersLesMains },
-  chenille: { azimut: 78, cles: deroulerLaChenille() },
-} satisfies Record<string, Geste>;
+  }),
+  sautPiedsAuxMains: () => ({ azimut: 60, cles: sauterVersLesMains }),
+  chenille: () => ({ azimut: 78, cles: deroulerLaChenille() }),
+});

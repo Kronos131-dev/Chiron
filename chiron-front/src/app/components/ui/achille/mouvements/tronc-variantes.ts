@@ -1,3 +1,4 @@
+import { differer } from '../differe';
 import { Cle, Decor, Geste } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
@@ -1278,76 +1279,80 @@ const resisterALaRotation: Chemin = (part) => {
   };
 };
 
-export const TRONC_VARIANTES = {
-  flexionObliqueAuBanc: {
+export const TRONC_VARIANTES = differer({
+  flexionObliqueAuBanc: () => ({
     azimut: 8,
     decor: CHAISE_A_45,
     cles: repeter(surLeBancDeCote, S_INCLINER),
-  },
-  crunchMachine: { azimut: 58, decor: MACHINE_ABDOS, cles: repeter(surLaMachineAbdos, ENROULER) },
-  rouleauEnCarpe: {
+  }),
+  crunchMachine: () => ({
+    azimut: 58,
+    decor: MACHINE_ABDOS,
+    cles: repeter(surLaMachineAbdos, ENROULER),
+  }),
+  rouleauEnCarpe: () => ({
     porte: 'mains',
     azimut: 66,
     cles: repeter(roulerEnCarpe, { ...ENROULER, aller: 1.4 }),
-  },
-  rouleauDepuisLeBanc: {
+  }),
+  rouleauDepuisLeBanc: () => ({
     porte: 'mains',
     azimut: 66,
     decor: [{ type: 'banc', de: [0, 0.4, 0.12], a: [0, 0.4, -0.78] }],
     cles: repeter(roulerDepuisLeBanc, ROULER),
-  },
-  scieAuSol: { azimut: 62, cles: repeter(scier(0), SCIER) },
-  scieSuspendue: { ...AUX_PIEDS, cles: repeter(scier(PIEDS_EN_L_AIR.pieds), SCIER) },
-  crunchPoulieDemiBallon: {
+  }),
+  scieAuSol: () => ({ azimut: 62, cles: repeter(scier(0), SCIER) }),
+  scieSuspendue: () => ({ ...AUX_PIEDS, cles: repeter(scier(PIEDS_EN_L_AIR.pieds), SCIER) }),
+  crunchPoulieDemiBallon: () => ({
     porte: 'jointes',
     azimut: 64,
     ancre: [0.12, 0.14, -1.75],
     decor: [{ type: 'boule', lieu: [0, -0.06, -0.2], rayon: DEMI_BALLON }],
     cles: repeter(surLeDemiBallon, ENROULER),
-  },
-  fuseeAuSol: { azimut: 66, cles: ramenerPuisPousser() },
-  projectionDeJudo: {
+  }),
+  fuseeAuSol: () => ({ azimut: 66, cles: ramenerPuisPousser() }),
+  projectionDeJudo: () => ({
     porte: 'jointes',
     azimut: 30,
     ancre: CORDE_AU_SOL,
     ancreUnique: true,
     cles: repeter(projeter, TOURNER),
-  },
-  crunchInversePoulie: {
+  }),
+  crunchInversePoulie: () => ({
     ...surChaquePose(TRONC.crunchInverse, (pose) => ({ ...pose, bras: MAINS_AUX_TEMPES })),
     porte: 'chevilles',
     ancre: [0.05, 0.3, 1.75],
     sansColonne: false,
-  },
-  crunchAssisPoulie: {
+  }),
+  crunchAssisPoulie: () => ({
     porte: 'jointes',
     azimut: 58,
     ancre: DOS_A_LA_POULIE,
     decor: [TABOURET],
     cles: repeter(assisDosALaPoulie, ENROULER),
-  },
-  crunchDeboutPoulie: {
+  }),
+  crunchDeboutPoulie: () => ({
     porte: 'jointes',
     azimut: 58,
     ancre: DOS_A_LA_POULIE,
     cles: repeter(deboutDosALaPoulie, ENROULER),
-  },
-  crunchBrasTendus: {
+  }),
+  crunchBrasTendus: () => ({
     azimut: 62,
     cles: repeter(enroulerAuSol({ bras: BRAS_DANS_LE_PROLONGEMENT }), ENROULER),
-  },
-  crunchJambesSurBallon: {
+  }),
+  crunchJambesSurBallon: () => ({
     azimut: 62,
     decor: [{ type: 'boule', lieu: [0, RAYON_DU_BALLON, 0.34], rayon: RAYON_DU_BALLON }],
     cles: repeter(enroulerAuSol({ bras: MAINS_AUX_TEMPES, jambe: JAMBES_SUR_LE_BALLON }), ENROULER),
-  },
-  scarabeeLeste: enTenantDesHalteres(TRONC.scarabee),
-  crunchObliqueDecline: {
+  }),
+  scarabeeLeste: () => enTenantDesHalteres(TRONC.scarabee),
+  crunchObliqueDecline: () => ({
     azimut: 50,
     decor: PIEDS_CALES,
     cles: repeter(obliqueAuDecline, ENROULER),
-  },
-  crunchInverseDecline: {
+  }),
+  crunchInverseDecline: () => ({
     ...surChaquePose(TRONC.crunchInverse, (pose) =>
       surUnePente(
         { ...pose, bras: surLeBuste([0.14, 1.72, -0.12], [0.6, 0.6, 1], [0, 0, 1]) },
@@ -1356,8 +1361,8 @@ export const TRONC_VARIANTES = {
       ),
     ),
     decor: [{ type: 'banc', de: [0, 0.36, 0.2], a: [0, 0.84, -0.88] }],
-  },
-  drapeauDuDragon: {
+  }),
+  drapeauDuDragon: () => ({
     azimut: 72,
     decor: [BANC_ALLONGE],
     cles: parLaDescente({
@@ -1370,12 +1375,12 @@ export const TRONC_VARIANTES = {
         effortRetour: 'excentrique',
       }),
     }).cles,
-  },
-  crunchDeclineLeste: {
+  }),
+  crunchDeclineLeste: () => ({
     ...avecLesBras(ABDOS.crunchDecline, HALTERE_DERRIERE_LA_TETE),
     porte: 'jointes',
-  },
-  plancheLateraleHaltere: {
+  }),
+  plancheLateraleHaltere: () => ({
     porte: 'mains',
     azimut: 25,
     cles: [
@@ -1387,23 +1392,23 @@ export const TRONC_VARIANTES = {
         },
       },
     ],
-  },
-  releveHaltereTendu: {
+  }),
+  releveHaltereTendu: () => ({
     porte: 'jointes',
     azimut: 62,
     cles: repeter(seReleverJambesTendues, { ...ENROULER, aller: 1.5, retour: 2.3, paliers: 7 }),
-  },
-  crunchSurBallon: {
+  }),
+  crunchSurBallon: () => ({
     azimut: 64,
     decor: [{ type: 'boule', lieu: [0, DEMI_BALLON - 0.02, -0.04], rayon: DEMI_BALLON }],
     cles: repeter(crunchSurLeBallon, ENROULER),
-  },
-  genouxSurBallon: {
+  }),
+  genouxSurBallon: () => ({
     azimut: 66,
     decor: [{ type: 'boule', lieu: { os: 'objet' }, rayon: RAYON_DU_GROS_BALLON }],
     cles: repeter(ramenerLeGrosBallon, ENROULER),
-  },
-  genouxAllongeAuBanc: {
+  }),
+  genouxAllongeAuBanc: () => ({
     azimut: 64,
     decor: [BANC_ALLONGE],
     cles: repeter(
@@ -1423,12 +1428,12 @@ export const TRONC_VARIANTES = {
         ),
       ENROULER,
     ),
-  },
-  crunchGrenouille: {
+  }),
+  crunchGrenouille: () => ({
     azimut: 74,
     cles: repeter(enroulerAuSol({ bras: BRAS_CROISES, jambe: PAPILLON }), ENROULER),
-  },
-  tractionGroupee: {
+  }),
+  tractionGroupee: () => ({
     azimut: 62,
     decor: BARRE_DE_TRACTION,
     cles: repeter(
@@ -1447,13 +1452,13 @@ export const TRONC_VARIANTES = {
       }),
       SE_HISSER,
     ),
-  },
-  carpeALaBarre: {
+  }),
+  carpeALaBarre: () => ({
     azimut: 66,
     decor: BARRE_DE_TRACTION,
     cles: repeter(enCarpeALaBarre, { ...ENROULER, aller: 1.4, retour: 2.1 }),
-  },
-  releveJanda: {
+  }),
+  releveJanda: () => ({
     ...avecLesBras(TRONC.releveDeBuste, BRAS_CROISES),
     cles: repeter(
       (part) => {
@@ -1466,74 +1471,75 @@ export const TRONC_VARIANTES = {
       },
       { aller: 3.4, retour: 2.4, enHaut: 0.3, enBas: 0.25, paliers: 7 },
     ),
-  },
-  huitKettlebell: {
+  }),
+  huitKettlebell: () => ({
     azimut: 28,
     continu: true,
     decor: KETTLEBELL_LIBRE,
     cles: huitEntreLesJambes(),
-  },
-  landmineDemiTour: {
+  }),
+  landmineDemiTour: () => ({
     porte: 'jointes',
     azimut: 28,
     ancre: SOCLE_DU_LANDMINE,
     cles: demiTourDuLandmine(),
-  },
-  crunchObliquePiedsHauts: unCotePuisLAutre({
-    azimut: 50,
-    decor: [{ type: 'banc', de: [-0.3, 0.4, 0.5], a: [0.3, 0.4, 0.5] }],
-    cles: repeter(obliqueAuSol, ENROULER),
   }),
-  crunchObliqueSurLeCote: {
+  crunchObliquePiedsHauts: () =>
+    unCotePuisLAutre({
+      azimut: 50,
+      decor: [{ type: 'banc', de: [-0.3, 0.4, 0.5], a: [0.3, 0.4, 0.5] }],
+      cles: repeter(obliqueAuSol, ENROULER),
+    }),
+  crunchObliqueSurLeCote: () => ({
     azimut: 20,
     cles: repeter(
       surLeCote(() => jambesEmpilees(true, 0)),
       ENROULER,
     ),
-  },
-  couteauLateral: {
+  }),
+  couteauLateral: () => ({
     azimut: 16,
     cles: repeter(
       surLeCote((part) => jambesEmpilees(false, melanger(0, 0.5, part))),
       ENROULER,
     ),
-  },
-  flexionPoulieHauteUnBras: {
+  }),
+  flexionPoulieHauteUnBras: () => ({
     porte: 'mains',
     azimut: 14,
     ancre: COTE_DE_LA_POULIE_HAUTE,
     ancreUnique: true,
     cles: repeter(flechirSousLaPoulie, S_INCLINER),
-  },
-  lancerAuSolUnBras: {
+  }),
+  lancerAuSolUnBras: () => ({
     azimut: 58,
     decor: [{ type: 'boule', lieu: { os: 'objet' }, rayon: BALLE_EN_MAIN, matiere: 'cuir' }],
     cles: claquerDUneMain(),
-  },
-  releveEtPresse: {
+  }),
+  releveEtPresse: () => ({
     porte: 'jointes',
     azimut: 62,
     decor: [{ type: 'boudin', membre: 'chevilles', devant: 0.09 }],
     cles: repeter(releverEtPousser, { ...ENROULER, aller: 1.6, retour: 2.2, paliers: 7 }),
-  },
-  releveDeBassinGuide: {
+  }),
+  releveDeBassinGuide: () => ({
     azimut: 60,
     decor: [BANC_ALLONGE, ...BARRE_SOUS_LES_SEMELLES],
     cles: repeter(pousserLaBarreDesPieds, ENROULER),
-  },
-  balayageHalteres: { porte: 'mains', azimut: 26, cles: lancerUnSort() },
-  plancheLateraleSuspendue: {
+  }),
+  balayageHalteres: () => ({ porte: 'mains', azimut: 26, cles: lancerUnSort() }),
+  plancheLateraleSuspendue: () => ({
     porte: 'chevilles',
     azimut: 22,
     ancre: [0.72, 2.3, 0],
     ancreUnique: true,
     cles: [{ duree: 1, pose: surLeFlanc({ pieds: PIEDS_EN_L_AIR.pieds }) }],
-  },
-  teaser: {
+  }),
+  teaser: () => ({
     azimut: 62,
     cles: repeter(teaser, { aller: 1.5, retour: 2.4, enHaut: 1, enBas: 0.3, paliers: 7 }),
-  },
-  flexionLateraleBallon: {
+  }),
+  flexionLateraleBallon: () => ({
     azimut: 10,
     decor: [
       { type: 'boule', lieu: [-0.13, DEMI_BALLON, 0], rayon: DEMI_BALLON },
@@ -1546,8 +1552,8 @@ export const TRONC_VARIANTES = {
       },
     ],
     cles: repeter(surLeBallonDeCote, S_INCLINER),
-  },
-  crunchLeste: {
+  }),
+  crunchLeste: () => ({
     porte: 'jointes',
     azimut: 62,
     cles: repeter(
@@ -1557,24 +1563,24 @@ export const TRONC_VARIANTES = {
       }),
       ENROULER,
     ),
-  },
-  jambesTenduesAuxBarresLestees: {
+  }),
+  jambesTenduesAuxBarresLestees: () => ({
     azimut: 60,
     decor: [...PARALLELES, ...haltereEntreLesPieds()],
     cles: repeter(jambesTenduesAuxBarres, { ...ENROULER, retour: 2 }),
-  },
-  releveDeclineElastique: {
+  }),
+  releveDeclineElastique: () => ({
     ...avecLesBras(ABDOS.releveDecline, COLLIERS_AU_COU),
     porte: 'jointes',
     ancre: [0.2, 0.08, -1.05],
-  },
-  genouxAlternesSuspendus: {
+  }),
+  genouxAlternesSuspendus: () => ({
     azimut: 60,
     continu: true,
     decor: BARRE_DE_TRACTION,
     cles: pedalerSuspendu(),
-  },
-  plancheDeCopenhague: {
+  }),
+  plancheDeCopenhague: () => ({
     azimut: 22,
     decor: [
       {
@@ -1584,30 +1590,30 @@ export const TRONC_VARIANTES = {
       },
     ],
     cles: [{ duree: 1, pose: copenhague() }],
-  },
-  releveTurc: { porte: 'mains', azimut: 34, cles: releveTurc() },
-  releveTurcAccroupi: { porte: 'mains', azimut: 34, cles: releveTurcAccroupi() },
-  supermanLeste: {
+  }),
+  releveTurc: () => ({ porte: 'mains', azimut: 34, cles: releveTurc() }),
+  releveTurcAccroupi: () => ({ porte: 'mains', azimut: 34, cles: releveTurcAccroupi() }),
+  supermanLeste: () => ({
     ...surChaquePose(CHARNIERES.superman, (pose) => ({
       ...pose,
       bras: { ...pose.bras, paume: undefined, prise: PRONATION },
     })),
     porte: 'mains',
-  },
-  plancheDEquilibre: {
+  }),
+  plancheDEquilibre: () => ({
     azimut: 64,
     continu: true,
     decor: PLANCHE_D_EQUILIBRE,
     cles: [0, 0.25, 0.5, 0.75].map((part) => ({ duree: 0.8, pose: enEquilibreSurLaPlanche(part) })),
-  },
-  moulinMainDansLeDos: {
+  }),
+  moulinMainDansLeDos: () => ({
     ...JAMBES_VARIANTES.moulin,
     cles: repeter(
       auMoulin(() => DANS_LE_DOS),
       EN_DESCENDANT_D_ABORD,
     ),
-  },
-  moulinDeuxKettlebells: {
+  }),
+  moulinDeuxKettlebells: () => ({
     ...JAMBES_VARIANTES.moulin,
     cles: repeter(
       auMoulin((part) => {
@@ -1616,40 +1622,45 @@ export const TRONC_VARIANTES = {
       }),
       EN_DESCENDANT_D_ABORD,
     ),
-  },
-  developpeEnSInclinant: { porte: 'mains', azimut: -14, cles: developperEnSInclinant() },
-  rotationRussePoulie: {
+  }),
+  developpeEnSInclinant: () => ({ porte: 'mains', azimut: -14, cles: developperEnSInclinant() }),
+  rotationRussePoulie: () => ({
     porte: 'jointes',
     azimut: 40,
     ancre: [1.35, 1.12, -0.42],
     ancreUnique: true,
     decor: [{ type: 'boule', lieu: [0, BALLON_DU_DOS - 0.01, -0.42], rayon: BALLON_DU_DOS }],
     cles: repeter(tournerSurLeBallon, TOURNER),
-  },
-  crunchPoulieEnTournant: unCotePuisLAutre({
-    ...TRONC.crunchPoulie,
-    cles: repeter(enroulerEnTournant, ENROULER),
   }),
-  pallofEtRotation: {
+  crunchPoulieEnTournant: () =>
+    unCotePuisLAutre({
+      ...TRONC.crunchPoulie,
+      cles: repeter(enroulerEnTournant, ENROULER),
+    }),
+  pallofEtRotation: () => ({
     porte: 'jointes',
     azimut: 40,
     ancre: ANCRE_A_HAUTEUR_D_EPAULE,
     ancreUnique: true,
     cles: pallofPuisRotation(),
-  },
-  rotationMachine: { azimut: 34, decor: GENOUX_SERRES, cles: repeter(pivoterLesHanches, TOURNER) },
-  leverEnDiagonale: {
+  }),
+  rotationMachine: () => ({
+    azimut: 34,
+    decor: GENOUX_SERRES,
+    cles: repeter(pivoterLesHanches, TOURNER),
+  }),
+  leverEnDiagonale: () => ({
     porte: 'jointes',
     azimut: 26,
     ancre: ANCRE_BASSE,
     ancreUnique: true,
     cles: repeter(leverEnDiagonale, { ...TOURNER, aller: 1.1 }),
-  },
-  rotationSuspendue: {
+  }),
+  rotationSuspendue: () => ({
     porte: 'jointes',
     azimut: 34,
     ancre: ANCRE_DES_SANGLES,
     ancreUnique: true,
     cles: repeter(resisterALaRotation, TOURNER),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

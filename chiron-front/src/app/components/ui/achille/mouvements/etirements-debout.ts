@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { EN_DEGRES, equilibrer, melanger, repeter, resoudre, selon, surLesPieds } from './appuis';
 import { TOUR, surUnCycle } from './cardio';
@@ -556,38 +557,45 @@ const enDemiGenou = (part: number): Tronc => {
   };
 };
 
-export const ETIREMENTS_DEBOUT = {
-  ischiosMolletALaSangle: {
+export const ETIREMENTS_DEBOUT = differer({
+  ischiosMolletALaSangle: () => ({
     azimut: 72,
     decor: sangleAuPied('mainG', 'mainD'),
     cles: etirer(tirerSurLaSangle),
-  },
-  ischiosAuxSangles: { ...DE_FACE, cles: etirer(seTenirAuxSangles(reculerLesHanches)) },
-  busteSuspendu: { azimut: 72, cles: etirer(laisserPendreLeBuste, { aller: 2.6, retour: 2.6 }) },
-  enroulementVertebral: { azimut: 76, cles: repeter(enroulerLeDos(pendus), ENROULER) },
-  enroulementVertebralBarre: {
+  }),
+  ischiosAuxSangles: () => ({ ...DE_FACE, cles: etirer(seTenirAuxSangles(reculerLesHanches)) }),
+  busteSuspendu: () => ({
+    azimut: 72,
+    cles: etirer(laisserPendreLeBuste, { aller: 2.6, retour: 2.6 }),
+  }),
+  enroulementVertebral: () => ({ azimut: 76, cles: repeter(enroulerLeDos(pendus), ENROULER) }),
+  enroulementVertebralBarre: () => ({
     porte: 'mains',
     disques: 0.16,
     azimut: 70,
     decor: [MARCHE_STABLE],
     cles: repeter(enroulerLeDos(chargePendue(0.25, PRONATION, 0.17), MARCHE), ENROULER),
-  },
-  enroulementVertebralHalteres: {
+  }),
+  enroulementVertebralHalteres: () => ({
     porte: 'mains',
     azimut: 70,
     cles: repeter(enroulerLeDos(chargePendue(0.26, [-0.35, 0, 1], 0.04)), ENROULER),
-  },
-  enroulementVertebralKettlebell: {
+  }),
+  enroulementVertebralKettlebell: () => ({
     porte: 'jointes',
     azimut: 70,
     decor: [MARCHE_STABLE],
     cles: repeter(enroulerLeDos(chargePendue(0.05, PRONATION, 0.2), MARCHE), ENROULER),
-  },
-  quadricepsPiedSurBanc: { azimut: 72, decor: [BANC_DERRIERE], cles: etirer(piedSurLeBanc) },
-  flechisseursDebout: { azimut: 72, cles: etirer(avancerLeBassin) },
-  flechisseursAuxSangles: { ...DE_FACE, cles: etirer(seTenirAuxSangles(enDemiGenou)) },
-  demiSquatsEnRythme: { azimut: 62, cles: DEMI_SQUATS },
-  accroupiAutourDuBallon: {
+  }),
+  quadricepsPiedSurBanc: () => ({
+    azimut: 72,
+    decor: [BANC_DERRIERE],
+    cles: etirer(piedSurLeBanc),
+  }),
+  flechisseursDebout: () => ({ azimut: 72, cles: etirer(avancerLeBassin) }),
+  flechisseursAuxSangles: () => ({ ...DE_FACE, cles: etirer(seTenirAuxSangles(enDemiGenou)) }),
+  demiSquatsEnRythme: () => ({ azimut: 62, cles: DEMI_SQUATS }),
+  accroupiAutourDuBallon: () => ({
     azimut: 66,
     decor: [
       {
@@ -598,9 +606,9 @@ export const ETIREMENTS_DEBOUT = {
       },
     ],
     cles: etirer(serrerLeBallon),
-  },
-  basculeDuBassinDebout: { azimut: 80, cles: BASCULES },
-  fenteArriereTorsion: {
+  }),
+  basculeDuBassinDebout: () => ({ azimut: 80, cles: BASCULES }),
+  fenteArriereTorsion: () => ({
     azimut: 48,
     cles: [
       ...reculerPuisTourner,
@@ -612,18 +620,26 @@ export const ETIREMENTS_DEBOUT = {
         }),
       ),
     ],
-  },
-  molletMainsAuMur: { azimut: 92, decor: [mur(LE_MUR)], cles: etirer(pousserLeMurDesMains) },
-  molletAvantBrasAuMur: {
+  }),
+  molletMainsAuMur: () => ({
+    azimut: 92,
+    decor: [mur(LE_MUR)],
+    cles: etirer(pousserLeMurDesMains),
+  }),
+  molletAvantBrasAuMur: () => ({
     azimut: 100,
     decor: [mur(MUR_DES_COUDES)],
     cles: etirer(poserLesTalons),
-  },
-  soleaireAuMur: { azimut: 88, decor: [mur(LE_MUR)], cles: etirer(flechirLesDeuxGenoux) },
-  molletTalonSurMarche: { azimut: 74, decor: [MARCHE_DEVANT], cles: etirer(talonSurLaMarche) },
-  cerclesDesGenouxJoints: { azimut: 34, cles: DANS_LES_DEUX_SENS },
-  torsionMainsAuxHanches: { azimut: 16, cles: dUnCoteALAutre(tournerLeBuste) },
-  torsionAvecBallon: {
+  }),
+  soleaireAuMur: () => ({ azimut: 88, decor: [mur(LE_MUR)], cles: etirer(flechirLesDeuxGenoux) }),
+  molletTalonSurMarche: () => ({
+    azimut: 74,
+    decor: [MARCHE_DEVANT],
+    cles: etirer(talonSurLaMarche),
+  }),
+  cerclesDesGenouxJoints: () => ({ azimut: 34, cles: DANS_LES_DEUX_SENS }),
+  torsionMainsAuxHanches: () => ({ azimut: 16, cles: dUnCoteALAutre(tournerLeBuste) }),
+  torsionAvecBallon: () => ({
     azimut: 24,
     decor: [
       {
@@ -634,16 +650,16 @@ export const ETIREMENTS_DEBOUT = {
       },
     ],
     cles: dUnCoteALAutre(tournerAvecLeBallon),
-  },
-  flancDebout: { azimut: 14, cles: etirer(inclinerDebout) },
-  suspensionAUneMain: {
+  }),
+  flancDebout: () => ({ azimut: 14, cles: etirer(inclinerDebout) }),
+  suspensionAUneMain: () => ({
     azimut: 34,
     decor: [BARRE_FIXE, EN_DESSOUS],
     cles: etirer(seLaisserPendre),
-  },
-  aisselleAuMur: {
+  }),
+  aisselleAuMur: () => ({
     azimut: 118,
     decor: [MONTANT_DE_PORTE],
     cles: etirer(descendreLAisselle),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

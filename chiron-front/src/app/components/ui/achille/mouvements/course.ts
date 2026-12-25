@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { melanger, selon } from './appuis';
 import {
@@ -531,22 +532,22 @@ const bloquerLesBras = (): Cle[] => {
 
 const CONE_CENTRAL: Decor = { type: 'cone', lieu: [0, 0, 0], hauteur: 0.3 };
 
-export const COURSES = {
-  griffe: { azimut: 72, continu: true, cles: courirSurPlace(GRIFFER) },
-  pasSautes: { azimut: 64, continu: true, cles: bondirAChaquePas() },
-  pasCroises: { azimut: 14, continu: true, cles: croiserLesPas() },
-  pietinement: {
+export const COURSES = differer({
+  griffe: () => ({ azimut: 72, continu: true, cles: courirSurPlace(GRIFFER) }),
+  pasSautes: () => ({ azimut: 64, continu: true, cles: bondirAChaquePas() }),
+  pasCroises: () => ({ azimut: 14, continu: true, cles: croiserLesPas() }),
+  pietinement: () => ({
     azimut: 30,
     continu: true,
     decor: [CONE_CENTRAL],
     cles: tournerAutourDuCone(),
-  },
-  departEnTroisTemps: { azimut: 74, cles: departEnTroisTemps() },
-  sautsPuisSprint: {
+  }),
+  departEnTroisTemps: () => ({ azimut: 74, cles: departEnTroisTemps() }),
+  sautsPuisSprint: () => ({
     azimut: 48,
     decor: [{ type: 'cone', lieu: [0, 0, -0.52], hauteur: 0.24 }],
     cles: sauterPuisSprinter(),
-  },
-  sprintAuMur: { azimut: 76, decor: [mur(0.57)], cles: pousserLeMur() },
-  brasDuSprinteur: { azimut: 64, continu: true, cles: bloquerLesBras() },
-} satisfies Record<string, Geste>;
+  }),
+  sprintAuMur: () => ({ azimut: 76, decor: [mur(0.57)], cles: pousserLeMur() }),
+  brasDuSprinteur: () => ({ azimut: 64, continu: true, cles: bloquerLesBras() }),
+});

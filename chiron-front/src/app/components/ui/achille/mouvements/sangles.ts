@@ -1,3 +1,4 @@
+import { differer } from '../differe';
 import { Geste } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
@@ -395,52 +396,58 @@ const JAMBES_AU_SOL_TENDUES: Jambe = {
   pointe: [0, 1, 0.2],
 };
 
-export const SANGLES = {
-  rowingSuspendu: {
+export const SANGLES = differer({
+  rowingSuspendu: () => ({
     ...DE_FACE,
     cles: tirerLaSangle(ramener([-0.08, 0.13], [0.16, 0.27], POUCES_EN_HAUT, [0.8, -0.6, 0]), 48),
-  },
-  tirageVisageSuspendu: {
+  }),
+  tirageVisageSuspendu: () => ({
     ...DE_FACE,
     cles: tirerLaSangle(ramener([0.33, 0.15], [0.16, 0.36], POUCES_EN_HAUT, [1, 0.1, 0]), 38),
-  },
-  curlSuspendu: { ...DE_FACE, cles: tirerLaSangle(curlDebout(SUPINATION), 40) },
-  curlSuspenduPronation: { ...DE_FACE, cles: tirerLaSangle(curlDebout(PRONATION), 40) },
-  leveesEnY: {
+  }),
+  curlSuspendu: () => ({ ...DE_FACE, cles: tirerLaSangle(curlDebout(SUPINATION), 40) }),
+  curlSuspenduPronation: () => ({ ...DE_FACE, cles: tirerLaSangle(curlDebout(PRONATION), 40) }),
+  leveesEnY: () => ({
     ...DE_FACE,
     cles: tirerLaSangle(ouvrirBrasTendus([0.55, 0.88, 0.1], [PRONATION, [-0.4, 0.2, -1]]), 42),
-  },
-  leveesEnT: {
+  }),
+  leveesEnT: () => ({
     ...DE_FACE,
     cles: tirerLaSangle(ouvrirBrasTendus([1, 0.08, 0.02], [POUCES_EN_HAUT, POUCES_EN_HAUT]), 42),
-  },
-  leveesEnW: {
+  }),
+  leveesEnW: () => ({
     ...DE_FACE,
     cles: tirerLaSangle(ramener([0.28, 0.06], [0.16, 0.5], POUCES_EN_HAUT, [1, -0.6, 0]), 42),
-  },
-  pompeSuspendue: { ...DE_DOS, cles: descendreAuxSangles(pompeAuxSangles, 48) },
-  ecarteSuspendu: { ...DE_DOS, cles: descendreAuxSangles(ecarteAuxSangles, 42) },
-  chuteSuspendue: { ...DE_DOS, cles: descendreAuxSangles(chuteAuxSangles, 32) },
-  extensionSuspendue: { ...DE_DOS, cles: descendreAuxSangles(tricepsAuxSangles, 38) },
-  squatSuspendu: { ...DE_FACE, cles: repeter(seTenirAuxSangles(accroupi), DESCENDRE) },
-  pistoletSuspendu: { ...DE_FACE, cles: repeter(seTenirAuxSangles(surUneJambe), DESCENDRE) },
-  fenteSuspendue: { ...DE_FACE, cles: repeter(seTenirAuxSangles(enFenteArriere), DESCENDRE) },
-  plancheSuspendue: {
+  }),
+  pompeSuspendue: () => ({ ...DE_DOS, cles: descendreAuxSangles(pompeAuxSangles, 48) }),
+  ecarteSuspendu: () => ({ ...DE_DOS, cles: descendreAuxSangles(ecarteAuxSangles, 42) }),
+  chuteSuspendue: () => ({ ...DE_DOS, cles: descendreAuxSangles(chuteAuxSangles, 32) }),
+  extensionSuspendue: () => ({ ...DE_DOS, cles: descendreAuxSangles(tricepsAuxSangles, 38) }),
+  squatSuspendu: () => ({ ...DE_FACE, cles: repeter(seTenirAuxSangles(accroupi), DESCENDRE) }),
+  pistoletSuspendu: () => ({
+    ...DE_FACE,
+    cles: repeter(seTenirAuxSangles(surUneJambe), DESCENDRE),
+  }),
+  fenteSuspendue: () => ({
+    ...DE_FACE,
+    cles: repeter(seTenirAuxSangles(enFenteArriere), DESCENDRE),
+  }),
+  plancheSuspendue: () => ({
     ...AUX_PIEDS,
     cles: [{ duree: 1, pose: enPlancheSuspendue(PLANCHE_A_PLAT, -2, TENDUE) }],
-  },
-  pompePiedsSuspendus: {
+  }),
+  pompePiedsSuspendus: () => ({
     ...AUX_PIEDS,
     cles: repeter((part) => enPlanche(melanger(0.515, 0.25, part), PIEDS_EN_L_AIR), DESCENDRE),
-  },
-  genouxRamenes: { ...AUX_PIEDS, cles: repeter(genouxRamenes, TIRER) },
-  grimpeurSuspendu: {
+  }),
+  genouxRamenes: () => ({ ...AUX_PIEDS, cles: repeter(genouxRamenes, TIRER) }),
+  grimpeurSuspendu: () => ({
     ...AUX_PIEDS,
     continu: true,
     cles: repeter(grimper, { aller: 0.6, retour: 0.6, paliers: 3 }),
-  },
-  carpeSuspendue: { ...AUX_PIEDS, cles: repeter(enCarpe, TIRER) },
-  legCurlSuspendu: {
+  }),
+  carpeSuspendue: () => ({ ...AUX_PIEDS, cles: repeter(enCarpe, TIRER) }),
+  legCurlSuspendu: () => ({
     ...TALONS_ACCROCHES,
     cles: repeter(
       (part) =>
@@ -454,8 +461,8 @@ export const SANGLES = {
         }),
       TIRER,
     ),
-  },
-  pontSuspendu: {
+  }),
+  pontSuspendu: () => ({
     ...TALONS_ACCROCHES,
     cles: repeter(
       (part) =>
@@ -471,5 +478,5 @@ export const SANGLES = {
         }),
       { ...TIRER, enHaut: 0.6 },
     ),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

@@ -1,3 +1,4 @@
+import { differer } from '../differe';
 import { Cle, Decor, Geste } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { EN_DEGRES, Repetition, jalonner, melanger, repeter, selon, resoudre } from './appuis';
@@ -541,92 +542,96 @@ const auSolUnBras = (jambe?: Jambe, jambeDroite?: Jambe, torsion = 0, reste = {}
 const INCLINE_UN_BRAS: Appui = ASSIS_ADOSSE;
 const LEVIER_COUCHE: Dossier = PLAT;
 
-export const PRESSIONS = {
-  developpeCoucheChaines: avecDecor(parLaDescente(BANCS.developpeCouche), ...CHAINES),
-  developpeCoucheBandesInversees: avecDecor(
-    parLaDescente(BANCS.developpeCouche),
-    ...bandesDepuis(2.2, BUTEE_Z),
-  ),
-  developpeSurPlanches: {
+export const PRESSIONS = differer({
+  developpeCoucheChaines: () => avecDecor(parLaDescente(BANCS.developpeCouche), ...CHAINES),
+  developpeCoucheBandesInversees: () =>
+    avecDecor(parLaDescente(BANCS.developpeCouche), ...bandesDepuis(2.2, BUTEE_Z)),
+  developpeSurPlanches: () => ({
     ...surLeBanc(COUCHE, { decor: [...dessiner(PLAT), PLANCHES] }),
     cles: parLaDescente({ cles: enPoussant(arreterPlusHaut, { enBas: 0.6 }) }).cles,
-  },
-  developpeDepuisLesButees: {
+  }),
+  developpeDepuisLesButees: () => ({
     ...surLeBanc(COUCHE, {
       decor: [...dessiner(PLAT), ...butees(BUTEE_Y - 0.034, BUTEE_Z)],
       disques: PETITS_DISQUES,
     }),
     cles: enPoussant(depuisLesButees, { enBas: 0.9, effortAller: 'explosif' }),
-  },
-  developpeInverse: surLeBanc({
-    pont: 20,
-    ecart: 0.27,
-    touche: [-0.05, 0.2],
-    coudes: [0.4, -0.5, 0.9],
-    prise: SUPINATION,
-    priseEnBas: SUPINATION,
   }),
-  developpeJm: parLaDescente({
-    porte: 'mains',
-    azimut: 68,
-    disques: 0.13,
-    decor: dessiner(PLAT),
-    cles: repeter(jmPress, { ...POUSSER, retour: 1.9 }),
-  }),
-  serrePuisBarreAuFront: {
+  developpeInverse: () =>
+    surLeBanc({
+      pont: 20,
+      ecart: 0.27,
+      touche: [-0.05, 0.2],
+      coudes: [0.4, -0.5, 0.9],
+      prise: SUPINATION,
+      priseEnBas: SUPINATION,
+    }),
+  developpeJm: () =>
+    parLaDescente({
+      porte: 'mains',
+      azimut: 68,
+      disques: 0.13,
+      decor: dessiner(PLAT),
+      cles: repeter(jmPress, { ...POUSSER, retour: 1.9 }),
+    }),
+  serrePuisBarreAuFront: () => ({
     porte: 'mains',
     azimut: 68,
     disques: 0.13,
     decor: dessiner(DECLINE),
     cles: serrePuisAuFront(),
-  },
-  developpePoigneesBandes: surLeBanc(
-    {
-      pont: 18,
-      ecart: [0.43, 0.26],
-      touche: [0.02, 0.2],
-      crochet: 0.6,
-    },
-    { ancre: [0.17, 0.1, -0.42] },
-  ),
-  developpeCoucheUnBras: parLaDescente(
-    dUnSeulBras(BANCS.developpeCoucheHalteres, MAIN_SUR_LE_VENTRE),
-  ),
-  developpeAuSolUnBras: auSolUnBras(),
-  developpeAuSolJambeCroisee: auSolUnBras(CADRE_DES_JAMBES.croisee, JAMBE_AU_SOL, 0, {
-    azimut: 48,
   }),
-  developpeAuSolGenouRentre: auSolUnBras(CADRE_DES_JAMBES.pliee, JAMBE_AU_SOL, -6, { azimut: 48 }),
-  developpeAuSolAlterne: enAlternance(parLaDescente(POUSSEE.developpeAuSolHalteres)),
-  developpeAuSolBarreUnBras: parLaDescente(
-    dUnSeulBras(
+  developpePoigneesBandes: () =>
+    surLeBanc(
       {
-        porte: 'mains',
-        azimut: 38,
-        disques: PETITS_DISQUES,
-        cles: enPoussant(
-          presser({
-            dossier: AU_SOL,
-            pont: 6,
-            ecart: [0.36, 0.27],
-            touche: [0.0, 0.2],
-            descendu: -0.075,
-            poussee: 0,
-            coudes: [0.5, -0.4, 0.8],
-            prise: PAUMES_FACE_A_FACE,
-          }),
-          { enBas: 0.5 },
-        ),
+        pont: 18,
+        ecart: [0.43, 0.26],
+        touche: [0.02, 0.2],
+        crochet: 0.6,
       },
-      BRAS_EN_CROIX_AU_SOL,
+      { ancre: [0.17, 0.1, -0.42] },
     ),
-  ),
-  developpePoulieUnBras: pousserUnBras(POUSSEE.developpePoulie, MAIN_LIBRE, {
-    porte: 'mains',
-    ancre: [0.4, 1.28, -0.95],
-    ancreUnique: true,
-  }),
-  developpePoulieVersLeBas: {
+  developpeCoucheUnBras: () =>
+    parLaDescente(dUnSeulBras(BANCS.developpeCoucheHalteres, MAIN_SUR_LE_VENTRE)),
+  developpeAuSolUnBras: () => auSolUnBras(),
+  developpeAuSolJambeCroisee: () =>
+    auSolUnBras(CADRE_DES_JAMBES.croisee, JAMBE_AU_SOL, 0, {
+      azimut: 48,
+    }),
+  developpeAuSolGenouRentre: () =>
+    auSolUnBras(CADRE_DES_JAMBES.pliee, JAMBE_AU_SOL, -6, { azimut: 48 }),
+  developpeAuSolAlterne: () => enAlternance(parLaDescente(POUSSEE.developpeAuSolHalteres)),
+  developpeAuSolBarreUnBras: () =>
+    parLaDescente(
+      dUnSeulBras(
+        {
+          porte: 'mains',
+          azimut: 38,
+          disques: PETITS_DISQUES,
+          cles: enPoussant(
+            presser({
+              dossier: AU_SOL,
+              pont: 6,
+              ecart: [0.36, 0.27],
+              touche: [0.0, 0.2],
+              descendu: -0.075,
+              poussee: 0,
+              coudes: [0.5, -0.4, 0.8],
+              prise: PAUMES_FACE_A_FACE,
+            }),
+            { enBas: 0.5 },
+          ),
+        },
+        BRAS_EN_CROIX_AU_SOL,
+      ),
+    ),
+  developpePoulieUnBras: () =>
+    pousserUnBras(POUSSEE.developpePoulie, MAIN_LIBRE, {
+      porte: 'mains',
+      ancre: [0.4, 1.28, -0.95],
+      ancreUnique: true,
+    }),
+  developpePoulieVersLeBas: () => ({
     porte: 'jointes',
     azimut: 46,
     ancre: [0.8, 1.9, -0.6],
@@ -636,22 +641,23 @@ export const PRESSIONS = {
       depart: [0.42, 1.28, 0.19],
       arrivee: [0.12, 1.08, 0.53],
     }),
-  },
-  developpeMachineInclineUnBras: pousserUnBras(
-    {
-      porte: 'mains',
-      pivot: [0.5, 0.5, -0.5],
-      azimut: 56,
-      decor: dessiner(ASSISE_DROITE),
-      cles: pousserDevant({
-        pose: INCLINE_UN_BRAS,
-        depart: [0.4, 1.37, 0.2],
-        arrivee: [0.27, 1.6, 0.46],
-      }),
-    },
-    { ...POIGNEE_AU_REPOS, main: [0.4, 1.37, 0.2] },
-  ),
-  developpeMachineCouche: {
+  }),
+  developpeMachineInclineUnBras: () =>
+    pousserUnBras(
+      {
+        porte: 'mains',
+        pivot: [0.5, 0.5, -0.5],
+        azimut: 56,
+        decor: dessiner(ASSISE_DROITE),
+        cles: pousserDevant({
+          pose: INCLINE_UN_BRAS,
+          depart: [0.4, 1.37, 0.2],
+          arrivee: [0.27, 1.6, 0.46],
+        }),
+      },
+      { ...POIGNEE_AU_REPOS, main: [0.4, 1.37, 0.2] },
+    ),
+  developpeMachineCouche: () => ({
     porte: 'mains',
     pivot: [0.52, 0.62, -1.3],
     azimut: 62,
@@ -661,18 +667,19 @@ export const PRESSIONS = {
         presser({ pont: 18, ecart: [0.44, 0.36], touche: [0.05, 0.215], poussee: 0.01 }),
       ),
     }).cles,
-  },
-  ecarteUnBras: parLaDescente(dUnSeulBras(ecarte({}), MAIN_SUR_LE_VENTRE)),
-  ecarteInclineTourne: parLaDescente(
-    surChaquePose(ecarte({ dossier: INCLINE }), (pose) => {
-      const ferme = Math.max(0, 1 - Math.abs(pose.bras.bras![0]));
-      return {
-        ...pose,
-        bras: { ...pose.bras, prise: melangerLesAxes([0.25, 0, -1], [1, 0, 0.15], ferme) },
-      };
-    }),
-  ),
-  ecarteBandes: {
+  }),
+  ecarteUnBras: () => parLaDescente(dUnSeulBras(ecarte({}), MAIN_SUR_LE_VENTRE)),
+  ecarteInclineTourne: () =>
+    parLaDescente(
+      surChaquePose(ecarte({ dossier: INCLINE }), (pose) => {
+        const ferme = Math.max(0, 1 - Math.abs(pose.bras.bras![0]));
+        return {
+          ...pose,
+          bras: { ...pose.bras, prise: melangerLesAxes([0.25, 0, -1], [1, 0, 0.15], ferme) },
+        };
+      }),
+    ),
+  ecarteBandes: () => ({
     porte: 'jointes',
     azimut: 24,
     ancre: [0.12, 1.4, -1],
@@ -682,13 +689,14 @@ export const PRESSIONS = {
       ferme: [0.03, -0.06, 1],
       prise: POUCES_EN_HAUT,
     }),
-  },
-  ecartePoulieUnBras: pousserUnBras(POUSSEE.ecartePoulie, MAIN_LIBRE, {
-    porte: 'mains',
-    ancre: [1.05, 1.95, -0.2],
-    ancreUnique: true,
   }),
-  croixDeFerPoulie: {
+  ecartePoulieUnBras: () =>
+    pousserUnBras(POUSSEE.ecartePoulie, MAIN_LIBRE, {
+      porte: 'mains',
+      ancre: [1.05, 1.95, -0.2],
+      ancreUnique: true,
+    }),
+  croixDeFerPoulie: () => ({
     porte: 'jointes',
     azimut: 14,
     ancre: [1.1, 2.0, 0],
@@ -700,19 +708,19 @@ export const PRESSIONS = {
       }),
       OUVRIR,
     ),
-  },
-  autourDuMonde: {
+  }),
+  autourDuMonde: () => ({
     porte: 'mains',
     azimut: 28,
     decor: dessiner(PLAT),
     cles: repeter(autourDuMonde, { aller: 1.8, retour: 1.8, paliers: 7 }),
-  },
-  serrageDeDisques: {
+  }),
+  serrageDeDisques: () => ({
     azimut: 50,
     decor: DISQUES_ENTRE_LES_PAUMES,
     cles: repeter(serrerLesDisques, { ...POUSSER, enHaut: 0.6 }),
-  },
-  serrageIsometrique: {
+  }),
+  serrageIsometrique: () => ({
     azimut: 38,
     cles: [
       {
@@ -728,15 +736,17 @@ export const PRESSIONS = {
         },
       },
     ],
-  },
-
-  pompeUnBras: dUneSeuleMain(),
-  pompeArcher: unCotePuisLAutre({
-    azimut: 24,
-    cles: parLaDescente({ cles: repeter((part) => ARCHER(1 - part), { ...POUSSER, retour: 1.7 }) })
-      .cles,
   }),
-  pompeGlissee: {
+
+  pompeUnBras: () => dUneSeuleMain(),
+  pompeArcher: () =>
+    unCotePuisLAutre({
+      azimut: 24,
+      cles: parLaDescente({
+        cles: repeter((part) => ARCHER(1 - part), { ...POUSSER, retour: 1.7 }),
+      }).cles,
+    }),
+  pompeGlissee: () => ({
     azimut: 24,
     cles: ([1, -1] as const).map((cote) => ({
       duree: 1.6,
@@ -754,8 +764,8 @@ export const PRESSIONS = {
       }),
       pose: D_UNE_MAIN_A_L_AUTRE(1, cote),
     })),
-  },
-  pompeExplosive: {
+  }),
+  pompeExplosive: () => ({
     azimut: 62,
     cles: [
       { duree: 0.3, pause: 0.1, effort: 'passage', pose: BRAS_TENDUS_AU_SOL },
@@ -767,30 +777,31 @@ export const PRESSIONS = {
         pose: enLAir(0.09),
       },
     ],
-  },
-  pompeHorloge: unCotePuisLAutre({
-    azimut: 30,
-    cles: [
-      { duree: 0.3, pause: 0.15, effort: 'passage', pose: BRAS_TENDUS_AU_SOL },
-      { duree: 1, effort: 'excentrique', par: DESCENTE, pose: EN_BAS },
-      {
-        duree: 0.5,
-        effort: 'explosif',
-        par: REMONTEE.map(({ part, pose }) => ({ part: part * 0.7, pose })),
-        pose: (() => {
-          const vol = enLAir(0.09);
-          return {
-            ...vol,
-            bassin: [0.14, vol.bassin[1], vol.bassin[2]],
-            lacet: 14,
-            bras: { ...vol.bras, main: [0.54, 0.13, 0.44] },
-            brasDroit: { ...vol.bras, main: [0.1, 0.13, 0.5] },
-          } as Pose;
-        })(),
-      },
-    ],
   }),
-  pompeChute: {
+  pompeHorloge: () =>
+    unCotePuisLAutre({
+      azimut: 30,
+      cles: [
+        { duree: 0.3, pause: 0.15, effort: 'passage', pose: BRAS_TENDUS_AU_SOL },
+        { duree: 1, effort: 'excentrique', par: DESCENTE, pose: EN_BAS },
+        {
+          duree: 0.5,
+          effort: 'explosif',
+          par: REMONTEE.map(({ part, pose }) => ({ part: part * 0.7, pose })),
+          pose: (() => {
+            const vol = enLAir(0.09);
+            return {
+              ...vol,
+              bassin: [0.14, vol.bassin[1], vol.bassin[2]],
+              lacet: 14,
+              bras: { ...vol.bras, main: [0.54, 0.13, 0.44] },
+              brasDroit: { ...vol.bras, main: [0.1, 0.13, 0.5] },
+            } as Pose;
+          })(),
+        },
+      ],
+    }),
+  pompeChute: () => ({
     azimut: 50,
     decor: caisses(0.5, MAIN_AU_DESSUS_DES_CAISSES),
     cles: [
@@ -820,8 +831,8 @@ export const PRESSIONS = {
         pose: enLAir(0.12, 0.3),
       },
     ],
-  },
-  pompeSautInclinee: {
+  }),
+  pompeSautInclinee: () => ({
     azimut: 55,
     decor: [
       { type: 'caisson', lieu: [0, 0.15, -0.72], taille: [0.6, 0.3, 0.4] },
@@ -866,93 +877,102 @@ export const PRESSIONS = {
         },
       ];
     })(),
-  },
-  pompeKettlebell: unCotePuisLAutre({
-    azimut: 30,
-    decor: [
-      { type: 'boule', lieu: [0, 0.1, 0.48], rayon: 0.1, matiere: 'fonte' },
-      {
-        type: 'tige',
-        de: [-0.05, 0.21, 0.48],
-        a: [0.05, 0.21, 0.48],
-        rayon: 0.016,
-        matiere: 'fonte',
-      },
-    ],
-    cles: (() => {
-      const surLaCloche = (epaule: number, decalage: number, leve = 0): Pose => {
-        const corps = enPlanche(epaule, { avance: 0.08 });
-        return {
-          ...corps,
-          bassin: [decalage * 0.7, corps.bassin[1], corps.bassin[2]],
-          lacet: decalage * 22,
-          roulis: decalage * 14,
-          tete: -16,
-          jambe: { ...corps.jambe, pied: [0.22, 0, corps.jambe.pied![2]] },
-          bras: {
-            main: [0.42 + decalage, MAIN_AU_SOL + leve, 0.48],
-            coude: [0.8, 0.4, -0.8],
-            paume: [0.2, 0, 1],
-          },
-          brasDroit: { main: [-0.0, 0.25, 0.48], coude: [0.8, 0.4, -0.8], paume: [0, -0.1, 1] },
-        };
-      };
-      const haut: Pose = {
-        ...surLaCloche(0.66, 0, 0.18),
-        bras: { main: [0.06, 0.27, 0.48], coude: [0.7, 0.2, -1], paume: [0, -0.1, 1] },
-        brasDroit: { main: [0.06, 0.27, 0.48], coude: [0.7, 0.2, -1], paume: [0, -0.1, 1] },
-      };
-      return [
-        {
-          duree: 0.5,
-          effort: 'explosif',
-          par: [{ part: 0.55, pose: surLaCloche(0.56, 0.12) }],
-          pose: haut,
-        },
-        {
-          duree: 1,
-          pause: 0.05,
-          effort: 'excentrique',
-          par: [{ part: 0.4, pose: surLaCloche(0.56, 0.12) }],
-          pose: surLaCloche(0.31, 0.14),
-        },
-      ];
-    })(),
   }),
-  pompeVersPlancheLaterale: unCotePuisLAutre(versLeFlanc()),
-  pompeSurBallon: parLaDescente(surLeBallon),
-  pompeSerratus: pousserLeSol(),
-  pompeInclineeLarge: surUneBarre(0.5, PRONATION),
-  pompeInclineeSerree: surUneBarre(0.14, PRONATION),
-  pompeInclineeSupination: surUneBarre(0.29, SUPINATION),
-  pompeSurHaltere: parLaDescente(
-    surChaquePose(
-      pomper({ mains: 0.2, ecart: 0.1, bas: 0.13 }),
-      (pose) => ({
-        ...pose,
-        bras: {
-          main: [PRISE_SERREE_SUR_L_HALTERE, 0.245, 0.5],
-          coude: [0.45, 0.3, -1],
-          paume: [-0.3, -0.2, 1],
+  pompeKettlebell: () =>
+    unCotePuisLAutre({
+      azimut: 30,
+      decor: [
+        { type: 'boule', lieu: [0, 0.1, 0.48], rayon: 0.1, matiere: 'fonte' },
+        {
+          type: 'tige',
+          de: [-0.05, 0.21, 0.48],
+          a: [0.05, 0.21, 0.48],
+          rayon: 0.016,
+          matiere: 'fonte',
         },
-      }),
-      {
-        decor: [
-          { type: 'tige', de: [0, 0, 0.5], a: [0, 0.085, 0.5], rayon: 0.085, matiere: 'fonte' },
-          { type: 'tige', de: [0, 0.08, 0.5], a: [0, 0.15, 0.5], rayon: 0.017 },
-          { type: 'tige', de: [0, 0.145, 0.5], a: [0, 0.225, 0.5], rayon: 0.085, matiere: 'fonte' },
-        ],
-      },
+      ],
+      cles: (() => {
+        const surLaCloche = (epaule: number, decalage: number, leve = 0): Pose => {
+          const corps = enPlanche(epaule, { avance: 0.08 });
+          return {
+            ...corps,
+            bassin: [decalage * 0.7, corps.bassin[1], corps.bassin[2]],
+            lacet: decalage * 22,
+            roulis: decalage * 14,
+            tete: -16,
+            jambe: { ...corps.jambe, pied: [0.22, 0, corps.jambe.pied![2]] },
+            bras: {
+              main: [0.42 + decalage, MAIN_AU_SOL + leve, 0.48],
+              coude: [0.8, 0.4, -0.8],
+              paume: [0.2, 0, 1],
+            },
+            brasDroit: { main: [-0.0, 0.25, 0.48], coude: [0.8, 0.4, -0.8], paume: [0, -0.1, 1] },
+          };
+        };
+        const haut: Pose = {
+          ...surLaCloche(0.66, 0, 0.18),
+          bras: { main: [0.06, 0.27, 0.48], coude: [0.7, 0.2, -1], paume: [0, -0.1, 1] },
+          brasDroit: { main: [0.06, 0.27, 0.48], coude: [0.7, 0.2, -1], paume: [0, -0.1, 1] },
+        };
+        return [
+          {
+            duree: 0.5,
+            effort: 'explosif',
+            par: [{ part: 0.55, pose: surLaCloche(0.56, 0.12) }],
+            pose: haut,
+          },
+          {
+            duree: 1,
+            pause: 0.05,
+            effort: 'excentrique',
+            par: [{ part: 0.4, pose: surLaCloche(0.56, 0.12) }],
+            pose: surLaCloche(0.31, 0.14),
+          },
+        ];
+      })(),
+    }),
+  pompeVersPlancheLaterale: () => unCotePuisLAutre(versLeFlanc()),
+  pompeSurBallon: () => parLaDescente(surLeBallon),
+  pompeSerratus: () => pousserLeSol(),
+  pompeInclineeLarge: () => surUneBarre(0.5, PRONATION),
+  pompeInclineeSerree: () => surUneBarre(0.14, PRONATION),
+  pompeInclineeSupination: () => surUneBarre(0.29, SUPINATION),
+  pompeSurHaltere: () =>
+    parLaDescente(
+      surChaquePose(
+        pomper({ mains: 0.2, ecart: 0.1, bas: 0.13 }),
+        (pose) => ({
+          ...pose,
+          bras: {
+            main: [PRISE_SERREE_SUR_L_HALTERE, 0.245, 0.5],
+            coude: [0.45, 0.3, -1],
+            paume: [-0.3, -0.2, 1],
+          },
+        }),
+        {
+          decor: [
+            { type: 'tige', de: [0, 0, 0.5], a: [0, 0.085, 0.5], rayon: 0.085, matiere: 'fonte' },
+            { type: 'tige', de: [0, 0.08, 0.5], a: [0, 0.15, 0.5], rayon: 0.017 },
+            {
+              type: 'tige',
+              de: [0, 0.145, 0.5],
+              a: [0, 0.225, 0.5],
+              rayon: 0.085,
+              matiere: 'fonte',
+            },
+          ],
+        },
+      ),
     ),
-  ),
-  pompeSuspendueUnBras: auxSangles((appui, part) => {
-    const tenue = pompeAuxSangles(appui, part);
-    return { ...tenue, brasDroit: MAIN_LIBRE };
-  }, 50),
-  pompeSuspendueUneJambe: surChaquePose(auxSangles(pompeAuxSangles, 48), JAMBE_EN_L_AIR),
-  pompeSuspendueHorloge: pompeEtEcarte(),
+  pompeSuspendueUnBras: () =>
+    auxSangles((appui, part) => {
+      const tenue = pompeAuxSangles(appui, part);
+      return { ...tenue, brasDroit: MAIN_LIBRE };
+    }, 50),
+  pompeSuspendueUneJambe: () => surChaquePose(auxSangles(pompeAuxSangles, 48), JAMBE_EN_L_AIR),
+  pompeSuspendueHorloge: () => pompeEtEcarte(),
 
-  dipsMachine: {
+  dipsMachine: () => ({
     porte: 'mains',
     pivot: [0.33, 0.95, 0.62],
     azimut: 60,
@@ -967,8 +987,8 @@ export const PRESSIONS = {
       ];
       return { ...pose, bras: { main, coude: [0.25, 0.3, -1], prise: [0, 0, 1] } };
     }, POUSSER),
-  },
-  dipsDeuxBancs: {
+  }),
+  dipsDeuxBancs: () => ({
     azimut: 66,
     decor: [
       { type: 'banc', de: [-0.5, 0.4, -0.06], a: [0.5, 0.4, -0.06] },
@@ -988,18 +1008,19 @@ export const PRESSIONS = {
         jambe: { pied: [0.1, 0.54, 0.93], talon: -45, genou: [0.05, 1, 0] },
       })),
     ).cles,
-  },
-  montesDeCoudes: {
+  }),
+  montesDeCoudes: () => ({
     azimut: 62,
     cles: repeter(seHisser, POUSSER),
-  },
-  developpeTate: parLaDescente({
-    porte: 'mains',
-    azimut: 24,
-    decor: dessiner(PLAT),
-    cles: repeter(leveeAuTate, POUSSER),
   }),
-  frappeAuSac: {
+  developpeTate: () =>
+    parLaDescente({
+      porte: 'mains',
+      azimut: 24,
+      decor: dessiner(PLAT),
+      cles: repeter(leveeAuTate, POUSSER),
+    }),
+  frappeAuSac: () => ({
     azimut: 60,
     decor: [
       {
@@ -1054,5 +1075,5 @@ export const PRESSIONS = {
         { duree: 0.5, effort: 'passage', pose: pousse(1, 1) },
       ];
     })(),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

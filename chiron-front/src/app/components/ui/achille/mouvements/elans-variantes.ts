@@ -1,3 +1,4 @@
+import { differer } from '../differe';
 import { Cle, Geste } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { Repetition, jalonner, melanger, repeter, selon, surLeThorax, surLesPieds } from './appuis';
@@ -696,30 +697,38 @@ const burpeePiedSuspendu = (): Cle[] => {
   ];
 };
 
-export const ELANS_VARIANTES = {
-  epauleAlterne: epaulerEnAlternance(),
-  epauleBouleEnLAir: {
+export const ELANS_VARIANTES = differer({
+  epauleAlterne: () => epaulerEnAlternance(),
+  epauleBouleEnLAir: () => ({
     porte: 'mains',
     azimut: 50,
     bouleEnLAir: true,
     cles: aUneMain(epaulerBouleEnLAir()),
-  },
-  epaulePaumesOuvertes: { porte: 'jointes', azimut: 50, cles: epaulerPaumesOuvertes() },
-  epaulePaumeOuverte: { porte: 'jointes', azimut: 50, cles: epaulerPaumesOuvertes(MAIN_LIBRE) },
-  arracheDeuxCharges: { porte: 'mains', azimut: 50, cles: arracher() },
-  arracheFenduUnBras: { porte: 'mains', azimut: 58, cles: aUneMain(arracherEnFente()) },
-  epauleJeteUnBras: { porte: 'mains', azimut: 50, cles: aUneMain(epaulerPuisJeter()) },
-  jeteUnBras: { porte: 'mains', azimut: 50, cles: aUneMain(jeterDebout()) },
-  jeteDeuxCharges: { porte: 'mains', azimut: 50, cles: jeterDebout() },
-  jeteFenduUnBras: { porte: 'mains', azimut: 58, cles: aUneMain(jeterEnFente()) },
-  pousseeDeJambesUnBras: { porte: 'mains', azimut: 50, cles: aUneMain(pousserDesJambes()) },
-  balanceAuZenith: { porte: 'jointes', azimut: 66, cles: repeter(balancerAuZenith, BALANCER_HAUT) },
-  devilPress: { porte: 'mains', azimut: 62, cles: pressionDuDiable() },
-  burpeePiedSuspendu: {
+  }),
+  epaulePaumesOuvertes: () => ({ porte: 'jointes', azimut: 50, cles: epaulerPaumesOuvertes() }),
+  epaulePaumeOuverte: () => ({
+    porte: 'jointes',
+    azimut: 50,
+    cles: epaulerPaumesOuvertes(MAIN_LIBRE),
+  }),
+  arracheDeuxCharges: () => ({ porte: 'mains', azimut: 50, cles: arracher() }),
+  arracheFenduUnBras: () => ({ porte: 'mains', azimut: 58, cles: aUneMain(arracherEnFente()) }),
+  epauleJeteUnBras: () => ({ porte: 'mains', azimut: 50, cles: aUneMain(epaulerPuisJeter()) }),
+  jeteUnBras: () => ({ porte: 'mains', azimut: 50, cles: aUneMain(jeterDebout()) }),
+  jeteDeuxCharges: () => ({ porte: 'mains', azimut: 50, cles: jeterDebout() }),
+  jeteFenduUnBras: () => ({ porte: 'mains', azimut: 58, cles: aUneMain(jeterEnFente()) }),
+  pousseeDeJambesUnBras: () => ({ porte: 'mains', azimut: 50, cles: aUneMain(pousserDesJambes()) }),
+  balanceAuZenith: () => ({
+    porte: 'jointes',
+    azimut: 66,
+    cles: repeter(balancerAuZenith, BALANCER_HAUT),
+  }),
+  devilPress: () => ({ porte: 'mains', azimut: 62, cles: pressionDuDiable() }),
+  burpeePiedSuspendu: () => ({
     porte: 'cheville',
     azimut: 62,
     ancre: [-0.1, 2.3, -0.75],
     cles: burpeePiedSuspendu(),
-  },
-  manMaker: { porte: 'mains', azimut: 62, cles: lHommeAToutFaire() },
-} satisfies Record<string, Geste>;
+  }),
+  manMaker: () => ({ porte: 'mains', azimut: 62, cles: lHommeAToutFaire() }),
+});

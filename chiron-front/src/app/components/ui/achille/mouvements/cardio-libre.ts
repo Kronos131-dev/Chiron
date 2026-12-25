@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { jalonner, surLesPieds } from './appuis';
 import { Instant, TOUR, auFilDuTour, surUnCycle } from './cardio';
@@ -451,8 +452,8 @@ const TROIS_MOUVEMENTS: Cle[] = [
   },
 ];
 
-export const CARDIO_LIBRE = {
-  cordesOndulatoires: {
+export const CARDIO_LIBRE = differer({
+  cordesOndulatoires: () => ({
     azimut: 58,
     continu: true,
     decor: [
@@ -460,27 +461,27 @@ export const CARDIO_LIBRE = {
       { type: 'caisson', lieu: [0, 0.05, 3.12], taille: [0.34, 0.1, 0.1] },
     ],
     cles: battreLesCordes(),
-  },
-  cordeASauter: {
+  }),
+  cordeASauter: () => ({
     azimut: 32,
     continu: true,
     decor: [{ type: 'cordeASauter', rayon: RAYON_DE_LA_CORDE }],
     cles: sauterALaCorde(),
-  },
-  sprintAuTraineau: {
+  }),
+  sprintAuTraineau: () => ({
     azimut: 72,
     continu: true,
     decor: TRAINEAU_A_POUSSER,
     cles: pousserEnSprint(),
-  },
-  patinage: { azimut: 28, continu: true, decor: PATINS, cles: patiner() },
-  randonnee: {
+  }),
+  patinage: () => ({ azimut: 28, continu: true, decor: PATINS, cles: patiner() }),
+  randonnee: () => ({
     azimut: 58,
     continu: true,
     decor: [...SAC_A_DOS, ...BATONS],
     cles: randonner(),
-  },
-  boxeDansLeVide: { azimut: 42, continu: true, cles: boxerDansLeVide() },
-  squatThrust: { azimut: 62, cles: sAccroupirEtTendre() },
-  tractionPompeSquat: { azimut: 58, decor: [BARRE_FIXE], cles: TROIS_MOUVEMENTS },
-} satisfies Record<string, Geste>;
+  }),
+  boxeDansLeVide: () => ({ azimut: 42, continu: true, cles: boxerDansLeVide() }),
+  squatThrust: () => ({ azimut: 62, cles: sAccroupirEtTendre() }),
+  tractionPompeSquat: () => ({ azimut: 58, decor: [BARRE_FIXE], cles: TROIS_MOUVEMENTS }),
+});

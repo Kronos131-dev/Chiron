@@ -1,3 +1,4 @@
+import { differer } from '../differe';
 import { Cle, Decor, Geste } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
@@ -711,8 +712,8 @@ const TIRAGES_AU_MENTON = {
   }),
 };
 
-export const TIRAGES_VARIANTES = {
-  suspensionServiette: {
+export const TIRAGES_VARIANTES = differer({
+  suspensionServiette: () => ({
     azimut: 34,
     decor: [
       { type: 'barreFixe', hauteur: BARRE_AU_DESSUS_DES_SERVIETTES, z: BARRE_EN_Z },
@@ -730,117 +731,128 @@ export const TIRAGES_VARIANTES = {
         pose: seHisser({ ecart: 0.2, prise: POUCES_EN_HAUT, corps: () => ({ haussement: -3 }) })(0),
       },
     ],
-  },
-  tractionPiedsAuSol: tractionSur(
-    {
-      ecart: 0.36,
-      hauteur: BARRE_A_HAUTEUR_DE_POITRINE,
-      buste: -14,
-      contact: [0.12, 0.2],
-      corps: () => ({ jambe: PIEDS_QUI_AIDENT }),
-    },
-    {
-      azimut: 62,
-      decor: [{ type: 'barreFixe', hauteur: BARRE_A_HAUTEUR_DE_POITRINE, z: BARRE_EN_Z }],
-    },
-  ),
-  tractionGironda: tractionSur(
-    {
-      ecart: 0.24,
-      prise: SUPINATION,
-      buste: -74,
-      contact: [-0.02, 0.2],
-      reculSuspendu: 0.12,
-      corps: (part) => ({
-        tete: melanger(-10, -26, part),
-        jambe: {
-          cuisse: melangerLesAxes([0.04, -1, 0.3], [0.04, -0.8, 0.75], part),
-          tibia: melangerLesAxes([0, -1, 0.05], [0, -0.8, 0.6], part),
-          pointe: [0, -0.6, 0.8],
-        },
-      }),
-    },
-    { azimut: 78 },
-  ),
-  tractionEquerre: tractionSur(
-    {
-      ecart: 0.36,
-      buste: -14,
-      reculSuspendu: 0.16,
-      recul: 0.26,
-      corps: (part) => ({ jambe: JAMBES_A_L_EQUERRE, dos: melanger(8, 2, part) }),
-    },
-    { azimut: 66 },
-  ),
-  tractionMachineAssistee: tractionSur(
-    { ecart: 0.42, buste: -14, corps: () => ({ jambe: A_GENOUX_SUR_LE_COUSSIN }) },
-    {
-      azimut: 140,
-      decor: [
-        BARRE_FIXE,
-        {
-          type: 'caisson',
-          lieu: { os: 'bassin', ecart: [0, -0.545, 0.03] },
-          taille: [0.42, 0.07, 0.34],
-          matiere: 'cuir',
-        },
-        {
-          type: 'tige',
-          de: { os: 'bassin', ecart: [0.3, -0.56, 0.12] },
-          a: { os: 'bassin', ecart: [0.3, -0.56, 0.75] },
-          rayon: 0.022,
-          matiere: 'fonte',
-        },
-        {
-          type: 'tige',
-          de: { os: 'bassin', ecart: [0.3, -0.56, 0.12] },
-          a: { os: 'bassin', ecart: [-0.2, -0.56, 0.12] },
-          rayon: 0.022,
-          matiere: 'fonte',
-        },
-      ],
-    },
-  ),
-  tractionPriseMixte: surChaquePose(
-    tractionSur({ ecart: 0.3, prise: SUPINATION, buste: -16 }),
-    (pose) => ({ ...pose, brasDroit: { ...pose.bras, prise: PRONATION } }),
-  ),
-  tractionUnBrasServiette: {
+  }),
+  tractionPiedsAuSol: () =>
+    tractionSur(
+      {
+        ecart: 0.36,
+        hauteur: BARRE_A_HAUTEUR_DE_POITRINE,
+        buste: -14,
+        contact: [0.12, 0.2],
+        corps: () => ({ jambe: PIEDS_QUI_AIDENT }),
+      },
+      {
+        azimut: 62,
+        decor: [{ type: 'barreFixe', hauteur: BARRE_A_HAUTEUR_DE_POITRINE, z: BARRE_EN_Z }],
+      },
+    ),
+  tractionGironda: () =>
+    tractionSur(
+      {
+        ecart: 0.24,
+        prise: SUPINATION,
+        buste: -74,
+        contact: [-0.02, 0.2],
+        reculSuspendu: 0.12,
+        corps: (part) => ({
+          tete: melanger(-10, -26, part),
+          jambe: {
+            cuisse: melangerLesAxes([0.04, -1, 0.3], [0.04, -0.8, 0.75], part),
+            tibia: melangerLesAxes([0, -1, 0.05], [0, -0.8, 0.6], part),
+            pointe: [0, -0.6, 0.8],
+          },
+        }),
+      },
+      { azimut: 78 },
+    ),
+  tractionEquerre: () =>
+    tractionSur(
+      {
+        ecart: 0.36,
+        buste: -14,
+        reculSuspendu: 0.16,
+        recul: 0.26,
+        corps: (part) => ({ jambe: JAMBES_A_L_EQUERRE, dos: melanger(8, 2, part) }),
+      },
+      { azimut: 66 },
+    ),
+  tractionMachineAssistee: () =>
+    tractionSur(
+      { ecart: 0.42, buste: -14, corps: () => ({ jambe: A_GENOUX_SUR_LE_COUSSIN }) },
+      {
+        azimut: 140,
+        decor: [
+          BARRE_FIXE,
+          {
+            type: 'caisson',
+            lieu: { os: 'bassin', ecart: [0, -0.545, 0.03] },
+            taille: [0.42, 0.07, 0.34],
+            matiere: 'cuir',
+          },
+          {
+            type: 'tige',
+            de: { os: 'bassin', ecart: [0.3, -0.56, 0.12] },
+            a: { os: 'bassin', ecart: [0.3, -0.56, 0.75] },
+            rayon: 0.022,
+            matiere: 'fonte',
+          },
+          {
+            type: 'tige',
+            de: { os: 'bassin', ecart: [0.3, -0.56, 0.12] },
+            a: { os: 'bassin', ecart: [-0.2, -0.56, 0.12] },
+            rayon: 0.022,
+            matiere: 'fonte',
+          },
+        ],
+      },
+    ),
+  tractionPriseMixte: () =>
+    surChaquePose(tractionSur({ ecart: 0.3, prise: SUPINATION, buste: -16 }), (pose) => ({
+      ...pose,
+      brasDroit: { ...pose.bras, prise: PRONATION },
+    })),
+  tractionUnBrasServiette: () => ({
     azimut: 34,
     decor: [BARRE_FIXE, pendreDeLaBarre('mainD', -0.17, HAUTEUR_DE_LA_BARRE)],
     cles: repeter(aLaServiette, SE_HISSER),
-  },
-  tractionNuque: { azimut: 145, decor: [BARRE_FIXE], cles: repeter(derriereLaNuque, SE_HISSER) },
-  tractionDevantPuisNuque: {
+  }),
+  tractionNuque: () => ({
+    azimut: 145,
+    decor: [BARRE_FIXE],
+    cles: repeter(derriereLaNuque, SE_HISSER),
+  }),
+  tractionDevantPuisNuque: () => ({
     azimut: 145,
     decor: [BARRE_FIXE],
     cles: [
       ...repeter(seHisser({ ecart: 0.52, contact: [0.13, 0.2] }), SE_HISSER),
       ...repeter(derriereLaNuque, SE_HISSER),
     ],
-  },
-  tractionPriseV: tractionSur(
-    {
-      ecart: 0.075,
-      prise: PAUMES_FACE_A_FACE,
-      buste: -40,
-      contact: [0.06, 0.2],
-      reculSuspendu: 0.07,
-      corps: (part) => ({ tete: melanger(-4, -14, part), jambe: JAMBES_DEVANT_SOI }),
-    },
-    { azimut: 72, decor: [barreAvecPoignees(0.075)] },
-  ),
-  tractionDUnCoteALAutre: unCotePuisLAutre({
-    azimut: 160,
-    decor: [BARRE_FIXE],
-    cles: repeter(seHisserVersLaGauche, SE_HISSER),
   }),
-  rowingGroupeALaBarre: {
+  tractionPriseV: () =>
+    tractionSur(
+      {
+        ecart: 0.075,
+        prise: PAUMES_FACE_A_FACE,
+        buste: -40,
+        contact: [0.06, 0.2],
+        reculSuspendu: 0.07,
+        corps: (part) => ({ tete: melanger(-4, -14, part), jambe: JAMBES_DEVANT_SOI }),
+      },
+      { azimut: 72, decor: [barreAvecPoignees(0.075)] },
+    ),
+  tractionDUnCoteALAutre: () =>
+    unCotePuisLAutre({
+      azimut: 160,
+      decor: [BARRE_FIXE],
+      cles: repeter(seHisserVersLaGauche, SE_HISSER),
+    }),
+  rowingGroupeALaBarre: () => ({
     azimut: 74,
     decor: [BARRE_FIXE],
     cles: repeter(groupeSousLaBarre, SE_HISSER),
-  },
-  monteeDeCorde: {
+  }),
+  monteeDeCorde: () => ({
     azimut: 48,
     decor: [
       {
@@ -852,8 +864,8 @@ export const TIRAGES_VARIANTES = {
       },
     ],
     cles: MONTER_A_LA_CORDE,
-  },
-  pontDeLondres: {
+  }),
+  pontDeLondres: () => ({
     azimut: 72,
     decor: [
       {
@@ -873,20 +885,20 @@ export const TIRAGES_VARIANTES = {
       },
     ],
     cles: penduAuBoutDeLaCorde(),
-  },
-  monteeAuxAnneaux: {
+  }),
+  monteeAuxAnneaux: () => ({
     porte: 'jointes',
     azimut: 62,
     ancre: ANNEAUX,
     cles: monterAuxAnneaux([]),
-  },
-  monteeAuxAnneauxAvecElan: {
+  }),
+  monteeAuxAnneauxAvecElan: () => ({
     porte: 'jointes',
     azimut: 62,
     ancre: ANNEAUX,
     cles: monterAuxAnneaux(ELAN_DES_JAMBES),
-  },
-  tirageAGenoux: {
+  }),
+  tirageAGenoux: () => ({
     porte: 'jointes',
     azimut: 145,
     ancre: ELASTIQUE_EN_HAUT,
@@ -899,8 +911,8 @@ export const TIRAGES_VARIANTES = {
       }),
       TIRER,
     ),
-  },
-  tirageAssisAuSol: {
+  }),
+  tirageAssisAuSol: () => ({
     porte: 'jointes',
     azimut: 145,
     ancre: ELASTIQUE_EN_HAUT,
@@ -912,12 +924,12 @@ export const TIRAGES_VARIANTES = {
       ),
       TIRER,
     ),
-  },
-  tirageMachineLarge: {
+  }),
+  tirageMachineLarge: () => ({
     ...tirageHaut({ ecart: [0.5, 0.44], arrivee: [0.1, 0.19] }),
     pivot: [0.5, 2.28, 0.72],
-  },
-  tirageCordeAGenoux: {
+  }),
+  tirageCordeAGenoux: () => ({
     porte: 'jointes',
     azimut: 60,
     ancre: POULIE_DEVANT_SOI,
@@ -931,8 +943,8 @@ export const TIRAGES_VARIANTES = {
       }),
       TIRER,
     ),
-  },
-  tirageUnBrasAGenoux: {
+  }),
+  tirageUnBrasAGenoux: () => ({
     porte: 'mains',
     azimut: 62,
     ancre: POULIE_DEVANT_UNE_MAIN,
@@ -949,8 +961,8 @@ export const TIRAGES_VARIANTES = {
       ),
       TIRER,
     ),
-  },
-  tirageVisageAGenoux: {
+  }),
+  tirageVisageAGenoux: () => ({
     porte: 'jointes',
     azimut: 50,
     ancre: [0, 2.0, 1.25],
@@ -965,8 +977,8 @@ export const TIRAGES_VARIANTES = {
         bras: bras.avecLeBuste ? bras : { ...bras, main: [main[0], main[1] - descente, main[2]] },
       };
     }).cles,
-  },
-  tirageCoudesHautsAssis: {
+  }),
+  tirageCoudesHautsAssis: () => ({
     porte: 'jointes',
     azimut: 58,
     ancre: CORDE_SUR_LE_CABLE,
@@ -975,8 +987,8 @@ export const TIRAGES_VARIANTES = {
       coudesALaHauteurDesEpaules(CORDE_SUR_LE_CABLE, [0.24, 0.17, 0.2], [1, 0.42, -0.35]),
       TIRER,
     ),
-  },
-  tirageAuCou: {
+  }),
+  tirageAuCou: () => ({
     porte: 'jointes',
     azimut: 58,
     ancre: CORDE_SUR_LE_CABLE,
@@ -985,8 +997,8 @@ export const TIRAGES_VARIANTES = {
       coudesALaHauteurDesEpaules(CORDE_SUR_LE_CABLE, [0.24, 0.35, 0.12], [1, -0.55, -0.2]),
       TIRER,
     ),
-  },
-  tirageHorizontalLarge: {
+  }),
+  tirageHorizontalLarge: () => ({
     porte: 'mains',
     azimut: 52,
     ancre: POULIE_BASSE,
@@ -1004,8 +1016,8 @@ export const TIRAGES_VARIANTES = {
       }),
       TIRER,
     ),
-  },
-  rowingHautPoulieUnBras: {
+  }),
+  rowingHautPoulieUnBras: () => ({
     porte: 'mains',
     azimut: 140,
     ancre: [0.2, 2.1, 1.25],
@@ -1024,16 +1036,16 @@ export const TIRAGES_VARIANTES = {
       ),
       TIRER,
     ),
-  },
-  rowingHautMachineUnBras: dUnSeulBras(TIRAGE.rowingHautMachine, CADRE_DE_LA_MACHINE),
-  rowingMachineSupination: {
+  }),
+  rowingHautMachineUnBras: () => dUnSeulBras(TIRAGE.rowingHautMachine, CADRE_DE_LA_MACHINE),
+  rowingMachineSupination: () => ({
     ...DOS.rowingMachine,
     cles: repeter(
       contreLeCoussin({ ecart: [0.22, 0.24], arrivee: [-0.13, 0.1], prise: SUPINATION }),
       TIRER,
     ),
-  },
-  pulloverMachine: {
+  }),
+  pulloverMachine: () => ({
     porte: 'mains',
     azimut: 66,
     pivot: PIVOT_DU_PULLOVER,
@@ -1043,8 +1055,8 @@ export const TIRAGES_VARIANTES = {
       ...COUSSINS_SOUS_LES_COUDES,
     ],
     cles: repeter(pousserAvecLesCoudes, TIRER),
-  },
-  pulloverCoudesFlechis: {
+  }),
+  pulloverCoudesFlechis: () => ({
     porte: 'mains',
     azimut: 70,
     disques: PETITS_DISQUES,
@@ -1054,8 +1066,8 @@ export const TIRAGES_VARIANTES = {
       ecart: 0.2,
       angles: [82, 14],
     }),
-  },
-  pulloverDecline: {
+  }),
+  pulloverDecline: () => ({
     porte: 'mains',
     azimut: 70,
     disques: PETITS_DISQUES,
@@ -1065,13 +1077,14 @@ export const TIRAGES_VARIANTES = {
       ecart: 0.42,
       angles: [88, 0],
     }),
-  },
-  rowingAlterneAuSol: unCotePuisLAutre({
-    porte: 'mains',
-    azimut: 56,
-    cles: repeter(tirerUneKettlebell, TIRER),
   }),
-  rowingSac: {
+  rowingAlterneAuSol: () =>
+    unCotePuisLAutre({
+      porte: 'mains',
+      azimut: 56,
+      cles: repeter(tirerUneKettlebell, TIRER),
+    }),
+  rowingSac: () => ({
     azimut: 62,
     decor: SAC_A_DOS,
     cles: repeter(
@@ -1085,8 +1098,8 @@ export const TIRAGES_VARIANTES = {
       }),
       TIRER,
     ),
-  },
-  rowingBarreLongueUnBras: {
+  }),
+  rowingBarreLongueUnBras: () => ({
     porte: 'jointes',
     azimut: 66,
     ancre: [0.12, 0.03, -1.15],
@@ -1103,8 +1116,8 @@ export const TIRAGES_VARIANTES = {
       ),
       TIRER,
     ),
-  },
-  rowingMeadows: {
+  }),
+  rowingMeadows: () => ({
     porte: 'jointes',
     azimut: 34,
     ancre: BARRE_DEPUIS_LE_COTE,
@@ -1121,8 +1134,8 @@ export const TIRAGES_VARIANTES = {
       ),
       TIRER,
     ),
-  },
-  rowingTBar: {
+  }),
+  rowingTBar: () => ({
     porte: 'jointes',
     azimut: 62,
     ancre: [0, 0.1, -1.15],
@@ -1144,8 +1157,8 @@ export const TIRAGES_VARIANTES = {
       },
       0.06,
     ).cles,
-  },
-  rowingTBarAllonge: {
+  }),
+  rowingTBarAllonge: () => ({
     porte: 'jointes',
     azimut: 62,
     ancre: LEVIER_SOUS_LE_COUSSIN,
@@ -1160,8 +1173,8 @@ export const TIRAGES_VARIANTES = {
       }),
       TIRER,
     ),
-  },
-  rowingArriereDEpaule: {
+  }),
+  rowingArriereDEpaule: () => ({
     porte: 'mains',
     azimut: 40,
     disques: PETITS_DISQUES,
@@ -1176,8 +1189,8 @@ export const TIRAGES_VARIANTES = {
       }),
       TIRER,
     ),
-  },
-  rowingArriereDEpauleUnBras: {
+  }),
+  rowingArriereDEpauleUnBras: () => ({
     porte: 'mains',
     azimut: 52,
     ancre: [0.22, 1.42, 1.45],
@@ -1198,8 +1211,8 @@ export const TIRAGES_VARIANTES = {
       ),
       TIRER,
     ),
-  },
-  rowingPoulieUnBrasSupination: {
+  }),
+  rowingPoulieUnBrasSupination: () => ({
     porte: 'mains',
     azimut: 62,
     ancre: POULIE_AU_VENTRE_A_GAUCHE,
@@ -1220,19 +1233,20 @@ export const TIRAGES_VARIANTES = {
       ),
       TIRER,
     ),
-  },
-  tirageMentonUnBras: dUnSeulBras(
-    { porte: 'mains', azimut: 34, cles: repeter(TIRAGES_AU_MENTON.libre, LEVER) },
-    MAIN_SUR_LA_HANCHE,
-  ),
-  tirageMentonGuideUnBras: dUnSeulBras(EPAULES.tirageMentonGuide, MAIN_SUR_LA_HANCHE),
-  curlSousLesSangles: {
+  }),
+  tirageMentonUnBras: () =>
+    dUnSeulBras(
+      { porte: 'mains', azimut: 34, cles: repeter(TIRAGES_AU_MENTON.libre, LEVER) },
+      MAIN_SUR_LA_HANCHE,
+    ),
+  tirageMentonGuideUnBras: () => dUnSeulBras(EPAULES.tirageMentonGuide, MAIN_SUR_LA_HANCHE),
+  curlSousLesSangles: () => ({
     porte: 'jointes',
     azimut: 72,
     ancre: ACCROCHE_AU_DESSUS_DE_SOI,
     cles: repeter(tenirLaSangle(ACCROCHE_AU_DESSUS_DE_SOI, renverse, 66, curlSousLAccroche), TIRER),
-  },
-  rowingServiettePorte: {
+  }),
+  rowingServiettePorte: () => ({
     porte: 'jointes',
     azimut: 100,
     ancre: LINTEAU,
@@ -1247,28 +1261,30 @@ export const TIRAGES_VARIANTES = {
       ),
       TIRER,
     ),
-  },
-  rowingSuspenduUnBras: unBrasAuxSangles(
-    tirerSuspenduDUnBras(
-      (corps) => versLeBuste(corps, [0.45, -1, 0.1], [-0.35, -0.5, 0.75], [-0.6, -0.5, 0.4]),
-      [-3, 3],
+  }),
+  rowingSuspenduUnBras: () =>
+    unBrasAuxSangles(
+      tirerSuspenduDUnBras(
+        (corps) => versLeBuste(corps, [0.45, -1, 0.1], [-0.35, -0.5, 0.75], [-0.6, -0.5, 0.4]),
+        [-3, 3],
+      ),
+      38,
     ),
-    38,
-  ),
-  rowingSuspenduEnRotation: unBrasAuxSangles(
-    tirerSuspenduDUnBras(
-      (corps, part) =>
-        versLeBuste(
-          corps,
-          melangerLesAxes([0.5, -1, -0.35], [0.15, 0.75, 0.75], part),
-          melangerLesAxes([0.35, -1, -0.3], [0, 0.9, 0.6], part),
-          melangerLesAxes([0.35, -1, -0.3], [0, 1, 0.5], part),
-        ),
-      [-32, 10],
+  rowingSuspenduEnRotation: () =>
+    unBrasAuxSangles(
+      tirerSuspenduDUnBras(
+        (corps, part) =>
+          versLeBuste(
+            corps,
+            melangerLesAxes([0.5, -1, -0.35], [0.15, 0.75, 0.75], part),
+            melangerLesAxes([0.35, -1, -0.3], [0, 0.9, 0.6], part),
+            melangerLesAxes([0.35, -1, -0.3], [0, 1, 0.5], part),
+          ),
+        [-32, 10],
+      ),
+      36,
     ),
-    36,
-  ),
-  epouvantailSuspendu: {
+  epouvantailSuspendu: () => ({
     ...DE_FACE,
     azimut: 40,
     cles: repeter(tenirLaSangle(ACCROCHE_DEVANT, renverse, 34, enEpouvantail), {
@@ -1280,13 +1296,13 @@ export const TIRAGES_VARIANTES = {
       effortAller: 'concentrique',
       effortRetour: 'excentrique',
     }),
-  },
-  ecarteCroiseSuspendu: {
+  }),
+  ecarteCroiseSuspendu: () => ({
     ...DE_FACE,
     azimut: 40,
     cles: [
       ...tirerLaSangle(ouvrirEnDiagonale(true), 34),
       ...tirerLaSangle(ouvrirEnDiagonale(false), 34),
     ],
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

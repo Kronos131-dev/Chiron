@@ -1,4 +1,5 @@
-import { Cle, Geste, Passage } from '../geste';
+import { differer } from '../differe';
+import { Cle, Passage } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { Repetition, jalonner, melanger, repeter, selon, surLeThorax, surLesPieds } from './appuis';
 import { assisA } from './bancs';
@@ -530,18 +531,18 @@ export const marcherCommeUnOurs = (): Cle[] =>
     ];
   });
 
-export const ELANS = {
-  epauleCharges: { porte: 'mains', azimut: 50, cles: epauler() },
-  epauleUnBras: { porte: 'mains', azimut: 50, cles: aUneMain(epauler()) },
-  epauleDeveloppeCharges: { porte: 'mains', azimut: 50, cles: epaulerEtPousser() },
-  epauleDeveloppeUnBras: { porte: 'mains', azimut: 50, cles: aUneMain(epaulerEtPousser()) },
-  arracheUnBras: { porte: 'mains', azimut: 50, cles: aUneMain(arracher()) },
-  thrusterHalteres: {
+export const ELANS = differer({
+  epauleCharges: () => ({ porte: 'mains', azimut: 50, cles: epauler() }),
+  epauleUnBras: () => ({ porte: 'mains', azimut: 50, cles: aUneMain(epauler()) }),
+  epauleDeveloppeCharges: () => ({ porte: 'mains', azimut: 50, cles: epaulerEtPousser() }),
+  epauleDeveloppeUnBras: () => ({ porte: 'mains', azimut: 50, cles: aUneMain(epaulerEtPousser()) }),
+  arracheUnBras: () => ({ porte: 'mains', azimut: 50, cles: aUneMain(arracher()) }),
+  thrusterHalteres: () => ({
     porte: 'mains',
     azimut: 52,
     cles: repeter(thrusterAuxHalteres, TEMPO_DU_THRUSTER),
-  },
-  lancerAuSol: {
+  }),
+  lancerAuSol: () => ({
     porte: 'jointes',
     azimut: 64,
     cles: repeter(claquerAuSol, {
@@ -552,9 +553,13 @@ export const ELANS = {
       effortAller: 'explosif',
       effortRetour: 'passage',
     }),
-  },
-  lancerAuMur: { porte: 'jointes', azimut: 52, cles: repeter(lancerAuMur, TEMPO_DU_THRUSTER) },
-  rameur: {
+  }),
+  lancerAuMur: () => ({
+    porte: 'jointes',
+    azimut: 52,
+    cles: repeter(lancerAuMur, TEMPO_DU_THRUSTER),
+  }),
+  rameur: () => ({
     porte: 'mains',
     sansColonne: true,
     azimut: 72,
@@ -587,16 +592,16 @@ export const ELANS = {
         pose: DEGAGE,
       },
     ],
-  },
-  tirageDeSki: {
+  }),
+  tirageDeSki: () => ({
     porte: 'jointes',
     azimut: 66,
     ancre: [0.14, 2.1, 0.72],
     continu: true,
     cles: repeter(tirerSurLesPoignees, SKIER),
-  },
-  marche: { azimut: 66, continu: true, cles: enMarchant({ reste: balancerLesBras }) },
-  marcheInclinee: {
+  }),
+  marche: () => ({ azimut: 66, continu: true, cles: enMarchant({ reste: balancerLesBras }) }),
+  marcheInclinee: () => ({
     azimut: 66,
     continu: true,
     decor: [
@@ -613,14 +618,14 @@ export const ELANS = {
       sol: surTapis,
       reste: (cote, enDouble) => ({ ...balancerLesBras(cote, enDouble), penche: 7, tete: -4 }),
     }),
-  },
-  marcheChargee: {
+  }),
+  marcheChargee: () => ({
     porte: 'mains',
     azimut: 56,
     continu: true,
     cles: enMarchant({ duree: 0.7, reste: () => ({ bras: CHARGES_LE_LONG_DU_CORPS }) }),
-  },
-  marcheUnCote: {
+  }),
+  marcheUnCote: () => ({
     porte: 'mains',
     azimut: 42,
     continu: true,
@@ -628,12 +633,12 @@ export const ELANS = {
       duree: 0.7,
       reste: () => ({ bras: CHARGES_LE_LONG_DU_CORPS, brasDroit: BRAS_LIBRE_ECARTE }),
     }),
-  },
-  marcheHexagonale: {
+  }),
+  marcheHexagonale: () => ({
     porte: 'mains',
     azimut: 56,
     continu: true,
     cles: enMarchant({ duree: 0.7, reste: () => ({ bras: POIGNEES_HEXAGONALES }) }),
-  },
-  marcheDeLOurs: { azimut: 58, continu: true, cles: marcherCommeUnOurs() },
-} satisfies Record<string, Geste>;
+  }),
+  marcheDeLOurs: () => ({ azimut: 58, continu: true, cles: marcherCommeUnOurs() }),
+});

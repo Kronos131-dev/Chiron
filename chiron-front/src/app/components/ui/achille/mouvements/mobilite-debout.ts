@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
   Repetition,
@@ -543,16 +544,16 @@ const enEtreignantLesGenoux = (): Cle[] =>
     { duree: 0.5, pose: cote(embrasserLeGenou(0)), effort: 'passage' },
   ]);
 
-export const MOBILITE_DEBOUT = {
-  cerclesDeCheville: {
+export const MOBILITE_DEBOUT = differer({
+  cerclesDeCheville: () => ({
     azimut: 34,
     cadre: JAMBE_EN_VUE,
     continu: true,
     decor: [poteau(APPUI_A_DROITE.x, APPUI_A_DROITE.z)],
     cles: surUnCycle(cerclerLaCheville, 2.4),
-  },
-  cerclesDeBras: { azimut: 24, continu: true, cles: surUnCycle(cerclerLesBras, 1.5) },
-  balancementDeJambe: {
+  }),
+  cerclesDeBras: () => ({ azimut: 24, continu: true, cles: surUnCycle(cerclerLesBras, 1.5) }),
+  balancementDeJambe: () => ({
     azimut: 72,
     decor: chaise(-0.5, 0.26, 'arriere'),
     cles: repeter(balancerLaJambe, {
@@ -563,12 +564,12 @@ export const MOBILITE_DEBOUT = {
       effortAller: 'passage',
       effortRetour: 'passage',
     }),
-  },
-  etirementBrasAuCiel: {
+  }),
+  etirementBrasAuCiel: () => ({
     azimut: 28,
     cles: repeter(pousserLeCiel, { ...TEMPO_LENT, enHaut: 3 }),
-  },
-  tourDuMondeAuBaton: {
+  }),
+  tourDuMondeAuBaton: () => ({
     azimut: 118,
     decor: [ENTRE_LES_MAINS(0.014, 'bois', 0.16)],
     cles: repeter(passerPardessus({ ecart: () => 0.62, angles: [-14, -148], prise: SUPINATION }), {
@@ -576,8 +577,8 @@ export const MOBILITE_DEBOUT = {
       aller: 2.6,
       retour: 2.6,
     }),
-  },
-  passagesDEpaulesElastique: {
+  }),
+  passagesDEpaulesElastique: () => ({
     azimut: 52,
     decor: [ENTRE_LES_MAINS(0.007, 'caoutchouc')],
     cles: repeter(
@@ -588,14 +589,14 @@ export const MOBILITE_DEBOUT = {
       }),
       { ...TEMPO_LENT, aller: 3, retour: 3, paliers: 11 },
     ),
-  },
-  cerclesDeHanche: {
+  }),
+  cerclesDeHanche: () => ({
     azimut: 24,
     continu: true,
     decor: [poteau(APPUI_A_DROITE.x, APPUI_A_DROITE.z)],
     cles: surUnCycle(cerclerLaHanche, 3.6),
-  },
-  meilleurEtirementDuMonde: {
+  }),
+  meilleurEtirementDuMonde: () => ({
     azimut: 58,
     cles: [
       { duree: 1.6, pause: 2, pose: FENTE_BUSTE_DROIT, effort: 'passage' },
@@ -615,81 +616,81 @@ export const MOBILITE_DEBOUT = {
       },
       { duree: 1, pose: PASSAGE_MAINS_AU_SOL, effort: 'passage' },
     ],
-  },
-  chevilleALaBande: {
+  }),
+  chevilleALaBande: () => ({
     azimut: 72,
     decor: BANDE_SUR_LA_CHEVILLE,
     cles: repeter(avancerLeGenou, { ...TEMPO_LENT, enHaut: 1.4 }),
-  },
-  accroupiMainsAuxPieds: {
+  }),
+  accroupiMainsAuxPieds: () => ({
     azimut: 62,
     cles: repeter(deLAccroupiDebout, { ...TEMPO_LENT, aller: 2, retour: 2, enBas: 1.4 }),
-  },
-  haloHaltere: {
+  }),
+  haloHaltere: () => ({
     porte: 'jointes',
     azimut: 30,
     continu: true,
     cles: dansLesDeuxSens(auHalo(0.055, PAUMES_FACE_A_FACE)),
-  },
-  haloKettlebell: {
+  }),
+  haloKettlebell: () => ({
     porte: 'jointes',
     azimut: 30,
     continu: true,
     cles: dansLesDeuxSens(auHalo(0.055, [0, 1, 0], { bascule: 180 })),
-  },
-  marchePointesEtTalons: {
+  }),
+  marchePointesEtTalons: () => ({
     azimut: 58,
     continu: true,
     cles: surUnCycle(surLesPointesPuisLesTalons, FOULEES, FOULEES * 12),
-  },
-  testGenouAuMur: {
+  }),
+  testGenouAuMur: () => ({
     azimut: 98,
     decor: [mur(MUR_DU_TEST)],
     cles: repeter(toucherLeMur, { ...TEMPO_LENT, enHaut: 1.2 }),
-  },
-  balayageDesIschios: {
+  }),
+  balayageDesIschios: () => ({
     azimut: 62,
     cles: [balayer, (part: number) => enMiroir(balayer(part))].flatMap<Cle>((cote) => [
       { duree: 0.7, pose: PIEDS_JOINTS, effort: 'passage' },
       { duree: 0.6, pose: cote(0), effort: 'passage' },
       { duree: 2.6, pose: cote(1), par: jalonner(cote, 9), effort: 'concentrique', pause: 0.1 },
     ]),
-  },
-  rentreDuMenton: {
+  }),
+  rentreDuMenton: () => ({
     azimut: 82,
     cadre: ['sommet', 'bassin'],
     decor: chaise(0, -0.02),
     cles: repeter(rentrerLeMenton, { ...TEMPO_LENT, aller: 1.4, enHaut: 3 }),
-  },
-  basculeDuBassinAssis: {
+  }),
+  basculeDuBassinAssis: () => ({
     azimut: 76,
     decor: chaise(0, -0.08),
     cles: repeter(basculerLeBassin, { ...TEMPO_LENT, enBas: 0.8 }),
-  },
-  retractionDesOmoplatesAssis: {
+  }),
+  retractionDesOmoplatesAssis: () => ({
     azimut: 156,
     decor: [TABOURET],
     cles: repeter(serrerLesOmoplates, { ...TEMPO_LENT, aller: 1.2, enHaut: 3 }),
-  },
-  extensionThoraciqueAssise: {
+  }),
+  extensionThoraciqueAssise: () => ({
     azimut: 72,
     decor: chaise(0, -0.03),
     cles: repeter(ouvrirLaPoitrine, { ...TEMPO_LENT, enHaut: 1 }),
-  },
-  equilibreSurUneJambe: {
+  }),
+  equilibreSurUneJambe: () => ({
     azimut: 40,
     continu: true,
     decor: [
       { type: 'caisson', lieu: [-0.95, 0.95, 0], taille: [0.06, 1.9, 1.2], matiere: 'pierre' },
     ],
     cles: surUnCycle(tenirSurUnPied, 5, 14),
-  },
-  equilibreEtPortee: {
+  }),
+  equilibreEtPortee: () => ({
     azimut: 38,
     cles: PORTEES.flatMap<Cle>((portee) => [
       { duree: 1.2, pause: 0.3, pose: AU_CENTRE, effort: 'passage' },
       { duree: 1.4, pause: 0.4, pose: portee, effort: 'excentrique' },
     ]),
-  },
-  genouxAuTorseEnMarchant: { azimut: 56, cles: enEtreignantLesGenoux() },
-} satisfies Record<string, Geste>;
+  }),
+  genouxAuTorseEnMarchant: () => ({ azimut: 56, cles: enEtreignantLesGenoux() }),
+});

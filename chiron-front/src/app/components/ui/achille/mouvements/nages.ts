@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { Instant, TOUR, auFilDuTour, surUnCycle } from './cardio';
 
@@ -290,21 +291,21 @@ const FLOTTEUR: Decor[] = [-0.055, 0.055].map((z) => ({
   matiere: 'caoutchouc',
 }));
 
-export const NAGES = {
-  crawl: { azimut: 58, continu: true, decor: [EAU], cles: nagerLeCrawl(() => ({}), 1.9) },
-  crawlSansLesJambes: {
+export const NAGES = differer({
+  crawl: () => ({ azimut: 58, continu: true, decor: [EAU], cles: nagerLeCrawl(() => ({}), 1.9) }),
+  crawlSansLesJambes: () => ({
     azimut: 58,
     continu: true,
     decor: [EAU, ...FLOTTEUR],
     cles: nagerLeCrawl(() => ({ ...JAMBES_IMMOBILES, jambeDroite: undefined }), 2.2),
-  },
-  battementsALaPlanche: {
+  }),
+  battementsALaPlanche: () => ({
     azimut: 62,
     continu: true,
     decor: [EAU, ...PLANCHE],
     cles: battreAvecLaPlanche(),
-  },
-  dosCrawle: { azimut: 62, continu: true, decor: [EAU], cles: nagerSurLeDos() },
-  brasse: { azimut: 58, continu: true, decor: [EAU], cles: nagerLaBrasse() },
-  papillon: { azimut: 58, continu: true, decor: [EAU], cles: nagerLePapillon() },
-} satisfies Record<string, Geste>;
+  }),
+  dosCrawle: () => ({ azimut: 62, continu: true, decor: [EAU], cles: nagerSurLeDos() }),
+  brasse: () => ({ azimut: 58, continu: true, decor: [EAU], cles: nagerLaBrasse() }),
+  papillon: () => ({ azimut: 58, continu: true, decor: [EAU], cles: nagerLePapillon() }),
+});

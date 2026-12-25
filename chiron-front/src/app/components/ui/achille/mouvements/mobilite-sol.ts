@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { Repetition, EN_DEGRES, jalonner, melanger, repeter, resoudre } from './appuis';
 import { BRAS_JUSQU_A_LA_PAUME, lEpaule, melangerLesAxes, paumeAuSol } from './membres';
@@ -332,38 +333,41 @@ const laisserPendre = (part: number): Pose => ({
   jambeDroite: GENOU_TENU,
 });
 
-export const MOBILITE_SOL = {
-  dosRondAQuatrePattes: {
+export const MOBILITE_SOL = differer({
+  dosRondAQuatrePattes: () => ({
     azimut: 78,
     cles: repeter(arrondirLeDos, { ...DOUCEMENT, enHaut: 3.5, effortAller: 'concentrique' }),
-  },
-  rotationThoraciqueAQuatrePattes: { azimut: 38, cles: repeter(ouvrirVersLePlafond, DOUCEMENT) },
-  enfilerLAiguille: {
+  }),
+  rotationThoraciqueAQuatrePattes: () => ({
+    azimut: 38,
+    cles: repeter(ouvrirVersLePlafond, DOUCEMENT),
+  }),
+  enfilerLAiguille: () => ({
     azimut: 34,
     cles: repeter(passerParLeMilieu, { ...DOUCEMENT, aller: 3, retour: 3, paliers: 9 }),
-  },
-  reculEnGrenouille: { azimut: 48, cles: repeter(reculerEnGrenouille, DOUCEMENT) },
-  extensionDuDosAuSol: {
+  }),
+  reculEnGrenouille: () => ({ azimut: 48, cles: repeter(reculerEnGrenouille, DOUCEMENT) }),
+  extensionDuDosAuSol: () => ({
     azimut: 74,
     cles: repeter(releverLaPoitrine, { ...DOUCEMENT, enHaut: 1.5, effortRetour: 'excentrique' }),
-  },
-  livreOuvert: {
+  }),
+  livreOuvert: () => ({
     azimut: 14,
     cles: repeter(ouvrirLeLivre, { ...DOUCEMENT, aller: 2.6, retour: 2.6, paliers: 9 }),
-  },
-  genouxDUnCoteALAutre: { azimut: 26, cles: essuyer(1, basculerLesGenoux, 0.7) },
-  rotationDeHancheAssise: { azimut: 26, cles: essuyer(0.62, tournerLesHanches, 0.6) },
-  sirene: {
+  }),
+  genouxDUnCoteALAutre: () => ({ azimut: 26, cles: essuyer(1, basculerLesGenoux, 0.7) }),
+  rotationDeHancheAssise: () => ({ azimut: 26, cles: essuyer(0.62, tournerLesHanches, 0.6) }),
+  sirene: () => ({
     azimut: 10,
     cles: repeter(sInclinerEnSirene, { ...DOUCEMENT, enHaut: 1.6 }),
-  },
-  flexionDEpauleAuSol: {
+  }),
+  flexionDEpauleAuSol: () => ({
     azimut: 74,
     cles: repeter(abaisserLesBras, { ...DOUCEMENT, enHaut: 1.2 }),
-  },
-  testDeThomas: {
+  }),
+  testDeThomas: () => ({
     azimut: 72,
     decor: [BORD_DU_BANC],
     cles: repeter(laisserPendre, { ...DOUCEMENT, enHaut: 3 }),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

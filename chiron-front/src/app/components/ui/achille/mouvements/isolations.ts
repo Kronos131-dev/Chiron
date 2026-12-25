@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { surLeFlanc } from './abdos';
 import { EN_DEGRES, Repetition, jalonner, melanger, repeter, selon } from './appuis';
@@ -661,8 +662,8 @@ const leverEnArriere: Chemin = (part) =>
     jambeDroite: enPendule(selon(part, -6, 34), selon(part, 32, 26, 8)),
   });
 
-export const ISOLATIONS = {
-  marcheEnMonstre: {
+export const ISOLATIONS = differer({
+  marcheEnMonstre: () => ({
     azimut: 34,
     continu: true,
     decor: [...bandeAutourDes('genoux'), ...bandeAutourDes('chevilles')],
@@ -683,13 +684,13 @@ export const ISOLATIONS = {
         bras: MAINS_HAUTES,
       }),
     }),
-  },
-  glissementAdducteurs: {
+  }),
+  glissementAdducteurs: () => ({
     azimut: 24,
     decor: [PATIN],
     cles: repeter(glisserDeCote, FREINER),
-  },
-  leverDeJambeDeCote: {
+  }),
+  leverDeJambeDeCote: () => ({
     azimut: 12,
     decor: chaise(0.46, 0.26, 'arriere'),
     cles: repeter(
@@ -700,15 +701,15 @@ export const ISOLATIONS = {
       }),
       { aller: 1, retour: 1.2, enHaut: 0.1, enBas: 0.05 },
     ),
-  },
-  pulloverPoulieIncline: {
+  }),
+  pulloverPoulieIncline: () => ({
     porte: 'mains',
     azimut: 66,
     ancre: [0, 2.25, -1.25],
     decor: dessiner(INCLINE),
     cles: repeter(poulieInclinee, ISOLER),
-  },
-  rowingInclineCoudesLarges: {
+  }),
+  rowingInclineCoudesLarges: () => ({
     porte: 'mains',
     azimut: 40,
     decor: BANC_VENTRAL,
@@ -722,8 +723,8 @@ export const ISOLATIONS = {
       }),
       TIRER,
     ),
-  },
-  serrerLesOmoplates: {
+  }),
+  serrerLesOmoplates: () => ({
     porte: 'mains',
     azimut: 142,
     decor: BANC_VENTRAL,
@@ -741,8 +742,8 @@ export const ISOLATIONS = {
       },
       { ...HAUSSER, enHaut: 1 },
     ),
-  },
-  elevationEnPlancheLaterale: {
+  }),
+  elevationEnPlancheLaterale: () => ({
     porte: 'mains',
     azimut: 8,
     cles: repeter(
@@ -756,46 +757,46 @@ export const ISOLATIONS = {
       }),
       ISOLER,
     ),
-  },
-  coquillage: {
+  }),
+  coquillage: () => ({
     azimut: 46,
     decor: bandeAutourDes('genoux'),
     cles: repeter(coquillage, { ...ISOLER, enHaut: 0.7 }),
-  },
-  kickbackPoulieAuBanc: {
+  }),
+  kickbackPoulieAuBanc: () => ({
     porte: 'cheville',
     azimut: 72,
     ancre: [0, 0.12, 1.15],
     decor: [BANC_DES_COUDES],
     cles: repeter(kickbackAuBanc, ISOLER),
-  },
-  equilibreSurBallon: {
+  }),
+  equilibreSurBallon: () => ({
     azimut: 72,
     decor: [{ type: 'boule', lieu: [0, BALLON_DU_VENTRE, 0], rayon: BALLON_DU_VENTRE }],
     cles: repeter(surLeBallon, { ...ISOLER, enHaut: 1.4 }),
-  },
-  kickbackMachine: {
+  }),
+  kickbackMachine: () => ({
     azimut: 72,
     decor: COUSSIN_DU_KICKBACK,
     cles: repeter(repousserLePlateau, ISOLER),
-  },
-  leverDeJambeArriere: {
+  }),
+  leverDeJambeArriere: () => ({
     azimut: 72,
     decor: RAMBARDE,
     cles: repeter(leverEnArriere, ISOLER),
-  },
-  legCurlBallon: {
+  }),
+  legCurlBallon: () => ({
     azimut: 72,
     decor: [{ type: 'boule', lieu: { os: 'objet' }, rayon: BALLON }],
     cles: repeter(ramenerLeBallon, ISOLER),
-  },
-  legCurlAuSol: {
+  }),
+  legCurlAuSol: () => ({
     porte: 'chevilles',
     azimut: 70,
     ancre: [0.09, 0.12, -1.65],
     cles: repeter(plierSurLeVentre, ISOLER),
-  },
-  legCurlHaltere: {
+  }),
+  legCurlHaltere: () => ({
     azimut: 70,
     decor: [
       { type: 'banc', de: [0, 0.5, -0.36], a: [0, 0.5, 0.76], largeur: 0.38 },
@@ -816,8 +817,8 @@ export const ISOLATIONS = {
       }),
       ISOLER,
     ),
-  },
-  nordiqueExcentrique: {
+  }),
+  nordiqueExcentrique: () => ({
     azimut: 72,
     decor: [{ type: 'boudin', membre: 'chevilles', devant: -0.1 }],
     cles: [
@@ -836,19 +837,19 @@ export const ISOLATIONS = {
       },
       { pose: SUR_LES_MAINS, duree: 0.6, pause: 0.35, effort: 'passage' },
     ],
-  },
-  glissementDuTalon: {
+  }),
+  glissementDuTalon: () => ({
     azimut: 70,
     cles: repeter(talonQuiGlisse, ISOLER),
-  },
-  legCurlAssisElastique: {
+  }),
+  legCurlAssisElastique: () => ({
     porte: 'chevilles',
     azimut: 62,
     ancre: [0.1, 0.16, 1.75],
     decor: [TABOURET],
     cles: repeter(ramenerLesPieds, ISOLER),
-  },
-  extensionLombaireMachine: {
+  }),
+  extensionLombaireMachine: () => ({
     azimut: 72,
     decor: DOSSIER_DU_DOS,
     cles: repeter(
@@ -862,8 +863,8 @@ export const ISOLATIONS = {
         }),
       ISOLER,
     ),
-  },
-  eversionDeCheville: {
+  }),
+  eversionDeCheville: () => ({
     azimut: 24,
     cadre: PIEDS_DE_PRES,
     decor: [bandeAuPied('orteilsG', [-0.62, 0.12, 0.92])],
@@ -874,8 +875,8 @@ export const ISOLATIONS = {
       }),
       { ...ISOLER, enHaut: 1 },
     ),
-  },
-  tibialElastique: {
+  }),
+  tibialElastique: () => ({
     azimut: 52,
     cadre: PIEDS_DE_PRES,
     decor: ['orteilsG', 'orteilsD'].map((os, rang) =>
@@ -885,18 +886,18 @@ export const ISOLATIONS = {
       ...ISOLER,
       retour: 4,
     }),
-  },
-  molletsGenouxFlechis: {
+  }),
+  molletsGenouxFlechis: () => ({
     azimut: 66,
     decor: [CALE_POUR_LES_POINTES, ...RAMBARDE_AU_DELA_DE_LA_CALE],
     cles: repeter(genouxFlechis, MOLLETS),
-  },
-  molletsPenche: {
+  }),
+  molletsPenche: () => ({
     azimut: 70,
     decor: [CALE_POUR_LES_POINTES, APPUI_DE_L_ANE],
     cles: repeter(commeUnAne, MOLLETS),
-  },
-  molletsPencheMachine: {
+  }),
+  molletsPencheMachine: () => ({
     azimut: 70,
     decor: [
       CALE_POUR_LES_POINTES,
@@ -910,13 +911,13 @@ export const ISOLATIONS = {
       },
     ],
     cles: repeter(commeUnAne, MOLLETS),
-  },
-  molletsSurHaltere: {
+  }),
+  molletsSurHaltere: () => ({
     azimut: 60,
     decor: [...HALTERE_SOUS_LES_PIEDS, ...RAMBARDE_AU_DELA_DE_LA_CALE],
     cles: repeter(mollets({ ...MAINS_A_LA_BARRE, main: [0.22, SE_TENIR + 0.03, 0.43] }), MOLLETS),
-  },
-  molletsElastique: {
+  }),
+  molletsElastique: () => ({
     porte: 'mains',
     azimut: 40,
     sousLesPieds: true,
@@ -924,40 +925,40 @@ export const ISOLATIONS = {
       depuisLeSol(surLeBuste([0.27, 1.52, 0.08], [0.6, -1, 0.1], [-1, 0, 0]), {}),
       MOLLETS,
     ),
-  },
-  molletsAssisUneJambe: {
+  }),
+  molletsAssisUneJambe: () => ({
     porte: 'mains',
     azimut: 58,
     decor: [TABOURET, CALE_ASSISE],
     cles: repeter(surUneFesse, MOLLETS),
-  },
-  tibialHaltere: {
+  }),
+  tibialHaltere: () => ({
     azimut: 58,
     decor: [...PIEDS_DANS_LE_VIDE, ...haltereEntreLesPieds()],
     cles: repeter(releverLesPointes, ISOLER),
-  },
-  molletsExcentriques: {
+  }),
+  molletsExcentriques: () => ({
     azimut: 66,
     decor: [CALE_POUR_LES_POINTES, ...RAMBARDE_AU_DELA_DE_LA_CALE],
     cles: descendreSurUnPied(),
-  },
-  molletsBascule: {
+  }),
+  molletsBascule: () => ({
     porte: 'dos',
     azimut: 68,
     cles: basculerSurLesPieds(),
-  },
-  pointesLeveesBarre: {
+  }),
+  pointesLeveesBarre: () => ({
     porte: 'dos',
     azimut: 68,
     decor: [{ type: 'caisson', lieu: [0, 0.05, -0.06], taille: [0.52, 0.1, 0.2] }],
     cles: repeter(talonsSurLaCale, ISOLER),
-  },
-  pointesLeveesAuMur: {
+  }),
+  pointesLeveesAuMur: () => ({
     azimut: 66,
     decor: [mur(-0.435)],
     cles: repeter(auMur, { ...ISOLER, enHaut: 0.8 }),
-  },
-  extensionDuGenouSurChaise: {
+  }),
+  extensionDuGenouSurChaise: () => ({
     azimut: 64,
     decor: chaise(0, -0.02),
     cles: [
@@ -974,13 +975,13 @@ export const ISOLATIONS = {
         effort: 'concentrique',
       },
     ],
-  },
-  shrugMachine: {
+  }),
+  shrugMachine: () => ({
     azimut: 20,
     decor: [{ type: 'epaulieres' }],
     cles: repeter(hausser(0.27, 0.02, POUCES_DEVANT), HAUSSER),
-  },
-  shrugAssis: {
+  }),
+  shrugAssis: () => ({
     porte: 'mains',
     azimut: 24,
     decor: [TABOURET],
@@ -991,8 +992,8 @@ export const ISOLATIONS = {
         bras: { main: brasPendants(appui, 0.31), coude: [0.5, 0, -1], prise: POUCES_DEVANT },
       };
     }, HAUSSER),
-  },
-  isometrieNuque: {
+  }),
+  isometrieNuque: () => ({
     azimut: 62,
     cadre: TETE_DE_PRES,
     decor: [TABOURET],
@@ -1000,8 +1001,8 @@ export const ISOLATIONS = {
       tenir(pousserLaTete(MAIN_CONTRE_LE_FRONT, { tete: 5 })),
       tenir(pousserLaTete(MAIN_CONTRE_LA_NUQUE, { tete: -5 })),
     ],
-  },
-  isometrieNuqueCotes: {
+  }),
+  isometrieNuqueCotes: () => ({
     azimut: 14,
     cadre: TETE_DE_PRES,
     decor: [TABOURET],
@@ -1012,31 +1013,31 @@ export const ISOLATIONS = {
         }),
       ),
     ),
-  },
-  extensionNuqueDisque: {
+  }),
+  extensionNuqueDisque: () => ({
     azimut: 72,
     decor: [BANC_COURT_VENTRAL, disqueSurLaTete([0, 0.12, -0.12], [0, 0.012, -0.045])],
     cles: repeter(nuqueSurLeVentre, ISOLER),
-  },
-  flexionNuqueDisque: {
+  }),
+  flexionNuqueDisque: () => ({
     azimut: 72,
     decor: [BANC_COURT_DORSAL, disqueSurLaTete([0, 0.13, 0.13], [0, 0.012, 0.045])],
     cles: repeter(nuqueSurLeDos, ISOLER),
-  },
-  extensionDeNuque: {
+  }),
+  extensionDeNuque: () => ({
     azimut: 72,
     cles: repeter(leverLaNuque, { ...ISOLER, enHaut: 2 }),
-  },
-  leveesYPuisT: {
+  }),
+  leveesYPuisT: () => ({
     azimut: 40,
     cles: enYPuisEnT(),
-  },
-  harnaisDeNuque: {
+  }),
+  harnaisDeNuque: () => ({
     azimut: 66,
     decor: [TABOURET, ...HARNAIS],
     cles: repeter(harnacher, ISOLER),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});
 
 function replierSurLeFlanc(part: number): Pick<Bras, 'bras' | 'avant'> {
   const pente = (90 - ROULIS_DU_FLANC) / EN_DEGRES;

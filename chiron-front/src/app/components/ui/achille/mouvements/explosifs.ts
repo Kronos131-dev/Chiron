@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { melanger, selon, surLesPieds } from './appuis';
 import {
@@ -864,38 +865,42 @@ const bondirDeCaisseEnCaisse = (): Cle[] => {
   ];
 };
 
-export const EXPLOSIFS = {
-  sautFusee: { azimut: 56, cles: sauterSurPlace() },
-  sautTalonsFesses: {
+export const EXPLOSIFS = differer({
+  sautFusee: () => ({ azimut: 56, cles: sauterSurPlace() }),
+  sautTalonsFesses: () => ({
     azimut: 66,
     cles: sauterSurPlace({ replie: [0, 0.34, -0.42], profondeur: 0.5, bras: BRAS_LANCES }),
-  },
-  sautEnLongueur: { azimut: 76, cles: sauterEnLongueur() },
-  sautEnLongueurLateral: { azimut: 14, cles: sauterDeCote() },
-  sautsDeCones: {
+  }),
+  sautEnLongueur: () => ({ azimut: 76, cles: sauterEnLongueur() }),
+  sautEnLongueurLateral: () => ({ azimut: 14, cles: sauterDeCote() }),
+  sautsDeCones: () => ({
     azimut: 70,
     decor: [cone(0, -0.5), cone(0, 0.5)],
     cles: franchir(0.22, [0, 0.2, 0.04]),
-  },
-  sautsDeHaies: {
+  }),
+  sautsDeHaies: () => ({
     azimut: 70,
     decor: [...haie(-0.5, 0.4), ...haie(0.5, 0.4)],
     cles: franchir(0.3, [0, 0.32, 0.08]),
-  },
-  sautsLateraux: {
+  }),
+  sautsLateraux: () => ({
     azimut: 16,
     continu: true,
     decor: [cone(0, 0.03)],
     cles: rebondirDeCote(0.16, 0.18),
-  },
-  sautsDeGrenouille: { azimut: 68, cles: sauterEnGrenouille() },
-  sautEnContrebas: {
+  }),
+  sautsDeGrenouille: () => ({ azimut: 68, cles: sauterEnGrenouille() }),
+  sautEnContrebas: () => ({
     azimut: 72,
     decor: [caisse(CAISSE_BASSE, -1), caisse(CAISSE_HAUTE, 0.7)],
     cles: sauterEnContrebas(),
-  },
-  sautRebond: { azimut: 72, decor: [caisse(HAUTEUR_DU_REBOND, 0)], cles: rebondirSurLaCaisse() },
-  sautAssis: {
+  }),
+  sautRebond: () => ({
+    azimut: 72,
+    decor: [caisse(HAUTEUR_DU_REBOND, 0)],
+    cles: rebondirSurLaCaisse(),
+  }),
+  sautAssis: () => ({
     porte: 'jointes',
     azimut: 66,
     decor: [
@@ -903,29 +908,29 @@ export const EXPLOSIFS = {
       caisse(HAUTEUR_DU_REBOND, 0.3),
     ],
     cles: sauterDepuisLeBanc(),
-  },
-  sautLateralSurCaisse: {
+  }),
+  sautLateralSurCaisse: () => ({
     azimut: 18,
     decor: [caisse(HAUTEUR_DU_REBOND, 0.05, COTE_DE_LA_CAISSE, 0.6, 0.56)],
     cles: sauterSurLaCaisseDeCote(),
-  },
-  receptionRapide: { azimut: 60, cles: tomberEnReception() },
-  receptionUneJambe: { azimut: 36, cles: tomberSurUneJambe() },
-  clochePied: { azimut: 58, cles: sautillerSurUnPied() },
-  talonFesseUneJambe: { azimut: 64, cles: talonALaFesse() },
-  bondUneJambe: { azimut: 70, cles: bondirSurUnPied(enLigne(-0.9, 0.9, 2), 0.14, 0) },
-  clochePiedCones: {
+  }),
+  receptionRapide: () => ({ azimut: 60, cles: tomberEnReception() }),
+  receptionUneJambe: () => ({ azimut: 36, cles: tomberSurUneJambe() }),
+  clochePied: () => ({ azimut: 58, cles: sautillerSurUnPied() }),
+  talonFesseUneJambe: () => ({ azimut: 64, cles: talonALaFesse() }),
+  bondUneJambe: () => ({ azimut: 70, cles: bondirSurUnPied(enLigne(-0.9, 0.9, 2), 0.14, 0) }),
+  clochePiedCones: () => ({
     azimut: 68,
     decor: [cone(0.05, -0.45, 0.2), cone(0.05, 0.45, 0.2)],
     cles: bondirSurUnPied(enLigne(-0.9, 0.9, 2), 0.2, 0.18),
-  },
-  clochePiedLateral: {
+  }),
+  clochePiedLateral: () => ({
     azimut: 14,
     continu: true,
     decor: [cone(0, 0.03, 0.2)],
     cles: rebondirSurUnPied(0.14, 0.18),
-  },
-  testDeSautsLateraux: {
+  }),
+  testDeSautsLateraux: () => ({
     azimut: 14,
     continu: true,
     decor: [-0.17, 0.17].map(
@@ -937,34 +942,34 @@ export const EXPLOSIFS = {
       }),
     ),
     cles: rebondirSurUnPied(0.07, 0.06),
-  },
-  patineur: { azimut: 14, continu: true, cles: patiner() },
-  bondDiagonal: { azimut: 52, cles: bondirEnDiagonale() },
-  pousseeSurCaisse: {
+  }),
+  patineur: () => ({ azimut: 14, continu: true, cles: patiner() }),
+  bondDiagonal: () => ({ azimut: 52, cles: bondirEnDiagonale() }),
+  pousseeSurCaisse: () => ({
     azimut: 66,
     decor: [caisse(CAISSE_D_APPUI, BORD + 0.12)],
     cles: pousserSurLaCaisse(false),
-  },
-  sprintSurBanc: {
+  }),
+  sprintSurBanc: () => ({
     azimut: 66,
     continu: true,
     decor: [caisse(CAISSE_D_APPUI, BORD + 0.12)],
     cles: pousserSurLaCaisse(true),
-  },
-  sautDEnjambee: {
+  }),
+  sautDEnjambee: () => ({
     azimut: 24,
     decor: [caisse(HAUTEUR_D_ENJAMBEE, 0.04, -0.06, 0.6, 0.44)],
     cles: enjamberLaCaisse(false),
-  },
-  passageDeCaisse: {
+  }),
+  passageDeCaisse: () => ({
     azimut: 18,
     continu: true,
     decor: [caisse(HAUTEUR_D_ENJAMBEE, 0.04, 0, 0.6, 0.4)],
     cles: enjamberLaCaisse(true),
-  },
-  bondSurCaisse: {
+  }),
+  bondSurCaisse: () => ({
     azimut: 72,
     decor: [caisse(HAUTEUR_DU_REBOND, 0.02, 0, 0.56)],
     cles: bondirDeCaisseEnCaisse(),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

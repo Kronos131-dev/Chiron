@@ -1,3 +1,4 @@
+import { differer } from '../differe';
 import { Decor, Geste } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
@@ -248,33 +249,33 @@ const ramenerBrasTendus = (part: number): Pose => {
   };
 };
 
-export const TIRAGE = {
-  traction: {
+export const TIRAGE = differer({
+  traction: () => ({
     azimut: 150,
     decor: [BARRE_FIXE],
     cles: repeter(seHisser({ ecart: 0.42 }), SE_HISSER),
-  },
-  tractionLarge: {
+  }),
+  tractionLarge: () => ({
     azimut: 150,
     decor: [BARRE_FIXE],
     cles: repeter(seHisser({ ecart: 0.55, menton: 0.15 }), SE_HISSER),
-  },
-  tractionSupination: {
+  }),
+  tractionSupination: () => ({
     azimut: 150,
     decor: [BARRE_FIXE],
     cles: repeter(seHisser({ ecart: 0.24, prise: SUPINATION, buste: -14 }), SE_HISSER),
-  },
-  tractionNeutre: {
+  }),
+  tractionNeutre: () => ({
     azimut: 150,
     decor: [{ type: 'barreFixe', hauteur: HAUTEUR_DE_LA_BARRE, z: BARRE_EN_Z, poignees: 0.24 }],
     cles: repeter(seHisser({ ecart: 0.24, prise: PAUMES_FACE_A_FACE, buste: -16 }), SE_HISSER),
-  },
-  tractionAssistee: {
+  }),
+  tractionAssistee: () => ({
     azimut: 32,
     decor: [BARRE_FIXE, { type: 'assistance', hauteur: HAUTEUR_DE_LA_BARRE }],
     cles: repeter(seHisser({ ecart: 0.42 }), SE_HISSER),
-  },
-  tractionScapulaire: {
+  }),
+  tractionScapulaire: () => ({
     azimut: 150,
     decor: [BARRE_FIXE],
     cles: repeter(abaisserLesOmoplates, {
@@ -284,43 +285,45 @@ export const TIRAGE = {
       enHaut: 0.7,
       paliers: 3,
     }),
-  },
-  suspension: {
+  }),
+  suspension: () => ({
     azimut: 32,
     decor: [BARRE_FIXE],
     cles: [{ duree: 1, pose: seHisser({ ecart: 0.42 })(0) }],
-  },
-  tirageVertical: tirageHaut({ ecart: 0.46 }),
-  tirageVerticalSerre: tirageHaut({
-    ecart: 0.2,
-    prise: SUPINATION,
-    arrivee: [0.08, 0.205],
-    coudes: [0.6, -0.5, 0.8],
   }),
-  tirageSerre: tirageHaut({ ecart: 0.2, coudes: [0.8, -0.5, 0.6] }),
-  tirageNeutre: tirageHaut({
-    ecart: 0.1,
-    prise: PAUMES_FACE_A_FACE,
-    arrivee: [0.09, 0.205],
-    coudes: [0.7, -0.5, 0.8],
-  }),
-  tirageNuque: {
+  tirageVertical: () => tirageHaut({ ecart: 0.46 }),
+  tirageVerticalSerre: () =>
+    tirageHaut({
+      ecart: 0.2,
+      prise: SUPINATION,
+      arrivee: [0.08, 0.205],
+      coudes: [0.6, -0.5, 0.8],
+    }),
+  tirageSerre: () => tirageHaut({ ecart: 0.2, coudes: [0.8, -0.5, 0.6] }),
+  tirageNeutre: () =>
+    tirageHaut({
+      ecart: 0.1,
+      prise: PAUMES_FACE_A_FACE,
+      arrivee: [0.09, 0.205],
+      coudes: [0.7, -0.5, 0.8],
+    }),
+  tirageNuque: () => ({
     porte: 'mains',
     azimut: 145,
     ancre: POULIE_AU_DESSUS_DE_LA_NUQUE,
     sansColonne: true,
     decor: SIEGE_A_BOUDIN,
     cles: repeter(tirerDerriereLaNuque, TIRER),
-  },
-  tirageUnBras: {
+  }),
+  tirageUnBras: () => ({
     porte: 'mains',
     azimut: 145,
     ancre: POULIE_D_UN_COTE,
     ancreUnique: true,
     decor: SIEGE_A_BOUDIN,
     cles: repeter(tirerDUnBras, TIRER),
-  },
-  rowingHautMachine: {
+  }),
+  rowingHautMachine: () => ({
     porte: 'mains',
     azimut: 140,
     pivot: [0.34, 2.15, 0.85],
@@ -337,11 +340,11 @@ export const TIRAGE = {
       }),
       TIRER,
     ),
-  },
-  pulloverPoulie: {
+  }),
+  pulloverPoulie: () => ({
     porte: 'mains',
     azimut: 66,
     ancre: POULIE_DU_PULLOVER,
     cles: repeter(ramenerBrasTendus, TIRER),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

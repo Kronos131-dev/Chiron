@@ -1,4 +1,5 @@
-import { Cle, Geste, Passage } from '../geste';
+import { differer } from '../differe';
+import { Cle, Passage } from '../geste';
 import { Bras, Pose, Triplet } from '../pose';
 import {
   Repetition,
@@ -356,29 +357,29 @@ const TEMPO_DU_THRUSTER: Repetition = {
 
 export const EN_RECEPTION_HAUTE = 48;
 
-export const HALTEROPHILIE = {
-  epaule: { porte: 'mains', azimut: 56, cles: receptionner(tirerDuSol(EPAULE_DU_SOL)) },
-  epaulePuissance: {
+export const HALTEROPHILIE = differer({
+  epaule: () => ({ porte: 'mains', azimut: 56, cles: receptionner(tirerDuSol(EPAULE_DU_SOL)) }),
+  epaulePuissance: () => ({
     porte: 'mains',
     azimut: 56,
     cles: receptionner(tirerDuSol(EPAULE_DU_SOL), EN_RECEPTION_HAUTE),
-  },
-  epauleDesHanches: {
+  }),
+  epauleDesHanches: () => ({
     porte: 'mains',
     azimut: 56,
     cles: receptionner(tirerDesHanches(EPAULE_DU_SOL)),
-  },
-  epaulePuissanceDesHanches: {
+  }),
+  epaulePuissanceDesHanches: () => ({
     porte: 'mains',
     azimut: 56,
     cles: receptionner(tirerDesHanches(EPAULE_DU_SOL), EN_RECEPTION_HAUTE),
-  },
-  tirageDEpaule: {
+  }),
+  tirageDEpaule: () => ({
     porte: 'mains',
     azimut: 56,
     cles: [...tirerDuSol(EPAULE_DU_SOL), reposer(soulever(EPAULE_DU_SOL), 1.3)].slice(1),
-  },
-  epauleJete: {
+  }),
+  epauleJete: () => ({
     porte: 'mains',
     azimut: 56,
     cles: [
@@ -386,8 +387,8 @@ export const HALTEROPHILIE = {
       ...jeterLaBarre(FENTE_DU_JETE),
       rassembler(FENTE_DU_JETE, tenueDuJete),
     ],
-  },
-  epauleDeveloppeBarre: {
+  }),
+  epauleDeveloppeBarre: () => ({
     porte: 'mains',
     azimut: 56,
     disques: PETITS_DISQUES,
@@ -395,8 +396,8 @@ export const HALTEROPHILIE = {
       ...receptionner(tirerDuSol(EPAULE_DU_SOL), EN_RECEPTION_HAUTE),
       ...jeterLaBarre(PIEDS_RASSEMBLES),
     ],
-  },
-  jeteFendu: {
+  }),
+  jeteFendu: () => ({
     porte: 'mains',
     azimut: 60,
     cles: [
@@ -404,26 +405,26 @@ export const HALTEROPHILIE = {
       ...jeterLaBarre(FENTE_DU_JETE),
       rassembler(FENTE_DU_JETE, tenueDuJete),
     ],
-  },
-  arrache: {
+  }),
+  arrache: () => ({
     porte: 'mains',
     azimut: 56,
     cles: receptionnerBrasTendus(tirerDuSol(ARRACHE_DU_SOL)),
-  },
-  arrachePuissance: {
+  }),
+  arrachePuissance: () => ({
     porte: 'mains',
     azimut: 56,
     cles: receptionnerBrasTendus(tirerDuSol(ARRACHE_DU_SOL), EN_RECEPTION_HAUTE),
-  },
-  arracheDesHanches: {
+  }),
+  arracheDesHanches: () => ({
     porte: 'mains',
     azimut: 56,
     cles: receptionnerBrasTendus(tirerDesHanches(ARRACHE_DU_SOL)),
-  },
-  tirageDArrache: {
+  }),
+  tirageDArrache: () => ({
     porte: 'mains',
     azimut: 56,
     cles: [...tirerDuSol(ARRACHE_DU_SOL), reposer(soulever(ARRACHE_DU_SOL), 1.3)].slice(1),
-  },
-  thruster: { porte: 'mains', azimut: 56, cles: repeter(thruster, TEMPO_DU_THRUSTER) },
-} satisfies Record<string, Geste>;
+  }),
+  thruster: () => ({ porte: 'mains', azimut: 56, cles: repeter(thruster, TEMPO_DU_THRUSTER) }),
+});

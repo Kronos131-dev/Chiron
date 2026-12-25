@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor } from '../geste';
 import { Jambe, Pose, Triplet } from '../pose';
 import { EN_DEGRES, melanger, repeter, selon } from './appuis';
 import { TOUR, surUnCycle } from './cardio';
@@ -355,8 +356,8 @@ const VIDE_D_AIR: Cle[] = [
   },
 ];
 
-export const ETIREMENTS_DES_BRAS = {
-  batonDerriereLaTete: {
+export const ETIREMENTS_DES_BRAS = differer({
+  batonDerriereLaTete: () => ({
     azimut: 58,
     decor: [ENTRE_LES_MAINS(0.014, 'bois', 0.16)],
     cles: etirer(passerPardessus({ ecart: () => 0.56, angles: [18, 206], prise: PRONATION }), {
@@ -365,23 +366,31 @@ export const ETIREMENTS_DES_BRAS = {
       enHaut: 2.4,
       paliers: 9,
     }),
-  },
-  poitrineAuxSangles: {
+  }),
+  poitrineAuxSangles: () => ({
     porte: 'mains',
     azimut: 34,
     ancre: [0.1, ACCROCHE_AU_DESSUS[1], -ACCROCHE_AU_DESSUS[2]],
     cles: etirer(ouvrirAuxSangles),
-  },
-  epauleAuMur: { azimut: -84, decor: [LE_MUR_DE_COTE], cles: etirer(seDetournerDuMur) },
-  coudesDansLeDos: { azimut: 164, cles: etirer(rapprocherLesCoudes) },
-  ouvertureDynamiqueDesBras: {
+  }),
+  epauleAuMur: () => ({ azimut: -84, decor: [LE_MUR_DE_COTE], cles: etirer(seDetournerDuMur) }),
+  coudesDansLeDos: () => ({ azimut: 164, cles: etirer(rapprocherLesCoudes) }),
+  ouvertureDynamiqueDesBras: () => ({
     azimut: 24,
     cles: repeter(ouvrirLesBras, { ...EN_RYTHME, aller: 0.9, retour: 0.9, enHaut: 0, enBas: 0 }),
-  },
-  balancementDesBras: { azimut: 66, cles: BRAS_DE_PLUS_EN_PLUS_HAUT },
-  cerclesDeCoudes: { azimut: 34, continu: true, cles: surUnCycle(cerclerLesCoudes, 2.6, 16) },
-  roulementDEpaules: { azimut: 58, continu: true, cles: surUnCycle(roulerLesEpaules, 2.8, 16) },
-  haussementRelache: {
+  }),
+  balancementDesBras: () => ({ azimut: 66, cles: BRAS_DE_PLUS_EN_PLUS_HAUT }),
+  cerclesDeCoudes: () => ({
+    azimut: 34,
+    continu: true,
+    cles: surUnCycle(cerclerLesCoudes, 2.6, 16),
+  }),
+  roulementDEpaules: () => ({
+    azimut: 58,
+    continu: true,
+    cles: surUnCycle(roulerLesEpaules, 2.8, 16),
+  }),
+  haussementRelache: () => ({
     azimut: 24,
     cles: repeter(hausser, {
       aller: 1.4,
@@ -391,14 +400,22 @@ export const ETIREMENTS_DES_BRAS = {
       effortAller: 'concentrique',
       effortRetour: 'relachement',
     }),
-  },
-  brasEnTravers: { azimut: 18, cles: etirer(amenerEnTravers) },
-  poignetTireDeCote: { azimut: 12, cles: etirer(tirerLePoignet) },
-  dosRondBrasDevant: { azimut: 66, cles: etirer(pousserLesMainsDevant) },
-  coudeTireDerriereLaTete: { azimut: 150, cles: etirer(tirerLeCoude) },
-  coudePousseDevant: { azimut: 18, cles: etirer(pousserLeCoude) },
-  mainsJointesDansLeDos: { azimut: 112, cles: etirer(leverDansLeDos) },
-  cerclesDePoignets: { azimut: 20, continu: true, cles: surUnCycle(cerclerLesPoignets, 1.8, 14) },
-  ventreSurBallon: { azimut: 74, decor: [BALLON_SOUS_LE_DOS], cles: etirer(sOuvrirSurLeBallon) },
-  ventreRentre: { azimut: 40, cles: VIDE_D_AIR },
-} satisfies Record<string, Geste>;
+  }),
+  brasEnTravers: () => ({ azimut: 18, cles: etirer(amenerEnTravers) }),
+  poignetTireDeCote: () => ({ azimut: 12, cles: etirer(tirerLePoignet) }),
+  dosRondBrasDevant: () => ({ azimut: 66, cles: etirer(pousserLesMainsDevant) }),
+  coudeTireDerriereLaTete: () => ({ azimut: 150, cles: etirer(tirerLeCoude) }),
+  coudePousseDevant: () => ({ azimut: 18, cles: etirer(pousserLeCoude) }),
+  mainsJointesDansLeDos: () => ({ azimut: 112, cles: etirer(leverDansLeDos) }),
+  cerclesDePoignets: () => ({
+    azimut: 20,
+    continu: true,
+    cles: surUnCycle(cerclerLesPoignets, 1.8, 14),
+  }),
+  ventreSurBallon: () => ({
+    azimut: 74,
+    decor: [BALLON_SOUS_LE_DOS],
+    cles: etirer(sOuvrirSurLeBallon),
+  }),
+  ventreRentre: () => ({ azimut: 40, cles: VIDE_D_AIR }),
+});

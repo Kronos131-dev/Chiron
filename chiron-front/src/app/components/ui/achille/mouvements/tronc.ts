@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
   Repetition,
@@ -501,16 +502,16 @@ const fendreEnDiagonale = (part: number): Pose => {
 
 export const BARRE_DE_TRACTION: Decor[] = [BARRE_FIXE];
 
-export const TRONC = {
-  crunch: {
+export const TRONC = differer({
+  crunch: () => ({
     azimut: 62,
     cles: repeter((part) => auSol({ ...enroule(part, -84, 38), bras: MAINS_AUX_TEMPES }), {
       ...LENTEMENT,
       aller: 1,
       enHaut: 0.5,
     }),
-  },
-  releveDeBuste: {
+  }),
+  releveDeBuste: () => ({
     azimut: 62,
     cles: repeter(
       (part) => {
@@ -523,8 +524,8 @@ export const TRONC = {
       },
       { ...LENTEMENT, aller: 1.4, retour: 2, paliers: 7 },
     ),
-  },
-  crunchCroise: {
+  }),
+  crunchCroise: () => ({
     azimut: 58,
     continu: true,
     cles: ([1, -1] as const).map((cote) => {
@@ -544,8 +545,8 @@ export const TRONC = {
         }),
       };
     }),
-  },
-  releveDeJambes: {
+  }),
+  releveDeJambes: () => ({
     azimut: 64,
     cles: repeter(
       (part) => {
@@ -562,8 +563,8 @@ export const TRONC = {
       },
       { ...LENTEMENT, aller: 1.3, retour: 2.1 },
     ),
-  },
-  crunchInverse: {
+  }),
+  crunchInverse: () => ({
     azimut: 64,
     cles: repeter(
       (part) =>
@@ -578,18 +579,18 @@ export const TRONC = {
         }),
       { ...LENTEMENT, aller: 1 },
     ),
-  },
-  jambesSuspendues: {
+  }),
+  jambesSuspendues: () => ({
     azimut: 66,
     decor: BARRE_DE_TRACTION,
     cles: repeter(releverLesJambes, { ...LENTEMENT, retour: 2 }),
-  },
-  genouxSuspendus: {
+  }),
+  genouxSuspendus: () => ({
     azimut: 66,
     decor: BARRE_DE_TRACTION,
     cles: repeter(releverLesGenoux, LENTEMENT),
-  },
-  rotationRusse: {
+  }),
+  rotationRusse: () => ({
     porte: 'jointes',
     azimut: 35,
     cles: ([1, -1] as const).map((cote) => ({
@@ -605,10 +606,10 @@ export const TRONC = {
         jambe: { cuisse: [0.08, 0.62, 0.8], tibia: [0, -0.28, 1] },
       },
     })),
-  },
-  planche: { azimut: 58, cles: [{ duree: 1, pose: PLANCHE_SUR_LES_COUDES }] },
-  plancheBrasTendus: { azimut: 58, cles: [{ duree: 1, pose: EN_APPUI_BRAS_TENDUS }] },
-  grimpeur: {
+  }),
+  planche: () => ({ azimut: 58, cles: [{ duree: 1, pose: PLANCHE_SUR_LES_COUDES }] }),
+  plancheBrasTendus: () => ({ azimut: 58, cles: [{ duree: 1, pose: EN_APPUI_BRAS_TENDUS }] }),
+  grimpeur: () => ({
     azimut: 58,
     continu: true,
     cles: ([1, -1] as const).map((cote) => {
@@ -625,26 +626,26 @@ export const TRONC = {
         pose: pose(JAMBE_TENDUE, JAMBE_RAMENEE),
       };
     }),
-  },
-  roueAbdos: {
+  }),
+  roueAbdos: () => ({
     azimut: 64,
     decor: [{ type: 'roue' }],
     cles: repeter(rouler(0.13, 0.095), ROULER),
-  },
-  crunchPoulie: {
+  }),
+  crunchPoulie: () => ({
     porte: 'jointes',
     azimut: 60,
     ancre: [0, 2.1, 0.62],
     cles: repeter(enroulerSousLaPoulie, LENTEMENT),
-  },
-  bucheron: {
+  }),
+  bucheron: () => ({
     porte: 'jointes',
     azimut: 24,
     ancre: ANCRE_HAUTE,
     ancreUnique: true,
     cles: repeter(fendreEnDiagonale, { aller: 1, retour: 1.6, enHaut: 0.25, enBas: 0.25 }),
-  },
-  pallof: {
+  }),
+  pallof: () => ({
     porte: 'jointes',
     azimut: 40,
     ancre: [1.2, 1.26, 0.2],
@@ -660,8 +661,8 @@ export const TRONC = {
       }),
       { aller: 1.1, retour: 1.4, enHaut: 0.9 },
     ),
-  },
-  scarabee: {
+  }),
+  scarabee: () => ({
     azimut: 58,
     cles: alterner({
       neutre: SUR_LE_DOS,
@@ -671,8 +672,8 @@ export const TRONC = {
       tenue: 0.4,
       effort: 'excentrique',
     }),
-  },
-  chienOiseau: {
+  }),
+  chienOiseau: () => ({
     azimut: 62,
     cles: alterner({
       neutre: QUATRE_APPUIS,
@@ -682,9 +683,9 @@ export const TRONC = {
       tenue: 0.9,
       repos: 0.2,
     }),
-  },
-  course: { azimut: 66, continu: true, cles: courir() },
-  jumpingJack: {
+  }),
+  course: () => ({ azimut: 66, continu: true, cles: courir() }),
+  jumpingJack: () => ({
     azimut: 15,
     continu: true,
     cles: repeter(sauterBrasEnCercle, {
@@ -696,8 +697,8 @@ export const TRONC = {
       effortAller: 'explosif',
       effortRetour: 'passage',
     }),
-  },
-  burpee: {
+  }),
+  burpee: () => ({
     azimut: 58,
     cles: [
       { duree: 0.6, pause: 0.2, effort: 'passage', pose: debout() },
@@ -718,5 +719,5 @@ export const TRONC = {
       },
       { duree: 0.45, effort: 'explosif', pose: DETENTE },
     ],
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

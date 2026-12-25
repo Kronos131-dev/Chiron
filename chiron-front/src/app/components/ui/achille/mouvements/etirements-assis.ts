@@ -1,4 +1,5 @@
-import { Cle, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { EN_DEGRES, melanger } from './appuis';
 import {
@@ -417,94 +418,94 @@ const plierLePoignet =
     };
   };
 
-export const ETIREMENTS_ASSIS = {
-  ischiosAssisUneJambe: { azimut: 66, cles: etirer(uneJambeTendue) },
-  ischiosAssisALaSangle: {
+export const ETIREMENTS_ASSIS = differer({
+  ischiosAssisUneJambe: () => ({ azimut: 66, cles: etirer(uneJambeTendue) }),
+  ischiosAssisALaSangle: () => ({
     azimut: 66,
     decor: sangleAuPied('mainG', 'mainD'),
     cles: etirer(sePencherALaSangle),
-  },
-  ischiosAssisContracteRelache: {
+  }),
+  ischiosAssisContracteRelache: () => ({
     azimut: 66,
     cles: contracterPuisCeder(deuxJambesTendues, { ISCHIO_JAMBIERS: 1, LOMBAIRES: 0.6 }),
-  },
-  dosArrondiSousLesCuisses: { azimut: 62, cles: etirer(arrondirSousLesCuisses) },
-  ecartAssis: { azimut: 40, cles: etirer(avancerLesMains) },
-  papillonEnroule: { azimut: 44, cles: etirer(enroulerVersLesPieds, { enHaut: 1 }) },
-  fessierAssisContracteRelache: {
+  }),
+  dosArrondiSousLesCuisses: () => ({ azimut: 62, cles: etirer(arrondirSousLesCuisses) }),
+  ecartAssis: () => ({ azimut: 40, cles: etirer(avancerLesMains) }),
+  papillonEnroule: () => ({ azimut: 44, cles: etirer(enroulerVersLesPieds, { enHaut: 1 }) }),
+  fessierAssisContracteRelache: () => ({
     azimut: 44,
     decor: [TABOURET],
     cles: contracterPuisCeder(chevilleSurLaCuisse, { FESSIERS: 1, LOMBAIRES: 0.5 }),
-  },
-  torsionJambeCroisee: { azimut: 34, cles: etirer(tournerVersLaJambeCroisee) },
-  molletALaServiette: {
+  }),
+  torsionJambeCroisee: () => ({ azimut: 34, cles: etirer(tournerVersLaJambeCroisee) }),
+  molletALaServiette: () => ({
     azimut: 66,
     decor: sangleAuPied('mainG', 'mainD'),
     cles: etirer(ramenerLesOrteils(0)),
-  },
-  peroniersALaSangle: {
+  }),
+  peroniersALaSangle: () => ({
     azimut: 34,
     decor: sangleAuPied('mainG', 'mainD'),
     cles: etirer(ramenerLesOrteils(32)),
-  },
-  tibialPosterieurALaSangle: {
+  }),
+  tibialPosterieurALaSangle: () => ({
     azimut: 34,
     decor: sangleAuPied('mainG', 'mainD'),
     cles: etirer(ramenerLesOrteils(-26)),
-  },
-  dorsalContracteRelache: {
+  }),
+  dorsalContracteRelache: () => ({
     azimut: 40,
     cles: contracterPuisCeder(contreLePartenaire([146, 104], [176, 112], 14), { DOS: 1 }),
-  },
-  tricepsContracteRelache: {
+  }),
+  tricepsContracteRelache: () => ({
     azimut: 62,
     cles: contracterPuisCeder(contreLePartenaire([168, 92], [174, 138], 3), { TRICEPS: 1 }),
-  },
-  bicepsContracteRelache: {
+  }),
+  bicepsContracteRelache: () => ({
     azimut: 74,
     cles: contracterPuisCeder(
       brasTendusVers([0.2, -0.86, -0.6], [0.16, -0.36, -1], [0, 1, -0.4], [6, 16]),
       { BICEPS: 1, EPAULES: 0.6 },
     ),
-  },
-  deltoidesContracteRelache: {
+  }),
+  deltoidesContracteRelache: () => ({
     azimut: 34,
     cles: contracterPuisCeder(
       brasTendusVers([1, -0.02, 0.02], [0.86, -0.02, -0.56], [0, 0, 1], [2, 22]),
       { EPAULES: 1, PECTORAUX: 0.7 },
     ),
-  },
-  pectorauxMainsDerriereLaTete: {
+  }),
+  pectorauxMainsDerriereLaTete: () => ({
     azimut: 34,
     cles: contracterPuisCeder(reculerLesCoudes, { PECTORAUX: 1 }),
-  },
-  flancEnPapillon: { azimut: 14, cles: etirer(flancEnPapillon) },
-  jambeTendueSurChaise: {
+  }),
+  flancEnPapillon: () => ({ azimut: 14, cles: etirer(flancEnPapillon) }),
+  jambeTendueSurChaise: () => ({
     azimut: 34,
     decor: chaise(0, -0.02),
     cles: etirer(ouvrirLaJambe, { enHaut: 1 }),
-  },
-  flancSurChaise: {
+  }),
+  flancSurChaise: () => ({
     azimut: 14,
     decor: chaise(0, -0.02),
     cles: etirer(inclinerSurLaChaise),
-  },
-  poitrineAuDossier: {
+  }),
+  poitrineAuDossier: () => ({
     azimut: 62,
     decor: chaise(0, DOSSIER.z + 0.2),
     cles: etirer(avancerLaPoitrine),
-  },
-  torsionsSurChaise: { azimut: 28, decor: chaise(0, -0.02), cles: TORSIONS },
-  mentonPoitrine: { azimut: 62, decor: chaise(0, -0.02), cles: etirer(descendreLeMenton) },
-  oreilleEpaule: { azimut: 12, decor: chaise(0, -0.02), cles: etirer(pencherLOreille) },
-  poignetPaumeVersLeHaut: {
+  }),
+  torsionsSurChaise: () => ({ azimut: 28, decor: chaise(0, -0.02), cles: TORSIONS }),
+  mentonPoitrine: () => ({ azimut: 62, decor: chaise(0, -0.02), cles: etirer(descendreLeMenton) }),
+  oreilleEpaule: () => ({ azimut: 12, decor: chaise(0, -0.02), cles: etirer(pencherLOreille) }),
+  poignetPaumeVersLeHaut: () => ({
     azimut: -30,
     decor: chaise(0, -0.02),
     cles: etirer(plierLePoignet(true)),
-  },
-  poignetPaumeVersLeBas: {
+  }),
+  poignetPaumeVersLeBas: () => ({
     azimut: -30,
     decor: chaise(0, -0.02),
     cles: etirer(plierLePoignet(false)),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

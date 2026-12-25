@@ -1,4 +1,5 @@
-import { Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
   Charniere,
@@ -310,9 +311,13 @@ const RATELIER: Decor[] = [-0.79, 0.79].map((x) => ({
 const MARCHE_DU_DEFICIT = 0.08;
 export const SUMO = { ecart: 0.4, ouverture: 34, resserre: [0, 21] as [number, number] };
 
-export const CHARNIERES = {
-  souleveDeTerre: { porte: 'mains', azimut: 60, cles: repeter(soulever(CONVENTIONNEL), SOULEVER) },
-  souleveHalteres: {
+export const CHARNIERES = differer({
+  souleveDeTerre: () => ({
+    porte: 'mains',
+    azimut: 60,
+    cles: repeter(soulever(CONVENTIONNEL), SOULEVER),
+  }),
+  souleveHalteres: () => ({
     porte: 'mains',
     azimut: 60,
     cles: repeter(
@@ -326,8 +331,8 @@ export const CHARNIERES = {
       }),
       SOULEVER,
     ),
-  },
-  souleveDeTerreSumo: {
+  }),
+  souleveDeTerreSumo: () => ({
     porte: 'mains',
     azimut: 34,
     cles: repeter(
@@ -341,8 +346,8 @@ export const CHARNIERES = {
       }),
       SOULEVER,
     ),
-  },
-  souleveSumoKettlebell: {
+  }),
+  souleveSumoKettlebell: () => ({
     porte: 'jointes',
     azimut: 34,
     cles: repeter(
@@ -356,8 +361,8 @@ export const CHARNIERES = {
       }),
       SOULEVER,
     ),
-  },
-  souleveHexagonal: {
+  }),
+  souleveHexagonal: () => ({
     porte: 'mains',
     azimut: 60,
     cles: repeter(
@@ -371,8 +376,8 @@ export const CHARNIERES = {
       }),
       SOULEVER,
     ),
-  },
-  souleveDuRatelier: {
+  }),
+  souleveDuRatelier: () => ({
     porte: 'mains',
     azimut: 60,
     decor: RATELIER,
@@ -385,8 +390,8 @@ export const CHARNIERES = {
       }),
       SOULEVER,
     ),
-  },
-  souleveEnDeficit: {
+  }),
+  souleveEnDeficit: () => ({
     porte: 'mains',
     azimut: 60,
     decor: [{ type: 'caisson', lieu: [0, MARCHE_DU_DEFICIT / 2, 0.02], taille: [0.62, 0.08, 0.5] }],
@@ -401,8 +406,8 @@ export const CHARNIERES = {
       }),
       SOULEVER,
     ),
-  },
-  souleveArrache: {
+  }),
+  souleveArrache: () => ({
     porte: 'mains',
     azimut: 60,
     cles: repeter(
@@ -416,14 +421,14 @@ export const CHARNIERES = {
       }),
       SOULEVER,
     ),
-  },
-  souleveRoumain: {
+  }),
+  souleveRoumain: () => ({
     porte: 'mains',
     ancre: [0.13, 0.03, 0.05],
     azimut: 68,
     cles: repeter(auFilDesJambes(68, { tibia: 4 }), EN_DESCENDANT_D_ABORD),
-  },
-  souleveRoumainHalteres: {
+  }),
+  souleveRoumainHalteres: () => ({
     porte: 'mains',
     ancre: [0.13, 0.03, 0.05],
     azimut: 64,
@@ -435,68 +440,68 @@ export const CHARNIERES = {
       ),
       EN_DESCENDANT_D_ABORD,
     ),
-  },
-  souleveJambesTendues: {
+  }),
+  souleveJambesTendues: () => ({
     porte: 'mains',
     azimut: 68,
     cles: repeter(
       auFilDesJambes(82, { tibia: 1 }, { devant: [DEVANT_LES_CUISSES, 0.13, 0.15] }),
       EN_DESCENDANT_D_ABORD,
     ),
-  },
-  souleveJambesTenduesGuide: {
+  }),
+  souleveJambesTenduesGuide: () => ({
     porte: 'mains',
     azimut: 68,
     cles: repeter(
       auFilDesJambes(76, { tibia: 1 }, { devant: [0.135, 0.135] }),
       EN_DESCENDANT_D_ABORD,
     ),
-  },
-  souleveUneJambe: {
+  }),
+  souleveUneJambe: () => ({
     porte: 'mains',
     azimut: 70,
     cles: repeter(surUnPied(76), { ...EN_DESCENDANT_D_ABORD, enBas: 0.35 }),
-  },
-  goodMorning: {
+  }),
+  goodMorning: () => ({
     porte: 'dos',
     azimut: 68,
     cles: repeter(sInclinerAvec(BARRE_SUR_LE_DOS, 66, 7), EN_DESCENDANT_D_ABORD),
-  },
-  goodMorningLibre: {
+  }),
+  goodMorningLibre: () => ({
     azimut: 68,
     cles: repeter(sInclinerAvec(mainsDerriereLaTete([1, 0.1, -0.1]), 70, 6), EN_DESCENDANT_D_ABORD),
-  },
-  swing: {
+  }),
+  swing: () => ({
     porte: 'jointes',
     azimut: 66,
     continu: true,
     cles: repeter(lancerDesHanches(0.05, PRONATION), BALANCER),
-  },
-  swingUnBras: {
+  }),
+  swingUnBras: () => ({
     porte: 'mains',
     azimut: 62,
     continu: true,
     cles: repeter(lancerDesHanches(0.09, PRONATION, MAIN_LIBRE), BALANCER),
-  },
-  tirageEntreLesJambes: {
+  }),
+  tirageEntreLesJambes: () => ({
     porte: 'jointes',
     azimut: 66,
     ancre: [0.02, 0.32, -1.15],
     cles: repeter(tirerEntreLesJambes, { ...SOULEVER, enBas: 0.2 }),
-  },
-  extensionLombaire: {
+  }),
+  extensionLombaire: () => ({
     azimut: 72,
     decor: [
       { type: 'banc', de: [0, 0.78, 0.08], a: [0, 0.6, -0.1], largeur: 0.42 },
       { type: 'boudin', membre: 'chevilles', devant: -0.09 },
     ],
     cles: repeter(surLeBancALombaires, { aller: 1.5, retour: 1.9, enBas: 0.2, enHaut: 0.45 }),
-  },
-  superman: {
+  }),
+  superman: () => ({
     azimut: 72,
     cles: repeter(decollerDuSol, { aller: 1, retour: 1.3, enHaut: 0.8, enBas: 0.3 }),
-  },
-  extensionInversee: {
+  }),
+  extensionInversee: () => ({
     azimut: 72,
     decor: [TABLE],
     cles: repeter((part) => jambesDansLeVide(melanger(2, 92, part)), {
@@ -505,8 +510,8 @@ export const CHARNIERES = {
       enHaut: 0.45,
       enBas: 0.15,
     }),
-  },
-  battementsSurLeVentre: {
+  }),
+  battementsSurLeVentre: () => ({
     azimut: 72,
     decor: [TABLE],
     continu: true,
@@ -515,5 +520,5 @@ export const CHARNIERES = {
       retour: 0.42,
       paliers: 1,
     }),
-  },
-} satisfies Record<string, Geste>;
+  }),
+});

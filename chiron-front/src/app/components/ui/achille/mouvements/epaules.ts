@@ -1,4 +1,5 @@
-import { Cle, Decor, Geste } from '../geste';
+import { differer } from '../differe';
+import { Cle, Decor } from '../geste';
 import { Bras, Pose, Triplet } from '../pose';
 import { Repetition, enCharniere, melanger, repeter, selon, surLeThorax } from './appuis';
 import { PETITS_DISQUES, dessiner } from './bancs';
@@ -235,48 +236,48 @@ const FRONT_SUR_LE_BANC: Decor[] = [
   { type: 'banc', de: [0, 0.98, 0.62], a: [0, 0.98, 1.05], largeur: 0.32 },
 ];
 
-export const EPAULES = {
-  developpeArnold: {
+export const EPAULES = differer({
+  developpeArnold: () => ({
     porte: 'mains',
     azimut: 34,
     decor: dessiner(ASSISE_DROITE),
     cles: repeter(arnold, { ...POUSSER, aller: 1.7, retour: 2.1, paliers: 7 }),
-  },
-  developpeUnBras: { porte: 'mains', azimut: 32, cles: repeter(enPoussantUnBras, POUSSER) },
-  developpeAlterne: {
+  }),
+  developpeUnBras: () => ({ porte: 'mains', azimut: 32, cles: repeter(enPoussantUnBras, POUSSER) }),
+  developpeAlterne: () => ({
     porte: 'mains',
     azimut: 32,
     cles: repeter(balancerLesBras, { aller: 1.4, retour: 1.4, enBas: 0.25, enHaut: 0.25 }),
-  },
-  developpeNuque: {
+  }),
+  developpeNuque: () => ({
     porte: 'mains',
     azimut: 130,
     disques: PETITS_DISQUES,
     cles: repeter(derriereLaNuque, POUSSER),
-  },
-  elevationLateraleAssise: {
+  }),
+  elevationLateraleAssise: () => ({
     porte: 'mains',
     azimut: 20,
     ancre: [-0.9, 0.12, 0.16],
     pivot: [0.24, 1.09, -0.32],
     decor: [TABOURET],
     cles: lateralement({ ...assis(), penche: 6, tete: -4 }, LATERALE),
-  },
-  elevationLateraleUnBras: {
+  }),
+  elevationLateraleUnBras: () => ({
     porte: 'mains',
     azimut: 20,
     ancre: [-0.75, 0.12, 0.12],
     ancreUnique: true,
     cles: uneMain(PENCHE_VERS_L_AVANT, (part) => enArc(LATERALE(part)), MAIN_LIBRE, LEVER),
-  },
-  elevationFrontaleUnBras: {
+  }),
+  elevationFrontaleUnBras: () => ({
     porte: 'mains',
     azimut: 62,
     ancre: [0.22, 0.12, -0.8],
     ancreUnique: true,
     cles: uneMain(DEBOUT_GAINE, (part) => enArc(FRONTALE(part)), MAIN_LIBRE, LEVER),
-  },
-  elevationFrontaleADeuxMains: {
+  }),
+  elevationFrontaleADeuxMains: () => ({
     porte: 'jointes',
     azimut: 60,
     cles: repeter(
@@ -292,8 +293,8 @@ export const EPAULES = {
       }),
       LEVER,
     ),
-  },
-  elevationDiagonale: {
+  }),
+  elevationDiagonale: () => ({
     porte: 'mains',
     azimut: 30,
     cles: lateralement(DEBOUT_GAINE, (part) => ({
@@ -303,9 +304,9 @@ export const EPAULES = {
       pli: [0, 1, 0.8],
       prise: melangerLesAxes(POUCES_DEVANT, POUCES_EN_HAUT, part),
     })),
-  },
-  oiseau: { porte: 'mains', azimut: 36, cles: ouvrirDansLeDos(BUSTE_A_PLAT) },
-  oiseauAssis: {
+  }),
+  oiseau: () => ({ porte: 'mains', azimut: 36, cles: ouvrirDansLeDos(BUSTE_A_PLAT) }),
+  oiseauAssis: () => ({
     porte: 'mains',
     azimut: 36,
     decor: [{ type: 'banc', de: [0, 0.4, 0.14], a: [0, 0.4, -0.5] }],
@@ -320,14 +321,14 @@ export const EPAULES = {
       },
       (part) => ({ ...OISEAU(part), elevation: melanger(10, 88, part) }),
     ),
-  },
-  oiseauTeteAppuyee: {
+  }),
+  oiseauTeteAppuyee: () => ({
     porte: 'mains',
     azimut: 36,
     decor: FRONT_SUR_LE_BANC,
     cles: ouvrirDansLeDos({ ...BUSTE_A_PLAT, tete: 6 }),
-  },
-  oiseauPoulie: {
+  }),
+  oiseauPoulie: () => ({
     porte: 'jointes',
     azimut: 24,
     ancre: [-1.1, 1.62, 0.5],
@@ -345,8 +346,8 @@ export const EPAULES = {
       }),
       OUVRIR,
     ),
-  },
-  oiseauMachine: {
+  }),
+  oiseauMachine: () => ({
     porte: 'mains',
     azimut: 140,
     pivot: [0.3, 1.95, 0.2],
@@ -366,8 +367,8 @@ export const EPAULES = {
       }),
       OUVRIR,
     ),
-  },
-  ecarteElastique: {
+  }),
+  ecarteElastique: () => ({
     porte: 'entre',
     azimut: 24,
     cles: repeter(
@@ -384,47 +385,47 @@ export const EPAULES = {
       }),
       OUVRIR,
     ),
-  },
-  rotationExterne: {
+  }),
+  rotationExterne: () => ({
     porte: 'mains',
     azimut: 26,
     ancre: [-0.95, 1.12, 0.25],
     ancreUnique: true,
     cles: uneMain(DEBOUT_GAINE, tournerLeBras(-46, 56), MAIN_LIBRE, LEVER),
-  },
-  rotationInterne: {
+  }),
+  rotationInterne: () => ({
     porte: 'mains',
     azimut: 26,
     ancre: [1.1, 1.12, 0.25],
     ancreUnique: true,
     cles: uneMain(DEBOUT_GAINE, tournerLeBras(56, -46), MAIN_LIBRE, LEVER),
-  },
-  tirageMenton: {
+  }),
+  tirageMenton: () => ({
     porte: 'mains',
     sousLesPieds: true,
     ancre: [0, 0.1, 0.36],
     azimut: 42,
     disques: PETITS_DISQUES,
     cles: repeter(coudesHauts(LE_LONG_DU_CORPS, 0.875), LEVER),
-  },
-  tirageMentonGuide: {
+  }),
+  tirageMentonGuide: () => ({
     porte: 'mains',
     azimut: 42,
     cles: repeter(coudesHauts(SUR_LES_RAILS, 0.885), LEVER),
-  },
-  tirageVisage: {
+  }),
+  tirageVisage: () => ({
     porte: 'jointes',
     azimut: 50,
     ancre: [0, 1.7, 1.25],
     cles: repeter(auVisage, OUVRIR),
-  },
-  developpeLandmine: {
+  }),
+  developpeLandmine: () => ({
     porte: 'jointes',
     azimut: 66,
     ancre: SOCLE_DU_LANDMINE,
     cles: repeter((part) => surLArcDuLandmine(part, 0.05, POUCES_EN_HAUT, false), POUSSER),
-  },
-  developpeLandmineUnBras: {
+  }),
+  developpeLandmineUnBras: () => ({
     porte: 'mains',
     azimut: 66,
     ancre: [0.12, 0.03, 1.7],
@@ -432,8 +433,8 @@ export const EPAULES = {
       (part) => surLArcDuLandmine(part, melanger(0.25, 0.17, part), [0, 0.6, -1], true),
       POUSSER,
     ),
-  },
-  developpeAssisAuSol: {
+  }),
+  developpeAssisAuSol: () => ({
     porte: 'mains',
     azimut: 40,
     cles: repeter((part) => {
@@ -444,10 +445,10 @@ export const EPAULES = {
         brasDroit: { main: [0.23, 0.26, 0.24], coude: [1, 0.2, -0.5], paume: [0.2, -0.3, 1] },
       };
     }, POUSSER),
-  },
-  appuiTendu: {
+  }),
+  appuiTendu: () => ({
     azimut: 55,
     decor: [{ type: 'paralleles', hauteur: 1.18, z: 0, ecart: 0.6 }],
     cles: [{ duree: 1, pose: { ...surParalleles(1.23, 2), haussement: -10 } }],
-  },
-} satisfies Record<string, Geste>;
+  }),
+});
