@@ -114,6 +114,7 @@ if (pagne) {
 const DECLARATIONS_DU_FRAGMENT = `
 #include <common>
 uniform sampler2D metal;
+uniform float jambesSerrees;
 varying float vChaleur;
 varying float vMatiere;
 varying float vOmbre;
@@ -142,11 +143,11 @@ float usure = clamp(smoothstep(.35, 1., creuxDuBronze) * .72 + (nuage - .5) * .5
 vec3 bronze = mix(vec3(.070, .036, .022), vec3(.60, .365, .215), usure);
 vec3 etoffe = mix(vec3(.060, .031, .020), vec3(.42, .262, .165), clamp(creuxDuBronze * .85 + (nuage - .5) * .4, 0., 1.));
 vec3 dore = mix(vec3(.080, .040, .018), vec3(.62, .385, .190), clamp(creuxDuBronze * 1.05 + (nuage - .5) * .35, 0., 1.));
-float culotte = vMatiere < .5 && abs(vAuRepos.x) < .33 ? smoothstep(.759, .7605, vAuRepos.y) * (1. - smoothstep(.955, .957, vAuRepos.y)) : 0.;
+float culotte = vMatiere < .5 && abs(vAuRepos.x) < .33 ? smoothstep(.759, .7605, vAuRepos.y) * (1. - smoothstep(.930, .932, vAuRepos.y)) : 0.;
 culotte *= 1. - smoothstep(.10, .14, abs(vAuRepos.x)) * smoothstep(.84, .87, vAuRepos.y);
-float ombreDuKilt = max(smoothstep(.25, .7, vVersLAutreJambe), 1. - smoothstep(.03, .07, abs(vAuRepos.x))) * (1. - smoothstep(.07, .125, abs(vAuRepos.x))) * smoothstep(.61, .69, vAuRepos.y) * (1. - smoothstep(.86, .92, vAuRepos.y));
+float ombreDuKilt = max(smoothstep(.25, .7, vVersLAutreJambe), 1. - smoothstep(.03, .07, abs(vAuRepos.x))) * (1. - smoothstep(.07, .125, abs(vAuRepos.x))) * smoothstep(.61, .69, vAuRepos.y) * (1. - smoothstep(.86, .92, vAuRepos.y)) * jambesSerrees;
 if (vMatiere < .5) culotte = gl_FrontFacing ? max(culotte, ombreDuKilt) : 1.;
-vec3 lin = mix(vec3(.013, .008, .006), vec3(.022, .013, .009), nuage);
+vec3 lin = mix(vec3(.030, .018, .012), vec3(.052, .030, .020), nuage);
 diffuseColor.rgb = vMatiere < .5 ? mix(bronze, lin, culotte) : (vMatiere < 1.5 ? etoffe : dore);`;
 
 const RUGOSITE = `
@@ -176,6 +177,13 @@ interface GesteJoue {
   partDuSol: boolean;
 }
 
+const ouvertureDesCuisses = ({ os }: CorpsPose): number => {
+  const [gauche, droite] = ['cuisseBasG', 'cuisseBasD'].map((nom) =>
+    new Vector3(0, -1, 0).applyQuaternion(os.get(nom)!.rotation),
+  );
+  return gauche.angleTo(droite);
+};
+
 export class Atelier {
   vitesse = 1;
   readonly orbite: Orbite;
@@ -184,6 +192,7 @@ export class Atelier {
   private readonly chaleurs = { value: new Array<number>(16).fill(0) };
   private readonly tensions = { value: new Array<number>(32).fill(0) };
   private readonly barre = { value: LOIN_DU_CORPS.clone() };
+  private readonly jambesSerrees = { value: 1 };
   private readonly contraction: Contraction;
   private readonly squelette: Squelette;
   private readonly os: Bone[];
@@ -499,6 +508,7 @@ export class Atelier {
       nuanceur.uniforms['chaleurs'] = this.chaleurs;
       nuanceur.uniforms['tensions'] = this.tensions;
       nuanceur.uniforms['barre'] = this.barre;
+      nuanceur.uniforms['jambesSerrees'] = this.jambesSerrees;
       nuanceur.uniforms['metal'] = { value: this.fonderie.metal };
       nuanceur.vertexShader = nuanceur.vertexShader
         .replace(
@@ -556,6 +566,7 @@ export class Atelier {
     this.coefficients.value = coefficients(this.corps.chair, pose);
     this.tendre(pose);
     this.ecraserLeKilt(pose);
+    this.jambesSerrees.value = 1 - MathUtils.smoothstep(ouvertureDesCuisses(pose), 0.45, 0.95);
     const unite = new Vector3(1, 1, 1);
     for (const os of this.os) {
       const place = pose.os.get(os.name);
