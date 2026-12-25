@@ -53,7 +53,7 @@ const adoucir = (x: number) => {
 
 // WHY: une répétition n'avance pas à vitesse constante. La descente est freinée à allure régulière ;
 // la montée part vite, ralentit au point de blocage vers 40 % du temps, puis réaccélère ; un geste
-// explosif accélère presque jusqu'au bout.
+// explosif accélère presque jusqu'au bout ; un étirement ralentit sans cesse à l'approche de sa limite.
 const PROFILS: Record<Effort, (part: number) => number> = {
   excentrique: profil((x) => adoucir(x / 0.2) * adoucir((1 - x) / 0.28)),
   concentrique: profil(
@@ -62,6 +62,8 @@ const PROFILS: Record<Effort, (part: number) => number> = {
   explosif: profil((x) => x ** 1.2 * (1 - x) ** 0.5),
   passage: profil((x) => Math.sin(Math.PI * x) ** 1.6),
   tenue: profil(() => 1),
+  etirement: profil((x) => adoucir(x / 0.22) * (1 - x) ** 1.3),
+  relachement: profil((x) => Math.sin(Math.PI * x)),
 };
 
 // WHY: en l'air, plus rien ne pousse ni ne freine : la pesanteur seule règle le temps, et la hauteur

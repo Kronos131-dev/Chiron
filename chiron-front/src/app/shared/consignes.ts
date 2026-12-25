@@ -12,6 +12,8 @@ const ALLURE: Record<Effort, Allure | null> = {
   excentrique: 'freiner',
   tenue: 'tenir',
   passage: null,
+  etirement: 'tenir',
+  relachement: null,
 };
 
 const INDICES: Record<Allure, [RegExp, number][]> = {
@@ -85,9 +87,9 @@ export function consigneParTemps(executionFr: string, efforts: Effort[]): (numbe
   const [premieres, secondes] = allures.map((allure) =>
     consignes.map((consigne) => (allure ? affinite(consigne, allure) : 0)),
   );
-  if (new Set(allures).size === 1) {
+  if (new Set(allures).size === 1 || !allures[1]) {
     const rang = meilleurRang(premieres);
-    return efforts.map(() => rang);
+    return allures.map((allure) => (allure ? rang : null));
   }
   const paires = consignes.flatMap((_, premiere) =>
     consignes.map((_, seconde) =>

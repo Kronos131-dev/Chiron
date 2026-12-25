@@ -56,6 +56,13 @@ describe('consigneParTemps', () => {
     ).toEqual([1]);
   });
 
+  it('montre le maintien d’un étirement, et rien quand le corps se relâche', () => {
+    const texte =
+      'Monte la jambe tendue vers le plafond.\nTiens 20 à 30 secondes en respirant, puis change de jambe.';
+
+    expect(consigneParTemps(texte, ['etirement', 'relachement'])).toEqual([1, null]);
+  });
+
   it('se tait quand une consigne manque ou quand le geste a plus de deux temps', () => {
     expect(consigneParTemps('Pousse en soufflant.', ['excentrique', 'concentrique'])).toEqual([
       null,

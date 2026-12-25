@@ -717,6 +717,8 @@ export const en: Record<string, string> = {
   'achille.effort.explosif': 'Explode',
   'achille.effort.passage': 'Flow',
   'achille.effort.tenue': 'Hold',
+  'achille.effort.etirement': 'Stretch',
+  'achille.effort.relachement': 'Release',
 
   // Fitbit dashboard
   'fitbit.loadError': 'Unable to load Fitbit data.',

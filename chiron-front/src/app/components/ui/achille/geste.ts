@@ -69,7 +69,14 @@ export type Decor =
   | { type: 'epaulieres' }
   | { type: 'assistance'; hauteur: number };
 
-export type Effort = 'excentrique' | 'concentrique' | 'explosif' | 'passage' | 'tenue';
+export type Effort =
+  | 'excentrique'
+  | 'concentrique'
+  | 'explosif'
+  | 'passage'
+  | 'tenue'
+  | 'etirement'
+  | 'relachement';
 
 export interface Passage {
   part: number;
