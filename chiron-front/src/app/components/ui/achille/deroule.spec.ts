@@ -59,6 +59,18 @@ describe("le déroulé d'un geste", () => {
     expect(ronde.momentA(passage + 0.5).compte).toBeNull();
   });
 
+  it('garde les muscles du mouvement allumés pendant sa pause', () => {
+    const travail = { QUADRICEPS: 1 };
+    const ronde = geste(
+      { pose: pose(1), duree: 1, effort: 'passage' },
+      { pose: pose(0.5), duree: 1, pause: 0.5, effort: 'excentrique', travail },
+    );
+    const finDeLaDescente = ronde.debutDe(0) + 1;
+
+    expect(ronde.momentA(finDeLaDescente + 0.2)).toMatchObject({ enPause: true, travail });
+    expect(ronde.momentA(ronde.debutDe(1) + 0.5).travail).toBeNull();
+  });
+
   it('laisse la pesanteur régler le vol, sans planer au sommet', () => {
     const cles = (balistique: boolean): Cle[] => [
       { pose: pose(0), duree: 1, effort: 'passage' },

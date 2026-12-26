@@ -1,3 +1,4 @@
+import { TRAVAIL_DE_CINDY } from '../../../../shared/statue';
 import { differer } from '../differe';
 import { Cle, Decor, MouvementCompte } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
@@ -405,7 +406,7 @@ const unSquat = (part: number): Pose => {
   return { ...sousLaParallele(part), bras: { bras: sens, avant: sens, paume: sens } };
 };
 
-type Transition = Omit<Cle, 'compte'>;
+type Transition = Omit<Cle, 'compte' | 'travail'>;
 
 const RONDE: Record<MouvementCompte, { total: number; repetition: Transition[] }> = {
   traction: {
@@ -466,12 +467,14 @@ const compter = (mouvement: MouvementCompte): Cle[] => {
     mouvement,
     repetition: rang + 1,
     total,
-  })).flatMap((compte) => repetition.map((cle) => ({ ...cle, compte })));
+  })).flatMap((compte) =>
+    repetition.map((cle) => ({ ...cle, compte, travail: TRAVAIL_DE_CINDY[mouvement] })),
+  );
 };
 
 const annoncer = (mouvement: MouvementCompte, transition: Transition[]): Cle[] => {
   const compte = { mouvement, repetition: 0, total: RONDE[mouvement].total };
-  return transition.map((cle) => ({ ...cle, compte }));
+  return transition.map((cle) => ({ ...cle, compte, travail: TRAVAIL_DE_CINDY[mouvement] }));
 };
 
 const DE_LA_BARRE_AU_SOL: Transition[] = [

@@ -41,6 +41,11 @@ const PEDROSA = 'https://doi.org/10.1080/17461391.2021.1927199';
 const NETO = 'https://pubmed.ncbi.nlm.nih.gov/31191088/';
 const MCGILL = 'https://doi.org/10.1080/02640414.2014.946437';
 const NOVACHECK = 'https://doi.org/10.1016/s0966-6362(97)00038-6';
+const HAMNER = 'https://doi.org/10.1016/j.jbiomech.2010.06.025';
+const FRANZ = 'https://doi.org/10.1016/j.gaitpost.2011.08.025';
+const RODRIGUEZ = 'https://pubmed.ncbi.nlm.nih.gov/2366528/';
+const TURPIN = 'https://doi.org/10.1007/s00421-011-1928-x';
+const HOLMBERG = 'https://doi.org/10.1249/01.mss.0000162615.47763.c8';
 const HAGGERTY = 'https://doi.org/10.1016/j.gaitpost.2013.12.027';
 const BARBELL_LOGIC = 'https://barbell-logic.com/how-to-use-leg-drive-for-bench-press/';
 const HUMAN_KINETICS_COUCHE =
@@ -717,7 +722,7 @@ export const REFERENCES = {
     erreur: 'Poser le pied loin devant : chaque foulée freine.',
     immobile: [],
     amplitude: { coude: [86, 111], genou: [19, 98], tronc: [9, 9] },
-    sources: [NOVACHECK],
+    sources: [NOVACHECK, HAMNER],
     choix: 'L’allure est un choix : environ 170 pas par minute.',
   },
   marcheInclinee: {
@@ -728,7 +733,7 @@ export const REFERENCES = {
     erreur: 'Se retenir à la rampe : la pente ne travaille plus.',
     immobile: [],
     amplitude: { genou: [4, 66], tronc: [8, 8] },
-    sources: [HAGGERTY],
+    sources: [HAGGERTY, FRANZ],
   },
   rameur: {
     exercices: ['Rower'],
@@ -738,7 +743,7 @@ export const REFERENCES = {
     erreur: 'Tirer avec les bras avant d’avoir poussé avec les jambes.',
     immobile: ['pied'],
     amplitude: { coude: [5, 101], genou: [4, 113] },
-    sources: [CONCEPT2_RAMEUR],
+    sources: [CONCEPT2_RAMEUR, RODRIGUEZ, TURPIN],
   },
   tirageDeSki: {
     exercices: ['SkiErg'],
@@ -748,7 +753,7 @@ export const REFERENCES = {
     erreur: 'Faire un squat au lieu de tirer avec le tronc et les bras.',
     immobile: [],
     amplitude: { coude: [13, 82], genou: [22, 53], tronc: [1, 56] },
-    sources: [CONCEPT2_SKI],
+    sources: [CONCEPT2_SKI, HOLMBERG],
     choix: 'La source décrit la position sans la chiffrer.',
   },
   tractionPompeSquat: {
