@@ -447,6 +447,11 @@ export const enroulerSousLaPoulie = (part: number): Pose => ({
   bras: surLeBuste([0.1, 1.6, 0.17], [0.55, -1, 0.5], POUCES_EN_HAUT),
 });
 
+export const enroulerLaCorde = (part: number): Pose => ({
+  ...enroulerSousLaPoulie(part),
+  bras: surLeBuste([0.155, 1.69, 0.15], [0.6, -1, 0.45], POUCES_EN_HAUT),
+});
+
 const MAINS_AU_SOL: Bras = { ...EN_APPUI_BRAS_TENDUS.bras, coude: [0.8, 0.2, -0.6] };
 export const ACCROUPI_MAINS_AU_SOL: Pose = {
   bassin: [0, 0.41, -0.05],
@@ -633,10 +638,11 @@ export const TRONC = differer({
     cles: repeter(rouler(0.13, 0.095), ROULER),
   }),
   crunchPoulie: () => ({
-    porte: 'jointes',
+    porte: 'mains',
     azimut: 60,
-    ancre: [0, 2.1, 0.62],
-    cles: repeter(enroulerSousLaPoulie, LENTEMENT),
+    ancre: [0, 2.1, 0.86],
+    attelage: 'corde',
+    cles: repeter(enroulerLaCorde, LENTEMENT),
   }),
   bucheron: () => ({
     porte: 'jointes',

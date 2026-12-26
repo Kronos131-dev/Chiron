@@ -61,10 +61,11 @@ export interface Souleve {
 }
 
 export const CONVENTIONNEL: Souleve = {
-  tibia: [14, 9, 4, 3, 1, -3],
+  tibia: [10, 7, 4, 3, 1, -3],
   cuisse: [79, 65, 50, 37, 22, 4],
   barre: [0.225, 0.35, 0.485, 0.605, 0.71],
-  devant: [0.085, 0.08, 0.084, 0.094, 0.103, DEVANT_LES_CUISSES],
+  devant: [0.1, 0.1, 0.104, 0.106, 0.108, DEVANT_LES_CUISSES],
+  pieds: { ecart: 0.145, ouverture: 18 },
 };
 
 const sansEntrerDansLaCuisse = (appui: Appui, haut: number, devant: number): number =>
@@ -426,7 +427,7 @@ export const CHARNIERES = differer({
     porte: 'mains',
     ancre: [0.13, 0.03, 0.05],
     azimut: 68,
-    cles: repeter(auFilDesJambes(68, { tibia: 4 }), EN_DESCENDANT_D_ABORD),
+    cles: repeter(auFilDesJambes(68, { tibia: 0 }), EN_DESCENDANT_D_ABORD),
   }),
   souleveRoumainHalteres: () => ({
     porte: 'mains',
