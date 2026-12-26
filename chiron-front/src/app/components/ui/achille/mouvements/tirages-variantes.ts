@@ -1173,7 +1173,7 @@ export const TIRAGES_VARIANTES = differer({
     porte: 'jointes',
     azimut: 62,
     ancre: LEVIER_SOUS_LE_COUSSIN,
-    decor: [bancVentral([0, 0.82, -0.2], 50, 0.08), POIGNEE_EN_TRAVERS],
+    decor: [bancVentral([0, 0.82, -0.2], 50, 0.16, 0.5, 0.222), POIGNEE_EN_TRAVERS],
     cles: repeter(
       rowing({
         ecart: 0.28,

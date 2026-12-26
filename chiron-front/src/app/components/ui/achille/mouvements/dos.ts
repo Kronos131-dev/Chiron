@@ -78,14 +78,16 @@ export const rowing = (tirage: Partial<Tirage> & { ecart: number }): ((part: num
 // ventre. Ils s'ouvrent depuis les mains, juste assez pour frôler les côtes.
 export const MAINS_JOINTES_COUDES_AU_LARGE: Triplet = [-0.8, -1, 0.12];
 const LE_LONG_DES_COTES: Triplet = [0.12, -1, -0.42];
+const COUDES_AU_DESSUS_DU_DOS: Triplet = [0.26, -1, -0.62];
 
 export const auxHalteres = (
   tronc: (part: number) => Appui,
   bras = LE_LONG_DES_COTES,
+  ecart = 0.27,
 ): ((part: number) => Pose) =>
   rowing({
     tronc,
-    ecart: 0.27,
+    ecart,
     arrivee: avantBrasPendant(bras),
     prise: POUCES_DEVANT,
   });
@@ -166,11 +168,11 @@ const SIEGE_DU_ROWING = 0.385;
 export const POULIE_BASSE: Triplet = [0, 0.62, 1.4];
 export const ROWING_ASSIS: Decor[] = [
   { type: 'banc', de: [0, 0.35, 0.12], a: [0, 0.35, -0.55] },
-  { type: 'caisson', lieu: [0, 0.24, 0.78], taille: [0.56, 0.48, 0.05] },
+  { type: 'plateau', incline: 0.49, fixe: true },
 ];
 const JAMBES_SUR_LA_PLATEFORME: Jambe = {
-  pied: [0.15, 0.17, 0.52],
-  talon: -34,
+  pied: [0.15, 0.27, 0.53],
+  talon: -62,
   genou: [0.12, 1, 0.1],
 };
 export const assisFaceALaPoulie =
@@ -199,7 +201,7 @@ const MAIN_SUR_LE_GENOU: Bras = {
 
 export const POITRINE_CALEE: Decor[] = [
   TABOURET,
-  { type: 'banc', de: [0, 0.76, 0.235], a: [0, 1.12, 0.235], dossier: true },
+  { type: 'banc', de: [0, 0.76, 0.24], a: [0, 1.12, 0.24], dossier: true },
 ];
 const LEVIERS: Triplet = [0.28, 1.02, 1.6];
 export const caleContreLeCoussin = (): Appui => ({ ...assis(), penche: 1, dos: -3 });
@@ -233,6 +235,10 @@ export const surBancHaut = (): Appui => ({
   tete: -12,
   jambe: { cuisse: [0.05, -0.02, -1], tibia: [0, 0.02, -1], genou: [0, -1, 0] },
 });
+
+// WHY: poignée serrée au nombril, l'avant-bras passe en diagonale devant les côtes. Le coude finit à
+// côté du buste, jamais derrière lui.
+const COUDES_DE_CHAQUE_COTE: Triplet = [-0.7, 0.05, 0.72];
 
 export const POULIE_AU_VENTRE: Triplet = [0, 0.95, 1.45];
 export const POULIE_AU_VENTRE_A_GAUCHE: Triplet = [0.2, 0.95, 1.45];
@@ -353,7 +359,7 @@ export const DOS = differer({
   rowingHalteres: () => ({
     porte: 'mains',
     azimut: 60,
-    cles: repeter(auxHalteres(buste(56)), TIRER),
+    cles: repeter(auxHalteres(buste(62), COUDES_AU_DESSUS_DU_DOS, 0.31), TIRER),
   }),
   rowingYates: () => ({
     porte: 'mains',
@@ -462,16 +468,17 @@ export const DOS = differer({
     porte: 'mains',
     azimut: 62,
     ancre: POULIE_BASSE,
+    attelage: 'triangle',
     decor: ROWING_ASSIS,
     cles: repeter(
       tirerVers({
         tronc: assisFaceALaPoulie(16, -4),
-        depart: (pose) => brasVersLAncre(pose, 0.09, POULIE_BASSE),
-        arrivee: [-0.16, 0.2],
-        ecart: 0.09,
-        charge: versLaPoulie(POULIE_BASSE),
+        depart: (pose) => brasVersLAncre(pose, 0.07, POULIE_BASSE),
+        arrivee: [-0.05, 0.237],
+        ecart: 0.07,
+        charge: () => COUDES_DE_CHAQUE_COTE,
         prise: POUCES_EN_HAUT,
-        coudes: [0.8, -0.6, 0],
+        coudes: [0.8, -1, -0.2],
         omoplates: [-11, 14],
       }),
       TIRER,
@@ -543,7 +550,8 @@ export const DOS = differer({
   rowingMachine: () => ({
     porte: 'mains',
     azimut: 140,
-    pivot: [0.3, 1.95, 0.55],
+    pivot: [0.42, 1.95, 0.55],
+    leviers: { forme: 'sagittal', colonne: 0.95 },
     decor: POITRINE_CALEE,
     cles: repeter(contreLeCoussin(), TIRER),
   }),

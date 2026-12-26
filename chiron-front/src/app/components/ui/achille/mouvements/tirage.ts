@@ -87,18 +87,23 @@ const epauleAuContact = (tronc: Appui, contact: Sagittal): [number, number] => {
 
 // WHY: la barre ne bouge pas, c'est le corps qui se place sous elle. L'épaule part de la suspension
 // bras tendus et finit assez haut pour que le menton passe la barre ; le bassin s'en déduit.
+// WHY: tirée droit vers le haut, la tête monterait dans la barre. Le buste s'incline donc en arrière à
+// mi-course, le visage passe derrière elle, puis le menton revient au-dessus.
+const contourner = (part: number): number => selon(part, 0, 0.05, 0.125, 0.09, 0);
+const INCLINAISON_POUR_CONTOURNER = 8;
+
 const DISQUE_A_LA_CEINTURE: Decor[] = [
-  {
+  ...[1, -1].map<Decor>((cote) => ({
     type: 'tige',
-    de: { os: 'bassin', ecart: [0, 0, 0.13] },
-    a: { os: 'bassin', ecart: [0, -0.32, 0.2] },
-    rayon: 0.012,
+    de: { os: 'bassin', ecart: [cote * 0.12, 0.03, 0.17] },
+    a: { os: 'bassin', ecart: [0, -0.32, 0.28] },
+    rayon: 0.008,
     matiere: 'acier',
-  },
+  })),
   {
     type: 'tige',
-    de: { os: 'bassin', ecart: [0, -0.44, 0.18] },
-    a: { os: 'bassin', ecart: [0, -0.44, 0.22] },
+    de: { os: 'bassin', ecart: [0, -0.46, 0.26] },
+    a: { os: 'bassin', ecart: [0, -0.46, 0.3] },
     rayon: 0.16,
     matiere: 'fonte',
   },
@@ -121,13 +126,19 @@ export function seHisser({
     ? epauleAuContact(suspendu(1), contact)
     : [menton, recul];
   return (part) => {
-    const tronc = suspendu(part);
+    const droit = suspendu(part);
+    const tronc = contact
+      ? droit
+      : {
+          ...droit,
+          penche: (droit.penche ?? 0) - INCLINAISON_POUR_CONTOURNER * Math.sin(Math.PI * part),
+        };
     const [large, haut, devant] = lEpaule(tronc, selon(part, 1, 0.7, 0.2, -0.3, EPAULE_EN_HAUT));
     const suspension = Math.sqrt(BRAS_TENDU ** 2 - (ecart - large) ** 2 - reculSuspendu ** 2);
     const epaule: Triplet = [
       large,
       hauteur - melanger(suspension, sousLaBarre, part),
-      BARRE_EN_Z - melanger(reculSuspendu, derriereElle, part),
+      BARRE_EN_Z - melanger(reculSuspendu, derriereElle, part) - (contact ? 0 : contourner(part)),
     ];
     const versLaBarre = coudeSous(main, epaule, [0, 1, 0.12]);
     return {
@@ -322,13 +333,26 @@ export const TIRAGE = differer({
       coudes: [0.6, -0.5, 0.8],
     }),
   tirageSerre: () => tirageHaut({ ecart: 0.2, coudes: [0.8, -0.5, 0.6] }),
-  tirageNeutre: () =>
-    tirageHaut({
-      ecart: 0.1,
+  tirageNeutre: () => ({
+    ...tirageHaut({
+      ecart: 0.2,
       prise: PAUMES_FACE_A_FACE,
-      arrivee: [0.09, 0.205],
-      coudes: [0.7, -0.5, 0.8],
+      arrivee: [0.1, 0.235],
+      coudes: [0.8, -0.4, 0.7],
+      charge: () => [-0.3, 0.8, 0.5],
     }),
+    attelage: 'poignees',
+  }),
+  tirageTriangle: () => ({
+    ...tirageHaut({
+      ecart: 0.07,
+      prise: PAUMES_FACE_A_FACE,
+      arrivee: [0.08, 0.275],
+      coudes: [1, -0.2, 0.4],
+      charge: () => [-0.75, 0.95, 0.6],
+    }),
+    attelage: 'triangle',
+  }),
   tirageNuque: () => ({
     porte: 'mains',
     azimut: 145,
@@ -348,11 +372,12 @@ export const TIRAGE = differer({
   rowingHautMachine: () => ({
     porte: 'mains',
     azimut: 140,
-    pivot: [0.34, 2.15, 0.85],
-    decor: [TABOURET, { type: 'banc', de: [0, 0.76, 0.235], a: [0, 1.06, 0.235], dossier: true }],
+    pivot: [0.52, 2.15, 0.85],
+    leviers: { forme: 'sagittal', colonne: 1.1 },
+    decor: [TABOURET, { type: 'banc', de: [0, 0.76, 0.24], a: [0, 1.06, 0.24], dossier: true }],
     cles: repeter(
       tirerVers({
-        tronc: (part) => ({ ...assis(), penche: melanger(6, 1, part), dos: -4 * part, tete: -4 }),
+        tronc: (part) => ({ ...assis(), penche: 1, dos: melanger(-1, -4, part), tete: -4 }),
         depart: (pose) => brasVersLAncre(pose, 0.34, [0, 2.3, 1.05]),
         arrivee: [0.0, 0.14],
         ecart: [0.34, 0.37],
