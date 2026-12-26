@@ -1,0 +1,17 @@
+<app-feuille [titre]="produit.aliment.nom">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <span class="font-medium">{{ 'nutrition.quantite' | t }}</span>
+    <app-saisie-quantite
+      [aliment]="produit.aliment"
+      [nom]="produit.aliment.nom"
+      [(valeur)]="quantite"
+    />
+  </div>
+  <app-total-macros class="mt-5" [macros]="macros()" />
+  @if (echec()) {
+    <p role="alert" class="mt-4 text-erreur">{{ 'nutrition.enregistrementImpossible' | t }}</p>
+  }
+  <button appBouton type="button" class="mt-6 w-full" [occupe]="envoi()" (click)="ajouter()">
+    {{ 'nutrition.ajouterKcal' | t: { kcal: kcal() } }}
+  </button>
+</app-feuille>

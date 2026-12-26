@@ -86,7 +86,7 @@ class GuideTools implements Outillage {
                         L'onglet Nutrition ouvre Olympus, qui fait partie de Chiron, avec le même compte : Bilan, Repas, Semaine, Objectifs.
                         - L'Oracle analyse un repas décrit, dicté ou photographié.
                         - Dans Repas, tu gardes tes repas habituels et tu les ajoutes à ta journée d'un geste. Les produits bruts se \
-                        cherchent par leur nom, les produits emballés par leur code-barres.
+                        cherchent par leur nom. « Scanner un code-barres » ajoute un produit emballé.
                         - Dans Semaine, tu prévois ta semaine type.
                         Dans le chat, dis-moi ce que tu as mangé et je l'enregistre. Je lis aussi tes apports, tes objectifs et ton poids.""");
 

@@ -1,13 +1,15 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { phosphorPlus } from '@ng-icons/phosphor-icons/regular';
+import { phosphorBarcode, phosphorPlus } from '@ng-icons/phosphor-icons/regular';
 import { ChironApi } from '../../../service/chiron-api';
 import { DialogueService } from '../../../service/dialogue.service';
 import { JourneeOlympusService } from '../../../service/journee-olympus.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import {
+  Aliment,
   DESCRIPTION_MAX,
   Recette,
+  RepasAjoute,
   RepasPrevu,
   cleUnique,
   momentPour,
@@ -19,12 +21,14 @@ import { Bouton } from '../../ui/bouton/bouton';
 import { Saisie } from '../../ui/champ/saisie';
 import { Etat } from '../../ui/etat/etat';
 import { Redaction, Redige } from '../../ui/redaction/redaction';
+import { AjoutProduit, ProduitScanne } from '../ajout-produit/ajout-produit';
 import { AjoutRepas, DonneesAjoutRepas } from '../ajout-repas/ajout-repas';
 import { CarteRepas } from '../carte-repas/carte-repas';
 import { ChoixJour } from '../choix-jour/choix-jour';
 import { CommePrevu } from '../comme-prevu/comme-prevu';
 import { EditionRecette } from '../edition-recette/edition-recette';
 import { JourDuPlanning } from '../jour-du-planning/jour-du-planning';
+import { Scanner } from '../scanner/scanner';
 
 @Component({
   selector: 'app-repas',
@@ -41,7 +45,7 @@ import { JourDuPlanning } from '../jour-du-planning/jour-du-planning';
     Saisie,
     TranslatePipe,
   ],
-  providers: [provideIcons({ phosphorPlus })],
+  providers: [provideIcons({ phosphorBarcode, phosphorPlus })],
   templateUrl: './repas.html',
 })
 export class Repas implements OnInit {
@@ -104,6 +108,12 @@ export class Repas implements OnInit {
     this.dialogue.ouvrirFeuille(AjoutRepas, donnees);
   }
 
+  protected scanner(): void {
+    this.dialogue.ouvrirFeuille<Aliment>(Scanner).closed.subscribe((aliment) => {
+      if (aliment) this.ajouterLeProduit(aliment);
+    });
+  }
+
   protected manger({ id }: Recette): void {
     if (this.ajoutEnCours() !== null) return;
     this.ajoutEnCours.set(id);
@@ -131,6 +141,13 @@ export class Repas implements OnInit {
       }),
       () => this.validation.set(null),
     );
+  }
+
+  private ajouterLeProduit(aliment: Aliment): void {
+    const produit: ProduitScanne = { jour: this.journee.jour(), aliment };
+    this.dialogue.ouvrirFeuille<RepasAjoute>(AjoutProduit, produit).closed.subscribe((ajoute) => {
+      if (ajoute) this.journee.annoncer(ajoute);
+    });
   }
 }
 

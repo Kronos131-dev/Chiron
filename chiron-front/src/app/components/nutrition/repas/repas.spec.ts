@@ -6,11 +6,13 @@ import { ChironApi } from '../../../service/chiron-api';
 import { DialogueService } from '../../../service/dialogue.service';
 import { JourneeOlympusService } from '../../../service/journee-olympus.service';
 import { NotificationService } from '../../../service/notification.service';
-import { Consommation, Journee, Recette, RepasPrevu } from '../../../shared/nutrition';
+import { Aliment, Consommation, Journee, Recette, RepasPrevu } from '../../../shared/nutrition';
 import { decalerLeJour, jourIso } from '../../../util/dates';
+import { AjoutProduit } from '../ajout-produit/ajout-produit';
 import { AjoutRepas } from '../ajout-repas/ajout-repas';
 import { EditionRecette } from '../edition-recette/edition-recette';
 import { RestePrevu } from '../reste-prevu/reste-prevu';
+import { Scanner } from '../scanner/scanner';
 import { Repas } from './repas';
 
 const JOUR = jourIso(new Date());
@@ -36,6 +38,7 @@ const MES_REPAS = [
 const PREVU = { id: 3, nom: 'Bol poulet', recetteId: 4, macros: MACROS } as RepasPrevu;
 const PREVU_SKYR = { id: 7, nom: 'Skyr', recetteId: null, macros: MACROS } as RepasPrevu;
 const SHAKER_BU = { id: 41, lot: 'a', lotNom: 'Shaker', macros: MACROS } as Consommation;
+const SKYR = { id: 90, nom: 'Skyr nature' } as Aliment;
 const VIDE: Journee = {
   jour: JOUR,
   objectif: null,
@@ -181,6 +184,30 @@ describe('Repas', () => {
       jour: JOUR,
       description: { texte: '200 g de riz et 2 œufs', photos: [] },
     });
+  });
+
+  it('ajoute un produit scanné au jour choisi, et permet d annuler', () => {
+    const veille = decalerLeJour(JOUR, -1);
+    TestBed.inject(JourneeOlympusService).allerAu(veille);
+    const ajoute = { journee: { ...VIDE, jour: veille }, ajoutees: [52] };
+    ouvrirFeuille.mockReturnValueOnce({ closed: of(SKYR) });
+    ouvrirFeuille.mockReturnValueOnce({ closed: of(ajoute) });
+    toucher('Scanner un code-barres');
+
+    expect(ouvrirFeuille).toHaveBeenNthCalledWith(1, Scanner);
+    expect(ouvrirFeuille).toHaveBeenNthCalledWith(2, AjoutProduit, {
+      jour: veille,
+      aliment: SKYR,
+    });
+    (succes.mock.calls[0][1] as { executer: () => void }).executer();
+    expect(api.supprimerConsommations).toHaveBeenCalledWith(veille, [52]);
+  });
+
+  it('n ajoute rien quand le scan est refermé', () => {
+    toucher('Scanner un code-barres');
+
+    expect(ouvrirFeuille).toHaveBeenCalledOnce();
+    expect(succes).not.toHaveBeenCalled();
   });
 
   it('ouvre un repas pour le modifier', () => {

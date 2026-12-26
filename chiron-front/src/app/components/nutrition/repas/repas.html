@@ -18,6 +18,10 @@
         [longueurMax]="DESCRIPTION_MAX"
         (envoi)="noter($event)"
       />
+      <button appBouton type="button" ton="contour" class="mt-2 w-full" (click)="scanner()">
+        <ng-icon name="phosphorBarcode" size="1.625rem" aria-hidden="true" />
+        {{ 'repas.scanner' | t }}
+      </button>
     </section>
   </div>
 

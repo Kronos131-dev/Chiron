@@ -1249,6 +1249,7 @@ export const fr: Record<string, string> = {
   'nutrition.enregistrementImpossible':
     "L'enregistrement n'a pas abouti. Réessaie dans un instant.",
   'nutrition.aEnregistrer': 'Dans ton repas',
+  'nutrition.ajouterKcal': 'Ajouter, {{kcal}} kcal',
   'nutrition.enregistre': 'Repas enregistré',
   'nutrition.supprimer': 'Supprimer',
   'nutrition.energie': 'Énergie',
@@ -1725,12 +1726,12 @@ export const fr: Record<string, string> = {
   'repas.inhabituel': 'Un repas inhabituel',
   'repas.inhabituelAide':
     "Au restau, chez des amis, acheté sur le vif : dis-le ou montre-le, c'est noté.",
+  'repas.scanner': 'Scanner un code-barres',
   'repas.prevus': 'Prévus aujourd’hui',
   'repas.prevusCeJour': 'Prévus ce jour-là',
   'repas.toutCommePrevu': 'Tout comme prévu, {{kcal}} kcal',
   'repas.resteCommePrevu': 'Le reste comme prévu',
   'repas.resteAide': "Décoche ce que tu n'as pas mangé.",
-  'repas.ajouterLeReste': 'Ajouter, {{kcal}} kcal',
   'repas.duPlanning': "Rien n'était noté : ton planning compte comme mangé.",
   'repas.pasCommePrevu': "Ce n'était pas ça",
   'repas.planningComptera': 'Si tu ne notes rien, ton planning comptera comme mangé.',
