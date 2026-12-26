@@ -1,7 +1,15 @@
 import { differer } from '../differe';
 import { Cle, Decor } from '../geste';
 import { Bras, Pose, Triplet } from '../pose';
-import { Repetition, enCharniere, melanger, repeter, selon, surLeThorax } from './appuis';
+import {
+  EN_DEGRES,
+  Repetition,
+  enCharniere,
+  melanger,
+  repeter,
+  selon,
+  surLeThorax,
+} from './appuis';
 import { PETITS_DISQUES, dessiner } from './bancs';
 import {
   Arc,
@@ -263,6 +271,24 @@ export const EPAULES = differer({
     decor: [TABOURET],
     cles: lateralement({ ...assis(), penche: 6, tete: -4 }, LATERALE),
   }),
+  elevationLateraleMachine: () => ({
+    porte: 'mains',
+    azimut: 24,
+    pivot: [0.22, 1.05, -0.36],
+    leviers: { forme: 'laterale', colonne: -0.55 },
+    decor: dessiner(ASSISE_DROITE),
+    cles: lateralement(ASSIS_ADOSSE, (part) => {
+      const elevation = melanger(12, 88, part);
+      const angle = elevation / EN_DEGRES;
+      return {
+        elevation,
+        plan: 82,
+        flexion: 88,
+        pli: [0, 0.12, 1],
+        prise: [-Math.sin(angle), Math.cos(angle), 0],
+      };
+    }),
+  }),
   elevationLateraleUnBras: () => ({
     porte: 'mains',
     azimut: 20,
@@ -350,7 +376,8 @@ export const EPAULES = differer({
   oiseauMachine: () => ({
     porte: 'mains',
     azimut: 140,
-    pivot: [0.3, 1.95, 0.2],
+    pivot: [0.3, 1.9, 0.1],
+    leviers: { forme: 'potence', colonne: 0.75 },
     decor: [TABOURET, { type: 'banc', de: [0, 0.78, 0.24], a: [0, 1.2, 0.24], dossier: true }],
     cles: repeter(
       (part) => ({
