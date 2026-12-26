@@ -142,7 +142,6 @@ const SERRE_DECLINE: Developpe = {
   ecart: 0.19,
   touche: [0.0, 0.206],
   coudes: [0.5, -0.5, 0.8],
-  poussee: 0,
 };
 
 function serrePuisAuFront(): Cle[] {
@@ -542,13 +541,14 @@ const auSolUnBras = (jambe?: Jambe, jambeDroite?: Jambe, torsion = 0, reste = {}
 const DEPART_INCLINE: Triplet = [0.4, 1.37, 0.2];
 const machineInclinee = (): Geste => ({
   porte: 'mains',
-  pivot: [0.5, 0.5, -0.5],
+  pivot: [0.57, 1.95, -0.3],
+  leviers: { forme: 'sagittal', colonne: -0.7 },
   azimut: 56,
   decor: dessiner(ASSISE_DROITE),
   cles: pousserDevant({
     pose: ASSIS_ADOSSE,
     depart: DEPART_INCLINE,
-    arrivee: [0.27, 1.6, 0.46],
+    arrivee: [0.27, 1.64, 0.54],
   }),
 });
 const LEVIER_COUCHE: Dossier = PLAT;
@@ -626,7 +626,6 @@ export const PRESSIONS = differer({
               ecart: [0.36, 0.27],
               touche: [0.0, 0.2],
               descendu: -0.075,
-              poussee: 0,
               coudes: [0.5, -0.4, 0.8],
               prise: PAUMES_FACE_A_FACE,
             }),
@@ -669,13 +668,12 @@ export const PRESSIONS = differer({
   }),
   developpeMachineCouche: () => ({
     porte: 'mains',
-    pivot: [0.52, 0.62, -1.3],
+    pivot: [0.58, 0.62, -1.3],
+    leviers: { forme: 'sagittal' },
     azimut: 62,
     decor: dessiner(LEVIER_COUCHE),
     cles: parLaDescente({
-      cles: enPoussant(
-        presser({ pont: 18, ecart: [0.44, 0.36], touche: [0.05, 0.215], poussee: 0.01 }),
-      ),
+      cles: enPoussant(presser({ pont: 18, ecart: [0.44, 0.36], touche: [0.05, 0.215] })),
     }).cles,
   }),
   ecarteUnBras: () => parLaDescente(dUnSeulBras(ecarte({}), MAIN_SUR_LE_VENTRE)),

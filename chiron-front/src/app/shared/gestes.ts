@@ -540,7 +540,7 @@ const REGLES_GENERALES: Regle[] = [
   [/^butterfly$/i, 'ecarteMachine', MACHINE],
   [/bent-arm dumbbell pullover/i, 'pullover', { HALTERES: 'haltere' }],
   [/push press$/i, 'pousseeDeJambes', LIBRES],
-  [/leverage shoulder press|machine shoulder/i, 'developpeAssis', MACHINE],
+  [/leverage shoulder press|machine shoulder/i, 'developpeAssisMachine', MACHINE],
   [/^barbell shoulder press$|seated.*(barbell|military).*press/i, 'developpeAssisBarre', BARRE],
   [/seated.*(dumbbell|kettlebell|overhead).*press/i, 'developpeAssis', HALTERES],
   [/^standing military press$/i, 'developpeMilitaire', BARRE],
