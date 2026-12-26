@@ -444,7 +444,7 @@ describe('Session', () => {
   it('enregistre une séance libre avec le coach comme une nouvelle séance', () => {
     ouvrir({ id: 'libre', interactive: 'true' });
     expect(api.getProgrammeALancer).not.toHaveBeenCalled();
-    expect(seance.titre()).toBe('Séance interactive');
+    expect(seance.titre()).toBe('Séance libre');
 
     seance.ajouter(POMPES);
     seance.enregistrer({ toutesLesSeries: true, exercicesDuModele: false }).subscribe();
