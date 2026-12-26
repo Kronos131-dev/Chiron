@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { dresser, publics, repartir } from './serveur.mjs';
 
 const COTE = 416;
-const QUALITE = 0.55;
+const QUALITE = 0.52;
 const BUDGET_MO = 12;
 const OUVRIERS = 4;
 
