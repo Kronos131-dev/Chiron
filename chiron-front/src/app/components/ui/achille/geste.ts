@@ -95,6 +95,13 @@ export interface Cle {
   coupe?: boolean;
 }
 
+export type Attelage = 'corde' | 'etrier' | 'triangle' | 'poignees' | 'barre';
+
+export interface Leviers {
+  forme: 'sagittal' | 'potence' | 'laterale';
+  colonne?: number;
+}
+
 export interface Geste {
   cles: Cle[];
   continu?: boolean;
@@ -103,7 +110,10 @@ export interface Geste {
   ancreUnique?: boolean;
   sansColonne?: boolean;
   sousLesPieds?: boolean;
+  attelage?: Attelage;
   pivot?: Triplet;
+  leviers?: Leviers;
+  barreCoudee?: boolean;
   decor?: Decor[];
   azimut?: number;
   disques?: number;
