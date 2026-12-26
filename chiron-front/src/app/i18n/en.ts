@@ -702,6 +702,9 @@ export const en: Record<string, string> = {
   'achille.suivant': 'Next movement',
   'achille.arrive': 'Achilles is stepping in',
   'achille.panne': 'This device cannot show Achilles in 3D.',
+  'achille.compte.traction': 'Pull-ups',
+  'achille.compte.pompe': 'Push-ups',
+  'achille.compte.squat': 'Squats',
 
   // Fitbit dashboard
   'fitbit.loadError': 'Unable to load Fitbit data.',

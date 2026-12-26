@@ -83,6 +83,14 @@ export interface Passage {
   pose: Pose;
 }
 
+export type MouvementCompte = 'traction' | 'pompe' | 'squat';
+
+export interface Compte {
+  mouvement: MouvementCompte;
+  repetition: number;
+  total: number;
+}
+
 export interface Cle {
   pose: Pose;
   duree: number;
@@ -93,6 +101,7 @@ export interface Cle {
   suite?: boolean;
   balistique?: boolean;
   coupe?: boolean;
+  compte?: Compte;
 }
 
 export type Attelage = 'corde' | 'etrier' | 'triangle' | 'poignees' | 'barre';

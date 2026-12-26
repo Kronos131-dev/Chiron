@@ -1,5 +1,5 @@
 import { differer } from '../differe';
-import { Cle, Decor } from '../geste';
+import { Cle, Decor, MouvementCompte } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { jalonner, surLesPieds } from './appuis';
 import { Instant, TOUR, auFilDuTour, surUnCycle } from './cardio';
@@ -11,7 +11,7 @@ import {
 import { brasQuiCourent } from './course';
 import { enMarchant } from './elans';
 import { BRAS_AU_CIEL, BRAS_LANCES, BRAS_PRETS, BRAS_RELACHES, flechiSurDeuxPieds } from './envol';
-import { SANS_CHARGE, squat } from './jambes';
+import { SANS_CHARGE, accroupir } from './jambes';
 import { BARRE_FIXE, POUCES_EN_HAUT, SUPINATION } from './membres';
 import { debout, surLeBuste } from './postures';
 import { EN_APPUI_BRAS_TENDUS, POITRINE_AU_SOL, enPompe } from './poussee';
@@ -383,19 +383,98 @@ const sAccroupirEtTendre = (): Cle[] => [
   { ...GROUPER, pose: ACCROUPI_MAINS_AU_SOL },
 ];
 
-const MAINS_QUI_QUITTENT_LE_SOL: Pose = {
+const ACCROUPI_ENTRE_LES_GENOUX: Pose = {
   ...ACCROUPI_MAINS_AU_SOL,
+  jambe: { ...ACCROUPI_MAINS_AU_SOL.jambe, genou: [1.2, 0, 1] },
+};
+const MAINS_QUI_QUITTENT_LE_SOL: Pose = {
+  ...ACCROUPI_ENTRE_LES_GENOUX,
   bassin: [0, 0.43, -0.07],
   penche: 66,
   bras: { ...ACCROUPI_MAINS_AU_SOL.bras, main: [0.27, 0.2, 0.42] },
 };
 const unePompe = enPompe();
 const uneTraction = seHisser({ ecart: 0.42 });
-const [SQUAT_EN_BAS] = squat(SANS_CHARGE).map(({ pose }) => pose);
+const sousLaParallele = accroupir(SANS_CHARGE);
 
-const TROIS_MOUVEMENTS: Cle[] = [
-  { duree: 1, pause: 0.1, effort: 'concentrique', pose: uneTraction(1) },
-  { duree: 1, effort: 'excentrique', pose: uneTraction(0) },
+// WHY: au squat sans charge les bras sont le contrepoids : ils montent devant à mesure que les hanches
+// reculent, et redescendent le long du corps debout.
+const unSquat = (part: number): Pose => {
+  const lever = ((8 + 80 * part) * Math.PI) / 180;
+  const sens: Triplet = [0.1, -Math.cos(lever), Math.sin(lever)];
+  return { ...sousLaParallele(part), bras: { bras: sens, avant: sens, paume: sens } };
+};
+
+type Transition = Omit<Cle, 'compte'>;
+
+const RONDE: Record<MouvementCompte, { total: number; repetition: Transition[] }> = {
+  traction: {
+    total: 5,
+    repetition: [
+      {
+        duree: 0.75,
+        pause: 0.12,
+        effort: 'concentrique',
+        par: jalonner(uneTraction),
+        pose: uneTraction(1),
+      },
+      {
+        duree: 0.8,
+        pause: 0.08,
+        effort: 'excentrique',
+        par: jalonner((part) => uneTraction(1 - part)),
+        pose: uneTraction(0),
+      },
+    ],
+  },
+  pompe: {
+    total: 10,
+    repetition: [
+      {
+        duree: 0.6,
+        effort: 'excentrique',
+        par: jalonner((part) => unePompe(1 - part)),
+        pose: POITRINE_AU_SOL,
+      },
+      {
+        duree: 0.5,
+        pause: 0.06,
+        effort: 'concentrique',
+        par: jalonner(unePompe),
+        pose: EN_APPUI_BRAS_TENDUS,
+      },
+    ],
+  },
+  squat: {
+    total: 15,
+    repetition: [
+      { duree: 0.65, effort: 'excentrique', par: jalonner(unSquat), pose: unSquat(1) },
+      {
+        duree: 0.55,
+        pause: 0.08,
+        effort: 'concentrique',
+        par: jalonner((part) => unSquat(1 - part)),
+        pose: unSquat(0),
+      },
+    ],
+  },
+};
+
+const compter = (mouvement: MouvementCompte): Cle[] => {
+  const { total, repetition } = RONDE[mouvement];
+  return Array.from({ length: total }, (_, rang) => ({
+    mouvement,
+    repetition: rang + 1,
+    total,
+  })).flatMap((compte) => repetition.map((cle) => ({ ...cle, compte })));
+};
+
+const annoncer = (mouvement: MouvementCompte, transition: Transition[]): Cle[] => {
+  const compte = { mouvement, repetition: 0, total: RONDE[mouvement].total };
+  return transition.map((cle) => ({ ...cle, compte }));
+};
+
+const DE_LA_BARRE_AU_SOL: Transition[] = [
   { duree: 0.34, effort: 'passage', balistique: true, pose: flechiSurDeuxPieds(0.3, BRAS_LANCES) },
   {
     duree: 0.55,
@@ -407,19 +486,16 @@ const TROIS_MOUVEMENTS: Cle[] = [
       { part: 0.7, pose: flechiSurDeuxPieds(1, BRAS_PRETS) },
       { part: 0.86, pose: MAINS_QUI_QUITTENT_LE_SOL },
     ],
-    pose: ACCROUPI_MAINS_AU_SOL,
+    pose: ACCROUPI_ENTRE_LES_GENOUX,
   },
-  { ...GROUPER, effort: 'passage', suite: true, pose: EN_APPUI_BRAS_TENDUS },
-  {
-    duree: 0.7,
-    effort: 'excentrique',
-    par: jalonner((part) => unePompe(1 - part)),
-    pose: POITRINE_AU_SOL,
-  },
-  { duree: 0.55, effort: 'concentrique', par: jalonner(unePompe), pose: EN_APPUI_BRAS_TENDUS },
-  { ...GROUPER, effort: 'passage', pose: ACCROUPI_MAINS_AU_SOL },
+  { ...GROUPER, effort: 'passage', suite: true, pause: 0.1, pose: EN_APPUI_BRAS_TENDUS },
+];
+
+const DU_SOL_A_LA_STATION_DEBOUT: Transition[] = [
+  { ...GROUPER, effort: 'passage', pose: ACCROUPI_ENTRE_LES_GENOUX },
   {
     duree: 0.6,
+    pause: 0.1,
     effort: 'passage',
     suite: true,
     par: [
@@ -429,10 +505,11 @@ const TROIS_MOUVEMENTS: Cle[] = [
       { part: 0.64, pose: flechiSurDeuxPieds(0.45, BRAS_PRETS) },
       { part: 0.82, pose: flechiSurDeuxPieds(0.18, BRAS_PRETS) },
     ],
-    pose: debout({ bras: BRAS_PRETS }),
+    pose: unSquat(0),
   },
-  { duree: 0.85, effort: 'excentrique', pose: SQUAT_EN_BAS },
-  { duree: 0.7, effort: 'concentrique', pose: debout({ bras: BRAS_RELACHES }) },
+];
+
+const SAUTER_A_LA_BARRE: Transition[] = [
   {
     duree: 0.75,
     pause: 0.35,
@@ -450,6 +527,15 @@ const TROIS_MOUVEMENTS: Cle[] = [
     ],
     pose: uneTraction(0),
   },
+];
+
+const RONDE_DE_CINDY: Cle[] = [
+  ...compter('traction'),
+  ...annoncer('pompe', DE_LA_BARRE_AU_SOL),
+  ...compter('pompe'),
+  ...annoncer('squat', DU_SOL_A_LA_STATION_DEBOUT),
+  ...compter('squat'),
+  ...annoncer('traction', SAUTER_A_LA_BARRE),
 ];
 
 export const CARDIO_LIBRE = differer({
@@ -483,5 +569,5 @@ export const CARDIO_LIBRE = differer({
   }),
   boxeDansLeVide: () => ({ azimut: 42, continu: true, cles: boxerDansLeVide() }),
   squatThrust: () => ({ azimut: 62, cles: sAccroupirEtTendre() }),
-  tractionPompeSquat: () => ({ azimut: 58, decor: [BARRE_FIXE], cles: TROIS_MOUVEMENTS }),
+  tractionPompeSquat: () => ({ azimut: 58, decor: [BARRE_FIXE], cles: RONDE_DE_CINDY }),
 });
