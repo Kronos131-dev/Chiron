@@ -3,6 +3,7 @@ import { Component, input, output } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Compte } from '../geste';
 import { SceneAchille } from '../scene/scene';
 import { ExamenAchille, ExerciceAExaminer } from './examen';
 
@@ -18,6 +19,7 @@ class SceneFactice {
   readonly prete = output<void>();
   readonly assoupie = output<void>();
   readonly indisponible = output<void>();
+  readonly compte = output<Compte | null>();
 }
 
 function exercice(id: number, nomFr: string, nomEn: string): ExerciceAExaminer {
@@ -99,6 +101,16 @@ describe('ExamenAchille', () => {
     expect(scene.enMouvement()).toBe(false);
     cliquer('Lancer le mouvement');
     expect(scene.enMouvement()).toBe(true);
+  });
+
+  it('affiche le mouvement et la répétition en cours, puis s’efface', () => {
+    scene.compte.emit({ mouvement: 'pompe', repetition: 4, total: 10 });
+    fixture.detectChanges();
+    expect(page.textContent).toMatch(/Pompes\s*4\/10/);
+
+    scene.compte.emit(null);
+    fixture.detectChanges();
+    expect(page.textContent).not.toContain('Pompes');
   });
 
   it('mène à la fiche', () => {

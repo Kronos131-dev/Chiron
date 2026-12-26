@@ -18,6 +18,7 @@ import { LocalizePipe, TranslatePipe } from '../../../../service/translate.pipe'
 import { demonstrationDe } from '../../../../shared/gestes';
 import { chaleursDeLExercice } from '../../../../shared/statue';
 import { Bouton } from '../../bouton/bouton';
+import type { Compte } from '../geste';
 import type { Marges } from '../orbite';
 import { SceneAchille } from '../scene/scene';
 
@@ -67,6 +68,7 @@ export class ExamenAchille {
   protected readonly prete = signal(false);
   protected readonly enPanne = signal(false);
   protected readonly enMouvement = signal(!window.matchMedia?.(ANIMATIONS_REDUITES).matches);
+  protected readonly compte = signal<Compte | null>(null);
   protected readonly marges = signal(SANS_MARGE);
 
   private readonly entete = viewChild.required<ElementRef<HTMLElement>>('entete');

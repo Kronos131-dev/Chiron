@@ -1,5 +1,5 @@
 import { Chaleurs } from '../../../shared/statue';
-import { Cle, Effort, Geste } from './geste';
+import { Cle, Compte, Effort, Geste } from './geste';
 import { Jalon, Pose, Squelette, parcourir } from './pose';
 
 const PAS_DU_PROFIL = 96;
@@ -19,6 +19,7 @@ export interface Moment {
   part: number;
   renfort: Chaleurs;
   voile: number;
+  compte: Compte | null;
 }
 
 interface Phase {
@@ -31,6 +32,7 @@ interface Phase {
   renfort: Chaleurs;
   balistique: boolean;
   coupe: boolean;
+  compte: Compte | null;
 }
 
 function profil(vitesse: (part: number) => number): (part: number) => number {
@@ -128,6 +130,7 @@ export class Deroule {
         renfort: cle.renfort ?? {},
         balistique: !!cle.balistique,
         coupe: !!cle.coupe,
+        compte: cle.compte ?? null,
         jalons: [
           { part: 0, pose: geste.continu ? aUnTourPres(depart.pose, cle.pose) : depart.pose },
           ...(cle.par ?? []),
@@ -173,6 +176,7 @@ export class Deroule {
       part,
       renfort: lieu.renfort,
       voile: phase.coupe && !enPause ? 1 - Math.abs(2 * part - 1) : 0,
+      compte: lieu.compte,
     };
   }
 
