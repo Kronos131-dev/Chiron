@@ -1,5 +1,6 @@
 package com.kronos.chiron.exportation.service;
 
+import com.kronos.chiron.salle.service.SalleService;
 import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.model.Serie;
@@ -39,6 +40,7 @@ public class ChargeurDonneesExport {
 
     private final SeanceRepository seanceRepository;
     private final RattachementParTitre rattachementParTitre;
+    private final SalleService salles;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -70,6 +72,7 @@ public class ChargeurDonneesExport {
 
         rattacherParTitre(utilisateurId, lignesModeles, modeles, faites, ongletParSeance);
         ecarterLesExclues(export, faites, ajoutees);
+        ExercicesParSalle parSalle = ExercicesParSalle.parmi(faites.values(), salles.noms(utilisateurId), this::cle);
 
         List<ModeleDonnees> donneesModeles = new ArrayList<>();
         for (ExportProgrammeModele ligne : lignesModeles) {
@@ -79,10 +82,10 @@ public class ChargeurDonneesExport {
                     .filter(s -> ligne.getModeleId().equals(ongletParSeance.get(s.getId())))
                     .filter(s -> !s.getExercices().isEmpty())
                     .sorted(Comparator.comparing(Seance::getStartTime))
-                    .map(this::seanceDonnees)
+                    .map(seance -> seanceDonnees(seance, parSalle))
                     .toList();
             donneesModeles.add(new ModeleDonnees(ligne.getModeleId(), modele.getTitre(),
-                    ordreDesExercices(modele), seances));
+                    ordreDesExercices(modele, parSalle), seances));
         }
         return new DonneesExport(export.getNom(), LocalDateTime.now(clock), donneesModeles);
     }
@@ -112,27 +115,28 @@ public class ChargeurDonneesExport {
         }
     }
 
-    private List<String> ordreDesExercices(Seance modele) {
+    private List<String> ordreDesExercices(Seance modele, ExercicesParSalle parSalle) {
         Set<String> cles = new LinkedHashSet<>();
         modele.getExercices().stream()
                 .sorted(Comparator.comparingInt(Exercice::getDisplayOrder))
-                .forEach(exercice -> cles.add(cle(exercice)));
+                .forEach(exercice -> parSalle.cles(cle(exercice)).forEach(cles::add));
         return new ArrayList<>(cles);
     }
 
-    private SeanceDonnees seanceDonnees(Seance seance) {
+    private SeanceDonnees seanceDonnees(Seance seance, ExercicesParSalle parSalle) {
         List<ExerciceDonnees> exercices = seance.getExercices().stream()
                 .sorted(Comparator.comparingInt(Exercice::getDisplayOrder))
-                .map(this::exerciceDonnees)
+                .map(exercice -> exerciceDonnees(exercice, seance.getSalleId(), parSalle))
                 .toList();
         return new SeanceDonnees(seance.getId(), seance.getTitre(), seance.getStartTime(), seance.getNote(),
                 exercices);
     }
 
-    private ExerciceDonnees exerciceDonnees(Exercice exercice) {
+    private ExerciceDonnees exerciceDonnees(Exercice exercice, Long salleId, ExercicesParSalle parSalle) {
         List<SerieDonnees> series = exercice.getSeries().stream().map(this::serieDonnees).toList();
-        return new ExerciceDonnees(cle(exercice), nom(exercice), exercice.getCommentaire(),
-                genre(exercice, series), series);
+        String cle = cle(exercice);
+        return new ExerciceDonnees(parSalle.cle(cle, salleId), parSalle.nom(cle, nom(exercice), salleId),
+                exercice.getCommentaire(), genre(exercice, series), series);
     }
 
     private String nom(Exercice exercice) {
