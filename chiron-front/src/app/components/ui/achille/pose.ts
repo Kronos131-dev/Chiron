@@ -93,6 +93,8 @@ const PART_DE_TORSION_EN_HAUT = 0.45;
 const MONTEE_DE_L_EPAULE = 24;
 const PRESQUE_TENDU = 0.12;
 const GLISSEMENT_DE_L_OMOPLATE = 0.34;
+const PASSES_DE_L_EPAULE = 6;
+const REPRISES_DE_L_OMOPLATE = 3;
 const ARTICULATIONS = [
   ['epaule', 'clavicule', 'brasHaut'],
   ['coude', 'brasBas', 'avantHaut'],
@@ -437,15 +439,25 @@ export class Squelette {
     let coude = new Vector3();
     let poignet = new Vector3();
     const allonge = new Quaternion();
-    for (let passe = 0; passe < 4; passe++) {
-      rotation = allonge
+    for (let passe = 0; passe < PASSES_DE_L_EPAULE; passe++) {
+      const levee = qThorax
         .clone()
-        .multiply(qThorax)
         .multiply(tourner(HAUT, omoplates * signe))
         .multiply(tourner(AVANT, montee * signe));
-      epaule = this.auRepos('epaule', cote).sub(racine).applyQuaternion(rotation).add(lieuDeRacine);
+      const situer = () => {
+        rotation = allonge.clone().multiply(levee);
+        epaule = this.auRepos('epaule', cote)
+          .sub(racine)
+          .applyQuaternion(rotation)
+          .add(lieuDeRacine);
+      };
+      allonge.identity();
+      situer();
       if (but) {
-        this.allonger(allonge, epaule, lieuDeRacine, but, l1 + l2 + portee);
+        for (let reprise = 0; reprise < REPRISES_DE_L_OMOPLATE; reprise++) {
+          this.allonger(allonge, epaule, lieuDeRacine, but, l1 + l2 + portee);
+          situer();
+        }
         coude = plier(epaule, but, l1, l2 + portee, versLeCoude);
         poignet = but.clone().sub(coude).setLength(l2).add(coude);
       } else {
