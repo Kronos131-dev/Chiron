@@ -1,5 +1,5 @@
 import { differer } from '../differe';
-import { Cle, Passage } from '../geste';
+import { Cle, Decor, Passage } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { Repetition, jalonner, melanger, repeter, selon, surLeThorax, surLesPieds } from './appuis';
 import { assisA } from './bancs';
@@ -302,9 +302,15 @@ const lancerAuMur = (part: number): Pose => {
   };
 };
 
-const RAIL_DU_RAMEUR = 0.285;
-const CALE_PIEDS: Jambe = { pied: [0.1, 0.14, 0.62], talon: -24, genou: [0.15, 1, 0.1] };
-const VOLANT: Triplet = [0, 0.55, 1.15];
+const SIEGE_DU_RAMEUR = 0.325;
+const CHARIOT_DU_RAMEUR: Decor = {
+  type: 'caisson',
+  lieu: { os: 'bassin', ecart: [0, SIEGE_DU_RAMEUR - 0.018 - assisA(SIEGE_DU_RAMEUR), 0] },
+  taille: [0.3, 0.036, 0.24],
+  matiere: 'cuir',
+};
+const CALE_PIEDS: Jambe = { pied: [0.13, 0.2, 0.6], talon: -45, genou: [0.6, 1, 0.1] };
+const VOLANT: Triplet = [0, 0.6, 1.38];
 
 interface CoupDeRame {
   assise: number;
@@ -317,12 +323,12 @@ interface CoupDeRame {
 // rame, et la poignée file droit vers le volant du début à la fin.
 const ramer = ({ assise, buste, dos, tire }: CoupDeRame): Pose => {
   const appui: Appui = {
-    bassin: [0, assisA(RAIL_DU_RAMEUR), assise],
+    bassin: [0, assisA(SIEGE_DU_RAMEUR), assise],
     penche: buste,
     dos,
     tete: -buste * 0.5,
     omoplates: melanger(-10, 12, tire),
-    jambe: { ...CALE_PIEDS, talon: assise > 0 ? -8 : -24 },
+    jambe: CALE_PIEDS,
   };
   const [, epauleY, epauleZ] = lEpaule(appui);
   const angle = (Math.atan2(VOLANT[2] - epauleZ, epauleY - VOLANT[1]) * 180) / Math.PI;
@@ -336,7 +342,7 @@ const ramer = ({ assise, buste, dos, tire }: CoupDeRame): Pose => {
 };
 
 const coupDeRame: CoupDeRame[] = [
-  { assise: 0.24, buste: 26, dos: 6, tire: 0 },
+  { assise: 0.2, buste: 27, dos: 6, tire: 0 },
   { assise: 0.08, buste: 24, dos: 5, tire: 0 },
   { assise: -0.12, buste: 14, dos: 3, tire: 0.05 },
   { assise: -0.2, buste: -8, dos: 1, tire: 0.5 },
@@ -375,7 +381,7 @@ const tirerSurLesPoignees = (part: number): Pose => {
       bras: melangerLesAxes([0, 0.75, 0.75], [0, -0.95, -0.35], selon(part, 0, 0.42, 0.78, 1)),
       flexion: selon(part, 32, 62, 40, 14),
       vers: [0, 1, 0.6],
-      ecart: 0.2,
+      ecart: selon(part, 0.2, 0.22, 0.28, 0.29),
       prise: melangerLesAxes(PAUMES_FACE_A_FACE, POUCES_EN_HAUT, part),
     }),
   };
@@ -383,21 +389,32 @@ const tirerSurLesPoignees = (part: number): Pose => {
 
 const PENTE = 0.14;
 const TAPIS_AU_CENTRE = 0.095;
+const CHEVILLE_AUX_ORTEILS = 0.142;
+const DU_TALON_AUX_ORTEILS = 0.19;
 
 const auPas = (gauche: Jambe, droite: Jambe, reste: Partial<Pose>): Pose => ({
   ...marcher(gauche, droite),
   ...reste,
 });
+const orteilsLeves = ({ talon = 0 }: Jambe): number =>
+  DU_TALON_AUX_ORTEILS * Math.sin((Math.PI / 180) * Math.max(0, -talon));
 const surTapis = (jambe: Jambe): Jambe => ({
   ...jambe,
-  pied: [jambe.pied![0], TAPIS_AU_CENTRE + jambe.pied![1] + jambe.pied![2] * PENTE, jambe.pied![2]],
-  talon: (jambe.talon ?? 0) - 6,
+  pied: [
+    jambe.pied![0],
+    TAPIS_AU_CENTRE +
+      jambe.pied![1] +
+      orteilsLeves(jambe) +
+      (jambe.pied![2] + CHEVILLE_AUX_ORTEILS) * PENTE,
+    jambe.pied![2],
+  ],
+  talon: (jambe.talon ?? 0) - 8,
 });
 
 export const BRAS_AVANT: Bras = {
   bras: [0.18, -1, 0.35],
-  avant: [0, -0.62, 1],
-  paume: [0, -0.4, 1],
+  avant: [0, -0.8, 0.85],
+  paume: [0, -0.9, 0.7],
 };
 export const BRAS_ARRIERE: Bras = {
   bras: [0.2, -1, -0.42],
@@ -566,9 +583,10 @@ export const ELANS = differer({
     ancre: VOLANT,
     continu: true,
     decor: [
-      { type: 'banc', de: [0, 0.25, 0.7], a: [0, 0.25, -0.75], largeur: 0.14 },
-      { type: 'caisson', lieu: [0, 0.3, 1.2], taille: [0.3, 0.6, 0.24] },
-      { type: 'caisson', lieu: [0, 0.22, 0.88], taille: [0.42, 0.38, 0.04] },
+      { type: 'banc', de: [0, 0.245, 0.7], a: [0, 0.245, -0.75], largeur: 0.09 },
+      CHARIOT_DU_RAMEUR,
+      { type: 'caisson', lieu: [0, 0.32, 1.44], taille: [0.3, 0.64, 0.24] },
+      { type: 'plateau', incline: 0.785, fixe: true },
     ],
     cles: [
       {
@@ -614,7 +632,7 @@ export const ELANS = differer({
       },
     ],
     cles: enMarchant({
-      hauteur: TAPIS_AU_CENTRE,
+      hauteur: TAPIS_AU_CENTRE + CHEVILLE_AUX_ORTEILS * PENTE,
       sol: surTapis,
       reste: (cote, enDouble) => ({ ...balancerLesBras(cote, enDouble), penche: 7, tete: -4 }),
     }),
