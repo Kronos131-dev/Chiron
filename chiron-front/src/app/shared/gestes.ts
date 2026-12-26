@@ -308,7 +308,7 @@ const REGLES: Regle[] = [
 
   [nommes('Seated Side Lateral Raise'), 'elevationLateraleAssise', HALTERES],
   [nommes('Cable Seated Lateral Raise'), 'elevationLateraleAssise', CABLE],
-  [nommes('Machine Lateral Raise'), 'elevationLateraleAssise', MACHINE],
+  [nommes('Machine Lateral Raise'), 'elevationLateraleMachine', MACHINE],
   [
     nommes(
       'One-Arm Side Laterals',
