@@ -2,6 +2,7 @@ import { Component, OnDestroy, OnInit, computed, input, output, signal } from '@
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
+  phosphorMapPin,
   phosphorPencilSimple,
   phosphorShareNetwork,
   phosphorTrash,
@@ -22,6 +23,7 @@ import { I18nService } from '../../../service/i18n.service';
 import { NotificationService } from '../../../service/notification.service';
 import { PartageSeance } from '../../../service/partage-seance';
 import { intercepterRetourNatif } from '../../../service/plateforme';
+import { SallesService } from '../../../service/salles.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import {
   ExerciceForm,
@@ -33,6 +35,7 @@ import { clesDeLaFaconDeNoter, tonnage } from '../../../shared/soulevement';
 import { chaleursDeLaSeance, posePour } from '../../../shared/statue';
 import { Chargement, EN_ATTENTE, suivre } from '../../../util/chargement';
 import { DureeSeance, dureeComptee } from '../../../util/duration';
+import { ChoixSalle, SalleRetenue } from '../../salles/choix-salle/choix-salle';
 import { EditeurExercices } from '../../shared/editeur-exercices/editeur-exercices';
 import { HeaderComponent } from '../../shared/header/header';
 import { VignetteExercice } from '../../shared/vignette-exercice/vignette-exercice';
@@ -53,6 +56,7 @@ interface SeanceLue {
   endTime: string | null;
   exercices: any[] | null;
   duree?: DureeSeance | null;
+  salleId?: number | null;
 }
 
 interface Brouillon {
@@ -78,7 +82,9 @@ const JOURS_D_ACTIVITES = 400;
     TranslatePipe,
     VignetteExercice,
   ],
-  providers: [provideIcons({ phosphorPencilSimple, phosphorShareNetwork, phosphorTrash })],
+  providers: [
+    provideIcons({ phosphorMapPin, phosphorPencilSimple, phosphorShareNetwork, phosphorTrash }),
+  ],
   templateUrl: './seance-consultee.html',
   host: { class: 'block' },
 })
@@ -110,6 +116,12 @@ export class SeanceConsultee implements OnInit, OnDestroy, GardeUnBrouillon {
     if (!debut) return '';
     return new Intl.DateTimeFormat(this.i18n.lang(), { dateStyle: 'full' }).format(new Date(debut));
   });
+  protected readonly salle = computed(() => this.salles.parId(this.lue()?.salleId ?? null));
+  protected readonly enSalle = computed(
+    () =>
+      !this.externe() &&
+      this.exercices().some(({ cardioType }) => cardioType !== 'COURSE_EXTERIEUR'),
+  );
   protected readonly chiffres = computed(() => {
     const duree = this.lue()?.duree;
     const series = this.exercices().reduce((total, exercice) => total + exercice.series.length, 0);
@@ -151,12 +163,15 @@ export class SeanceConsultee implements OnInit, OnDestroy, GardeUnBrouillon {
     private notifications: NotificationService,
     private partage: PartageSeance,
     private router: Router,
+    private salles: SallesService,
   ) {}
 
   ngOnInit(): void {
     this.catalogue.charger();
     this.lire();
-    if (!this.externe()) this.lireLActivite();
+    if (this.externe()) return;
+    this.lireLActivite();
+    this.salles.charger();
   }
 
   ngOnDestroy(): void {
@@ -184,6 +199,20 @@ export class SeanceConsultee implements OnInit, OnDestroy, GardeUnBrouillon {
 
   protected garderLaTrace(trace: CourseTraceDto): void {
     this.traces.update((traces) => new Map(traces).set(trace.id, trace));
+  }
+
+  protected choisirLaSalle(): void {
+    const seance = this.lue()!;
+    this.dialogue
+      .ouvrirFeuille<SalleRetenue>(ChoixSalle, { id: seance.salleId ?? null })
+      .closed.subscribe((choix) => {
+        if (!choix || choix.id === (seance.salleId ?? null)) return;
+        this.salles.situer(seance.id, choix.id).subscribe({
+          next: () =>
+            this.seance.set({ etat: 'pret', valeur: { ...this.lue()!, salleId: choix.id } }),
+          error: () => this.notifications.erreur(this.i18n.t('salles.ecritureImpossible')),
+        });
+      });
   }
 
   protected preparerLePartage(): void {

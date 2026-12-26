@@ -1,0 +1,60 @@
+<app-feuille [titre]="'salles.choisir' | t">
+  @if (salles.salles().length) {
+    <ul class="-mx-3">
+      @for (salle of salles.salles(); track salle.id) {
+        <li>
+          <button
+            type="button"
+            class="flex min-h-14 w-full items-center gap-4 rounded-2xl px-3 py-2 text-left hover:bg-surface-haute/60"
+            [attr.aria-pressed]="salle.id === actuelle.id"
+            (click)="choisir(salle.id)"
+          >
+            <span class="min-w-0 flex-1 truncate text-lg font-semibold">{{ salle.nom }}</span>
+            @if (salle.id === actuelle.id) {
+              <ng-icon
+                name="phosphorCheck"
+                size="1.375rem"
+                class="shrink-0 text-action"
+                aria-hidden="true"
+              />
+            }
+          </button>
+        </li>
+      }
+      <li class="mt-2 border-t border-trait pt-2">
+        <button
+          type="button"
+          class="flex min-h-14 w-full items-center gap-4 rounded-2xl px-3 py-2 text-left hover:bg-surface-haute/60"
+          [attr.aria-pressed]="actuelle.id === null"
+          (click)="choisir(null)"
+        >
+          <span class="min-w-0 flex-1">
+            <span class="block font-semibold">{{ 'salles.sans' | t }}</span>
+            <span class="block text-[0.9375rem] text-encre-douce">{{ 'salles.sansAide' | t }}</span>
+          </span>
+          @if (actuelle.id === null) {
+            <ng-icon
+              name="phosphorCheck"
+              size="1.375rem"
+              class="shrink-0 text-action"
+              aria-hidden="true"
+            />
+          }
+        </button>
+      </li>
+    </ul>
+    <button
+      appBouton
+      type="button"
+      ton="contour"
+      taille="moyen"
+      class="mt-4 w-full"
+      (click)="gerer()"
+    >
+      {{ 'salles.gerer' | t }}
+    </button>
+  } @else {
+    <p class="mb-5 text-encre-douce">{{ 'salles.pourquoi' | t }}</p>
+    <app-nouvelle-salle (creee)="choisir($event.id)" />
+  }
+</app-feuille>

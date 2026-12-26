@@ -7,6 +7,8 @@ import com.kronos.chiron.nutrition.model.Consommation;
 import com.kronos.chiron.nutrition.model.MomentRepas;
 import com.kronos.chiron.nutrition.persistence.AlimentRepository;
 import com.kronos.chiron.nutrition.persistence.ConsommationRepository;
+import com.kronos.chiron.salle.model.Salle;
+import com.kronos.chiron.salle.persistence.SalleRepository;
 import com.kronos.chiron.seance.model.Degressif;
 import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.model.Seance;
@@ -85,6 +87,8 @@ class RequetesParEcranTest {
     @Autowired
     private SeanceRepository seances;
     @Autowired
+    private SalleRepository salles;
+    @Autowired
     private ExerciceDefinitionRepository definitions;
     @Autowired
     private AlimentRepository aliments;
@@ -111,6 +115,7 @@ class RequetesParEcranTest {
         List<String> ecrans = List.of(
                 "/api/programmes?username=" + athlete.getUsername(),
                 "/api/programmes/propositions",
+                "/api/salles",
                 "/api/journal/mois",
                 "/api/journal/historique",
                 "/api/stats/semaine",
@@ -169,6 +174,9 @@ class RequetesParEcranTest {
 
     private void remplir(int debut, int fin) {
         for (int rang = debut; rang < fin; rang++) {
+            Salle salle = Salle.builder().utilisateur(athlete).nom("Salle " + rang).creeLe(LocalDateTime.now()).build();
+            salle.ranger(catalogue.get(rang).getId(), "siège " + rang);
+            salles.save(salle);
             seances.save(seance("Séance " + rang, true, rang));
             seances.save(seance("Programme " + rang, false, rang));
             compte("athlete-voisin");

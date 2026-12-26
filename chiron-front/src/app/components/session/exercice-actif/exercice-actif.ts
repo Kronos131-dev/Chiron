@@ -17,12 +17,14 @@ import {
   phosphorPlus,
   phosphorTrash,
   phosphorTrendDown,
+  phosphorWrench,
   phosphorX,
 } from '@ng-icons/phosphor-icons/regular';
 import { CatalogueService } from '../../../service/catalogue.service';
 import { DialogueService } from '../../../service/dialogue.service';
 import { ExamenService } from '../../../service/examen.service';
 import { I18nService } from '../../../service/i18n.service';
+import { SallesService } from '../../../service/salles.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { imageDuMuscle } from '../../../shared/catalogue';
 import {
@@ -53,6 +55,7 @@ import { BarreChargee } from '../../ui/barre-chargee/barre-chargee';
 import { Bouton } from '../../ui/bouton/bouton';
 import { Compteur } from '../../ui/compteur/compteur';
 import { ListeVivante } from '../../ui/liste-vivante/liste-vivante';
+import { ChoixDuRepere, RepereMachine } from '../../salles/repere-machine/repere-machine';
 import { MenuExercice } from '../../shared/menu-exercice/menu-exercice';
 import { SeanceEnCours } from '../seance-en-cours';
 
@@ -78,6 +81,7 @@ function barresMemorisees(): Record<string, number> {
       phosphorPlus,
       phosphorTrash,
       phosphorTrendDown,
+      phosphorWrench,
       phosphorX,
     }),
   ],
@@ -149,7 +153,7 @@ export class ExerciceActif {
   protected readonly auPoidsDuCorps = computed(() => auPoidsDuCorps(this.materiel()));
   protected readonly repsDeDepart = REPS_DE_DEPART;
   protected readonly derniereFois = computed(() => {
-    const passage = this.seance().passage();
+    const { affiche: passage, ailleurs, parSalle } = this.seance().passage();
     const series = passage?.exercice.series?.filter(({ reps }) => reps) ?? [];
     if (!passage || !series.length) return null;
     const uniteDuPassage = this.memeFaconDeNoter(passage.exercice)
@@ -160,8 +164,16 @@ export class ExerciceActif {
       if (charges.at(-1)?.poids === (poids ?? 0)) charges.at(-1)!.reps.push(reps!);
       else charges.push({ poids: poids ?? 0, reps: [reps!] });
     }
+    const salle = this.nomDeLaSalle(passage.salleId);
+    const quand = this.ilYA(passage.quand);
+    const autreSalle = salle
+      ? this.i18n.t('execution.jamaisIci', { salle, quand })
+      : this.i18n.t('execution.jamaisIciSansSalle', { quand });
+    const ici = this.i18n.t(parSalle ? 'execution.derniereFoisIci' : 'execution.derniereFois', {
+      quand,
+    });
     return {
-      quand: ilYA(passage.quand, new Date(), this.i18n.lang()),
+      quand: ailleurs ? autreSalle : ici,
       charges: charges.map(({ poids, reps }) => {
         const repetitions = reps.join(', ');
         return poids
@@ -170,6 +182,26 @@ export class ExerciceActif {
       }),
     };
   });
+  protected readonly mieux = computed(() => {
+    const { mieux } = this.seance().passage();
+    if (!mieux) return null;
+    const unite = this.memeFaconDeNoter(mieux)
+      ? 'kg'
+      : this.i18n.t(cleUnitePoids(mieux, this.seance().fiche()));
+    const ailleurs = mieux.salleId !== null && mieux.salleId !== this.seance().salleId();
+    const salle = ailleurs ? this.nomDeLaSalle(mieux.salleId) : null;
+    const quand = this.ilYA(mieux.quand);
+    return {
+      serie: `${this.nombre(mieux.poids)}\u00a0${unite} × ${mieux.reps}`,
+      precision: salle ? this.i18n.t('execution.mieuxAilleurs', { quand, salle }) : quand,
+    };
+  });
+  protected readonly enSalle = computed(
+    () =>
+      !!this.seance().salle() &&
+      !!this.exercice().definitionId &&
+      ['MACHINE', 'POULIE'].includes(this.materiel() ?? ''),
+  );
   protected readonly partenaires = computed(() =>
     bloc(this.seance().exercices(), this.exercice()).filter(({ id }) => id !== this.exercice().id),
   );
@@ -184,6 +216,7 @@ export class ExerciceActif {
     private dialogue: DialogueService,
     private catalogue: CatalogueService,
     private examen: ExamenService,
+    private salles: SallesService,
     { nativeElement: hote }: ElementRef<HTMLElement>,
   ) {
     let rangPrecedent: number | null = null;
@@ -208,6 +241,14 @@ export class ExerciceActif {
       chargesDe(passage) === chargesDe(this.exercice()) &&
       facteur(passage) === facteur(this.exercice())
     );
+  }
+
+  private nomDeLaSalle(id: number | null | undefined): string | null {
+    return this.salles.parId(id ?? null)?.nom ?? null;
+  }
+
+  private ilYA(date: string): string {
+    return ilYA(date, new Date(), this.i18n.lang());
   }
 
   protected nombre(valeur: number | null | undefined): string {
@@ -244,9 +285,28 @@ export class ExerciceActif {
 
   protected ouvrirLeMenu(): void {
     this.dialogue
-      .ouvrirFeuille<string>(MenuExercice, { liste: this.seance(), id: this.exercice().id })
+      .ouvrirFeuille<string>(MenuExercice, {
+        liste: this.seance(),
+        id: this.exercice().id,
+        enSalle: this.enSalle(),
+      })
       .closed.subscribe((choix) => {
         if (choix === 'remplacer') this.remplacer.emit();
+        if (choix === 'repere') this.noterLeRepere();
+      });
+  }
+
+  protected noterLeRepere(): void {
+    const { nom, definitionId } = this.exercice();
+    const { id } = this.seance().salle()!;
+    this.dialogue
+      .ouvrirFeuille<ChoixDuRepere>(RepereMachine, {
+        exercice: nom,
+        repere: this.seance().repere(),
+        retirable: false,
+      })
+      .closed.subscribe((choix) => {
+        if (choix?.type === 'noter') this.salles.ranger(id, definitionId!, choix.repere);
       });
   }
 }

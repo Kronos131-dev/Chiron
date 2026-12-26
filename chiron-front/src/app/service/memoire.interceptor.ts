@@ -27,7 +27,8 @@ import { MemoireReponses, ReponseGardee } from './memoire-reponses';
 import { ReseauService } from './reseau.service';
 
 const PATIENCE_MS = 4000;
-const TOUCHE_LES_SEANCES = /\/(programmes|courses)(\/|\?|$)/;
+const TOUCHE_LES_SEANCES =
+  /\/(programmes|courses)(\/|\?|$)|\/salles\/(seances\/|\d+\/anciennes-seances)/;
 const MEMOIRE_DABORD = new HttpContextToken(() => false);
 const MEMOIRE_SI_CA_TRAINE = new HttpContextToken(() => false);
 const SANS_MEMOIRE = new HttpContextToken(() => false);

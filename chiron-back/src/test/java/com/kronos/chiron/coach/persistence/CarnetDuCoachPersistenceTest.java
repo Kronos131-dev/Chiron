@@ -41,8 +41,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CarnetDuCoachPersistenceTest {
 
     private static final String SQUAT = "Squat à la barre";
+    private static final String POULIE = "Adduction de hanche poulie";
     private static final Map<String, String> CARNET = Map.of(
-            "seance", "SELECT titre, historique, start_time FROM seance WHERE utilisateur_id = ? ORDER BY id",
+            "seance",
+            "SELECT titre, historique, start_time, salle_id FROM seance WHERE utilisateur_id = ? ORDER BY id",
+            "salle", "SELECT s.nom, x.exercice_definition_id, x.repere FROM salle s "
+                    + "LEFT JOIN salle_exercice x ON x.salle_id = s.id WHERE s.utilisateur_id = ? "
+                    + "ORDER BY s.id, x.exercice_definition_id",
             "exercice", "SELECT e.nom, e.commentaire, e.repos_secondes FROM exercice e "
                     + "JOIN seance s ON s.id = e.seance_id WHERE s.utilisateur_id = ? ORDER BY s.id, e.display_order",
             "serie",
@@ -314,6 +319,63 @@ class CarnetDuCoachPersistenceTest {
     }
 
     @Test
+    void enregistrerSalle_newThenCompleted_canBeUndoneBothWays() {
+        Issue creee = ecrireEtAnnuler("enregistrerSalle", salle("Basic-Fit", POULIE, "deuxième rangée"));
+        assertThat(creee.texte()).contains("créée", "1 exercice(s)");
+        reussir("enregistrerSalle", salle("Basic-Fit", POULIE, "deuxième rangée"));
+
+        Issue completee = ecrireEtAnnuler("enregistrerSalle", salle("basic fit", SQUAT, null));
+
+        assertThat(completee.texte()).contains("« Basic-Fit » complétée", "2 exercice(s)");
+        assertThat(reussir("lireSalles", "{}").texte()).contains("« Basic-Fit »", POULIE, "deuxième rangée")
+                .doesNotContain(SQUAT);
+    }
+
+    @Test
+    void enregistrerSalle_unknownMachine_createsNothing() {
+        assertThat(faire("enregistrerSalle", salle("Basic-Fit", "Zorglub inversé", null)).erreur()).isTrue();
+
+        assertThat(carnet().get("salle")).isEmpty();
+    }
+
+    @Test
+    void enregistrerSalle_aSecondGym_namesTheOthersSoATypoIsSeen() {
+        reussir("enregistrerSalle", salle("Basic-Fit", SQUAT, null));
+
+        assertThat(reussir("enregistrerSalle", salle("Basic-Fite", SQUAT, null)).texte())
+                .contains("Autres salles : Basic-Fit");
+    }
+
+    @Test
+    void demarrerSeance_inAGym_comparesTheMachineWithinItAndFillsItsList() {
+        reussir("enregistrerSalle", "{\"nom\": \"Basic-Fit\", \"machines\": []}");
+        reussir("enregistrerSalle", "{\"nom\": \"Bureau\", \"machines\": []}");
+        reussir("demarrerSeance", "{\"titre\": \"Pull\", \"salle\": \"Basic-Fit\"}");
+        reussir("enregistrerSeries", series(POULIE, 10, 60));
+        reussir("terminerSeance", "{}");
+        reussir("demarrerSeance", "{\"titre\": \"Pull\", \"salle\": \"bureau\"}");
+
+        Issue auBureau = reussir("enregistrerSeries", series(POULIE, 10, 45));
+
+        assertThat(auBureau.texte()).contains("Première fois dans cette salle", "60");
+        assertThat(reussir("terminerSeance", "{}").texte()).doesNotContain("la fois précédente", "RECORD");
+        assertThat(reussir("lireSalles", "{\"nom\": \"Bureau\"}").texte()).contains(POULIE).doesNotContain("Basic-Fit");
+        assertThat(reussir("lireExercice", "{\"exercice\": \"" + POULIE + "\"}").texte())
+                .contains("à « Basic-Fit »", "à « Bureau »", "au sein d'une même salle");
+    }
+
+    @Test
+    void demarrerSeance_unknownGym_startsNothingAndNamesTheKnownOnes() {
+        reussir("enregistrerSalle", salle("Basic-Fit", SQUAT, null));
+
+        Issue issue = faire("demarrerSeance", "{\"titre\": \"Pull\", \"salle\": \"Fitness Park\"}");
+
+        assertThat(issue.erreur()).isTrue();
+        assertThat(issue.texte()).contains("Basic-Fit");
+        assertThat(carnet().get("seance")).isEmpty();
+    }
+
+    @Test
     void annuler_dataChangedSince_isRefusedAndKeepsTheData() {
         Issue premiere = reussir("enregistrerSeries", series(SQUAT, 10, 60));
         reussir("corrigerSerie", "{\"poids\": 65}");
@@ -378,7 +440,7 @@ class CarnetDuCoachPersistenceTest {
     @CsvSource(delimiter = '|', value = {
             "lireProfil | {}", "lireSeances | {}", "lireMuscles | {}", "lireProgrammes | {}", "lireRecuperation | {}",
             "lireActivites | {}", "lireNutrition | {}", "lireNutrition | {\"nbJours\": 30}", "lirePlanRepas | {}",
-            "lireCorps | {}", "lireNotes | {}", "lireNotes | {\"exercice\": \"Squat\"}",
+            "lireCorps | {}", "lireSalles | {}", "lireNotes | {}", "lireNotes | {\"exercice\": \"Squat\"}",
             "chercherExercices | {\"texte\": \"développé couché\"}",
             "chercherAliments | {\"noms\": [\"riz blanc cuit\"]}",
             "expliquerFonctionnement | {\"partie\": \"APERCU\"}", "lireExercice | {\"exercice\": \"Squat\"}"})
@@ -433,6 +495,11 @@ class CarnetDuCoachPersistenceTest {
 
     private static String series(String exercice, int reps, double poids) {
         return "{\"exercice\": \"%s\", \"series\": [{\"reps\": %d, \"poids\": %s}]}".formatted(exercice, reps, poids);
+    }
+
+    private static String salle(String nom, String exercice, String repere) {
+        return "{\"nom\": \"%s\", \"machines\": [{\"exercice\": \"%s\"%s}]}".formatted(nom, exercice,
+                repere == null ? "" : ", \"repere\": \"" + repere + "\"");
     }
 
     private Long compte(String nom) {

@@ -158,6 +158,25 @@ describe('ChironApi', () => {
     });
   });
 
+  it('écrit chaque changement de salle à son adresse', () => {
+    const salles = `${environment.apiUrl}/salles`;
+    service.rangerExercice(3, 7, 'siège 4').subscribe();
+    service.situerLaSeance(12, null).subscribe();
+    service.rattacherLesAnciennesSeances(3).subscribe();
+
+    const repere = httpMock.expectOne(`${salles}/3/exercices/7`);
+    const situee = httpMock.expectOne(`${salles}/seances/12`);
+    const rattachees = httpMock.expectOne(`${salles}/3/anciennes-seances`);
+    expect([repere, situee, rattachees].map(({ request }) => request.method)).toEqual([
+      'PUT',
+      'PUT',
+      'POST',
+    ]);
+    expect(repere.request.body).toEqual({ repere: 'siège 4' });
+    expect(situee.request.body).toEqual({ salleId: null });
+    [repere, situee, rattachees].forEach((requete) => requete.flush(null));
+  });
+
   it('envoie la phrase dictée et la séance affichée, sans rien enregistrer', () => {
     const demande = {
       phrase: '8 à 80',
@@ -165,6 +184,7 @@ describe('ChironApi', () => {
       exercices: [],
       conseil: null,
       langue: 'fr',
+      salleId: null,
     };
     service.comprendreLaCommande(demande).subscribe();
 

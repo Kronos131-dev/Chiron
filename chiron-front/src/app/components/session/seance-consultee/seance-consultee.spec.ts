@@ -45,6 +45,8 @@ const SEANCE = {
   ],
 };
 
+const BASIC = { id: 1, nom: 'Basic-Fit', exercices: [], seances: 0, derniereFois: null };
+
 describe('SeanceConsultee', () => {
   let fixture: ComponentFixture<SeanceConsultee>;
   let page: HTMLElement;
@@ -57,8 +59,10 @@ describe('SeanceConsultee', () => {
     getProgrammeById: vi.fn(),
     sauvegarderProgramme: vi.fn(),
     deleteProgramme: vi.fn(),
+    getSalles: vi.fn(),
+    situerLaSeance: vi.fn(),
   };
-  const dialogue = { confirmer: vi.fn() };
+  const dialogue = { confirmer: vi.fn(), ouvrirFeuille: vi.fn() };
 
   beforeEach(() => {
     localStorage.setItem('chiron_lang', 'fr');
@@ -66,6 +70,8 @@ describe('SeanceConsultee', () => {
     api.getProgrammeById.mockReset().mockReturnValue(of(structuredClone(SEANCE)));
     api.sauvegarderProgramme.mockReset().mockReturnValue(of(''));
     api.deleteProgramme.mockReset().mockReturnValue(of(null));
+    api.getSalles.mockReset().mockReturnValue(of({ salles: [BASIC], seancesSansSalle: 1 }));
+    api.situerLaSeance.mockReset().mockReturnValue(of(null));
     dialogue.confirmer.mockReset().mockResolvedValue(true);
     TestBed.configureTestingModule({
       imports: [SeanceConsultee],
@@ -201,5 +207,19 @@ describe('SeanceConsultee', () => {
 
     expect(api.deleteProgramme).toHaveBeenCalledWith(7, 'alice');
     expect(naviguer).toHaveBeenCalledWith(['/journal'], { replaceUrl: true });
+  });
+
+  it('indique après coup la salle de la séance', () => {
+    dialogue.ouvrirFeuille.mockReturnValue({ closed: of({ id: 1 }) });
+    ouvrir();
+
+    const lieu = [...page.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Choisir une salle'),
+    )!;
+    lieu.click();
+    fixture.detectChanges();
+
+    expect(api.situerLaSeance).toHaveBeenCalledWith(7, 1);
+    expect(lieu.textContent).toContain('Basic-Fit');
   });
 });

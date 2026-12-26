@@ -11,6 +11,7 @@ import {
   phosphorPlayCircle,
   phosphorSwap,
   phosphorTrash,
+  phosphorWrench,
 } from '@ng-icons/phosphor-icons/regular';
 import { CatalogueService } from '../../../service/catalogue.service';
 import { ExamenService } from '../../../service/examen.service';
@@ -33,6 +34,7 @@ import { OptionSegment, Segments } from '../../ui/segments/segments';
 export interface DonneesMenuExercice {
   liste: ListeModifiable;
   id: ExerciceForm['id'];
+  enSalle?: boolean;
 }
 
 @Component({
@@ -48,6 +50,7 @@ export interface DonneesMenuExercice {
       phosphorPlayCircle,
       phosphorSwap,
       phosphorTrash,
+      phosphorWrench,
     }),
   ],
   templateUrl: './menu-exercice.html',
@@ -118,6 +121,10 @@ export class MenuExercice {
 
   protected remplacer(): void {
     this.reference.close('remplacer');
+  }
+
+  protected noterLeRepere(): void {
+    this.reference.close('repere');
   }
 
   protected retirer(): void {

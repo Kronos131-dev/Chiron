@@ -10,6 +10,7 @@ coach and the assistant unless its `@Acces(pour = …)` says otherwise; the last
 | `SeanceTools` | `lireSeances` | `demarrerSeance` `enregistrerSeries` `corrigerSerie` `terminerSeance` | |
 | `ExerciceTools` | `chercherExercices` `lireExercice` `lireMuscles` | | |
 | `ProgrammeTools` | `lireProgrammes` `proposerRotation` | `creerProgramme` `modifierProgramme` | |
+| `SalleTools` | `lireSalles` | `enregistrerSalle` | |
 | `NutritionTools` | `lireNutrition` `lirePlanRepas` `chercherAliments` | `enregistrerRepas` `supprimerConsommations` | |
 | `CorpsTools` | `lireProfil` `lireCorps` | `enregistrerPesee` | |
 | `RecuperationTools` | `lireRecuperation` `lireActivites` | `enregistrerEtat` | |
@@ -21,7 +22,8 @@ coach and the assistant unless its `@Acces(pour = …)` says otherwise; the last
 | Class | Does |
 |-------|------|
 | `Athletes` | The caller, or another athlete if the rule allows it |
-| `Bibliotheque` | An exercise from its name, or the close names when it is unknown |
+| `Bibliotheque` | An exercise from its name or its « #456 » identifier, or the close names when it is unknown |
+| `Salles` | A gym from its name, or the known ones when it is unknown |
 | `Ecrits` | Dates, numbers, enums in clear, bounded windows |
 | `seance/service/EcritureSeance` | A set, an exercise and its load convention in words |
 | `seance/service/Soulevement` | Total load, « par haltère », « par côté », assistance |

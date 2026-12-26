@@ -81,12 +81,13 @@ public enum DemandePrete {
 
     SEANCE_AVEC_LES_MACHINES("seance-machines", "Séance avec les machines filmées",
             "Une séance ou un programme construit sur les machines de ta salle, en photo ou en vidéo.",
-            List.of(new Precision("objectif", "Muscles à travailler, force, muscle, reprise…"),
+            List.of(new Precision("salle", "Nom de la salle"),
+                    new Precision("objectif", "Muscles à travailler, force, muscle, reprise…"),
                     new Precision("duree", "Temps disponible en minutes"),
                     new Precision("format", "Une séance unique, ou un programme sur plusieurs jours")),
             """
                     Prépare mon entraînement avec les machines que je t'envoie en photo ou en vidéo. Si rien n'est joint, \
-                    demande-le.
+                    pars d'une salle déjà connue de lireSalles, ou demande-moi des photos.
                     1. Liste les machines que tu vois. Sépare les certaines des incertaines, et demande-moi une photo de \
                     l'étiquette quand le doute change la séance. N'invente aucune machine.
                     2. Retrouve chacune dans la bibliothèque : chercherExercices avec le matériel et sans nom rend la liste \
@@ -95,7 +96,8 @@ public enum DemandePrete {
                     Respecte mes blessures et ce qui n'a pas récupéré.
                     4. Présente la séance ou le programme : exercices, séries, répétitions, charge, repos. La charge vient \
                     de mes derniers passages ; sans passage, laisse-la vide et explique comment la trouver.
-                    5. Attends mon accord, puis crée chaque séance avec creerProgramme, en donnant les identifiants.
+                    5. Attends mon accord, puis crée chaque séance avec creerProgramme, en donnant les identifiants. Garde \
+                    aussi les machines avec enregistrerSalle, sous le nom que je donne à la salle.
                     Pose-moi au plus deux questions, et seulement si la réponse change la séance.""");
 
     private final String nom;

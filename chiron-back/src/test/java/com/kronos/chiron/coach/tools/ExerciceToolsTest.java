@@ -12,6 +12,7 @@ import com.kronos.chiron.exercice.model.MuscleGroup;
 import com.kronos.chiron.exercice.model.NiveauDifficulte;
 import com.kronos.chiron.exercice.model.TypeEquipement;
 import com.kronos.chiron.exercice.service.ExerciceDefinitionService;
+import com.kronos.chiron.salle.service.SalleService;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import java.util.List;
@@ -36,6 +37,9 @@ class ExerciceToolsTest {
 
     @Mock
     private Athletes athletes;
+
+    @Mock
+    private SalleService salles;
 
     @InjectMocks
     private ExerciceTools tools;

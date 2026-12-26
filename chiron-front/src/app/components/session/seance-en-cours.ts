@@ -1,4 +1,4 @@
-import { Injectable, computed, linkedSignal, signal } from '@angular/core';
+import { Injectable, computed, effect, linkedSignal, signal, untracked } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { ActiveSessionService, SEANCE_LIBRE } from '../../service/active-session.service';
 import { AuthService } from '../../service/auth.service';
@@ -12,8 +12,10 @@ import {
 import { EnvoisService } from '../../service/envois.service';
 import { I18nService } from '../../service/i18n.service';
 import { conseillerLaSerie } from '../../shared/conseil-serie';
+import { avecLesChargesDIci, passageEnSalle } from '../../shared/passage-en-salle';
 import { dureeDuRepos } from '../../shared/repos';
 import { ReposService } from '../../service/repos.service';
+import { SallesService } from '../../service/salles.service';
 import { vibrerDeReussite, vibrerLegerement } from '../../service/haptique';
 import {
   BlockType,
@@ -82,6 +84,8 @@ export class SeanceEnCours implements ListeModifiable {
   private readonly choisi = signal<ExerciceForm['id'] | null>(null);
   private readonly passages = signal<Record<number, PassagePrecedent | null>>({});
   private readonly exercicesAuDepart = signal('');
+  private salleSuivie: number | null = null;
+  private readonly chargesASituer = signal<ReadonlySet<ExerciceForm['id']>>(new Set());
 
   readonly derniereValidee = signal<SerieForm['id'] | null>(null);
   readonly courant = computed<ExerciceForm | null>(() => {
@@ -113,9 +117,26 @@ export class SeanceEnCours implements ListeModifiable {
   readonly total = computed(() =>
     this.exercices().reduce((total, { series }) => total + series.length, 0),
   );
+  readonly salleId = computed(() => {
+    if (this.seulementDehors()) return null;
+    const choisie = this.memoire.salleChoisie();
+    return choisie === undefined ? (this.salles.habituelle()?.id ?? null) : choisie;
+  });
+  readonly salle = computed(() => this.salles.parId(this.salleId()));
+  readonly seulementDehors = computed(() => {
+    const exercices = this.exercices();
+    return (
+      exercices.length > 0 && exercices.every(({ cardioType }) => cardioType === 'COURSE_EXTERIEUR')
+    );
+  });
   readonly passage = computed(() => {
     const id = this.courant()?.definitionId;
-    return id ? (this.passages()[id] ?? null) : null;
+    return passageEnSalle(id ? (this.passages()[id] ?? null) : null, this.salleId());
+  });
+  readonly repere = computed(() => {
+    const id = this.courant()?.definitionId;
+    const rangee = this.salle()?.exercices.find(({ definitionId }) => definitionId === id);
+    return rangee?.repere ?? null;
   });
   readonly passageConnu = computed(() => {
     const id = this.courant()?.definitionId;
@@ -133,7 +154,8 @@ export class SeanceEnCours implements ListeModifiable {
         exercice,
         serie: exercice.series.find(({ id }) => id === this.serieActive()),
         fiche: this.fiche(),
-        passage: this.passage(),
+        passage: this.passage().comparable,
+        chargeDAilleurs: this.passage().derniereSeanceAilleurs,
         suitUnModele: this.suitUnModele(),
       })
     );
@@ -150,17 +172,20 @@ export class SeanceEnCours implements ListeModifiable {
     private repos: ReposService,
     private i18n: I18nService,
     private envois: EnvoisService,
+    private salles: SallesService,
   ) {
     this.exercices = memoire.exercices;
     this.titre = memoire.titre;
     this.note = memoire.note;
     this.interactive = memoire.interactive;
     this.debut = memoire.startedAt;
+    effect(() => this.suivreLaSalle(this.passages(), this.salleId()));
   }
 
   ouvrir(id: string | null, interactive: boolean): Observable<void> {
     this.catalogue.charger();
     this.repos.charger();
+    this.salles.charger();
     const seance = id ?? SEANCE_LIBRE;
     if (this.memoire.isActiveFor(seance)) {
       if (interactive) this.interactive.set(true);
@@ -176,6 +201,8 @@ export class SeanceEnCours implements ListeModifiable {
       map((dto) => {
         const exercices = (dto.exercices ?? []).map(exerciceFormFromDto);
         this.memoire.start(seance, dto.titre ?? '', exercices, interactive, dto.note ?? '');
+        if (dto.salleId) this.choisirLaSalle(dto.salleId);
+        this.attendreLesChargesDIci();
         this.exercicesAuDepart.set(this.empreinte(exercices));
         this.chargerTousLesPassages();
       }),
@@ -184,6 +211,54 @@ export class SeanceEnCours implements ListeModifiable {
 
   garder(): void {
     this.memoire.snapshot();
+  }
+
+  choisirLaSalle(id: number | null): void {
+    this.memoire.salleChoisie.set(id);
+    this.attendreLesChargesDIci();
+    this.garder();
+  }
+
+  private suivreLaSalle(
+    passages: Record<number, PassagePrecedent | null>,
+    salleId: number | null,
+  ): void {
+    if (salleId === null) return;
+    if (this.salleSuivie !== null && this.salleSuivie !== salleId) {
+      untracked(() => this.attendreLesChargesDIci());
+    }
+    this.salleSuivie = salleId;
+    this.mettreLesChargesDIci(passages, salleId);
+  }
+
+  private attendreLesChargesDIci(): void {
+    this.chargesASituer.set(new Set(this.exercices().map(({ id }) => id)));
+  }
+
+  private mettreLesChargesDIci(
+    passages: Record<number, PassagePrecedent | null>,
+    salleId: number,
+  ): void {
+    const aSituer = this.chargesASituer();
+    if (!aSituer.size) return;
+    const connus = untracked(this.exercices).filter(
+      ({ id, definitionId }) => aSituer.has(id) && !!definitionId && passages[definitionId],
+    );
+    if (!connus.length) return;
+    this.chargesASituer.set(
+      new Set([...aSituer].filter((id) => !connus.some((exercice) => exercice.id === id))),
+    );
+    const situes = new Map(
+      connus.map((exercice) => [
+        exercice.id,
+        avecLesChargesDIci(exercice, passages[exercice.definitionId!]!, salleId),
+      ]),
+    );
+    this.exercices.update((liste) => liste.map((exercice) => situes.get(exercice.id) ?? exercice));
+  }
+
+  private chargeEcriteALaMain(id: ExerciceForm['id'] | undefined): void {
+    this.chargesASituer.update((ids) => new Set([...ids].filter((autre) => autre !== id)));
   }
 
   chargerLePassage(): void {
@@ -214,6 +289,7 @@ export class SeanceEnCours implements ListeModifiable {
   }
 
   regler(serie: SerieForm['id'], changement: Partial<SerieForm>): void {
+    if (changement.poids !== undefined) this.chargeEcriteALaMain(this.courant()?.id);
     this.changerLeCourant((exercice) => reglerSerie(exercice, serie, changement));
   }
 
@@ -396,6 +472,7 @@ export class SeanceEnCours implements ListeModifiable {
       startTime: this.debut() ?? nowAsLocalDateTime(),
       endTime: nowAsLocalDateTime(),
       historique: true,
+      salleId: this.salleId(),
       exercices: faits.map(exerciceFormToDto),
     };
 
@@ -430,7 +507,8 @@ export class SeanceEnCours implements ListeModifiable {
   }
 
   private estUnRecord(exercice: ExerciceForm, serie: SerieForm): boolean {
-    const passage = exercice.definitionId ? this.passages()[exercice.definitionId] : null;
+    const connu = exercice.definitionId ? this.passages()[exercice.definitionId] : null;
+    const passage = passageEnSalle(connu ?? null, this.salleId()).comparable;
     if (!passage || !serie.reps || chargesDe(exercice) === 0) return false;
     const dejaFaites = exercice.series.filter(({ faite }) => faite);
     if (!serie.poids) {
@@ -451,11 +529,10 @@ export class SeanceEnCours implements ListeModifiable {
     this.api.getPassagePrecedent(definitionId).subscribe({
       next: (passage) => {
         this.passages.update((tous) => ({ ...tous, [definitionId]: passage }));
-        if (!passage) return;
+        const { depart } = passageEnSalle(passage, this.salleId());
+        if (!depart) return;
         this.exercices.update((liste) =>
-          modifierExercice(liste, id, (exercice) =>
-            commeLaDerniereFois(exercice, passage.exercice),
-          ),
+          modifierExercice(liste, id, (exercice) => commeLaDerniereFois(exercice, depart.exercice)),
         );
         this.garder();
       },

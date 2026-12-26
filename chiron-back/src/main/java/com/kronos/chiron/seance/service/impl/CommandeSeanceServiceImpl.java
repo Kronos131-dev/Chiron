@@ -17,6 +17,7 @@ import com.kronos.chiron.seance.dto.ActionSeanceDto;
 import com.kronos.chiron.seance.dto.CommandeSeanceDto;
 import com.kronos.chiron.seance.dto.CommandeSeanceRequest;
 import com.kronos.chiron.seance.dto.ExerciceEnCoursDto;
+import com.kronos.chiron.seance.dto.MeilleureSerieDto;
 import com.kronos.chiron.seance.dto.PassagePrecedentDto;
 import com.kronos.chiron.seance.dto.SerieEnCoursDto;
 import com.kronos.chiron.seance.model.TypeActionSeance;
@@ -221,7 +222,8 @@ public class CommandeSeanceServiceImpl implements CommandeSeanceService {
 
     private String donnees(String username, CommandeSeanceRequest demande) {
         String passage = affiche(demande).map(ExerciceEnCoursDto::definitionId)
-                .flatMap(id -> passages.dernierPassage(username, id)).map(CommandeSeanceServiceImpl::decrire)
+                .flatMap(id -> passages.dernierPassage(username, id))
+                .map(precedent -> decrire(precedent, demande.salleId()))
                 .orElse("Aucun passage connu sur l'exercice affiché.");
         return demande.conseil() == null || demande.conseil().isBlank()
                 ? passage
@@ -233,6 +235,19 @@ public class CommandeSeanceServiceImpl implements CommandeSeanceService {
         return rang > 0 && rang <= demande.exercices().size()
                 ? Optional.of(demande.exercices().get(rang - 1))
                 : Optional.empty();
+    }
+
+    private static String decrire(PassagePrecedentDto passage, Long salle) {
+        if (salle == null || !passage.changeSelonLaSalle()) return decrire(passage);
+        String ici = passage.dans(salle).map(CommandeSeanceServiceImpl::decrire)
+                .map(connu -> "Dans la salle du jour : " + connu)
+                .orElseGet(() -> "Jamais fait dans la salle du jour. Dans une autre salle : " + decrire(passage));
+        MeilleureSerieDto mieux = passage.mieux();
+        return ici + (mieux == null
+                ? ""
+                : " Meilleure série toutes salles confondues : " + mieux.reps() + " x " + mieux.poids() + " kg, le "
+                        + mieux.quand().toLocalDate() + ".")
+                + " Une même machine ne pèse pas pareil d'une salle à l'autre.";
     }
 
     private static String decrire(PassagePrecedentDto passage) {

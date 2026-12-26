@@ -12,6 +12,7 @@ import com.kronos.chiron.seance.dto.CommandeSeanceDto;
 import com.kronos.chiron.seance.dto.CommandeSeanceRequest;
 import com.kronos.chiron.seance.dto.ExerciceDto;
 import com.kronos.chiron.seance.dto.ExerciceEnCoursDto;
+import com.kronos.chiron.seance.dto.MeilleureSerieDto;
 import com.kronos.chiron.seance.dto.PassagePrecedentDto;
 import com.kronos.chiron.seance.dto.SerieDto;
 import com.kronos.chiron.seance.dto.SerieEnCoursDto;
@@ -44,6 +45,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -183,12 +185,43 @@ class CommandeSeanceServiceTest {
 
         service.comprendre("alice", new CommandeSeanceRequest("je mets combien ?", 1,
                 List.of(new ExerciceEnCoursDto("Développé couché", null, null, List.of(), 12L)), "Monte à 100 kg",
-                "en"));
+                "en", null));
 
         ArgumentCaptor<DemandeStructuree> demande = ArgumentCaptor.forClass(DemandeStructuree.class);
         verify(modele).demander(demande.capture(), eq(Reponse.class));
         assertThat(demande.getValue().texte()).contains("le 2026-12-20 : 8 x 97.5 kg, 7 x 97.5 kg.",
                 "jamais notée : 105.0 kg", "une répétition : 121 kg", "CONSEIL : Monte à 100 kg", "anglais");
+    }
+
+    @Test
+    void comprendre_onAMachine_givesTheModelTheGymOfTheDayFirst() {
+        repond(ajout(1, "AUCUN", -1));
+        PassagePrecedentDto ici = passageDe("2026-09-20T18:00:00", 45, 2L, null, null);
+        when(passages.dernierPassage("alice", 746L)).thenReturn(Optional.of(passageDe("2026-12-20T18:00:00", 60, 1L,
+                List.of(ici), new MeilleureSerieDto(80, 8, 1, false, LocalDateTime.parse("2026-12-15T18:00:00"), 1L))));
+
+        assertThat(texteEnvoyeDans(2L)).contains("Dans la salle du jour : Dernière fois", "le 2026-09-20 : 8 x 45.0 kg",
+                "toutes salles confondues : 8 x 80.0 kg, le 2026-12-15");
+        assertThat(texteEnvoyeDans(3L)).contains("Jamais fait dans la salle du jour. Dans une autre salle",
+                "le 2026-12-20 : 8 x 60.0 kg");
+        assertThat(texteEnvoyeDans(null)).contains("le 2026-12-20 : 8 x 60.0 kg").doesNotContain("salle du jour");
+    }
+
+    private String texteEnvoyeDans(Long salleId) {
+        clearInvocations(modele);
+        service.comprendre("alice", new CommandeSeanceRequest("je mets combien ?", 1,
+                List.of(new ExerciceEnCoursDto("Curl poulie", null, null, List.of(), 746L)), null, null, salleId));
+        ArgumentCaptor<DemandeStructuree> demande = ArgumentCaptor.forClass(DemandeStructuree.class);
+        verify(modele).demander(demande.capture(), eq(Reponse.class));
+        return demande.getValue().texte();
+    }
+
+    private static PassagePrecedentDto passageDe(String quand, double poids, Long salleId,
+            List<PassagePrecedentDto> parSalle, MeilleureSerieDto mieux) {
+        ExerciceDto exercice = new ExerciceDto(1L, "Curl poulie", null, 746L, List.of(serie(8, poids)), null, null,
+                null, null, false, null, 1);
+        return new PassagePrecedentDto(LocalDateTime.parse(quand), exercice, poids, poids, 0, salleId, parSalle,
+                mieux);
     }
 
     @Test
@@ -209,7 +242,7 @@ class CommandeSeanceServiceTest {
         return service.comprendre("alice", new CommandeSeanceRequest("ajoute", 1, List.of(new ExerciceEnCoursDto(
                 "Développé couché", null, null,
                 List.of(new SerieEnCoursDto(100.0, 8, true), new SerieEnCoursDto(100.0, 8, false)), null)), null,
-                null));
+                null, null));
     }
 
     private static SerieDto serie(int reps, double poids) {

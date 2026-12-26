@@ -205,6 +205,18 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'salles',
+    title: titre('salles.titre'),
+    loadComponent: () => import('./components/salles/salles').then((m) => m.Salles),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'salles/:id',
+    title: titre('salles.titre'),
+    loadComponent: () => import('./components/salles/une-salle/une-salle').then((m) => m.UneSalle),
+    canActivate: [authGuard],
+  },
+  {
     path: 'assistants',
     title: titre('assistants.titre'),
     loadComponent: () => import('./components/assistants/assistants').then((m) => m.Assistants),

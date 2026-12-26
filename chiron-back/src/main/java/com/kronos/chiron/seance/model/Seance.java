@@ -41,6 +41,9 @@ public class Seance {
     @Column(name = "modele_id")
     private Long modeleId;
 
+    @Column(name = "salle_id")
+    private Long salleId;
+
     @Column(name = "cle_envoi", length = 64)
     private String cleEnvoi;
 

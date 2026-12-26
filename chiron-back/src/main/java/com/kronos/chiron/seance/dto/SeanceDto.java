@@ -20,21 +20,24 @@ public record SeanceDto(
         List<ExerciceDto> exercices,
         Long modeleId,
         @JsonProperty(access = JsonProperty.Access.WRITE_ONLY) String cleEnvoi,
-        @JsonProperty(access = JsonProperty.Access.READ_ONLY) DureeSeanceDto duree) {
+        @JsonProperty(access = JsonProperty.Access.READ_ONLY) DureeSeanceDto duree,
+        Long salleId) {
 
     public SeanceDto(Long id, String titre, String note, LocalDateTime startTime, LocalDateTime endTime,
             Integer weekNumber, Boolean historique, ProfileDto utilisateur, List<ExerciceDto> exercices) {
-        this(id, titre, note, startTime, endTime, weekNumber, historique, utilisateur, exercices, null, null, null);
+        this(id, titre, note, startTime, endTime, weekNumber, historique, utilisateur, exercices, null, null, null,
+                null);
     }
 
     public SeanceDto(Long id, String titre, String note, LocalDateTime startTime, LocalDateTime endTime,
             Integer weekNumber, Boolean historique, ProfileDto utilisateur, List<ExerciceDto> exercices,
             Long modeleId) {
-        this(id, titre, note, startTime, endTime, weekNumber, historique, utilisateur, exercices, modeleId, null, null);
+        this(id, titre, note, startTime, endTime, weekNumber, historique, utilisateur, exercices, modeleId, null, null,
+                null);
     }
 
     public SeanceDto avecDuree(DureeSeanceDto duree) {
         return new SeanceDto(id, titre, note, startTime, endTime, weekNumber, historique, utilisateur, exercices,
-                modeleId, cleEnvoi, duree);
+                modeleId, cleEnvoi, duree, salleId);
     }
 }

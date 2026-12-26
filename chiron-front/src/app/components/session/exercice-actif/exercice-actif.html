@@ -48,44 +48,66 @@
   }
 </div>
 
-<div class="mt-2 flex items-start gap-2 paysage:mt-0">
-  <div class="min-w-0 flex-1">
-    @if (partenaires().length) {
-      <p class="mb-1.5 text-[0.9375rem] font-semibold text-action">
-        {{
-          (exercice().blockType === 'BISET' ? 'execution.biset' : 'execution.superset')
-            | t: { nom: partenaires()[0].nom }
-        }}
-      </p>
-    }
-    <h2 class="titre text-[1.625rem] text-balance wrap-anywhere lg:text-[2.25rem]">
-      {{ exercice().nom || ('execution.exerciceLibre' | t) }}
-    </h2>
-    <p class="mt-1.5 text-[0.9375rem] text-encre-douce">
-      @if (exercice().unilateral) {
-        <span class="font-medium text-encre">{{ 'execution.unCote' | t }}.</span>
-      }
-      @if (derniereFois(); as passage) {
-        {{ 'execution.derniereFois' | t: { quand: passage.quand } }}
-        {{ passage.charges.join(' ; ') }}
-      } @else if (genre() === 'force' && seance().passageConnu()) {
-        {{ 'execution.premiereFois' | t }}
-      }
-    </p>
-    @if (exercice().commentaire) {
-      <p class="mt-1.5 text-[0.9375rem] whitespace-pre-line">{{ exercice().commentaire }}</p>
-    }
-  </div>
+<div class="mt-2 flow-root paysage:mt-0">
   <button
     appBouton
     type="button"
     ton="contour"
     taille="icone"
+    class="float-right -mt-1 ml-2"
     [attr.aria-label]="'execution.options' | t: { nom: exercice().nom }"
     (click)="ouvrirLeMenu()"
   >
     <ng-icon name="phosphorDotsThree" size="1.75rem" />
   </button>
+  @if (partenaires().length) {
+    <p class="mb-1.5 text-[0.9375rem] font-semibold text-action">
+      {{
+        (exercice().blockType === 'BISET' ? 'execution.biset' : 'execution.superset')
+          | t: { nom: partenaires()[0].nom }
+      }}
+    </p>
+  }
+  <h2 class="titre text-[1.625rem] text-balance wrap-anywhere lg:text-[2.25rem]">
+    {{ exercice().nom || ('execution.exerciceLibre' | t) }}
+  </h2>
+  @if (enSalle() && seance().repere(); as repere) {
+    <button
+      type="button"
+      class="mt-1 flex min-h-8 items-center gap-1.5 text-left text-[0.9375rem] font-medium hover:text-action"
+      [attr.aria-label]="'salles.modifierRepere' | t: { repere }"
+      (click)="noterLeRepere()"
+    >
+      <ng-icon
+        name="phosphorWrench"
+        size="1.125rem"
+        class="shrink-0 text-encre-douce"
+        aria-hidden="true"
+      />
+      {{ repere }}
+    </button>
+  }
+  <p class="mt-2 text-[0.9375rem] text-encre-douce">
+    @if (exercice().unilateral) {
+      <span class="font-medium text-encre">{{ 'execution.unCote' | t }}.</span>
+    }
+    @if (derniereFois(); as passage) {
+      {{ passage.quand }}
+      {{ passage.charges.join(' ; ') }}
+    } @else if (genre() === 'force' && seance().passageConnu()) {
+      {{ 'execution.premiereFois' | t }}
+    }
+  </p>
+  @if (mieux(); as mieux) {
+    <p class="mt-1 text-sm text-encre-douce">
+      {{ 'execution.mieux' | t }}
+      <span class="font-semibold text-encre">{{ mieux.serie }}</span
+      >, {{ mieux.precision }}
+    </p>
+  }
+  @if (exercice().commentaire) {
+    <p class="mt-1.5 text-[0.9375rem] whitespace-pre-line">{{ exercice().commentaire }}</p>
+  }
 </div>
 
 @switch (genre()) {

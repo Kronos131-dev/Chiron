@@ -20,6 +20,7 @@ import com.kronos.chiron.utilisateur.model.Utilisateur;
 
 import com.kronos.chiron.sante.service.ActiviteEnrichissementService;
 import com.kronos.chiron.fitbit.service.FitbitPushService;
+import com.kronos.chiron.salle.service.SalleService;
 import com.kronos.chiron.seance.dto.ExerciceDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.dto.SerieDto;
@@ -59,6 +60,8 @@ class ProgrammeServiceTest {
     private ActiviteEnrichissementService activiteEnrichissementService;
     @Mock
     private FitbitPushService fitbitPushService;
+    @Mock
+    private SalleService salles;
 
     @Spy
     private Clock clock = Clock.system(ZoneId.of("Europe/Paris"));
@@ -131,7 +134,7 @@ class ProgrammeServiceTest {
 
     private SeanceDto seanceEnvoyee(String cle) {
         return new SeanceDto(null, "Push", null, LocalDateTime.now(clock), LocalDateTime.now(clock), 1, false, null,
-                List.of(), null, cle, null);
+                List.of(), null, cle, null, null);
     }
 
     @Test

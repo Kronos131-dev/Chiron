@@ -14,6 +14,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   phosphorArrowLeft,
   phosphorListChecks,
+  phosphorMapPin,
   phosphorMicrophone,
   phosphorPlay,
   phosphorX,
@@ -34,6 +35,7 @@ import { ExerciceForm } from '../../shared/exercise-forms';
 import { estFini, seriesFaites } from '../../shared/seance-active';
 import { chronometre } from '../../util/duration';
 import { couleurDuMetal } from '../../util/incandescence';
+import { ChoixSalle, SalleRetenue } from '../salles/choix-salle/choix-salle';
 import { ExercisePickerComponent } from '../shared/exercise-picker/exercise-picker';
 import { PartageCarte } from '../shared/partage-carte/partage-carte';
 import { ReglagesRepos } from '../shared/reglages-repos/reglages-repos';
@@ -71,6 +73,7 @@ const CHALEUR_DU_REPOS = 0.82;
     provideIcons({
       phosphorArrowLeft,
       phosphorListChecks,
+      phosphorMapPin,
       phosphorMicrophone,
       phosphorPlay,
       phosphorX,
@@ -200,6 +203,14 @@ export class Session implements OnInit, OnDestroy, GardeUnBrouillon {
       if (choix?.type === 'repos') this.reglerLeRepos();
       if (choix?.type === 'abandonner') void this.abandonner();
     });
+  }
+
+  protected choisirLaSalle(): void {
+    this.dialogue
+      .ouvrirFeuille<SalleRetenue>(ChoixSalle, { id: this.seance.salleId() })
+      .closed.subscribe((choix) => {
+        if (choix) this.seance.choisirLaSalle(choix.id);
+      });
   }
 
   protected reglerLeRepos(): void {

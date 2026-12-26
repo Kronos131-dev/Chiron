@@ -4,7 +4,12 @@ import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActiveSessionService } from '../../service/active-session.service';
 import { AuthService } from '../../service/auth.service';
-import { ChironApi, ExerciceDefinitionDto, PassagePrecedent } from '../../service/chiron-api';
+import {
+  ChironApi,
+  ExerciceDefinitionDto,
+  PassagePrecedent,
+  Salle,
+} from '../../service/chiron-api';
 import { NotificationService } from '../../service/notification.service';
 import { ReposService } from '../../service/repos.service';
 import { EvenementCoach } from '../../shared/discussion';
@@ -27,6 +32,21 @@ const MODELE = {
     { id: 32, nom: 'Dips', exerciceDefinitionId: 2, series: [serie(10, 10)] },
   ],
 };
+const ilYa = (jours: number) => new Date(Date.now() - jours * 86_400_000).toISOString();
+const TIRAGE = {
+  id: 60,
+  nomFr: 'Tirage vertical',
+  nomEn: 'Lat Pulldown',
+  typeEquipement: 'POULIE',
+} as ExerciceDefinitionDto;
+const BASIC: Salle = {
+  id: 1,
+  nom: 'Basic-Fit',
+  exercices: [{ definitionId: 60, repere: 'siège 4' }],
+  seances: 12,
+  derniereFois: '2026-12-20T18:00:00',
+};
+const BUREAU: Salle = { ...BASIC, id: 2, nom: 'Bureau', exercices: [], seances: 2 };
 const POMPES = { id: 50, nomFr: 'Pompes', nomEn: 'Push-up' } as ExerciceDefinitionDto;
 
 describe('Session', () => {
@@ -47,6 +67,7 @@ describe('Session', () => {
     getExerciceImageUrl: () => '',
     comprendreLaCommande: vi.fn(),
     parlerAuCoach: vi.fn(),
+    getSalles: vi.fn(),
   };
 
   beforeEach(() => {
@@ -59,6 +80,7 @@ describe('Session', () => {
     api.comprendreLaCommande.mockReset();
     api.parlerAuCoach.mockReset();
     api.getCatalogue.mockReset().mockReturnValue(of([]));
+    api.getSalles.mockReset().mockReturnValue(of({ salles: [], seancesSansSalle: 0 }));
     TestBed.configureTestingModule({
       imports: [Session],
       providers: [
@@ -192,6 +214,153 @@ describe('Session', () => {
     fixture.detectChanges();
 
     expect(bouton('Valider la série 1').disabled).toBe(true);
+  });
+
+  describe('dans une salle', () => {
+    const passage = (salleId: number | null, poids: number, quand: string) =>
+      ({
+        quand,
+        salleId,
+        exercice: { series: [serie(poids, 10)], charges: 1, unilateral: false },
+        chargeMax: poids,
+        meilleur1Rm: poids * 1.33,
+      }) as unknown as PassagePrecedent;
+    const chezBasic = passage(1, 70, ilYa(6));
+    const auBureau = passage(2, 45, ilYa(97));
+    const mieux = {
+      poids: 80,
+      reps: 8,
+      charges: 1,
+      unilateral: false,
+      quand: ilYa(11),
+      salleId: 1,
+    };
+
+    beforeEach(() => {
+      api.getSalles.mockReturnValue(of({ salles: [BASIC, BUREAU], seancesSansSalle: 0 }));
+      api.getCatalogue.mockReturnValue(of([TIRAGE]));
+      api.getProgrammeALancer.mockReturnValue(
+        of({
+          ...structuredClone(MODELE),
+          exercices: [
+            { id: 33, nom: 'Tirage vertical', exerciceDefinitionId: 60, series: [serie(50, 10)] },
+          ],
+        }),
+      );
+      passagePrecedent.mockReturnValue(
+        of({ ...chezBasic, parSalle: [chezBasic, auBureau], mieux }),
+      );
+    });
+
+    const texte = () => element.textContent!.replace(/\s+/g, ' ');
+
+    it('part de la salle habituelle et montre ses charges, son repère et le mieux', () => {
+      ouvrir();
+
+      expect(bouton('Basic-Fit').getAttribute('aria-label')).toBe('Salle : Basic-Fit. Changer');
+      expect(texte()).toMatch(/Dernière fois ici, .* : 70 kg × 10/);
+      expect(texte()).toContain('siège 4');
+      expect(texte()).toMatch(/Ton mieux : 80 kg × 8, /);
+    });
+
+    it('change de charges avec la salle, sans réseau, et juge le record sur place', () => {
+      ouvrir();
+      seance.choisirLaSalle(2);
+      fixture.detectChanges();
+
+      expect(texte()).toMatch(/Dernière fois ici, .* : 45 kg × 10/);
+      expect(texte()).toMatch(/Ton mieux : 80 kg × 8, .* \(Basic-Fit\)/);
+      expect(texte()).not.toContain('siège 4');
+      expect(passagePrecedent).toHaveBeenCalledOnce();
+
+      seance.regler(seance.serieActive()!, { poids: 70 });
+      fixture.detectChanges();
+      expect(texte()).toContain('Passer à 45 kg');
+      seance.suivreLeConseil();
+      expect(seance.courant()!.series[0].poids).toBe(45);
+      seance.regler(seance.serieActive()!, { poids: 50 });
+      fixture.detectChanges();
+
+      toucher('Valider la série 1');
+      expect(seance.courant()!.series[0].record).toBe(true);
+    });
+
+    it('part de la charge d’ici quand le programme a gardé celle d’une autre salle', () => {
+      const auBureauHier = passage(2, 45, ilYa(1));
+      passagePrecedent.mockReturnValue(
+        of({ ...auBureauHier, parSalle: [auBureauHier, chezBasic], mieux }),
+      );
+      api.getProgrammeALancer.mockReturnValue(
+        of({
+          ...structuredClone(MODELE),
+          exercices: [
+            { id: 33, nom: 'Tirage vertical', exerciceDefinitionId: 60, series: [serie(45, 10)] },
+          ],
+        }),
+      );
+      ouvrir();
+      expect(seance.courant()!.series[0].poids).toBe(70);
+
+      seance.choisirLaSalle(2);
+      fixture.detectChanges();
+      expect(seance.courant()!.series[0].poids).toBe(45);
+
+      seance.regler(seance.serieActive()!, { poids: 70 });
+      fixture.detectChanges();
+      expect(seance.courant()!.series[0].poids).toBe(70);
+    });
+
+    it('ajoute un exercice avec la charge d’ici, sauf si elle date de trois mois', () => {
+      ouvrir();
+      seance.choisirLaSalle(2);
+      seance.ajouter(TIRAGE);
+      expect(seance.exercices().at(-1)!.series[0].poids).toBe(70);
+
+      passagePrecedent.mockReturnValue(
+        of({ ...chezBasic, parSalle: [chezBasic, passage(2, 50, ilYa(20))], mieux }),
+      );
+      seance.ajouter(TIRAGE);
+      expect(seance.exercices().at(-1)!.series[0].poids).toBe(50);
+    });
+
+    it('ne parle ni de record ni de progression dans une salle nouvelle', () => {
+      api.getSalles.mockReturnValue(
+        of({ salles: [{ ...BUREAU, id: 3, nom: 'Neuve' }, BASIC], seancesSansSalle: 0 }),
+      );
+      ouvrir();
+
+      expect(texte()).toMatch(/Jamais noté ici. Basic-Fit, .* : 70 kg × 10/);
+      expect(seance.conseil()).toBeNull();
+      seance.regler(seance.serieActive()!, { poids: 200 });
+      fixture.detectChanges();
+      toucher('Valider la série 1');
+      expect(seance.courant()!.series[0].record).toBe(false);
+    });
+
+    it('enregistre la séance dans la salle choisie, retrouvée après un redémarrage', () => {
+      ouvrir();
+      seance.choisirLaSalle(2);
+      expect(JSON.parse(localStorage.getItem('chiron.activeSession')!).salleId).toBe(2);
+
+      seance.enregistrer({ toutesLesSeries: true, exercicesDuModele: false }).subscribe();
+
+      expect(envoi(0).salleId).toBe(2);
+      expect(TestBed.inject(ActiveSessionService).salleChoisie()).toBeUndefined();
+    });
+
+    it('respecte un « sans salle » et ne propose pas de salle pour une sortie dehors', () => {
+      ouvrir();
+      seance.choisirLaSalle(null);
+      fixture.detectChanges();
+      expect(bouton('Choisir une salle')).toBeDefined();
+      expect(seance.salleId()).toBeNull();
+
+      TestBed.inject(ActiveSessionService).salleChoisie.set(undefined);
+      seance.changer(seance.courant()!.id, { cardioType: 'COURSE_EXTERIEUR' });
+      fixture.detectChanges();
+      expect(seance.salleId()).toBeNull();
+      expect(bouton('Basic-Fit')).toBeUndefined();
+    });
   });
 
   describe('fin de séance', () => {
@@ -437,6 +606,28 @@ describe('Session', () => {
       expect(annulables()).toHaveLength(0);
 
       expect(api.comprendreLaCommande).not.toHaveBeenCalled();
+    });
+
+    it('ajoute à la voix avec la charge de la salle choisie', async () => {
+      const passage = (salleId: number, poids: number) =>
+        ({
+          quand: ilYa(6),
+          salleId,
+          exercice: { series: [serie(poids, 10)] },
+        }) as never;
+      api.getSalles.mockReturnValue(of({ salles: [BUREAU], seancesSansSalle: 0, habituelle: 2 }));
+      api.getCatalogue.mockReturnValue(of([TIRAGE]));
+      passagePrecedent.mockReturnValue(
+        of({ ...(passage(1, 70) as object), parSalle: [passage(1, 70), passage(2, 45)] }),
+      );
+      api.comprendreLaCommande.mockReturnValue(
+        comprise(action('AJOUTER_EXERCICE', { nom: 'Tirage vertical', definitionId: TIRAGE.id })),
+      );
+      ouvrir();
+
+      await dicter('ajoute du tirage vertical');
+
+      expect(seance.exercices().at(-1)!.series[0].poids).toBe(45);
     });
 
     it('applique tout de suite un exercice reconnu, mais fait vérifier un exercice douteux', async () => {

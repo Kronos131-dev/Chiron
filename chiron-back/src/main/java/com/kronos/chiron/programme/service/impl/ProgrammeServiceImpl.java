@@ -3,6 +3,7 @@ package com.kronos.chiron.programme.service.impl;
 import com.kronos.chiron.programme.dto.ApercuExerciceDto;
 import com.kronos.chiron.programme.dto.PropositionSeanceDto;
 import com.kronos.chiron.programme.service.ProgrammeService;
+import com.kronos.chiron.salle.service.SalleService;
 
 import java.time.Clock;
 
@@ -64,6 +65,7 @@ public class ProgrammeServiceImpl implements ProgrammeService {
     private final UtilisateurRepository utilisateurRepository;
     private final ExerciceDefinitionRepository exerciceDefinitionRepository;
     private final CardioCalorieService cardioCalorieService;
+    private final SalleService salles;
     private final ActiviteEnrichissementService activiteEnrichissementService;
     private final FitbitPushService fitbitPushService;
     private final CourseTraceRepository courseTraceRepository;
@@ -150,6 +152,9 @@ public class ProgrammeServiceImpl implements ProgrammeService {
         if (!isUpdate && seance.isHistorique()) {
             seance.setModeleId(modeleAppartenant(seanceDto.modeleId(), targetUser));
         }
+        if (seance.isHistorique()) {
+            salles.sienne(targetUser.getId(), seanceDto.salleId()).ifPresent(seance::setSalleId);
+        }
 
         if (seanceDto.exercices() != null) {
             int position = 0;
@@ -222,6 +227,7 @@ public class ProgrammeServiceImpl implements ProgrammeService {
                     .collect(Collectors.toSet());
             if (!usedDefinitionIds.isEmpty()) {
                 exerciceDefinitionRepository.incrementUsageCount(usedDefinitionIds);
+                salles.completerAvec(saved);
             }
         }
 

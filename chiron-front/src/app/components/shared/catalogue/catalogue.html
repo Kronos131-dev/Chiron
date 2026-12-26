@@ -48,6 +48,21 @@
   </button>
 </search>
 
+@if (salle(); as salle) {
+  @if (salle.exercices.length) {
+    <button
+      type="button"
+      class="mb-3 inline-flex min-h-11 max-w-full items-center gap-2 rounded-full px-4 font-semibold transition-colors"
+      [class]="dansLaSalle() ? 'bg-encre text-fond' : 'bg-surface-haute hover:bg-white/12'"
+      [attr.aria-pressed]="dansLaSalle()"
+      (click)="dansLaSalle.set(!dansLaSalle())"
+    >
+      <ng-icon name="phosphorMapPin" size="1.125rem" class="shrink-0" aria-hidden="true" />
+      <span class="truncate">{{ salle.nom }}</span>
+    </button>
+  }
+}
+
 @if (accueil()) {
   @if (!selection() && duJour(); as exercice) {
     <section

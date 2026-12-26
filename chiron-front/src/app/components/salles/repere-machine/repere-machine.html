@@ -1,0 +1,28 @@
+<app-feuille [titre]="donnees.exercice">
+  <form (submit)="noter($event, repere.value)">
+    <app-champ [libelle]="'salles.repere' | t" [aide]="'salles.repereAide' | t">
+      <input
+        #repere
+        appSaisie
+        type="text"
+        maxlength="120"
+        autocomplete="off"
+        enterkeyhint="done"
+        [placeholder]="'salles.reperePh' | t"
+        [value]="donnees.repere ?? ''"
+      />
+    </app-champ>
+    <button appBouton type="submit" class="mt-5 w-full">{{ 'common.save' | t }}</button>
+  </form>
+  @if (donnees.retirable) {
+    <button
+      appBouton
+      type="button"
+      ton="discret"
+      class="mt-1 w-full text-erreur"
+      (click)="retirer()"
+    >
+      {{ 'salles.retirerExercice' | t }}
+    </button>
+  }
+</app-feuille>

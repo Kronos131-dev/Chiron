@@ -195,7 +195,7 @@ class EvaluationDesModelesTest {
 
     private Verdict jugerSeance(CasSeance cas, SeanceAffichee affichee, Utilisateur athlete) {
         CommandeSeanceDto rendue = commandes.comprendre(athlete.getUsername(), new CommandeSeanceRequest(cas.phrase(),
-                affichee.courant(), affichee.exercices(), null, cas.langue()));
+                affichee.courant(), affichee.exercices(), null, cas.langue(), null));
         List<String> ecarts = new ArrayList<>();
         if (cas.question() != rendue.question())
             ecarts.add(cas.question() ? "question non vue" : "prise pour une question");

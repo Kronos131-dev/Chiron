@@ -131,6 +131,7 @@ export class ProvisionsService {
     );
     if (!toutDeSuite && this.seancesFraiches(empreinte)) return exercices;
     await this.toutLire([
+      this.api.getSalles(),
       ...seances.map(({ id }) => this.api.getProgrammeById(athlete, String(id))),
       ...[...exercices].filter((id) => id !== null).map((id) => this.api.getPassagePrecedent(id)),
     ]);

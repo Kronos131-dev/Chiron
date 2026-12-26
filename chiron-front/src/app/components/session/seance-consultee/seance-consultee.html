@@ -77,6 +77,19 @@
           @if (date()) {
             <p class="mt-2 text-encre-douce first-letter:uppercase">{{ date() }}</p>
           }
+          @if (enSalle()) {
+            <button
+              type="button"
+              class="mt-1 flex min-h-11 max-w-full items-center gap-1.5 self-start text-encre-douce hover:text-encre"
+              [attr.aria-label]="
+                salle() ? ('salles.changer' | t: { nom: salle()!.nom }) : ('salles.indiquer' | t)
+              "
+              (click)="choisirLaSalle()"
+            >
+              <ng-icon name="phosphorMapPin" size="1.125rem" class="shrink-0" aria-hidden="true" />
+              <span class="truncate">{{ salle()?.nom ?? ('salles.indiquer' | t) }}</span>
+            </button>
+          }
           <dl class="mt-5 flex flex-wrap gap-x-8 gap-y-4">
             @for (chiffre of chiffres(); track chiffre.cle) {
               <div class="flex flex-col-reverse">

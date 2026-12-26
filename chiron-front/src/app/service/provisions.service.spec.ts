@@ -30,6 +30,7 @@ describe('ProvisionsService', () => {
     getPropositions: vi.fn(),
     getProgrammeById: vi.fn(),
     getPassagePrecedent: vi.fn(),
+    getSalles: vi.fn(() => of({ salles: [], seancesSansSalle: 0 })),
     getFiches: vi.fn(),
     getCatalogue: vi.fn(),
     adresseDeLaFiche: (id: number) => `/exercices/${id}`,

@@ -63,6 +63,28 @@ describe('Catalogue', () => {
     expect(liens).toEqual(['/exercice/1', '/exercice/2']);
   });
 
+  it('se limite aux exercices de la salle, et revient à tous', () => {
+    ouvrir(true);
+    fixture.componentRef.setInput('salle', {
+      id: 1,
+      nom: 'Basic-Fit',
+      exercices: [{ definitionId: 2, repere: null }],
+    });
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Squat à la barre');
+
+    bouton('Basic-Fit').click();
+    fixture.detectChanges();
+
+    expect(element.textContent).toContain('Développé couché');
+    expect(element.textContent).not.toContain('Squat à la barre');
+    expect(bouton('Basic-Fit').getAttribute('aria-pressed')).toBe('true');
+
+    bouton('Basic-Fit').click();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Squat à la barre');
+  });
+
   it('filtre sur le muscle touché et revient à la liste complète', () => {
     ouvrir();
 

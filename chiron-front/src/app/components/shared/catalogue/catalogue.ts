@@ -17,13 +17,14 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   phosphorCheck,
   phosphorMagnifyingGlass,
+  phosphorMapPin,
   phosphorPlus,
   phosphorSlidersHorizontal,
   phosphorX,
 } from '@ng-icons/phosphor-icons/regular';
 import { phosphorPlayFill } from '@ng-icons/phosphor-icons/fill';
 import { CatalogueService } from '../../../service/catalogue.service';
-import { ExerciceCatalogue } from '../../../service/chiron-api';
+import { ExerciceCatalogue, Salle } from '../../../service/chiron-api';
 import { DialogueService } from '../../../service/dialogue.service';
 import { ExamenService } from '../../../service/examen.service';
 import { LocalizePipe, TranslatePipe } from '../../../service/translate.pipe';
@@ -64,6 +65,7 @@ const AVANCE_DE_CHARGEMENT = '600px';
     provideIcons({
       phosphorCheck,
       phosphorMagnifyingGlass,
+      phosphorMapPin,
       phosphorPlayFill,
       phosphorPlus,
       phosphorSlidersHorizontal,
@@ -76,15 +78,23 @@ const AVANCE_DE_CHARGEMENT = '600px';
 export class Catalogue implements OnInit {
   readonly selection = input(false, { transform: booleanAttribute });
   readonly choisis = input<number[]>([]);
+  readonly salle = input<Salle | null>(null);
   readonly choisir = output<ExerciceCatalogue>();
 
   protected readonly filtres = signal<Filtres>(AUCUN_FILTRE);
   protected readonly groupes = GROUPES;
   protected readonly imageDuMuscle = imageDuMuscle;
 
-  protected readonly resultats = computed(() => filtrer(this.catalogue.fiches(), this.filtres()));
+  protected readonly dansLaSalle = signal(false);
+  protected readonly fiches = computed(() => {
+    const salle = this.dansLaSalle() ? this.salle() : null;
+    if (!salle) return this.catalogue.fiches();
+    const faisables = new Set(salle.exercices.map(({ definitionId }) => definitionId));
+    return this.catalogue.fiches().filter(({ element }) => faisables.has(element.id));
+  });
+  protected readonly resultats = computed(() => filtrer(this.fiches(), this.filtres()));
   protected readonly total = computed(() => this.resultats().length);
-  protected readonly accueil = computed(() => estVide(this.filtres()));
+  protected readonly accueil = computed(() => estVide(this.filtres()) && !this.dansLaSalle());
   protected readonly nombreDeFiltres = computed(() => nombreDeFiltres(this.filtres()));
   protected readonly affiches = computed(() => this.resultats().slice(0, this.limite()));
 
@@ -129,6 +139,7 @@ export class Catalogue implements OnInit {
 
   protected toutEffacer(): void {
     this.filtres.set(AUCUN_FILTRE);
+    this.dansLaSalle.set(false);
   }
 
   protected ouvrirFiltres(): void {

@@ -9,6 +9,8 @@ import com.kronos.chiron.nutrition.dto.PeseeDto;
 import com.kronos.chiron.nutrition.service.JournalAlimentaireService;
 import com.kronos.chiron.nutrition.service.PeseeService;
 import com.kronos.chiron.programme.service.ProgrammeService;
+import com.kronos.chiron.salle.dto.SalleDto;
+import com.kronos.chiron.salle.service.SalleService;
 import com.kronos.chiron.seance.dto.ExerciceDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
@@ -40,6 +42,7 @@ class RetourEnArriere {
     private final PeseeService pesees;
     private final RecoveryService recuperation;
     private final MemoryNoteService notes;
+    private final SalleService salles;
 
     void revenir(Long utilisateurId, Retour retour) {
         Utilisateur utilisateur = utilisateurs.findById(utilisateurId)
@@ -63,6 +66,7 @@ class RetourEnArriere {
                 exigerInchange(username, r.avant().id(), r.apres());
                 programmes.sauvegarderProgramme(username, r.avant());
             }
+            case Retour.SalleEnregistree r -> remettreLaSalle(username, r);
         }
     }
 
@@ -102,6 +106,17 @@ class RetourEnArriere {
         EtatDuJourDto actuel = recuperation.lire(utilisateur, retour.apres().date());
         if (!actuel.equals(retour.apres())) throw changeDepuis();
         recuperation.remettre(utilisateur, retour.avant());
+    }
+
+    private void remettreLaSalle(String username, Retour.SalleEnregistree retour) {
+        SalleDto actuelle = salles.lire(username).salles().stream()
+                .filter(salle -> salle.id().equals(retour.salleId())).findFirst()
+                .orElseThrow(RetourEnArriere::changeDepuis);
+        boolean utilisee = retour.creee() && actuelle.seances() > 0;
+        if (utilisee || !actuelle.exercices().equals(retour.apres())) throw changeDepuis();
+        if (retour.creee()) salles.supprimer(username, retour.salleId());
+        else
+            salles.remettre(username, retour.salleId(), retour.avant());
     }
 
     private void exigerInchange(String username, Long programmeId, SeanceDto attendu) {

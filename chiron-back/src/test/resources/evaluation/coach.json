@@ -583,5 +583,15 @@
   },
   {
     "demande": "Merci chef !"
+  },
+  {
+    "demande": "À Basic-Fit je peux faire le squat à la barre et le développé couché à la barre, retiens-le",
+    "outils": [
+      "enregistrerSalle"
+    ],
+    "carte": [
+      "(?i)basic",
+      "(?i)squat"
+    ]
   }
 ]

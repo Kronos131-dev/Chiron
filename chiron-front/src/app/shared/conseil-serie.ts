@@ -4,7 +4,7 @@ import { ExerciceForm, SerieForm } from './exercise-forms';
 import { FicheDeCharge, chargesDe, facteur, unRepMax } from './soulevement';
 
 export interface ConseilDeSerie {
-  raison: 'reussi' | 'facile' | 'dur';
+  raison: 'reussi' | 'facile' | 'dur' | 'salle';
   repsFaites: number;
   poids: number;
   reps: number;
@@ -20,6 +20,7 @@ type Contexte = {
   serie: SerieForm | undefined;
   fiche: FicheDeCharge | null;
   passage: PassagePrecedent | null;
+  chargeDAilleurs?: boolean;
   suitUnModele: boolean;
 };
 
@@ -61,13 +62,16 @@ function selonLaSerieFaite(
 }
 
 function selonLaDerniereFois(
-  { exercice, fiche, passage, suitUnModele }: Contexte,
+  { exercice, fiche, passage, chargeDAilleurs, suitUnModele }: Contexte,
   { poids, reps }: SerieForm,
 ): ConseilDeSerie | null {
   const series = passage?.exercice.series ?? [];
   const reference = series[0];
   if (!reference?.poids || facteur(passage!.exercice) !== facteur(exercice)) return null;
   const repsFaites = Math.min(...series.map((serie) => serie.reps ?? 0));
+  if (chargeDAilleurs && Math.abs(poids! - reference.poids) > reference.poids * VARIATION_MAX) {
+    return { raison: 'salle', repsFaites, poids: reference.poids, reps: reps! };
+  }
   const reussi =
     series.every((serie) => serie.poids === reference.poids) &&
     repsFaites >= reps! &&

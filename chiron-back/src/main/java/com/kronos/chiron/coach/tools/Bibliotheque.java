@@ -1,5 +1,6 @@
 package com.kronos.chiron.coach.tools;
 
+import com.kronos.chiron.exercice.dto.ExerciceCatalogueDto;
 import com.kronos.chiron.exercice.dto.ExerciceDefinitionDto;
 import com.kronos.chiron.exercice.service.ExerciceDefinitionService;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
 import static com.kronos.chiron.core.recherche.Rapprochement.motsUtiles;
 import static com.kronos.chiron.core.recherche.Rapprochement.normaliser;
 import static java.util.stream.Collectors.joining;
+import static java.util.stream.Collectors.toMap;
 
 @Component
 @RequiredArgsConstructor
@@ -50,6 +52,14 @@ class Bibliotheque {
         return fiche.nomFr() != null ? fiche.nomFr() : fiche.nomEn();
     }
 
+    static String enUneLigne(ExerciceCatalogueDto fiche) {
+        String noms = Stream.of(fiche.nomFr(), fiche.nomEn()).filter(Objects::nonNull).distinct()
+                .collect(joining(" / "));
+        String traits = Stream.of(fiche.musclePrincipal(), fiche.typeEquipement(), fiche.mouvement())
+                .filter(Objects::nonNull).map(Ecrits::enClair).collect(joining(", "));
+        return "#" + fiche.id() + " " + noms + (traits.isEmpty() ? "" : " — " + traits);
+    }
+
     static boolean porteExactement(ExerciceDefinitionDto fiche, String nom) {
         if (identifiant(nom).filter(fiche.id()::equals).isPresent()) return true;
         List<String> cherches = motsUtiles(normaliser(nom));
@@ -75,6 +85,11 @@ class Bibliotheque {
 
         ExerciceDefinitionDto exiger(String nom) {
             return parDemande.computeIfAbsent(nom, Bibliotheque.this::exiger);
+        }
+
+        Map<Long, String> noms() {
+            return parDemande.values().stream()
+                    .collect(toMap(ExerciceDefinitionDto::id, Bibliotheque::nom, (nom, memeNom) -> nom));
         }
 
         String rapprochements() {

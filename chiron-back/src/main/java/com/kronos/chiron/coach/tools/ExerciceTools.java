@@ -9,6 +9,7 @@ import com.kronos.chiron.exercice.model.NiveauDifficulte;
 import com.kronos.chiron.exercice.model.TypeEquipement;
 import com.kronos.chiron.exercice.service.EffortMusculaire;
 import com.kronos.chiron.exercice.service.ExerciceDefinitionService;
+import com.kronos.chiron.salle.service.SalleService;
 import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
@@ -36,10 +37,8 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
-import java.util.stream.Stream;
 
 import static com.kronos.chiron.coach.tools.Ecrits.enClair;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.badRequest;
@@ -61,6 +60,7 @@ class ExerciceTools implements Outillage {
     private final SeanceRepository seances;
     private final ExerciceDefinitionService exercices;
     private final RecuperationService recuperation;
+    private final SalleService salles;
     private final Athletes athletes;
     private final Clock clock;
 
@@ -80,7 +80,8 @@ class ExerciceTools implements Outillage {
         int detailles = Ecrits.fenetre(nbPassages, PASSAGES_PAR_DEFAUT, PASSAGES_MAX);
         StringBuilder texte = new StringBuilder(EcritureSeance.nom(faits.getFirst())).append(", ")
                 .append(faits.size() == PASSAGES_MAX ? "au moins " : "").append(faits.size()).append(" passage(s) :");
-        faits.stream().limit(detailles).forEach(e -> texte.append("\n- ").append(passage(e)));
+        Map<Long, String> lieux = lieux(athlete, faits.getFirst());
+        faits.stream().limit(detailles).forEach(e -> texte.append("\n- ").append(passage(e, lieux)));
         ajouterLeRecord(texte, faits);
         ProgressionExercice.tendance(termines).ifPresent(t -> texte.append("\nTendance sur ").append(t.passages())
                 .append(" passages : ").append(Ecrits.dixieme(t.ancienne())).append(" → ")
@@ -89,7 +90,10 @@ class ExerciceTools implements Outillage {
                 .append("."));
         if (!termines.isEmpty() && !estCardio(termines.getFirst())) {
             texte.append("\nProchaine fois : ").append(ProgressionExercice.prochaineFois(termines.getFirst()))
-                    .append(".");
+                    .append(lieu(termines.getFirst(), lieux)).append(".");
+        }
+        if (!lieux.isEmpty()) {
+            texte.append("\nSur une machine ou une poulie, les charges ne se comparent qu'au sein d'une même salle.");
         }
         return Resultat.lu(texte.toString());
     }
@@ -159,7 +163,7 @@ class ExerciceTools implements Outillage {
         if (retenus.isEmpty()) return "Aucun exercice ne correspond.";
         int masques = retenus.size() - LISTE_MAX;
         return retenus.size() + " exercices, du plus au moins pratiqué :\n"
-                + retenus.stream().limit(LISTE_MAX).map(ExerciceTools::enUneLigne).collect(joining("\n"))
+                + retenus.stream().limit(LISTE_MAX).map(Bibliotheque::enUneLigne).collect(joining("\n"))
                 + (masques > 0 ? "\n… et " + masques + " autres : ajoute un critère." : "");
     }
 
@@ -199,8 +203,20 @@ class ExerciceTools implements Outillage {
                 : " Charge notée autrement ce jour-là : " + EcritureSeance.nom(record) + ".";
     }
 
-    private static String passage(Exercice exercice) {
-        return Ecrits.jour(exercice.getSeance().getStartTime().toLocalDate())
+    private Map<Long, String> lieux(Utilisateur athlete, Exercice exercice) {
+        return exercice.getDefinition() != null && exercice.getDefinition().getTypeEquipement() != null
+                && exercice.getDefinition().getTypeEquipement().changeSelonLaSalle()
+                        ? salles.noms(athlete.getId())
+                        : Map.of();
+    }
+
+    private static String lieu(Exercice exercice, Map<Long, String> lieux) {
+        Long salle = exercice.getSeance().getSalleId();
+        return salle == null || !lieux.containsKey(salle) ? "" : " à « " + lieux.get(salle) + " »";
+    }
+
+    private static String passage(Exercice exercice, Map<Long, String> lieux) {
+        return Ecrits.jour(exercice.getSeance().getStartTime().toLocalDate()) + lieu(exercice, lieux)
                 + (exercice.getSeance().getEndTime() == null ? " (séance en cours)" : "") + " : "
                 + EcritureSeance.series(exercice)
                 + (Ecrits.estVide(exercice.getCommentaire()) ? "" : " — " + exercice.getCommentaire().strip());
@@ -225,13 +241,6 @@ class ExerciceTools implements Outillage {
         if (e.typeEquipement() != null) traits.add(enClair(e.typeEquipement()));
         if (e.difficulte() != null) traits.add(enClair(e.difficulte()));
         return "#" + e.id() + " " + Bibliotheque.nom(e) + (traits.isEmpty() ? "" : " — " + String.join(", ", traits));
-    }
-
-    private static String enUneLigne(ExerciceCatalogueDto e) {
-        String noms = Stream.of(e.nomFr(), e.nomEn()).filter(Objects::nonNull).distinct().collect(joining(" / "));
-        String traits = Stream.of(e.musclePrincipal(), e.typeEquipement(), e.mouvement()).filter(Objects::nonNull)
-                .map(Ecrits::enClair).collect(joining(", "));
-        return "#" + e.id() + " " + noms + (traits.isEmpty() ? "" : " — " + traits);
     }
 
     private static String fiche(ExerciceDefinitionDto e) {

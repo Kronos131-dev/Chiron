@@ -18,6 +18,7 @@ interface StoredSession {
   interactive: boolean;
   note?: string;
   toucheeLe?: number;
+  salleId?: number | null;
 }
 
 /**
@@ -50,6 +51,9 @@ export class ActiveSessionService {
   readonly interactive = signal(false);
 
   readonly note = signal('');
+
+  // WHY: trois états. Rien de choisi suit la salle habituelle, `null` est un « sans salle » voulu.
+  readonly salleChoisie = signal<number | null | undefined>(undefined);
 
   private toucheeLe = 0;
 
@@ -92,6 +96,7 @@ export class ActiveSessionService {
     this.startedAt.set(nowAsLocalDateTime());
     this.interactive.set(interactive);
     this.note.set(note);
+    this.salleChoisie.set(undefined);
     this.snapshot();
   }
 
@@ -109,6 +114,7 @@ export class ActiveSessionService {
       interactive: this.interactive(),
       note: this.note(),
       toucheeLe: this.toucheeLe,
+      salleId: this.salleChoisie(),
     };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -125,6 +131,7 @@ export class ActiveSessionService {
     this.startedAt.set(null);
     this.interactive.set(false);
     this.note.set('');
+    this.salleChoisie.set(undefined);
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -151,6 +158,7 @@ export class ActiveSessionService {
         this.startedAt.set(data.startedAt ?? null);
         this.interactive.set(data.interactive === true);
         this.note.set(data.note ?? '');
+        this.salleChoisie.set(data.salleId);
         this.toucheeLe = data.toucheeLe ?? 0;
       }
     } catch {

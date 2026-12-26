@@ -74,6 +74,7 @@ module-local Spring configuration (`nutrition/configuration/OlympusDbConfig`).
 | `coach/` | the AI coach — `agent/` (the loop and the instructions), `tools/` (the catalogue shared with MCP), `service/` (context, conversations, notes, undo), `controller/` (stream) |
 | `mcp/` | the same tools for an external assistant: protocol, OAuth, read-only access, ready-made prompts |
 | `journalier/` | `EtatJournalier` and `RecoveryService` |
+| `salle/` | the gyms of an athlete and what each one offers; `seance.salle_id` ties a session to one. Loads on `MACHINE` and `POULIE` only compare within a gym (`TypeEquipement.changeSelonLaSalle`) |
 | `performance/` | `PerformanceRecord`, `PerformanceTier`, 1RM and tiers |
 | `agora/` | the social listing |
 | `stats/` | server-side aggregation for the statistics screen |
@@ -168,7 +169,7 @@ One catalogue of tools, two callers: the coach in the app and an external assist
 
 ## Database
 
-Migrations in `src/main/resources/db/migration/`, named `V<n>__snake_case.sql`, currently V0 to V88.
+Migrations in `src/main/resources/db/migration/`, named `V<n>__snake_case.sql`, currently V0 to V89.
 `ddl-auto: validate` — an entity field without a migration fails startup. V34 to V36 were deleted
 after having run in production, which is why `spring.flyway.ignore-migration-patterns: "*:missing"` is
 set. **An applied migration is never edited**; a hook blocks it. Apply the `add-flyway-migration`

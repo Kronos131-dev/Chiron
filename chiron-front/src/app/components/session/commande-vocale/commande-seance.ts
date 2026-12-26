@@ -19,6 +19,7 @@ import {
 import { completer, reponseAttendue } from '../../../shared/discussion';
 import { SerieForm } from '../../../shared/exercise-forms';
 import { cleUnique } from '../../../shared/nutrition';
+import { passageEnSalle } from '../../../shared/passage-en-salle';
 import { decrireLaSeance } from '../../../shared/seance-active';
 import { cleUnitePoids } from '../../../shared/soulevement';
 import { CommandeLocale, lireCommande } from '../../../util/commande-serie';
@@ -142,6 +143,7 @@ export class CommandeSeance {
           })),
         conseil: this.conseil(),
         langue: this.i18n.lang(),
+        salleId: this.seance.salleId(),
       })
       .subscribe({
         next: (comprise) => this.recevoir(phrase, comprise),
@@ -295,14 +297,16 @@ export class CommandeSeance {
     if (!fiches.length) return of(new Map());
     return forkJoin(
       fiches.map((fiche) =>
-        this.seance
-          .passageDe(fiche.id)
-          .pipe(
-            map((passage): [number, ExerciceConnu] => [
-              fiche.id,
-              { fiche, passage, nom: this.i18n.pick(fiche.nomFr, fiche.nomEn) },
-            ]),
-          ),
+        this.seance.passageDe(fiche.id).pipe(
+          map((passage): [number, ExerciceConnu] => [
+            fiche.id,
+            {
+              fiche,
+              passage: passageEnSalle(passage, this.seance.salleId()).depart,
+              nom: this.i18n.pick(fiche.nomFr, fiche.nomEn),
+            },
+          ]),
+        ),
       ),
     ).pipe(map((connus) => new Map(connus)));
   }

@@ -5,6 +5,7 @@ import com.kronos.chiron.seance.model.Serie;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -27,6 +28,8 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
     default Optional<Seance> findEnCours(Long utilisateurId) {
         return findFirstByUtilisateurIdAndHistoriqueTrueAndEndTimeIsNullOrderByStartTimeDesc(utilisateurId);
     }
+
+    Optional<Seance> findByIdAndUtilisateurIdAndHistoriqueTrue(Long id, Long utilisateurId);
 
     Optional<Seance> findByUtilisateurIdAndCleEnvoi(Long utilisateurId, String cleEnvoi);
 
@@ -156,6 +159,44 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
               AND s.modeleId IS NULL AND s.utilisateur.id = :utilisateurId
             """)
     List<SeanceTitre> findTitresCompletesSansModele(@Param("utilisateurId") Long utilisateurId);
+
+    @Query("""
+            SELECT s.salleId AS salleId, CAST(COUNT(s) AS integer) AS seances, MAX(s.startTime) AS derniereFois
+            FROM Seance s
+            WHERE s.historique = true AND s.salleId IS NOT NULL AND s.utilisateur.id = :utilisateurId
+            GROUP BY s.salleId
+            """)
+    List<FrequentationDeSalle> findFrequentations(@Param("utilisateurId") Long utilisateurId);
+
+    @Query("""
+            SELECT s.salleId FROM Seance s
+            WHERE s.historique = true AND s.salleId IS NOT NULL AND s.utilisateur.id = :utilisateurId
+            ORDER BY s.startTime DESC
+            """)
+    List<Long> findSallesRecentes(@Param("utilisateurId") Long utilisateurId, Limit limite);
+
+    @Query("""
+            SELECT COUNT(s) FROM Seance s
+            WHERE s.historique = true AND s.salleId IS NULL AND s.utilisateur.id = :utilisateurId
+              AND EXISTS (SELECT e.id FROM Exercice e LEFT JOIN e.definition d WHERE e.seance = s
+                          AND (d.cardioType IS NULL OR d.cardioType <> COURSE_EXTERIEUR))
+            """)
+    int compterSansSalle(@Param("utilisateurId") Long utilisateurId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            UPDATE Seance s SET s.salleId = :salleId
+            WHERE s.historique = true AND s.salleId IS NULL AND s.utilisateur.id = :utilisateurId
+              AND EXISTS (SELECT e.id FROM Exercice e LEFT JOIN e.definition d WHERE e.seance = s
+                          AND (d.cardioType IS NULL OR d.cardioType <> COURSE_EXTERIEUR))
+            """)
+    int rattacherSansSalle(@Param("utilisateurId") Long utilisateurId, @Param("salleId") Long salleId);
+
+    @Query("""
+            SELECT DISTINCT e.definition.id FROM Exercice e JOIN e.seance s
+            WHERE s.historique = true AND s.salleId = :salleId AND e.definition IS NOT NULL
+            """)
+    List<Long> findDefinitionsFaitesDans(@Param("salleId") Long salleId);
 
     // WHY: le push vers Google Health tourne en @Async, donc sans session Hibernate : lire
     // seance.getUtilisateur().getUsername() y déclenche une LazyInitializationException. Cette

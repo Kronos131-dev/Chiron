@@ -1,6 +1,7 @@
 package com.kronos.chiron.seance.service.impl;
 
 import com.kronos.chiron.fitbit.service.FitbitPushService;
+import com.kronos.chiron.salle.service.SalleService;
 import com.kronos.chiron.sante.service.ActiviteEnrichissementService;
 import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.model.Seance;
@@ -26,6 +27,7 @@ public class ClotureSeanceServiceImpl implements ClotureSeanceService {
     private final SeanceRepository seances;
     private final ActiviteEnrichissementService enrichissement;
     private final FitbitPushService montre;
+    private final SalleService salles;
     private final Clock clock;
 
     // WHY: une séance s'écrit avant le moindre exercice. Abandonnée en route, elle laisserait une
@@ -42,6 +44,7 @@ public class ClotureSeanceServiceImpl implements ClotureSeanceService {
         Exercice dernier = seance.getExercices().getLast();
         if (dernier.getEndTime() == null) dernier.setEndTime(maintenant);
         seances.save(seance);
+        salles.completerAvec(seance);
         enrichissement.planifierEnrichissement(seance);
         if (DureeSeance.de(seance).isPresent()) pousserApresCommit(seance.getId());
     }
@@ -60,6 +63,7 @@ public class ClotureSeanceServiceImpl implements ClotureSeanceService {
         LocalDateTime maintenant = LocalDateTime.now(clock);
         seance.setEndTime(fin.isAfter(maintenant) ? maintenant : fin);
         seances.save(seance);
+        salles.completerAvec(seance);
     }
 
     // WHY: le push est @Async. Lancé avant le commit, son fil d'exécution ne verrait ni la fin de la

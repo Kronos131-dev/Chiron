@@ -2,7 +2,12 @@ import { A11yModule } from '@angular/cdk/a11y';
 import { Component, computed, effect, input, output } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorPencilSimple, phosphorX } from '@ng-icons/phosphor-icons/regular';
-import { ChironApi, ExerciceCatalogue, ExerciceDefinitionDto } from '../../../service/chiron-api';
+import {
+  ChironApi,
+  ExerciceCatalogue,
+  ExerciceDefinitionDto,
+  Salle,
+} from '../../../service/chiron-api';
 import { intercepterRetourNatif } from '../../../service/plateforme';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { ExerciceForm } from '../../../shared/exercise-forms';
@@ -20,6 +25,7 @@ export class ExercisePickerComponent {
   readonly open = input.required<boolean>();
   readonly addedExercises = input<ExerciceForm[]>([]);
   readonly remplace = input<string | null>(null);
+  readonly salle = input<Salle | null>(null);
 
   readonly closeRequest = output<void>();
   readonly addFromDefinition = output<ExerciceDefinitionDto>();

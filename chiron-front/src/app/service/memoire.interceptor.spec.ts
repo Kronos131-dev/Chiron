@@ -130,6 +130,17 @@ describe('memoireInterceptor', () => {
     http.post(`${environment.apiUrl}/programmes?username=alice`, {}).subscribe();
     serveur.expectOne(`${environment.apiUrl}/programmes?username=alice`).flush({});
     expect(memoire.lesSeancesOntChange).toHaveBeenCalledOnce();
+
+    const salles = `${environment.apiUrl}/salles`;
+    http.put(`${salles}/3/exercices/7`, {}).subscribe();
+    serveur.expectOne(`${salles}/3/exercices/7`).flush({});
+    expect(memoire.lesSeancesOntChange).toHaveBeenCalledOnce();
+
+    http.put(`${salles}/seances/12`, {}).subscribe();
+    serveur.expectOne(`${salles}/seances/12`).flush({});
+    http.post(`${salles}/3/anciennes-seances`, {}).subscribe();
+    serveur.expectOne(`${salles}/3/anciennes-seances`).flush({});
+    expect(memoire.lesSeancesOntChange).toHaveBeenCalledTimes(3);
   });
 
   it('ne garde pas une réponse déjà rangée ailleurs', async () => {

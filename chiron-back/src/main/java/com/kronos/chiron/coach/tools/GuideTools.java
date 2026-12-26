@@ -39,7 +39,10 @@ class GuideTools implements Outillage {
                 """
                         Pendant une séance, tu coches tes séries à l'écran ou tu parles au micro : « 8 à 80 », « pareil », « annule la \
                         dernière ». Les phrases simples sont comprises sur le téléphone, même sans réseau. Une question sur ta séance passe \
-                        aussi par le micro.""");
+                        aussi par le micro.
+                        La salle s'affiche sous le titre, et se change d'un geste. Sur une machine ou une poulie, tes dernières charges \
+                        sont celles de cette salle, avec ton mieux toutes salles à côté. Mes salles, dans les réglages, garde les \
+                        exercices faisables dans chacune et le repère de chaque machine.""");
 
         GUIDES.put(Partie.ANNALES,
                 "Les Annales (icône livre dans le menu) regroupent toutes tes séances réellement effectuées,\n" +
@@ -111,8 +114,9 @@ class GuideTools implements Outillage {
                 """
                         La page Assistants, dans les réglages, relie Chiron à un assistant externe plus puissant. Il lit et écrit dans \
                         le même carnet, et convient aux bilans de plusieurs mois, à la construction d'un cycle complet, à l'analyse d'une \
-                        vidéo de mouvement ou à une séance bâtie sur les machines que tu photographies. Tu copies l'adresse de Chiron, tu l'ajoutes dans l'assistant, puis tu autorises l'accès. Tu peux \
-                        le limiter à la lecture et le retirer à tout moment.""");
+                        vidéo de mouvement ou à une séance bâtie sur les machines que tu photographies. Tu copies l'adresse de Chiron, \
+                        tu l'ajoutes dans l'assistant, puis tu autorises l'accès. Tu peux le limiter à la lecture et le retirer à tout \
+                        moment.""");
     }
 
     @Tool("Explique une partie de l'application. À appeler avant de répondre à une question sur son fonctionnement.")

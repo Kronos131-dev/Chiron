@@ -6,7 +6,10 @@ import com.kronos.chiron.coach.tools.Acces.Nature;
 import com.kronos.chiron.coach.tools.Resultat.Carte;
 import com.kronos.chiron.exercice.dto.ExerciceDefinitionDto;
 import com.kronos.chiron.exercice.model.ExerciceDefinition;
+import com.kronos.chiron.exercice.model.TypeEquipement;
 import com.kronos.chiron.exercice.persistence.ExerciceDefinitionRepository;
+import com.kronos.chiron.salle.dto.SalleDto;
+import com.kronos.chiron.salle.service.SalleService;
 import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.model.Serie;
@@ -64,18 +67,25 @@ class SeanceTools implements Outillage {
     private final ExerciceDefinitionRepository definitions;
     private final Bibliotheque bibliotheque;
     private final ClotureSeanceService cloture;
+    private final SalleService salles;
     private final Athletes athletes;
     private final Clock clock;
 
     @Tool("Ouvre une séance vide. Inutile avant enregistrerSeries, qui l'ouvre au besoin : à n'appeler que si l'athlète annonce sa séance ou lui donne un titre.")
     @Acces(value = Nature.ECRITURE, titre = "Démarrer une séance")
-    public Resultat demarrerSeance(@ToolMemoryId Tour tour, @P("Titre court, ex. Push ou Jambes") String titre) {
+    public Resultat demarrerSeance(@ToolMemoryId Tour tour, @P("Titre court, ex. Push ou Jambes") String titre,
+            @P(value = "Nom de la salle où il s'entraîne, s'il le dit", required = false) String salle) {
         refuserSiSurLeTelephone(tour);
         if (Ecrits.estVide(titre)) throw badRequest("Donne un titre à la séance.");
         Utilisateur athlete = athletes.de(tour);
+        Optional<SalleDto> lieu = Optional.ofNullable(salle).filter(nom -> !nom.isBlank())
+                .map(nom -> Salles.exiger(salles, athlete.getUsername(), nom));
         seances.findEnCours(athlete.getId()).ifPresent(cloture::abandonner);
-        Seance seance = seances.saveAndFlush(nouvelle(athlete, titre.strip()));
-        return Resultat.ecrit("Séance « " + seance.getTitre() + " » démarrée.",
+        Seance nouvelle = nouvelle(athlete, titre.strip());
+        lieu.map(SalleDto::id).ifPresent(nouvelle::setSalleId);
+        Seance seance = seances.saveAndFlush(nouvelle);
+        return Resultat.ecrit("Séance « " + seance.getTitre() + " » démarrée"
+                + lieu.map(choisie -> " à « " + choisie.nom() + " »").orElse("") + ".",
                 new Carte("Séance « " + seance.getTitre() + " » démarrée", List.of()),
                 new Retour.SeanceDemarree(seance.getId()));
     }
@@ -270,15 +280,27 @@ class SeanceTools implements Outillage {
     }
 
     private String derniereFois(Utilisateur athlete, Exercice exercice) {
-        return precedents(athlete, exercice).stream().findFirst()
-                .map(e -> " La fois précédente (" + Ecrits.jour(e.getSeance().getStartTime().toLocalDate()) + ") : "
+        List<Exercice> precedents = precedents(athlete, exercice);
+        Optional<Exercice> comparable = comparables(precedents, exercice).stream().findFirst();
+        String debut = comparable.isPresent() ? " La fois précédente (" : " Première fois dans cette salle. Ailleurs (";
+        return comparable.or(() -> precedents.stream().findFirst())
+                .map(e -> debut + Ecrits.jour(e.getSeance().getStartTime().toLocalDate()) + ") : "
                         + EcritureSeance.series(e) + ".")
                 .orElse("");
     }
 
+    private static List<Exercice> comparables(List<Exercice> precedents, Exercice exercice) {
+        Long salle = exercice.getSeance().getSalleId();
+        TypeEquipement materiel = exercice.getDefinition() == null
+                ? null
+                : exercice.getDefinition().getTypeEquipement();
+        if (salle == null || materiel == null || !materiel.changeSelonLaSalle()) return precedents;
+        return precedents.stream().filter(e -> salle.equals(e.getSeance().getSalleId())).toList();
+    }
+
     private String comparer(Utilisateur athlete, Exercice exercice) {
         String ligne = "- " + EcritureSeance.nom(exercice) + " : " + EcritureSeance.series(exercice);
-        List<Exercice> precedents = precedents(athlete, exercice);
+        List<Exercice> precedents = comparables(precedents(athlete, exercice), exercice);
         if (precedents.isEmpty()) return ligne;
         double aujourdhui = Soulevement.meilleur1Rm(exercice, Soulevement.facteur(exercice));
         double record = ProgressionExercice.record(precedents)

@@ -81,6 +81,14 @@
           {{ 'exCard.replace' | t }}
         </button>
       </li>
+      @if (donnees.enSalle) {
+        <li>
+          <button type="button" class="ligne-menu" (click)="noterLeRepere()">
+            <ng-icon name="phosphorWrench" size="1.375rem" aria-hidden="true" />
+            {{ 'salles.noterRepere' | t }}
+          </button>
+        </li>
+      }
       @if (exercice.definitionId) {
         <li>
           <button type="button" class="ligne-menu" (click)="voirLaFiche()">

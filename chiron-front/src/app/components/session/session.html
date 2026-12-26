@@ -26,9 +26,26 @@
       >
         <ng-icon name="phosphorArrowLeft" size="1.5rem" />
       </button>
-      <h1 class="min-w-0 flex-1 truncate text-lg font-bold">
-        {{ seance.titre() || ('session.title' | t) }}
-      </h1>
+      <div class="relative min-w-0 flex-1">
+        <h1 class="truncate text-lg leading-tight font-bold">
+          {{ seance.titre() || ('session.title' | t) }}
+        </h1>
+        @if (!seance.seulementDehors()) {
+          <button
+            type="button"
+            class="flex max-w-full items-center gap-1 text-[0.9375rem] leading-tight text-encre-douce before:absolute before:-inset-y-1.5 before:inset-x-0 hover:text-encre"
+            [attr.aria-label]="
+              seance.salle()
+                ? ('salles.changer' | t: { nom: seance.salle()!.nom })
+                : ('salles.choisir' | t)
+            "
+            (click)="choisirLaSalle()"
+          >
+            <ng-icon name="phosphorMapPin" size="1rem" class="shrink-0" aria-hidden="true" />
+            <span class="truncate">{{ seance.salle()?.nom ?? ('salles.indiquer' | t) }}</span>
+          </button>
+        }
+      </div>
       <span class="chiffres text-2xl font-bold" [attr.aria-label]="'execution.duree' | t">{{
         temps()
       }}</span>
@@ -268,6 +285,7 @@
   [open]="selecteurOuvert()"
   [addedExercises]="ajoutes()"
   [remplace]="(dicteARemplacer() ?? aRemplacer())?.nom ?? null"
+  [salle]="seance.salle()"
   (closeRequest)="fermerLeSelecteur()"
   (addFromDefinition)="ajouter($event)"
   (addCustom)="ajouter(null)"

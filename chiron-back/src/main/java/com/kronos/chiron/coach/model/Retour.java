@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.kronos.chiron.journalier.dto.EtatDuJourDto;
 import com.kronos.chiron.nutrition.dto.LigneRetireeDto;
+import com.kronos.chiron.salle.dto.SalleExerciceDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 
 import java.time.LocalDate;
@@ -23,7 +24,8 @@ import java.util.List;
         @JsonSubTypes.Type(value = Retour.NoteAjoutee.class, name = "NOTE_AJOUTEE"),
         @JsonSubTypes.Type(value = Retour.NoteOubliee.class, name = "NOTE_OUBLIEE"),
         @JsonSubTypes.Type(value = Retour.ProgrammeCree.class, name = "PROGRAMME_CREE"),
-        @JsonSubTypes.Type(value = Retour.ProgrammeModifie.class, name = "PROGRAMME_MODIFIE")})
+        @JsonSubTypes.Type(value = Retour.ProgrammeModifie.class, name = "PROGRAMME_MODIFIE"),
+        @JsonSubTypes.Type(value = Retour.SalleEnregistree.class, name = "SALLE_ENREGISTREE")})
 public sealed interface Retour {
 
     record SeanceDemarree(Long seanceId) implements Retour {
@@ -58,6 +60,10 @@ public sealed interface Retour {
     }
 
     record ProgrammeModifie(SeanceDto avant, SeanceDto apres) implements Retour {
+    }
+
+    record SalleEnregistree(Long salleId, boolean creee, List<SalleExerciceDto> avant,
+            List<SalleExerciceDto> apres) implements Retour {
     }
 
     record SerieNotee(Long id, double poids, int reps) {

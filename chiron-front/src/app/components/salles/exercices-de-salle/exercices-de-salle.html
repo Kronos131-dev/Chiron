@@ -1,0 +1,39 @@
+<header class="flex items-center gap-2 px-5 pt-[calc(var(--encoche)+0.75rem)] pb-1 lg:px-12">
+  <h2 tabindex="-1" class="titre min-w-0 flex-1 truncate py-1 text-2xl outline-none">
+    {{ 'salles.choisirExercices' | t }}
+  </h2>
+  <button
+    appBouton
+    type="button"
+    ton="contour"
+    taille="icone"
+    [attr.aria-label]="'common.close' | t"
+    (click)="fermer()"
+  >
+    <ng-icon name="phosphorX" size="1.25rem" />
+  </button>
+</header>
+<div class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 lg:px-12">
+  <app-catalogue
+    class="mx-auto max-w-6xl pb-32"
+    selection
+    [style.--haut-du-catalogue]="'0px'"
+    [choisis]="ranges()"
+    (choisir)="basculer($event)"
+  />
+</div>
+@if (ranges().length; as nombre) {
+  <footer
+    class="absolute inset-x-0 bottom-0 flex justify-center px-5 pb-[calc(1.25rem+var(--barre-gestuelle))]"
+  >
+    <button
+      appBouton
+      type="button"
+      taille="geant"
+      class="w-full max-w-md shadow-[var(--ombre)]"
+      (click)="fermer()"
+    >
+      {{ (nombre === 1 ? 'catalogue.terminerUn' : 'catalogue.terminer') | t: { nombre: nombre } }}
+    </button>
+  </footer>
+}

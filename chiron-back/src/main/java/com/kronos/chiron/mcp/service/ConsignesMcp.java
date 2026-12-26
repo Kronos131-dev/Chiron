@@ -20,12 +20,16 @@ public final class ConsignesMcp {
             demande des photos. Pour les retrouver, appelle chercherExercices avec le matériel (MACHINE, POULIE…) et \
             sans nom : il rend toute la liste. Reconnais chaque machine à son mouvement, pas au nom écrit dessus, et \
             désigne-la ensuite par son identifiant « #456 ». Si aucune fiche ne correspond, dis-le.
+            Salles : lireSalles donne les exercices déjà connus de chaque salle. Lis-le avant de demander des photos. \
+            Sur une machine ou une poulie, une charge ne vaut que dans sa salle : ne la reporte pas telle quelle \
+            ailleurs.
             Une douleur signalée relève d'un professionnel de santé.
             """;
     private static final String ECRIRE = """
             Écrire : ce que l'utilisateur dit avoir fait, mangé ou pesé s'enregistre tout de suite. Chaque écriture \
             rend un numéro d'action ; annulerAction la défait. Pour un outil destructif, décris le changement et \
-            attends son accord. Conserve le bilan d'une vidéo avec enregistrerBilanMouvement.
+            attends son accord. Conserve le bilan d'une vidéo avec enregistrerBilanMouvement, et les machines \
+            reconnues dans une salle avec enregistrerSalle, une fois son nom connu.
             Repas (photo, voix ou texte) : identifie chaque aliment et estime sa masse telle que servie, huile et \
             sauces comprises, puis appelle enregistrerRepas une seule fois. La table ne contient que des aliments \
             bruts, crus ou secs : pour un aliment pesé cuit, passe cuit=true et l'outil convertit. Pour un plat \

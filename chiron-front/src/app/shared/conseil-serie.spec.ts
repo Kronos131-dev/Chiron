@@ -34,7 +34,7 @@ function passage(series: Serie[], charges = 1): PassagePrecedent {
 function conseil(
   forme: ExerciceForm,
   avant: PassagePrecedent | null = null,
-  { fiche = BARRE, suitUnModele = false } = {},
+  { fiche = BARRE, suitUnModele = false, chargeDAilleurs = false } = {},
 ) {
   return conseillerLaSerie({
     exercice: forme,
@@ -42,6 +42,7 @@ function conseil(
     fiche,
     passage: avant,
     suitUnModele,
+    chargeDAilleurs,
   });
 }
 
@@ -100,6 +101,21 @@ describe('conseillerLaSerie', () => {
 
     expect(conseil(exercice([[5, 100]]), cinqParCinq)).toBeNull();
     expect(conseil(exercice([[5, 100]]), cinqParCinq, { suitUnModele: true })?.poids).toBe(102.5);
+  });
+
+  it('offers the load of this gym when the planned one comes from another', () => {
+    const ici = passage([
+      [10, 120],
+      [8, 120],
+    ]);
+
+    expect(conseil(exercice([[10, 160]]), ici, { chargeDAilleurs: true })).toMatchObject({
+      raison: 'salle',
+      poids: 120,
+      reps: 10,
+    });
+    expect(conseil(exercice([[10, 160]]), ici)).toBeNull();
+    expect(conseil(exercice([[10, 130]]), ici, { chargeDAilleurs: true })).toBeNull();
   });
 
   it.each<[string, ExerciceForm, PassagePrecedent | null]>([

@@ -97,6 +97,37 @@ export interface PassagePrecedent {
   chargeMax: number;
   meilleur1Rm: number;
   repsSansCharge?: number;
+  salleId?: number | null;
+  parSalle?: PassagePrecedent[] | null;
+  mieux?: MeilleureSerie | null;
+}
+
+export interface MeilleureSerie {
+  poids: number;
+  reps: number;
+  charges: number;
+  unilateral: boolean;
+  quand: string;
+  salleId: number | null;
+}
+
+export interface ExerciceDeSalle {
+  definitionId: number;
+  repere: string | null;
+}
+
+export interface Salle {
+  id: number;
+  nom: string;
+  exercices: ExerciceDeSalle[];
+  seances: number;
+  derniereFois: string | null;
+}
+
+export interface MesSalles {
+  salles: Salle[];
+  seancesSansSalle: number;
+  habituelle: number | null;
 }
 
 export interface ExerciceEnregistre {
@@ -162,6 +193,7 @@ export interface SeanceDictee {
   }[];
   conseil: string | null;
   langue: string;
+  salleId: number | null;
 }
 
 export interface CommandeComprise {
@@ -220,6 +252,7 @@ export interface Exercise {
 export class ChironApi {
   private apiUrl = environment.apiUrl;
   private readonly nutrition = `${this.apiUrl}/nutrition`;
+  private readonly salles = `${this.apiUrl}/salles`;
 
   /**
    * Initializes the API service.
@@ -311,6 +344,38 @@ export class ChironApi {
       this.adresseDuPassage(definitionId),
       deMemoireDabord({ sansTrainer: true }),
     );
+  }
+
+  getSalles(): Observable<MesSalles> {
+    return this.http.get<MesSalles>(this.salles, deMemoireDabord({ sansTrainer: true }));
+  }
+
+  creerSalle(nom: string): Observable<Salle> {
+    return this.http.post<Salle>(this.salles, { nom });
+  }
+
+  renommerSalle(id: number, nom: string): Observable<Salle> {
+    return this.http.put<Salle>(`${this.salles}/${id}`, { nom });
+  }
+
+  supprimerSalle(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.salles}/${id}`);
+  }
+
+  rangerExercice(id: number, definitionId: number, repere: string | null): Observable<Salle> {
+    return this.http.put<Salle>(`${this.salles}/${id}/exercices/${definitionId}`, { repere });
+  }
+
+  retirerExercice(id: number, definitionId: number): Observable<Salle> {
+    return this.http.delete<Salle>(`${this.salles}/${id}/exercices/${definitionId}`);
+  }
+
+  rattacherLesAnciennesSeances(id: number): Observable<Salle> {
+    return this.http.post<Salle>(`${this.salles}/${id}/anciennes-seances`, null);
+  }
+
+  situerLaSeance(seanceId: number, salleId: number | null): Observable<void> {
+    return this.http.put<void>(`${this.salles}/seances/${seanceId}`, { salleId });
   }
 
   private adresseDuPassage(definitionId: number): string {
