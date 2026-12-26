@@ -164,7 +164,6 @@ export interface Developpe extends Couchage {
   coudes?: Triplet;
   prise?: Triplet;
   priseEnBas?: Triplet;
-  poussee?: number;
   verticale?: boolean;
   descendu?: number;
   unBras?: Bras;
@@ -187,7 +186,6 @@ export function presser({
   coudes = [1, -0.35, 0.25],
   prise = PRONATION,
   priseEnBas = prise,
-  poussee = 0.018,
   verticale = false,
   descendu = 0,
   unBras,
@@ -196,14 +194,13 @@ export function presser({
   const [enBas, enHaut] = etendue(ecart);
   const auRepos = installer(dossier, couchage);
   const [toucheY, toucheZ] = surLeThorax(auRepos, touche);
-  const [demiCarrure, epauleY, epauleZ] = lEpaule(auRepos);
+  const versLeHaut = Math.cos(((auRepos.penche ?? 0) + (auRepos.dos ?? 0)) / EN_DEGRES);
+  const [demiCarrure, epauleY, epauleZ] = lEpaule(auRepos, versLeHaut);
   const hautZ = verticale ? toucheZ : epauleZ + arrivee;
   const portee = BRAS_TENDU ** 2 - (enHaut - demiCarrure) ** 2 - (hautZ - epauleZ) ** 2;
   const hautY = epauleY + Math.sqrt(portee) + 0.004;
   const basY = toucheY - descendu;
   return (part, montee = true) => {
-    const elan = montee ? Math.sin(Math.PI * Math.min(1, part * 1.6)) * poussee : 0;
-    const pose = installer(dossier, { ...couchage, recul: elan });
     const versLEpaule = montee
       ? selon(part, 0, (0.4 * crochet) / 0.72, crochet, 0.93, 1)
       : selon(part, 0, 0.34, 0.6, 0.82, 1);
@@ -212,13 +209,13 @@ export function presser({
       melanger(basY, hautY, part),
       melanger(toucheZ, hautZ, versLEpaule),
     ];
-    const sousLaMain = coudeSous(main, lEpaule(pose), [0, 1, 0]);
+    const sousLaMain = coudeSous(main, lEpaule(auRepos), [0, 1, 0]);
     const bras: Bras = {
       main,
       coude: melangerLesAxes(sousLaMain, coudes, part ** 2),
       prise: melangerLesAxes(priseEnBas, prise, part),
     };
-    return { ...pose, bras, ...(unBras && { brasDroit: unBras }) };
+    return { ...auRepos, bras, ...(unBras && { brasDroit: unBras }) };
   };
 }
 
@@ -281,7 +278,6 @@ export const BANCS = differer({
       pont: 18,
       touche: [0.05, 0.208],
       verticale: true,
-      poussee: 0,
     }),
   developpeCoucheSerreGuide: () =>
     surLeBancAvec({
@@ -290,7 +286,6 @@ export const BANCS = differer({
       touche: [0.02, 0.206],
       coudes: [0.6, -0.5, 0.8],
       verticale: true,
-      poussee: 0,
     }),
   developpeIncline: () =>
     surLeBancAvec(
@@ -309,7 +304,7 @@ export const BANCS = differer({
     ),
   developpeInclineGuide: () =>
     surLeBancAvec(
-      { dossier: INCLINE, pont: 10, touche: [0.115, 0.206], verticale: true, poussee: 0 },
+      { dossier: INCLINE, pont: 10, touche: [0.115, 0.206], verticale: true },
       { azimut: 64 },
     ),
   developpeDecline: () =>
@@ -317,7 +312,6 @@ export const BANCS = differer({
       dossier: DECLINE,
       pont: 14,
       touche: [0.02, 0.206],
-      poussee: 0,
     }),
   developpeDeclineLarge: () =>
     surLeBancAvec({
@@ -325,7 +319,6 @@ export const BANCS = differer({
       pont: 14,
       ecart: 0.5,
       touche: [0.02, 0.206],
-      poussee: 0,
     }),
   developpeDeclineHalteres: () =>
     surLeBancAvec({
@@ -333,7 +326,6 @@ export const BANCS = differer({
       dossier: DECLINE,
       pont: 10,
       touche: [0.03, 0.2],
-      poussee: 0,
     }),
   developpeDeclineGuide: () =>
     surLeBancAvec({
@@ -341,7 +333,6 @@ export const BANCS = differer({
       pont: 10,
       touche: [0.05, 0.206],
       verticale: true,
-      poussee: 0,
     }),
   developpeALaGorge: () =>
     surLeBancAvec({
@@ -349,7 +340,6 @@ export const BANCS = differer({
       ecart: 0.5,
       touche: [0.15, 0.17],
       crochet: 0.9,
-      poussee: 0,
     }),
   developpeNeutre: () =>
     surLeBancAvec({
