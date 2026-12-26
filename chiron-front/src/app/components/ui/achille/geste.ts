@@ -83,6 +83,14 @@ export interface Passage {
   pose: Pose;
 }
 
+export type MouvementCompte = 'traction' | 'pompe' | 'squat';
+
+export interface Compte {
+  mouvement: MouvementCompte;
+  repetition: number;
+  total: number;
+}
+
 export interface Cle {
   pose: Pose;
   duree: number;
@@ -93,6 +101,14 @@ export interface Cle {
   suite?: boolean;
   balistique?: boolean;
   coupe?: boolean;
+  compte?: Compte;
+}
+
+export type Attelage = 'corde' | 'etrier' | 'triangle' | 'poignees' | 'barre';
+
+export interface Leviers {
+  forme: 'sagittal' | 'potence' | 'laterale';
+  colonne?: number;
 }
 
 export interface Geste {
@@ -103,7 +119,10 @@ export interface Geste {
   ancreUnique?: boolean;
   sansColonne?: boolean;
   sousLesPieds?: boolean;
+  attelage?: Attelage;
   pivot?: Triplet;
+  leviers?: Leviers;
+  barreCoudee?: boolean;
   decor?: Decor[];
   azimut?: number;
   disques?: number;

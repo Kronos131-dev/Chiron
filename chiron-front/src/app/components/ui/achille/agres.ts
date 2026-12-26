@@ -18,7 +18,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import { Attache, Charge, Decor, Geste, Lieu, Porte } from './geste';
+import { Attache, Attelage, Charge, Decor, Geste, Leviers, Lieu, Porte } from './geste';
 import { Cote, CorpsPose, Triplet } from './pose';
 
 const A_PORTEE_DU_CORPS = 1.9;
@@ -47,11 +47,38 @@ const RAYONS_DE_ROUE = 7;
 const DEMI_POIGNEE_DE_CORDE = 0.075;
 const ONDES_SUR_LA_CORDE = 9.5;
 const BASSIN_DE_NAGE = [1.9, 3];
+const DEMI_POIGNEE = 0.065;
+const RAYON_DU_COUSSIN = 0.036;
+const HORS_DU_COUDE = 0.095;
+const BRIN_DE_CORDE = 0.31;
+const HAUTEUR_DU_TRIANGLE = 0.13;
+const HAUTEUR_DES_POIGNEES = 0.11;
+const DEBORD_DE_LA_BARRE = 0.1;
+
+const DEMI_BARRE_EZ: readonly [number, number][] = [
+  [0.06, 0],
+  [0.165, -0.034],
+  [0.315, 0.034],
+  [0.37, 0],
+  [0.95, 0],
+];
+const COUDES_DE_LA_BARRE_EZ: readonly (readonly [number, number])[] = [
+  ...DEMI_BARRE_EZ.map(([x, y]) => [-x, y] as const).reverse(),
+  ...DEMI_BARRE_EZ,
+];
 
 const tournerAutourDeX = (degres: number) =>
   new Quaternion().setFromAxisAngle(DROITE, MathUtils.degToRad(degres));
 
+// WHY: les pieds s'ouvrent sur le plateau d'une presse, le plateau, lui, reste d'équerre avec le siège.
+function sansTravers(rotation: Quaternion): Quaternion {
+  const dessus = HAUT.clone().applyQuaternion(rotation).setX(0).normalize();
+  return new Quaternion().setFromUnitVectors(HAUT, dessus);
+}
+
 type Suivi = (corps: CorpsPose) => void;
+type MainPosee = CorpsPose['mains'][Cote];
+type Accessoire = (mains: CorpsPose['mains'], milieu: Vector3, versLAncre: Vector3) => Vector3;
 
 // WHY: une barre tenue d'une seule main n'a pas de seconde prise pour lui donner sa direction : elle
 // suit alors l'axe du poing, remis à l'horizontale puisque la charge s'équilibre de part et d'autre.
@@ -321,7 +348,7 @@ export class Agres {
     return ({ os, mains }, versLeBati) => {
       const { position, rotation } = os.get('thorax')!;
       const surLeBuste = (y: number, z: number) =>
-        new Vector3(signe * 0.15, y, z).applyQuaternion(rotation).add(position);
+        new Vector3(signe * 0.165, y, z).applyQuaternion(rotation).add(position);
       coussin.position.copy(surLeBuste(0.29, -0.01));
       coussin.quaternion
         .copy(rotation)
@@ -343,13 +370,16 @@ export class Agres {
     return piece;
   }
 
-  private barre(): Group {
+  private barre(coudee = false): Group {
     const barre = new Group();
     this.groupe.add(barre);
-    this.rouler(
-      this.piece(new CylinderGeometry(0.0142, 0.0142, 1.9, 16), this.matieres.acier, barre),
-      0,
-    );
+    if (coudee) this.couderLeFut(barre);
+    else {
+      this.rouler(
+        this.piece(new CylinderGeometry(0.0142, 0.0142, 1.9, 16), this.matieres.acier, barre),
+        0,
+      );
+    }
     for (const cote of [-1, 1]) {
       this.rouler(
         this.piece(new CylinderGeometry(0.025, 0.025, 0.24, 18), this.matieres.acier, barre),
@@ -373,6 +403,20 @@ export class Agres {
       }
     }
     return barre;
+  }
+
+  private couderLeFut(barre: Group): void {
+    COUDES_DE_LA_BARRE_EZ.slice(1).forEach(([x, y], rang) => {
+      const [avantX, avantY] = COUDES_DE_LA_BARRE_EZ[rang];
+      const longueur = Math.hypot(x - avantX, y - avantY) + 0.006;
+      const troncon = this.piece(
+        new CylinderGeometry(0.0142, 0.0142, longueur, 16),
+        this.matieres.acier,
+        barre,
+      );
+      troncon.position.set((x + avantX) / 2, (y + avantY) / 2, 0);
+      troncon.rotation.z = Math.atan2(y - avantY, x - avantX) - Math.PI / 2;
+    });
   }
 
   // WHY: vu de profil, le disque le plus proche cache l'épaule et la nuque, ce qu'on vient justement
@@ -545,16 +589,22 @@ export class Agres {
       charge === 'sangles' ||
       charge === 'anneaux'
     ) {
+      if (charge === 'poulie' && geste.attelage) {
+        this.atteler(geste.attelage, geste.ancre ?? [0, 2.1, 0.8], !!geste.sansColonne);
+        return;
+      }
       this.relier(charge, porte, geste);
       return;
     }
     if (charge === 'levier' && geste.pivot) {
-      this.articuler(geste.pivot);
+      if (geste.leviers) this.articulerDeCote(geste.pivot, geste.leviers);
+      else this.articuler(geste.pivot);
       return;
     }
     if (charge === 'barre' || charge === 'levier' || charge === 'guidee') {
-      const barre = this.barre();
-      this.tenirADeuxMains(barre, 0);
+      const barre = this.barre(geste.barreCoudee);
+      if (geste.barreCoudee) this.tenirLaBarreCoudee(barre);
+      else this.tenirADeuxMains(barre, 0);
       if (charge === 'guidee') this.guider(barre);
       return;
     }
@@ -662,6 +712,20 @@ export class Agres {
       objet.position.copy(milieu);
       objet.position.z += recul;
       objet.quaternion.setFromUnitVectors(DROITE, axe);
+    });
+  }
+
+  // WHY: les poignées d'une barre EZ sont inclinées. Sa rotation n'est donc pas libre : le plan de ses
+  // coudes est celui que dessinent les deux pouces.
+  private tenirLaBarreCoudee(barre: Group): void {
+    const base = new Matrix4();
+    this.suivis.push((corps) => {
+      const { milieu, axe } = ligneDeLaBarre(corps);
+      const pouce = corps.mains.G.axe;
+      const dessus = pouce.clone().addScaledVector(axe, -pouce.dot(axe)).normalize();
+      base.makeBasis(axe, dessus, new Vector3().crossVectors(axe, dessus));
+      barre.position.copy(milieu);
+      barre.quaternion.setFromRotationMatrix(base);
     });
   }
 
@@ -781,6 +845,197 @@ export class Agres {
     }
     const x2 = Math.abs(x);
     this.tige(0.024, this.matieres.fonte)(new Vector3(-x2, y, z), new Vector3(x2, y, z));
+  }
+
+  // WHY: sur une vraie machine, le bras tourne à côté du corps et seule la poignée rentre vers la main.
+  // Un bras tiré droit du pivot à la main passerait au travers de l'avant-bras.
+  private articulerDeCote([x, y, z]: Triplet, { forme, colonne }: Leviers): void {
+    if (forme === 'laterale') this.articulerAuxCoudes([x, y, z]);
+    else this.articulerJusquAuxMains([x, y, z], forme, colonne === undefined);
+    if (colonne === undefined) return;
+    this.tige(0.024, this.matieres.fonte)(new Vector3(-x, y, z), new Vector3(x, y, z));
+    this.tige(0.024, this.matieres.fonte)(new Vector3(0, y, z), new Vector3(0, y, colonne));
+    this.tige(0.034, this.matieres.fonte)(new Vector3(0, y, colonne), new Vector3(0, 0, colonne));
+  }
+
+  private articulerJusquAuxMains(
+    [x, y, z]: Triplet,
+    forme: 'sagittal' | 'potence',
+    surMontants: boolean,
+  ): void {
+    for (const cote of COTES) {
+      const signe = cote === 'G' ? 1 : -1;
+      const pivot = new Vector3(x * signe, y, z);
+      const bras = this.tige(0.022, this.matieres.fonte);
+      const renvoi = this.tige(0.022, this.matieres.fonte);
+      const poignee = this.tige(0.0165, this.matieres.acier);
+      const axe = this.piece(new CylinderGeometry(0.05, 0.05, 0.09, 24), this.matieres.acier);
+      axe.position.copy(pivot);
+      if (forme === 'sagittal') this.rouler(axe, pivot.x);
+      if (surMontants) {
+        this.tige(0.03, this.matieres.fonte)(pivot, pivot.clone().setY(0));
+      }
+      this.suivis.push(({ mains }) => {
+        const { prise, axe: pouce } = mains[cote];
+        const demi = pouce.clone().multiplyScalar(DEMI_POIGNEE);
+        if (forme === 'potence') {
+          if (demi.y < 0) demi.negate();
+          const haut = prise.clone().add(demi);
+          const angle = haut.clone().setY(y);
+          bras(pivot, angle);
+          renvoi(angle, haut);
+          poignee(prise.clone().sub(demi), haut);
+          return;
+        }
+        const deTravers = Math.abs(pouce.x) > 0.7;
+        if (demi.x * signe < 0) demi.negate();
+        const bout = prise.clone().add(demi);
+        const angle = bout.clone().setX(pivot.x);
+        bras(pivot, angle);
+        renvoi(angle, deTravers ? angle : bout);
+        poignee(prise.clone().sub(demi), deTravers ? angle : bout);
+      });
+    }
+  }
+
+  // WHY: à la machine à élévations, la charge appuie sur l'extérieur du bras, près du coude. Le levier
+  // tourne derrière l'épaule et passe au large ; la main tient une poignée mais ne porte rien.
+  private articulerAuxCoudes([x, y, z]: Triplet): void {
+    for (const cote of COTES) {
+      const signe = cote === 'G' ? 1 : -1;
+      const pivot = new Vector3(x * signe, y, z);
+      const levier = this.tige(0.022, this.matieres.fonte);
+      const axe = this.tige(0.016, this.matieres.fonte);
+      const coussin = this.tige(RAYON_DU_COUSSIN, this.matieres.cuir);
+      const renvoi = this.tige(0.012, this.matieres.fonte);
+      const poignee = this.tige(0.0165, this.matieres.acier);
+      this.suivis.push(({ mains, os }) => {
+        const coude = os.get(`avantHaut${cote}`)!.position;
+        const { x: dx, y: dy } = coude.clone().sub(os.get(`brasHaut${cote}`)!.position);
+        const dehors = new Vector3(-dy * signe, dx * signe, 0).normalize();
+        const lieu = coude.clone().addScaledVector(dehors, HORS_DU_COUDE);
+        const auPivot = lieu.clone().setZ(z);
+        const { prise, axe: pouce } = mains[cote];
+        const devant = lieu.clone().setZ(prise.z);
+        levier(pivot, auPivot);
+        axe(auPivot, devant);
+        coussin(lieu.clone().setZ(coude.z - 0.03), lieu.clone().setZ(coude.z + 0.15));
+        renvoi(devant, prise);
+        poignee(
+          prise.clone().addScaledVector(pouce, -DEMI_POIGNEE),
+          prise.clone().addScaledVector(pouce, DEMI_POIGNEE),
+        );
+      });
+    }
+  }
+
+  // WHY: une poulie n'a qu'un câble. Il s'arrête à un mousqueton, et c'est l'accessoire (corde,
+  // étrier en V, triangle ou barre) qui rejoint les deux mains.
+  private atteler(attelage: Attelage, [x, y, z]: Triplet, sansColonne: boolean): void {
+    const ancre = new Vector3(x, y, z);
+    const cable = this.tige(0.006, this.matieres.acier);
+    const mousqueton = this.piece(new SphereGeometry(0.014, 14, 10), this.matieres.acier);
+    const socle = this.piece(new BoxGeometry(0.1, 0.13, 0.1), this.matieres.fonte);
+    socle.position.copy(ancre);
+    if (!sansColonne) {
+      const colonne = ancre.clone().setZ(z + Math.sign(z || 1) * 0.09);
+      this.tige(0.028, this.matieres.fonte)(colonne.clone().setY(0), colonne.clone().setY(2.25));
+    }
+    const suivre = {
+      corde: () => this.nouerLaCorde(),
+      etrier: () => this.poserLEtrier(),
+      triangle: () => this.poserLeTriangle(),
+      poignees: () => this.suspendreLesPoignees(),
+      barre: () => this.poserLaBarreDeTirage(),
+    }[attelage]();
+    this.suivis.push(({ mains }) => {
+      const milieu = mains.G.prise.clone().add(mains.D.prise).multiplyScalar(0.5);
+      const versLAncre = ancre.clone().sub(milieu).normalize();
+      const noeud = suivre(mains, milieu, versLAncre);
+      mousqueton.position.copy(noeud);
+      cable(ancre, noeud);
+    });
+  }
+
+  private nouerLaCorde(): Accessoire {
+    const brins = COTES.map(() => this.tige(0.0125, this.matieres.toile));
+    const poignees = COTES.map(() => this.tige(0.0135, this.matieres.toile));
+    const boules = COTES.map(() =>
+      this.piece(new SphereGeometry(0.024, 20, 14), this.matieres.cuir),
+    );
+    return (mains, milieu, versLAncre) => {
+      const ecart = mains.G.prise.distanceTo(mains.D.prise) / 2;
+      const noeud = milieu.addScaledVector(
+        versLAncre,
+        Math.sqrt(Math.max(0.01, BRIN_DE_CORDE ** 2 - ecart ** 2)),
+      );
+      COTES.forEach((cote, rang) => {
+        const { prise, axe } = mains[cote];
+        const demi = axe.clone().multiplyScalar(DEMI_POIGNEE * 0.8);
+        if (demi.dot(noeud.clone().sub(prise)) < 0) demi.negate();
+        const [dessus, dessous] = [prise.clone().add(demi), prise.clone().sub(demi)];
+        brins[rang](noeud, dessus);
+        poignees[rang](dessus, dessous);
+        boules[rang].position.copy(dessous);
+      });
+      return noeud;
+    };
+  }
+
+  private poserLEtrier(): Accessoire {
+    const branches = COTES.map(() => this.tige(RAYON_DE_LA_POIGNEE, this.matieres.acier));
+    return (mains, milieu, versLAncre) => {
+      const { prise, axe } = mains.G;
+      const montee =
+        (Math.abs(prise.x) * Math.hypot(axe.y, axe.z)) / Math.max(0.3, Math.abs(axe.x));
+      const noeud = milieu.addScaledVector(versLAncre, montee);
+      COTES.forEach((cote, rang) => {
+        const versLeBout = mains[cote].prise.clone().sub(noeud).setLength(DEMI_POIGNEE);
+        branches[rang](noeud, mains[cote].prise.clone().add(versLeBout));
+      });
+      return noeud;
+    };
+  }
+
+  private poserLeTriangle(): Accessoire {
+    const poignees = COTES.map(() => this.fabriquerUnePoigneeFermee());
+    return (mains, milieu, versLAncre) => {
+      const noeud = milieu.addScaledVector(versLAncre, HAUTEUR_DU_TRIANGLE);
+      COTES.forEach((cote, rang) => poignees[rang](mains[cote], noeud));
+      return noeud;
+    };
+  }
+
+  private suspendreLesPoignees(): Accessoire {
+    const poignees = COTES.map(() => this.fabriquerUnePoigneeFermee());
+    const barre = this.tige(RAYON_DE_LA_POIGNEE, this.matieres.acier);
+    return (mains, milieu, versLAncre) => {
+      const attaches = COTES.map((cote) =>
+        mains[cote].prise.clone().addScaledVector(versLAncre, HAUTEUR_DES_POIGNEES),
+      );
+      COTES.forEach((cote, rang) => poignees[rang](mains[cote], attaches[rang]));
+      barre(attaches[0], attaches[1]);
+      return milieu.addScaledVector(versLAncre, HAUTEUR_DES_POIGNEES);
+    };
+  }
+
+  private fabriquerUnePoigneeFermee(): (main: MainPosee, attache: Vector3) => void {
+    const poignee = this.tige(RAYON_DE_LA_POIGNEE, this.matieres.acier);
+    const montants = [1, -1].map(() => this.tige(0.008, this.matieres.acier));
+    return ({ prise, axe }, attache) => {
+      const bouts = [1, -1].map((sens) => prise.clone().addScaledVector(axe, sens * DEMI_POIGNEE));
+      poignee(bouts[0], bouts[1]);
+      montants.forEach((montant, rang) => montant(attache, bouts[rang]));
+    };
+  }
+
+  private poserLaBarreDeTirage(): Accessoire {
+    const barre = this.tige(RAYON_DE_LA_POIGNEE, this.matieres.acier);
+    return ({ G, D }, milieu, versLAncre) => {
+      const debord = G.prise.clone().sub(D.prise).setLength(DEBORD_DE_LA_BARRE);
+      barre(D.prise.clone().sub(debord), G.prise.clone().add(debord));
+      return milieu.addScaledVector(versLAncre, 0.03);
+    };
   }
 
   private relier(charge: Charge, porte: Porte, geste: Geste): void {
@@ -986,10 +1241,11 @@ export class Agres {
             plateau.position.copy(pied.position).add(versLeDehors).setX(0);
             return;
           }
-          const versLaSemelle = new Vector3(0, -0.065, -0.04).applyQuaternion(pied.rotation);
+          const droit = sansTravers(pied.rotation);
+          const versLaSemelle = new Vector3(0, -0.065, -0.04).applyQuaternion(droit);
           plateau.position.copy(pied.position).add(versLaSemelle).setX(0);
           plateau.quaternion
-            .copy(pied.rotation)
+            .copy(droit)
             .multiply(new Quaternion().setFromAxisAngle(DROITE, Math.PI / 2));
         });
         break;

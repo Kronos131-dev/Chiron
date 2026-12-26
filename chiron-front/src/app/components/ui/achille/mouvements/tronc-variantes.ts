@@ -62,7 +62,7 @@ import {
   aGenoux,
   auSol,
   enroule,
-  enroulerSousLaPoulie,
+  enroulerLaCorde,
   pendu,
 } from './tronc';
 import {
@@ -161,12 +161,13 @@ const surLaMachineAbdos: Chemin = (part) => {
   return {
     bassin: [0, assisA(HAUTEUR_DU_BANC, penche), 0],
     penche,
-    dos: selon(part, -2, 26, 46),
+    dos: selon(part, -2, 22, 40),
     tete: melanger(2, 12, part),
     bras: surLeBuste([0.2, 1.66, 0.2], [0.5, -0.2, 1], [0, 1, 0.2]),
     jambe: {
-      cuisse: [0.12, melanger(0.02, 0.42, part), 1],
-      tibia: [0, -1, melanger(0.02, 0.3, part)],
+      cuisse: [0.12, 0.02, 1],
+      tibia: [0, -1, -0.22],
+      pointe: [0, 0, 1],
     },
   };
 };
@@ -1178,7 +1179,7 @@ const tournerSurLeBallon: Chemin = (part) => ({
 });
 
 const enroulerEnTournant: Chemin = (part) => {
-  const pose = enroulerSousLaPoulie(part);
+  const pose = enroulerLaCorde(part);
   return { ...pose, torsion: 34 * Math.max(0, (part - 0.35) / 0.65) };
 };
 

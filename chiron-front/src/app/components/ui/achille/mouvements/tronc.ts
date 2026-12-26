@@ -301,76 +301,6 @@ export const COUDE_DERRIERE: Bras = {
   avant: [0, -0.35, 0.95],
   prise: [0, 1, 0],
 };
-const COUDE_AU_CORPS: Bras = {
-  bras: [0.2, -0.98, -0.1],
-  avant: [-0.1, 0.05, 1],
-  prise: [0, 1, 0],
-};
-
-interface TempsDeCourse {
-  duree: number;
-  hauteur: number;
-  appui: Jambe;
-  libre: Jambe;
-  bras: [Bras, Bras];
-}
-const jambeEnVol = (cuisse: Triplet, tibia: Triplet, pointe: Triplet): Jambe => ({
-  cuisse,
-  tibia,
-  pointe,
-});
-
-// WHY: une foulée, c'est quatre temps : la pose sous le bassin, l'appui qui amortit, la poussée
-// jambe tendue derrière, puis la suspension. Le talon libre passe sous la fesse.
-const UNE_FOULEE: TempsDeCourse[] = [
-  {
-    duree: 0.09,
-    hauteur: 0.868,
-    appui: { pied: [0.075, 0, 0.13], talon: 2, genou: [0.05, 0, 1] },
-    libre: jambeEnVol([0.03, -0.95, -0.22], [0, -0.22, -1], [0, -0.9, -0.5]),
-    bras: [COUDE_AU_CORPS, COUDE_AU_CORPS],
-  },
-  {
-    duree: 0.09,
-    hauteur: 0.855,
-    appui: { pied: [0.075, 0, -0.06], genou: [0.05, 0, 1] },
-    libre: jambeEnVol([0.03, -0.9, 0.4], [0, -0.35, -0.95], [0, -1, -0.1]),
-    bras: [COUDE_AU_CORPS, COUDE_AU_CORPS],
-  },
-  {
-    duree: 0.1,
-    hauteur: 0.9,
-    appui: { pied: [0.075, 0, -0.45], talon: 48, genou: [0.05, 0, 1] },
-    libre: jambeEnVol([0.04, -0.42, 0.9], [0, -0.96, -0.24], [0, -0.25, 1]),
-    bras: [COUDE_DEVANT, COUDE_DERRIERE],
-  },
-  {
-    duree: 0.1,
-    hauteur: 0.925,
-    appui: jambeEnVol([0.03, -0.88, -0.46], [0, -0.62, -0.78], [0, -0.95, -0.3]),
-    libre: jambeEnVol([0.04, -0.62, 0.78], [0, -1, 0.02], [0, -0.1, 1]),
-    bras: [COUDE_DEVANT, COUDE_DERRIERE],
-  },
-];
-
-const courir = (): Cle[] =>
-  ([1, -1] as const).flatMap((cote) =>
-    UNE_FOULEE.map(({ duree, hauteur, appui, libre, bras: [cotePose, coteLibre] }) => {
-      const temps: Omit<Pose, 'bras' | 'jambe'> = {
-        bassin: [0, hauteur, 0],
-        penche: 9,
-        tete: -4,
-      };
-      return {
-        duree,
-        pose:
-          cote > 0
-            ? { ...temps, bras: cotePose, brasDroit: coteLibre, jambe: appui, jambeDroite: libre }
-            : { ...temps, bras: coteLibre, brasDroit: cotePose, jambe: libre, jambeDroite: appui },
-      };
-    }),
-  );
-
 export const marcher = (devant: Jambe, derriere: Jambe): Pose => ({
   bassin: [0, 0.865, 0],
   bras: { bras: [0.2, -1, 0], avant: [0.04, -1, 0.06], prise: [0, 0, 1] },
@@ -445,6 +375,11 @@ export const enroulerSousLaPoulie = (part: number): Pose => ({
   dos: selon(part, 0, 24, 46, 62),
   tete: selon(part, 4, 12, 16, 18),
   bras: surLeBuste([0.1, 1.6, 0.17], [0.55, -1, 0.5], POUCES_EN_HAUT),
+});
+
+export const enroulerLaCorde = (part: number): Pose => ({
+  ...enroulerSousLaPoulie(part),
+  bras: surLeBuste([0.155, 1.69, 0.15], [0.6, -1, 0.45], POUCES_EN_HAUT),
 });
 
 const MAINS_AU_SOL: Bras = { ...EN_APPUI_BRAS_TENDUS.bras, coude: [0.8, 0.2, -0.6] };
@@ -633,10 +568,11 @@ export const TRONC = differer({
     cles: repeter(rouler(0.13, 0.095), ROULER),
   }),
   crunchPoulie: () => ({
-    porte: 'jointes',
+    porte: 'mains',
     azimut: 60,
-    ancre: [0, 2.1, 0.62],
-    cles: repeter(enroulerSousLaPoulie, LENTEMENT),
+    ancre: [0, 2.1, 0.86],
+    attelage: 'corde',
+    cles: repeter(enroulerLaCorde, LENTEMENT),
   }),
   bucheron: () => ({
     porte: 'jointes',
@@ -684,7 +620,6 @@ export const TRONC = differer({
       repos: 0.2,
     }),
   }),
-  course: () => ({ azimut: 66, continu: true, cles: courir() }),
   jumpingJack: () => ({
     azimut: 15,
     continu: true,

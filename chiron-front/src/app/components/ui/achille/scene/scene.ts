@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { Chaleurs } from '../../../../shared/statue';
 import type { Atelier } from '../atelier';
-import { Charge } from '../geste';
+import { Charge, Compte } from '../geste';
 import { Manette } from '../manette';
 import { MOUVEMENTS, NomDeGeste } from '../mouvements';
 import type { Marges } from '../orbite';
@@ -40,6 +40,7 @@ export class SceneAchille implements Locataire {
   readonly prete = output<void>();
   readonly indisponible = output<void>();
   readonly assoupie = output<void>();
+  readonly compte = output<Compte | null>();
 
   protected readonly visible = signal(false);
   private readonly cadre = viewChild.required<ElementRef<HTMLElement>>('cadre');
@@ -52,6 +53,7 @@ export class SceneAchille implements Locataire {
   private derniereAttention = 0;
   private fermee = false;
   private compilations = 0;
+  private compteAffiche: Compte | null = null;
 
   constructor() {
     afterNextRender(() => void this.plateau.louer(this));
@@ -175,6 +177,7 @@ export class SceneAchille implements Locataire {
     if (enMouvement) atelier.avancer(pas);
     atelier.orbite.suivre(pas);
     atelier.peindre();
+    this.compter(atelier.moment?.compte ?? null);
     // WHY: un geste qui boucle sans fin garde la carte graphique et l'écran au travail, même téléphone posé.
     // Sans toucher depuis une minute, plus personne ne regarde : Achille s'arrête là où il en est.
     const assoupie = maintenant - this.derniereAttention > PATIENCE_MS;
@@ -186,6 +189,12 @@ export class SceneAchille implements Locataire {
     }
     if (continuer) this.demander();
     else if (enMouvement) this.assoupie.emit();
+  }
+
+  private compter(compte: Compte | null): void {
+    if (compte === this.compteAffiche) return;
+    this.compteAffiche = compte;
+    this.compte.emit(compte);
   }
 
   private fermer(): void {

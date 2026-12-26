@@ -706,6 +706,9 @@ export const fr: Record<string, string> = {
   'achille.suivant': 'Mouvement suivant',
   'achille.arrive': 'Achille entre en scène',
   'achille.panne': 'Cet appareil ne peut pas afficher Achille en 3D.',
+  'achille.compte.traction': 'Tractions',
+  'achille.compte.pompe': 'Pompes',
+  'achille.compte.squat': 'Squats',
 
   // Fitbit dashboard
   'fitbit.loadError': 'Impossible de charger les données Fitbit.',

@@ -211,7 +211,8 @@ const REGLES: Regle[] = [
   [nommes('Dead Hang'), 'suspension', SUSPENDU],
   [nommes('Wide-Grip Pulldown Behind The Neck'), 'tirageNuque', CABLE],
   [nommes('Close-Grip Front Lat Pulldown'), 'tirageSerre', CABLE],
-  [nommes('V-Bar Pulldown', 'Shoulder-Width Neutral-Grip Bar Lat Pulldown'), 'tirageNeutre', CABLE],
+  [nommes('V-Bar Pulldown'), 'tirageTriangle', CABLE],
+  [nommes('Shoulder-Width Neutral-Grip Bar Lat Pulldown'), 'tirageNeutre', CABLE],
   [nommes('Underhand Cable Pulldowns'), 'tirageVerticalSerre', CABLE],
   [nommes('One Arm Lat Pulldown'), 'tirageUnBras', CABLE],
   [nommes('Seated One-arm Cable Pulley Rows'), 'tirageHorizontalUnBras', CABLE],
@@ -307,7 +308,7 @@ const REGLES: Regle[] = [
 
   [nommes('Seated Side Lateral Raise'), 'elevationLateraleAssise', HALTERES],
   [nommes('Cable Seated Lateral Raise'), 'elevationLateraleAssise', CABLE],
-  [nommes('Machine Lateral Raise'), 'elevationLateraleAssise', MACHINE],
+  [nommes('Machine Lateral Raise'), 'elevationLateraleMachine', MACHINE],
   [
     nommes(
       'One-Arm Side Laterals',
@@ -346,7 +347,8 @@ const REGLES: Regle[] = [
   [nommes('Cross Body Hammer Curl'), 'curlMarteauCroise', HALTERES],
   [nommes('Cable Hammer Curls - Rope Attachment'), 'curlMarteauCorde', CABLE],
   [nommes('Incline Hammer Curls'), 'curlInclineMarteau', HALTERES],
-  [nommes('Barbell Curl', 'EZ-Bar Curl'), 'curlBarre', BARRE],
+  [nommes('EZ-Bar Curl'), 'curlBarreCoudee', BARRE],
+  [nommes('Barbell Curl'), 'curlBarre', BARRE],
   [nommes('Close-Grip Standing Barbell Curl', 'Close-Grip EZ Bar Curl'), 'curlSerre', BARRE],
   [
     nommes('Reverse Cable Curl', 'Standing Dumbbell Reverse Curl'),
@@ -540,7 +542,7 @@ const REGLES_GENERALES: Regle[] = [
   [/^butterfly$/i, 'ecarteMachine', MACHINE],
   [/bent-arm dumbbell pullover/i, 'pullover', { HALTERES: 'haltere' }],
   [/push press$/i, 'pousseeDeJambes', LIBRES],
-  [/leverage shoulder press|machine shoulder/i, 'developpeAssis', MACHINE],
+  [/leverage shoulder press|machine shoulder/i, 'developpeAssisMachine', MACHINE],
   [/^barbell shoulder press$|seated.*(barbell|military).*press/i, 'developpeAssisBarre', BARRE],
   [/seated.*(dumbbell|kettlebell|overhead).*press/i, 'developpeAssis', HALTERES],
   [/^standing military press$/i, 'developpeMilitaire', BARRE],
@@ -558,6 +560,8 @@ const REGLES_GENERALES: Regle[] = [
   [/^(standing biceps cable|band) curl$/i, 'curlPoulie', CABLE],
   [/^dumbbell bicep curl$/i, 'curl', HALTERES],
   [/kickback/i, 'kickback', { HALTERES: 'halteres' }],
+  [/^(triceps pushdown - rope|cable rope triceps pushdown)/i, 'extensionPoulieCorde', CABLE],
+  [/^triceps pushdown - v-bar/i, 'extensionPoulieEtrier', CABLE],
   [/^triceps pushdown/i, 'extensionPoulie', CABLE],
   [/^(ez-bar skullcrusher|lying triceps press)$/i, 'barreAuFront', { BARRE: 'barre' }],
   [/standing overhead barbell triceps/i, 'extensionNuqueBarre', { BARRE: 'barre' }],

@@ -304,7 +304,7 @@ export const surParalleles = (hauteur: number, buste: number): Pose => ({
 
 const BARRES_PARALLELES = 1.18;
 
-export function plonger(buste: [number, number], coude: Triplet): Cle[] {
+export function plonger(buste: [number, number], coude: Triplet, fond = 0.2): Cle[] {
   return repeter(
     (part) => {
       const penche = melanger(...buste, part);
@@ -312,7 +312,7 @@ export function plonger(buste: [number, number], coude: Triplet): Cle[] {
       const haussement = selon(part, 6, 0, -4, -10);
       const vide = { bassin: [0, 0, 0] as Triplet, penche, haussement };
       const [, epauleY, epauleZ] = lEpaule(vide);
-      const hauteurDEpaule = selon(part, 0.2, 0.36, 0.5, hauteurBrasTendus([0.26, 0, 0], 0.31, 0));
+      const hauteurDEpaule = selon(part, fond, 0.36, 0.5, hauteurBrasTendus([0.26, 0, 0], 0.31, 0));
       const devant = selon(part, 0.15, 0.1, 0.05, 0.0);
       return {
         ...vide,
@@ -602,7 +602,6 @@ export const POUSSEE = differer({
         ecart: 0.4,
         touche: [0.02, 0.2],
         descendu: -0.075,
-        poussee: 0,
       }),
       { enBas: 0.5 },
     ),
@@ -617,7 +616,6 @@ export const POUSSEE = differer({
         ecart: [0.42, 0.24],
         touche: [0.02, 0.2],
         descendu: -0.075,
-        poussee: 0,
         priseEnBas: [-1, 0, 0.6],
       }),
       { enBas: 0.5 },
@@ -625,13 +623,14 @@ export const POUSSEE = differer({
   }),
   developpeMachine: () => ({
     porte: 'mains',
-    pivot: [0.56, 2.02, 0.1],
+    pivot: [0.58, 2.02, 0.1],
+    leviers: { forme: 'sagittal', colonne: -0.62 },
     azimut: 58,
     decor: dessiner(ASSISE_DROITE),
     cles: pousserDevant({
       pose: ASSIS_ADOSSE,
       depart: [0.43, 1.28, 0.21],
-      arrivee: [0.36, 1.32, 0.54],
+      arrivee: [0.3, 1.3, 0.57],
     }),
   }),
   developpePoulie: () => ({
@@ -714,7 +713,8 @@ export const POUSSEE = differer({
   }),
   ecarteMachine: () => ({
     porte: 'mains',
-    pivot: [0.36, 2.05, -0.1],
+    pivot: [0.3, 1.98, 0.02],
+    leviers: { forme: 'potence', colonne: -0.62 },
     azimut: 32,
     decor: dessiner(ASSISE_DROITE),
     cles: repeter((part) => {
@@ -741,7 +741,7 @@ export const POUSSEE = differer({
   dipsTriceps: () => ({
     azimut: 62,
     decor: [{ type: 'paralleles', hauteur: BARRES_PARALLELES, z: 0, ecart: 0.62 }],
-    cles: plonger([14, 5], [0.12, 0.25, -1]),
+    cles: plonger([18, 5], [0.12, 0.25, -1], 0.235),
   }),
   dipsAnneaux: () => ({
     porte: 'jointes',
@@ -805,6 +805,14 @@ export const POUSSEE = differer({
     azimut: 38,
     decor: dessiner(ASSISE_DROITE),
     cles: developperAuDessus(ASSIS_ADOSSE),
+  }),
+  developpeAssisMachine: () => ({
+    porte: 'mains',
+    pivot: [0.6, 1.2, -0.62],
+    leviers: { forme: 'sagittal', colonne: -0.62 },
+    azimut: 38,
+    decor: dessiner(ASSISE_DROITE),
+    cles: developperAuDessus(ASSIS_ADOSSE, { bas: 34, ecartEnHaut: 0.33 }),
   }),
   developpeAssisBarre: () => ({
     porte: 'mains',

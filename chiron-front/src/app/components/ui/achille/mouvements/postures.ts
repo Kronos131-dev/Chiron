@@ -182,12 +182,18 @@ export const FENDU: Pick<Pose, 'jambe' | 'jambeDroite'> = {
   jambeDroite: { pied: [0.12, 0, -0.28], talon: 16, genou: [0.1, 0, 1] },
 };
 
-export function bancVentral([x, y, z]: Triplet, buste: number, de = -0.02, a = 0.56): Decor {
+export function bancVentral(
+  [x, y, z]: Triplet,
+  buste: number,
+  de = -0.02,
+  a = 0.56,
+  devant = 0.18,
+): Decor {
   const angle = buste / EN_DEGRES;
   const lieu = (haut: number): Triplet => [
     x,
-    y + haut * Math.cos(angle) - 0.18 * Math.sin(angle),
-    z + haut * Math.sin(angle) + 0.18 * Math.cos(angle),
+    y + haut * Math.cos(angle) - devant * Math.sin(angle),
+    z + haut * Math.sin(angle) + devant * Math.cos(angle),
   ];
   return { type: 'banc', de: lieu(de), a: lieu(a) };
 }

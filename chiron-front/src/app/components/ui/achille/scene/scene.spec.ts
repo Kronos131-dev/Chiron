@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Atelier } from '../atelier';
+import type { Compte } from '../geste';
 import { Locataire, Plateau } from '../plateau';
 import { SceneAchille } from './scene';
 
@@ -14,6 +15,7 @@ class TailleFactice {
 function atelierFactice(compiler: () => Promise<void>) {
   return {
     orbite: { enMouvement: false, suivre: vi.fn() },
+    moment: null as { compte: Compte | null } | null,
     jouer: vi.fn(),
     compiler: vi.fn(compiler),
     lester: vi.fn(),
@@ -96,5 +98,25 @@ describe('SceneAchille', () => {
     TestBed.tick();
     await laisserPasser(50);
     expect(atelier.peindre.mock.calls.length).toBeGreaterThan(20);
+  });
+
+  it('annonce une répétition une seule fois, puis la suivante', async () => {
+    await monter();
+    const annonces = vi.fn();
+    fixture.componentInstance.compte.subscribe(annonces);
+    const compte = (repetition: number): Compte => ({ mouvement: 'pompe', repetition, total: 10 });
+
+    atelier.moment = { compte: compte(4) };
+    await laisserPasser(10);
+    atelier.moment = { compte: compte(5) };
+    await laisserPasser(10);
+    atelier.moment = { compte: null };
+    await laisserPasser(10);
+
+    expect(annonces.mock.calls.map(([annonce]) => annonce?.repetition ?? null)).toEqual([
+      4,
+      5,
+      null,
+    ]);
   });
 });

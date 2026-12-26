@@ -14,6 +14,7 @@
     [libelle]="'achille.libelle' | t"
     (prete)="prete.set(true)"
     (assoupie)="enMouvement.set(false)"
+    (compte)="compte.set($event)"
     (indisponible)="enPanne.set(true)"
   />
 }
@@ -63,44 +64,52 @@
 
 <div
   #pupitre
-  class="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-6 bg-linear-to-t from-fond to-transparent pt-8 pb-[calc(var(--barre-gestuelle)+1rem)] sm:pb-6 paysage:left-auto paysage:gap-3 paysage:bg-none paysage:pr-[calc(var(--bord-droit)+1.5rem)]"
+  class="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center justify-center gap-3 bg-linear-to-t from-fond to-transparent pt-8 pb-[calc(var(--barre-gestuelle)+1rem)] sm:pb-6 paysage:left-auto paysage:bg-none paysage:pr-[calc(var(--bord-droit)+1.5rem)]"
 >
-  @if (donnees.exercices.length > 1) {
-    <button
-      appBouton
-      type="button"
-      ton="verre"
-      taille="icone"
-      class="pointer-events-auto"
-      [attr.aria-label]="'achille.precedent' | t"
-      (click)="passer(-1)"
-    >
-      <ng-icon name="phosphorCaretLeft" size="1.25rem" />
-    </button>
+  @if (compte(); as c) {
+    <p class="flex items-baseline gap-2 text-lg font-semibold">
+      {{ 'achille.compte.' + c.mouvement | t }}
+      <span class="text-2xl tabular-nums">{{ c.repetition }}/{{ c.total }}</span>
+    </p>
   }
-  @if (!enPanne()) {
-    <button
-      appBouton
-      type="button"
-      taille="carre"
-      class="pointer-events-auto rounded-full"
-      [attr.aria-label]="(enMouvement() ? 'achille.pause' : 'achille.lecture') | t"
-      (click)="enMouvement.set(!enMouvement())"
-    >
-      <ng-icon [name]="enMouvement() ? 'phosphorPauseFill' : 'phosphorPlayFill'" size="1.5rem" />
-    </button>
-  }
-  @if (donnees.exercices.length > 1) {
-    <button
-      appBouton
-      type="button"
-      ton="verre"
-      taille="icone"
-      class="pointer-events-auto"
-      [attr.aria-label]="'achille.suivant' | t"
-      (click)="passer(1)"
-    >
-      <ng-icon name="phosphorCaretRight" size="1.25rem" />
-    </button>
-  }
+  <div class="flex items-center justify-center gap-6 paysage:gap-3">
+    @if (donnees.exercices.length > 1) {
+      <button
+        appBouton
+        type="button"
+        ton="verre"
+        taille="icone"
+        class="pointer-events-auto"
+        [attr.aria-label]="'achille.precedent' | t"
+        (click)="passer(-1)"
+      >
+        <ng-icon name="phosphorCaretLeft" size="1.25rem" />
+      </button>
+    }
+    @if (!enPanne()) {
+      <button
+        appBouton
+        type="button"
+        taille="carre"
+        class="pointer-events-auto rounded-full"
+        [attr.aria-label]="(enMouvement() ? 'achille.pause' : 'achille.lecture') | t"
+        (click)="enMouvement.set(!enMouvement())"
+      >
+        <ng-icon [name]="enMouvement() ? 'phosphorPauseFill' : 'phosphorPlayFill'" size="1.5rem" />
+      </button>
+    }
+    @if (donnees.exercices.length > 1) {
+      <button
+        appBouton
+        type="button"
+        ton="verre"
+        taille="icone"
+        class="pointer-events-auto"
+        [attr.aria-label]="'achille.suivant' | t"
+        (click)="passer(1)"
+      >
+        <ng-icon name="phosphorCaretRight" size="1.25rem" />
+      </button>
+    }
+  </div>
 </div>

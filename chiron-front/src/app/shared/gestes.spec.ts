@@ -36,6 +36,18 @@ describe('demonstrationDe', () => {
     expect(geste('Dumbbell Bench Press with Neutral Grip', 'HALTERES')).toBe('developpeNeutre');
   });
 
+  it('donne à la corde, au V et au triangle chacun son geste', () => {
+    const geste = (nomEn: string, equipement: string) => demontrer(nomEn, equipement)?.geste;
+
+    expect(geste('Triceps Pushdown - Rope Attachment', 'POULIE')).toBe('extensionPoulieCorde');
+    expect(geste('Triceps Pushdown - V-Bar Attachment', 'POULIE')).toBe('extensionPoulieEtrier');
+    expect(geste('Triceps Pushdown', 'POULIE')).toBe('extensionPoulie');
+    expect(geste('V-Bar Pulldown', 'POULIE')).toBe('tirageTriangle');
+    expect(geste('Shoulder-Width Neutral-Grip Bar Lat Pulldown', 'POULIE')).toBe('tirageNeutre');
+    expect(geste('EZ-Bar Curl', 'BARRE')).toBe('curlBarreCoudee');
+    expect(geste('Barbell Curl', 'BARRE')).toBe('curlBarre');
+  });
+
   it("montre l'agrès propre à l'exercice plutôt que celui de sa famille", () => {
     expect(demontrer('Trap Bar Deadlift', 'BARRE')?.charge).toBe('hexagonale');
     expect(demontrer('T-Bar Row with Handle', 'BARRE')?.charge).toBe('landmine');

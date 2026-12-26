@@ -47,6 +47,18 @@ describe("le déroulé d'un geste", () => {
     expect(tirage.etapes[0].duree).toBeCloseTo(1.5);
   });
 
+  it('dit quelle répétition est en cours, et se tait entre deux mouvements', () => {
+    const compte = { mouvement: 'squat', repetition: 2, total: 15 } as const;
+    const ronde = geste(
+      { pose: pose(1), duree: 1, effort: 'passage' },
+      { pose: pose(0.5), duree: 1, effort: 'excentrique', compte },
+    );
+    const [descente, passage] = [ronde.debutDe(0), ronde.debutDe(1)];
+
+    expect(ronde.momentA(descente + 0.5).compte).toEqual(compte);
+    expect(ronde.momentA(passage + 0.5).compte).toBeNull();
+  });
+
   it('laisse la pesanteur régler le vol, sans planer au sommet', () => {
     const cles = (balistique: boolean): Cle[] => [
       { pose: pose(0), duree: 1, effort: 'passage' },

@@ -1,5 +1,5 @@
 import { differer } from '../differe';
-import { Decor, Geste } from '../geste';
+import { Attache, Decor, Geste } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
   BARRE_SUR_LES_CLAVICULES,
@@ -7,7 +7,10 @@ import {
   EPAULE,
   Repetition,
   Sagittal,
+  EN_DEGRES,
   equilibrer,
+  leGenou,
+  melanger,
   repeter,
   selon,
   surLeThorax,
@@ -218,6 +221,64 @@ export const SIEGE_HAUT: Decor[] = [
   { type: 'banc', de: [0, 0.5, -0.17], a: [0, 1.22, -0.35], largeur: 0.36, dossier: true },
 ];
 
+const siegeCourt = (bord: number): Decor[] => [
+  { type: 'banc', de: [0, 0.45, bord], a: [0, 0.45, -0.14], largeur: 0.42 },
+  { type: 'banc', de: [0, 0.5, -0.155], a: [0, 1.22, -0.335], largeur: 0.36, dossier: true },
+];
+
+// WHY: le rouleau appuie juste au-dessus de la cheville, et son bras tourne autour du genou. C'est
+// l'axe de la machine que l'athlète aligne sur le sien avant de commencer.
+const rouleauDeTibia = (devant: number): Decor[] => [
+  {
+    type: 'tige',
+    de: { os: 'jambeG', ecart: [0.09, -0.315, devant], tourne: true },
+    a: { os: 'jambeD', ecart: [-0.09, -0.315, devant], tourne: true },
+    rayon: 0.05,
+    matiere: 'cuir',
+  },
+  {
+    type: 'tige',
+    de: { os: 'jambeG', ecart: [0.16, 0, 0] },
+    a: { os: 'jambeG', ecart: [0.16, -0.315, devant], tourne: true },
+    rayon: 0.018,
+  },
+  {
+    type: 'tige',
+    de: { os: 'jambeG', ecart: [0.16, -0.315, devant], tourne: true },
+    a: { os: 'jambeG', ecart: [0.08, -0.315, devant], tourne: true },
+    rayon: 0.014,
+    matiere: 'acier',
+  },
+];
+const CALE_CUISSES: Decor = {
+  type: 'tige',
+  de: [-0.24, 0.79, 0.27],
+  a: [0.24, 0.79, 0.27],
+  rayon: 0.05,
+  matiere: 'cuir',
+};
+
+const coussinsDeGenoux = (dehors: number): Decor[] =>
+  (['G', 'D'] as const).flatMap((cote): Decor[] => {
+    const signe = cote === 'G' ? 1 : -1;
+    const contreLeGenou = (haut: number): Attache => ({
+      os: `cuisseBas${cote}`,
+      ecart: [signe * dehors, -0.35, haut],
+      tourne: true,
+    });
+    return [
+      {
+        type: 'tige',
+        de: contreLeGenou(-0.08),
+        a: contreLeGenou(0.07),
+        rayon: 0.042,
+        matiere: 'cuir',
+      },
+      { type: 'tige', de: contreLeGenou(-0.17), a: contreLeGenou(-0.07), rayon: 0.016 },
+      { type: 'tige', de: [signe * 0.1, 0.43, 0], a: contreLeGenou(-0.17), rayon: 0.02 },
+    ];
+  });
+
 const SIEGE_DE_LA_PRESSE: Decor[] = [
   { type: 'banc', de: [0, 0.3, 0.12], a: [0, 0.24, -0.16], largeur: 0.42, dossier: true },
   { type: 'banc', de: [0, 0.28, -0.16], a: [0, 0.88, -0.78], largeur: 0.4 },
@@ -251,7 +312,29 @@ const presseAssise = (bassinAuxPieds: number): Pose => ({
 });
 
 export const BORD_DU_BANC: Sagittal = [0.4, -0.25];
+type Assise = Required<Pick<Pose, 'bassin' | 'penche'>>;
 const OMOPLATES_SUR_LE_BANC: Sagittal = [0.05, -0.13];
+
+const SUR_LE_PUBIS: Sagittal = [0.0524, 0.185];
+const CUISSE_ET_BARRE = 0.19;
+
+// WHY: assise au sol, la hanche est pliée et la cuisse chasse la barre du pubis. Elle roule alors dans
+// le pli et n'y revient qu'à l'extension. Sans ce calcul, elle traverse les quadriceps.
+function barreAuPliDeHanche({ bassin, penche }: Assise, jambe: Jambe): Sagittal {
+  const angle = penche / EN_DEGRES;
+  const [haut, devant] = SUR_LE_PUBIS;
+  const barre = [
+    haut * Math.cos(angle) - devant * Math.sin(angle),
+    haut * Math.sin(angle) + devant * Math.cos(angle),
+  ];
+  const genou = leGenou({ bassin, jambe });
+  const cuisse = [genou[1] - bassin[1], genou[2] - bassin[2]];
+  const longueur = Math.hypot(...cuisse);
+  const dessus = [cuisse[1] / longueur, -cuisse[0] / longueur];
+  const ecart = barre[0] * dessus[0] + barre[1] * dessus[1];
+  const chasse = Math.max(0, CUISSE_ET_BARRE - ecart);
+  return [bassin[1] + barre[0] + chasse * dessus[0], bassin[2] + barre[1] + chasse * dessus[1]];
+}
 
 // WHY: au hip thrust, le dos ne glisse pas sur le banc : il pivote sur l'arête, au bas des
 // omoplates. La place du bassin se déduit donc de cet appui et de l'angle du buste.
@@ -260,12 +343,13 @@ export function pousserLaCharge(part: number): Pose {
   const pose = { bassin: [0, 0, 0] as Triplet, penche };
   const [haut, devant] = surLeThorax(pose, OMOPLATES_SUR_LE_BANC);
   const hauteur = BORD_DU_BANC[0] - haut;
+  const assise = { bassin: [0, hauteur, BORD_DU_BANC[1] - devant] as Triplet, penche };
+  const jambe: Jambe = { pied: [0.17, 0, 0.52], ouverture: 12, genou: [0.3, 1, 0.3] };
   return {
-    bassin: [0, hauteur, BORD_DU_BANC[1] - devant],
-    penche,
+    ...assise,
     tete: selon(part, 20, 34),
-    bras: { main: [0.36, hauteur + 0.13, 0.17], coude: [1, 0.2, -0.6] },
-    jambe: { pied: [0.17, 0, 0.52], ouverture: 12, genou: [0.3, 1, 0.3] },
+    bras: { main: [0.36, ...barreAuPliDeHanche(assise, jambe)], coude: [1, 0.2, -0.6] },
+    jambe,
   };
 }
 
@@ -340,8 +424,44 @@ export const chuter = (part: number): Pose => {
   };
 };
 
+const FLEXION: Repetition = { aller: 1.2, retour: 1.9, enBas: 0.15, enHaut: 0.35, paliers: 5 };
+const EXTENSION: Repetition = { ...FLEXION, enHaut: 0.45 };
+const OUVERTURE: Repetition = { ...FLEXION, aller: 1.1, retour: 1.7 };
+
+const VERS_LE_DEHORS = 0.12;
+
+// WHY: seul le genou tourne. L'angle avance régulièrement, donc la cheville décrit un arc de cercle ;
+// deux poses reliées tout droit la feraient couper au plus court.
+const tournerLeGenou =
+  (de: number, a: number) =>
+  (part: number): Pose => {
+    const flexion = melanger(de, a, part) / EN_DEGRES;
+    const tibia: Triplet = [
+      VERS_LE_DEHORS * Math.cos(flexion),
+      -Math.sin(flexion),
+      Math.cos(flexion),
+    ];
+    return assisSurMachine({
+      cuisse: [VERS_LE_DEHORS, 0.01, 1],
+      tibia,
+      pointe: [0.06, -tibia[1] * -0.25 + tibia[2] * 0.95, 0.35 * tibia[2] - tibia[1] * 0.97],
+    });
+  };
+
+const ouvrirLesGenoux = (part: number): Pose => {
+  const angle = melanger(6, 41, part) / EN_DEGRES;
+  return assisSurMachine({
+    cuisse: [Math.sin(angle), 0, Math.cos(angle)],
+    tibia: [0.03, -1, 0.05],
+  });
+};
+
 export const JAMBES = differer({
-  squat: () => ({ porte: 'dos', azimut: 58, cles: squat(DOS) }),
+  squat: () => ({
+    porte: 'dos',
+    azimut: 58,
+    cles: squat({ ...DOS, tibia: [7, 35], cuisse: [-1, 101] }),
+  }),
   squatLarge: () => ({
     porte: 'dos',
     azimut: 34,
@@ -529,57 +649,45 @@ export const JAMBES = differer({
   }),
   extensionJambes: () => ({
     azimut: 62,
-    decor: [...SIEGE_HAUT, { type: 'boudin', membre: 'chevilles', devant: 0.095 }],
-    cles: entre(
-      assisSurMachine({ cuisse: [0.12, 0, 1], tibia: [0.02, -1, -0.1] }),
-      assisSurMachine({ cuisse: [0.12, 0.02, 1], tibia: [0.02, -0.06, 1] }),
-    ),
+    decor: [...siegeCourt(0.27), ...rouleauDeTibia(0.1)],
+    cles: repeter(tournerLeGenou(104, 4), EXTENSION),
   }),
   legCurlAssis: () => ({
     azimut: 62,
-    decor: [...SIEGE_HAUT, { type: 'boudin', membre: 'chevilles', devant: -0.1 }],
-    cles: entre(
-      assisSurMachine({ cuisse: [0.12, 0.02, 1], tibia: [0.02, -0.1, 1] }),
-      assisSurMachine({ cuisse: [0.12, 0, 1], tibia: [0.02, -1, -0.35] }),
-    ),
+    decor: [...siegeCourt(0.23), ...rouleauDeTibia(-0.145), CALE_CUISSES],
+    cles: repeter(tournerLeGenou(6, 114), FLEXION),
   }),
   legCurlAllonge: () => ({
     azimut: 70,
     decor: [
-      { type: 'banc', de: [0, 0.5, -0.36], a: [0, 0.5, 0.76], largeur: 0.38 },
-      { type: 'boudin', membre: 'chevilles', devant: -0.1 },
+      { type: 'banc', de: [0, 0.482, -0.3], a: [0, 0.482, 0.5], largeur: 0.38 },
+      ...rouleauDeTibia(-0.13),
     ],
-    cles: ([0, 1] as const).map((plie) => ({
-      duree: plie ? 1.2 : 1.6,
-      pause: 0.25,
-      pose: {
+    cles: repeter((part) => {
+      const flexion = melanger(4, 120, part) / EN_DEGRES;
+      return {
         bassin: [0, 0.67, 0],
         penche: 90,
         tete: -20,
-        bras: { main: [0.24, 0.44, 0.62], coude: [1, 0.2, -0.3], prise: [0, 0, 1] },
+        bras: { main: [0.24, 0.44, 0.6], coude: [1, 0.2, -0.3], prise: [0, 0, 1] },
         jambe: {
           cuisse: [0.05, -0.03, -1],
-          tibia: plie ? [0, 1, 0.12] : [0, 0.05, -1],
+          tibia: [0.05 * Math.cos(flexion), Math.sin(flexion), -Math.cos(flexion)],
           genou: [0, -1, 0],
+          pointe: [0, -Math.cos(flexion) + 0.3 * Math.sin(flexion), -Math.sin(flexion) - 0.3],
         },
-      },
-    })),
+      };
+    }, FLEXION),
   }),
   abducteurs: () => ({
     azimut: 25,
-    decor: [...SIEGE_HAUT],
-    cles: entre(
-      assisSurMachine({ cuisse: [0, 0, 1], tibia: [0, -1, 0.05] }),
-      assisSurMachine({ cuisse: [0.75, 0, 1], tibia: [0.05, -1, 0.05] }),
-    ),
+    decor: [...siegeCourt(0.27), ...coussinsDeGenoux(0.115)],
+    cles: repeter(ouvrirLesGenoux, OUVERTURE),
   }),
   adducteurs: () => ({
     azimut: 25,
-    decor: [...SIEGE_HAUT],
-    cles: entre(
-      assisSurMachine({ cuisse: [0.75, 0, 1], tibia: [0.05, -1, 0.05] }),
-      assisSurMachine({ cuisse: [0, 0, 1], tibia: [0, -1, 0.05] }),
-    ),
+    decor: [...siegeCourt(0.27), ...coussinsDeGenoux(-0.11)],
+    cles: repeter((part) => ouvrirLesGenoux(1 - part), OUVERTURE),
   }),
   molletsDebout: () => ({
     porte: 'mains',
@@ -620,7 +728,7 @@ export const JAMBES = differer({
     ),
   }),
   hipThrust: () => ({
-    porte: 'hanches',
+    porte: 'mains',
     azimut: 72,
     decor: [BANC_DES_OMOPLATES],
     cles: repeter(pousserLaCharge, { aller: 1.1, retour: 1.6, enHaut: 0.7, enBas: 0.2 }),
