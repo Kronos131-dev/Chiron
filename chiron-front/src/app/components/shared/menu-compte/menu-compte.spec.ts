@@ -43,12 +43,12 @@ describe('MenuCompte', () => {
     );
   }
 
-  it('mène au profil, à l Agora, aux exports et aux réglages', () => {
+  it('mène au profil, aux progrès, aux exports et aux réglages', () => {
     const adresses = Array.from(element().querySelectorAll('a')).map((lien) =>
       lien.getAttribute('href'),
     );
 
-    expect(adresses).toEqual(['/profile', '/agora', '/exports', '/settings']);
+    expect(adresses).toEqual(['/profile', '/statistics', '/exports', '/settings']);
     expect(element().textContent).toContain('alice');
   });
 

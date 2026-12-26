@@ -70,4 +70,13 @@ describe('HeaderComponent', () => {
 
     expect(sections).toEqual(['/programme', '/journal', '/bibliotheque']);
   });
+
+  it('ne montre sur grand écran que les sections absentes du rail', () => {
+    navigation.url.set('/journal');
+    expect(element().querySelector('app-sections')?.classList).toContain('lg:hidden');
+
+    navigation.url.set('/statistics');
+    expect(element().querySelector('app-sections')?.classList).not.toContain('lg:hidden');
+    expect(element().querySelector('header')?.classList).toContain('sections-hors-rail');
+  });
 });

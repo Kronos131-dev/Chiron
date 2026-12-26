@@ -4,11 +4,11 @@ import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   phosphorCaretRight,
+  phosphorChartLineUp,
   phosphorCompass,
   phosphorExport,
   phosphorGearSix,
   phosphorSignOut,
-  phosphorUsersThree,
 } from '@ng-icons/phosphor-icons/regular';
 import { CompteService } from '../../../service/compte.service';
 import { DialogueService } from '../../../service/dialogue.service';
@@ -24,7 +24,7 @@ interface LienDuCompte {
 }
 
 const LIENS: LienDuCompte[] = [
-  { chemin: '/agora', cle: 'header.agora', icone: 'phosphorUsersThree' },
+  { chemin: '/statistics', cle: 'nav.progres', icone: 'phosphorChartLineUp' },
   { chemin: '/exports', cle: 'header.exports', icone: 'phosphorExport' },
   { chemin: '/settings', cle: 'header.settings', icone: 'phosphorGearSix' },
 ];
@@ -35,11 +35,11 @@ const LIENS: LienDuCompte[] = [
   providers: [
     provideIcons({
       phosphorCaretRight,
+      phosphorChartLineUp,
       phosphorCompass,
       phosphorExport,
       phosphorGearSix,
       phosphorSignOut,
-      phosphorUsersThree,
     }),
   ],
   templateUrl: './menu-compte.html',

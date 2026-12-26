@@ -56,9 +56,9 @@ class GuideTools implements Outillage {
                         "• En mode Coach, tu peux éditer le programme d'un autre athlète.");
 
         GUIDES.put(Partie.TRESOR,
-                "Le Trésor est l'écran de progression. Pour chaque grand exercice (développé,\n" +
-                        "squat, soulevé de terre, tractions, dips), il calcule ton 1RM estimé et te place\n" +
-                        "sur une échelle de 8 paliers :\n" +
+                "Le Trésor est l'écran de progression. Il s'ouvre depuis ton avatar : Progrès, puis Rangs.\n" +
+                        "Pour chaque grand exercice (développé, squat, soulevé de terre, tractions,\n" +
+                        "dips), il calcule ton 1RM estimé et te place sur une échelle de 8 paliers :\n" +
                         "  Novice : Éphèbe, Argonaute\n" +
                         "  Athlète : Hoplite, Myrmidon, Spartiate\n" +
                         "  Légende : Héros, Demi-Dieu, Olympien\n" +
@@ -69,7 +69,7 @@ class GuideTools implements Outillage {
                         "n'entre pas dans le calcul.");
 
         GUIDES.put(Partie.AGORA,
-                "L'Agora (icône groupe) liste les autres athlètes. Tu peux :\n" +
+                "L'onglet Agora, dans la barre du bas, liste les autres athlètes. Tu peux :\n" +
                         "• Rendre ton profil public ou privé (paramètres).\n" +
                         "• Consulter le profil d'un athlète public : son palier, ses programmes, son volume.\n" +
                         "• Le nommer comme ton « Coach » : il pourra éditer tes programmes et voir tes\n" +

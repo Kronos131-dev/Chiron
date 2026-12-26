@@ -1,6 +1,7 @@
 <header
   class="entete fixed top-0 right-0 left-(--largeur-rail) z-50 bg-fond/85 pt-(--encoche) backdrop-blur-xl [view-transition-name:entete]"
   [class.avec-sections]="navigation.sections().length"
+  [class.sections-hors-rail]="navigation.sectionsHorsRail()"
 >
   <div class="mx-auto flex h-16 max-w-6xl items-center gap-1 px-5 lg:px-12">
     @if (showBack()) {
@@ -48,6 +49,8 @@
     }
   </div>
   @if (navigation.sections().length) {
-    <app-sections class="lg:hidden" />
+    <app-sections
+      [class]="navigation.sectionsHorsRail() ? 'mx-auto max-w-6xl lg:px-8' : 'lg:hidden'"
+    />
   }
 </header>

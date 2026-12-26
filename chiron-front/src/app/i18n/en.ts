@@ -10,6 +10,7 @@ export const en: Record<string, string> = {
   'nav.seances': 'Training',
   'nav.nutrition': 'Nutrition',
   'nav.progres': 'Progress',
+  'nav.agora': 'Agora',
   'nav.programmes': 'Programmes',
   'nav.exercices': 'Exercises',
   'nav.statistiques': 'Statistics',
@@ -27,7 +28,6 @@ export const en: Record<string, string> = {
   'nav.objectifs': 'Goals',
 
   'header.discover': 'Discover Chiron',
-  'header.agora': 'Agora',
   'header.exports': 'My exports',
   'header.settings': 'Settings',
   'header.logout': 'Sign out',

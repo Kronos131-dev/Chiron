@@ -50,15 +50,12 @@ export const ONGLETS_NAV: OngletNav[] = [
     prefixes: ['/fitbit'],
   },
   {
-    chemin: '/statistics',
-    cle: 'nav.progres',
-    icone: 'phosphorChartLineUp',
-    iconeActive: 'phosphorChartLineUpFill',
-    sections: [
-      { chemin: '/statistics', cle: 'nav.statistiques' },
-      { chemin: '/tresor', cle: 'nav.rangs' },
-    ],
-    prefixes: ['/statistics', '/tresor'],
+    chemin: '/agora',
+    cle: 'nav.agora',
+    icone: 'phosphorUsersThree',
+    iconeActive: 'phosphorUsersThreeFill',
+    sections: [],
+    prefixes: ['/agora'],
   },
   {
     chemin: '/nutrition',
@@ -74,6 +71,13 @@ export const ONGLETS_NAV: OngletNav[] = [
     prefixes: ['/nutrition'],
   },
 ];
+
+const SECTIONS_DE_PROGRES: SectionNav[] = [
+  { chemin: '/statistics', cle: 'nav.statistiques' },
+  { chemin: '/tresor', cle: 'nav.rangs' },
+];
+
+const GROUPES_DE_SECTIONS = [...ONGLETS_NAV.map(({ sections }) => sections), SECTIONS_DE_PROGRES];
 
 export const RACINE_OLYMPUS = '/nutrition';
 
@@ -128,6 +132,7 @@ const SANS_NAVIGATION = [
   '/autoriser',
 ];
 const EDITEUR_DE_PROGRAMME = /^\/programme\/(new|[^/]+\/edit)$/;
+const FICHE_D_ATHLETE = /^\/(profile|tresor)\/[^/]+$/;
 const SEANCE = '/session';
 const SEANCE_CONSULTEE = /[?&](from=journal|external=true)(&|$)/;
 
@@ -140,7 +145,7 @@ function commencePar(chemin: string, prefixe: string): boolean {
 }
 
 export function indexDeLOnglet(url: string): number {
-  const chemin = cheminSeul(url);
+  const chemin = FICHE_D_ATHLETE.test(cheminSeul(url)) ? '/agora' : cheminSeul(url);
   return ONGLETS_NAV.findIndex((onglet) =>
     onglet.chemin === '/'
       ? chemin === '/'
@@ -158,10 +163,14 @@ export function ongletsDe(url: string): OngletNav[] {
 
 export function sectionsDe(url: string): SectionNav[] {
   const chemin = cheminSeul(url);
-  const onglet = ONGLETS_NAV.find(({ sections }) =>
-    sections.some((section) => section.chemin === chemin),
+  return (
+    GROUPES_DE_SECTIONS.find((sections) => sections.some((section) => section.chemin === chemin)) ??
+    []
   );
-  return onglet?.sections ?? [];
+}
+
+export function sectionsHorsOnglet(url: string): boolean {
+  return sectionsDe(url).length > 0 && indexDeLOnglet(url) < 0;
 }
 
 export function estImmersif(url: string): boolean {

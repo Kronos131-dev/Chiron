@@ -30,11 +30,12 @@ export function passageEntre(depuis: string, vers: string, enArriere: boolean): 
     return estImmersif(vers) ? 'immersion' : 'emersion';
   }
 
-  const rangs = [rangDansLOnglet(depuis), rangDansLOnglet(vers)];
-  const onglets = [indexDeLOnglet(depuis), indexDeLOnglet(vers)];
-  const entreRacines = [depuis, vers].every((url) => estUneRacine(url));
-  if (entreRacines && onglets[0] !== onglets[1]) return selonLeRang(onglets[0], onglets[1]);
-  if (entreRacines && rangs.every((rang) => rang >= 0)) return selonLeRang(rangs[0], rangs[1]);
+  if (sontDuMemeOnglet(depuis, vers)) {
+    return selonLeRang(rangDansLOnglet(depuis), rangDansLOnglet(vers));
+  }
+  if ([depuis, vers].every((url) => estUneRacine(url))) {
+    return selonLeRang(indexDeLOnglet(depuis), indexDeLOnglet(vers));
+  }
 
   const remonte = cheminSeul(depuis).startsWith(cheminSeul(vers));
   return enArriere || remonte ? 'retour' : 'avance';
@@ -49,6 +50,7 @@ function sontDuMemeOnglet(depuis: string, vers: string): boolean {
 }
 
 function estUneRacine(url: string): boolean {
+  if (indexDeLOnglet(url) < 0) return false;
   return rangDansLOnglet(url) >= 0 || ONGLETS_NAV.some(({ chemin }) => chemin === cheminSeul(url));
 }
 

@@ -11,6 +11,7 @@ export const fr: Record<string, string> = {
   'nav.seances': 'Séances',
   'nav.nutrition': 'Nutrition',
   'nav.progres': 'Progrès',
+  'nav.agora': 'Agora',
   'nav.programmes': 'Programmes',
   'nav.exercices': 'Exercices',
   'nav.statistiques': 'Statistiques',
@@ -28,7 +29,6 @@ export const fr: Record<string, string> = {
   'nav.objectifs': 'Objectifs',
 
   'header.discover': 'Découvrir Chiron',
-  'header.agora': 'Agora',
   'header.exports': 'Mes exports',
   'header.settings': 'Réglages',
   'header.logout': 'Se déconnecter',

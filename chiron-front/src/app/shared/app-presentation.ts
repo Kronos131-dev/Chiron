@@ -28,12 +28,16 @@ export const GUIDE_FR: GuideDeLApplication = {
     {
       titre: 'Nutrition',
       texte:
-        'Écris, dicte ou photographie ton repas, puis suis tes calories et tes macronutriments.',
+        'Écris, dicte ou photographie ton repas, ou scanne un code-barres, puis suis tes calories et tes macronutriments.',
+    },
+    {
+      titre: 'Agora',
+      texte: 'Les autres athlètes, leur rang et leurs programmes. Tu peux y choisir ton coach.',
     },
     {
       titre: 'Progrès',
       texte:
-        'Courbes de force, volume, muscles travaillés, poids, et ton rang, de Éphèbe à Olympien.',
+        'Dans le menu de ton compte : courbes de force, volume, muscles travaillés, poids, et ton rang, de Éphèbe à Olympien.',
     },
   ],
 };
@@ -57,11 +61,17 @@ export const GUIDE_EN: GuideDeLApplication = {
     },
     {
       titre: 'Nutrition',
-      texte: 'Type, dictate or photograph your meal, then follow your calories and macronutrients.',
+      texte:
+        'Type, dictate or photograph your meal, or scan a barcode, then follow your calories and macronutrients.',
+    },
+    {
+      titre: 'Agora',
+      texte: 'The other athletes, their rank and their programmes. You can pick your coach there.',
     },
     {
       titre: 'Progress',
-      texte: 'Strength curves, volume, muscles trained, weight, and your rank, Ephebe to Olympian.',
+      texte:
+        'In your account menu: strength curves, volume, muscles trained, weight, and your rank, Ephebe to Olympian.',
     },
   ],
 };

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { indexDeLOnglet, montreLaNavigation, ongletVoisin, sectionsDe } from './navigation';
+import {
+  indexDeLOnglet,
+  montreLaNavigation,
+  ongletVoisin,
+  sectionsDe,
+  sectionsHorsOnglet,
+} from './navigation';
 
 describe('navigation', () => {
   it.each([
@@ -9,9 +15,13 @@ describe('navigation', () => {
     ['/exercice/44', 1],
     ['/chat', 2],
     ['/fitbit', 3],
+    ['/agora', 4],
+    ['/profile/alice', 4],
     ['/tresor/alice', 4],
     ['/nutrition', 5],
-    ['/agora', -1],
+    ['/profile', -1],
+    ['/statistics', -1],
+    ['/tresor', -1],
   ])('range %s sous l onglet %i', (url, onglet) => {
     expect(indexDeLOnglet(url)).toBe(onglet);
   });
@@ -21,6 +31,15 @@ describe('navigation', () => {
 
     expect(chemins).toEqual(['/programme', '/journal', '/bibliotheque']);
     expect(sectionsDe('/programme/12/edit')).toEqual([]);
+  });
+
+  it('garde les sections de Progrès, qui n a plus d onglet', () => {
+    const chemins = sectionsDe('/tresor').map((section) => section.chemin);
+
+    expect(chemins).toEqual(['/statistics', '/tresor']);
+    expect(sectionsHorsOnglet('/statistics')).toBe(true);
+    expect(sectionsHorsOnglet('/journal')).toBe(false);
+    expect(sectionsHorsOnglet('/agora')).toBe(false);
   });
 
   it('cache la barre pendant la connexion et l accueil', () => {
@@ -34,7 +53,9 @@ describe('navigation', () => {
     expect(ongletVoisin('/programme', 1)).toBe('/chat');
     expect(ongletVoisin('/programme', -1)).toBe('/');
     expect(ongletVoisin('/chat', 1)).toBe('/fitbit');
-    expect(ongletVoisin('/statistics', 1)).toBe('/nutrition');
+    expect(ongletVoisin('/fitbit', 1)).toBe('/agora');
+    expect(ongletVoisin('/agora', 1)).toBe('/nutrition');
+    expect(ongletVoisin('/statistics', 1)).toBeNull();
     expect(ongletVoisin('/', -1)).toBeNull();
     expect(ongletVoisin('/session/7', 1)).toBeNull();
   });

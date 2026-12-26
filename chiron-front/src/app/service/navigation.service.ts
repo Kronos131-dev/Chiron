@@ -14,6 +14,7 @@ import {
   montreLaNavigation,
   ongletsDe,
   sectionsDe,
+  sectionsHorsOnglet,
 } from '../shared/navigation';
 
 const PREMIERE_NAVIGATION = 1;
@@ -30,6 +31,9 @@ export class NavigationService {
   readonly dansOlympus = computed(() => estOlympus(this.destination()));
   readonly onglets = computed(() => ongletsDe(this.destination()));
   readonly sections = computed(() => (estOlympus(this.url()) ? [] : sectionsDe(this.url())));
+  // WHY: le rail de l'ordinateur ne déplie que les sections d'un onglet. Celles de Progrès, ouvert
+  // depuis le compte, n'y figurent pas : l'en-tête les montre donc aussi sur grand écran.
+  readonly sectionsHorsRail = computed(() => sectionsHorsOnglet(this.url()));
   readonly visible = computed(() => montreLaNavigation(this.url()));
 
   readonly premierEcran: Promise<void>;

@@ -6,23 +6,23 @@ import {
   phosphorBarbell,
   phosphorCalendarBlank,
   phosphorChartDonut,
-  phosphorChartLineUp,
   phosphorChatCircleText,
   phosphorForkKnife,
   phosphorHeartbeat,
   phosphorHouse,
   phosphorTarget,
+  phosphorUsersThree,
 } from '@ng-icons/phosphor-icons/regular';
 import {
   phosphorBarbellFill,
   phosphorCalendarBlankFill,
   phosphorChartDonutFill,
-  phosphorChartLineUpFill,
   phosphorChatCircleTextFill,
   phosphorForkKnifeFill,
   phosphorHeartbeatFill,
   phosphorHouseFill,
   phosphorTargetFill,
+  phosphorUsersThreeFill,
 } from '@ng-icons/phosphor-icons/fill';
 import { CompteService } from '../../../service/compte.service';
 import { DialogueService } from '../../../service/dialogue.service';
@@ -45,8 +45,6 @@ import { MenuCompte } from '../menu-compte/menu-compte';
       phosphorTargetFill,
       phosphorBarbell,
       phosphorBarbellFill,
-      phosphorChartLineUp,
-      phosphorChartLineUpFill,
       phosphorChatCircleText,
       phosphorChatCircleTextFill,
       phosphorForkKnife,
@@ -55,6 +53,8 @@ import { MenuCompte } from '../menu-compte/menu-compte';
       phosphorHeartbeatFill,
       phosphorHouse,
       phosphorHouseFill,
+      phosphorUsersThree,
+      phosphorUsersThreeFill,
     }),
   ],
   templateUrl: './navigation.html',

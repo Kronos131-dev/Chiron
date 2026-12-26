@@ -182,7 +182,7 @@ export const routes: Routes = [
   },
   {
     path: 'agora',
-    title: titre('header.agora'),
+    title: titre('nav.agora'),
     loadComponent: () => import('./components/agora/agora').then((m) => m.Agora),
     canActivate: [authGuard],
   },

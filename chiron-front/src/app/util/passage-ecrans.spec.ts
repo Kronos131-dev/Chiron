@@ -4,14 +4,20 @@ import { exerciceDeLaFiche, passageEntre } from './passage-ecrans';
 describe('passageEntre', () => {
   it('suit l ordre des onglets', () => {
     expect(passageEntre('/', '/nutrition', false)).toBe('suivant');
-    expect(passageEntre('/statistics', '/programme', false)).toBe('precedent');
-    expect(passageEntre('/fitbit', '/statistics', false)).toBe('suivant');
+    expect(passageEntre('/agora', '/programme', false)).toBe('precedent');
+    expect(passageEntre('/fitbit', '/agora', false)).toBe('suivant');
     expect(passageEntre('/nutrition', '/fitbit', false)).toBe('precedent');
   });
 
   it('suit l ordre des sections dans un onglet', () => {
     expect(passageEntre('/programme', '/bibliotheque', false)).toBe('suivant');
     expect(passageEntre('/nutrition/objectifs', '/nutrition', false)).toBe('precedent');
+  });
+
+  it('ouvre Progrès comme un détail, puis glisse entre ses sections', () => {
+    expect(passageEntre('/nutrition', '/statistics', false)).toBe('avance');
+    expect(passageEntre('/statistics', '/', false)).toBe('retour');
+    expect(passageEntre('/statistics', '/tresor', false)).toBe('suivant');
   });
 
   it('avance vers un détail et en revient', () => {

@@ -881,6 +881,10 @@ html:active-view-transition-type(section) .section-active {
   }
 }
 
+:root:has(.sections-hors-rail) {
+  --hauteur-entete: calc(6.75rem + var(--encoche));
+}
+
 @media (width >= 64rem) {
   :root {
     --hauteur-onglets: var(--barre-gestuelle);

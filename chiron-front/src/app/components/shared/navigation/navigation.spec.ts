@@ -38,7 +38,7 @@ describe('Navigation', () => {
       lien.textContent?.trim(),
     );
 
-    expect(noms).toEqual(["Aujourd'hui", 'Séances', 'Coach', 'Santé', 'Progrès', 'Nutrition']);
+    expect(noms).toEqual(["Aujourd'hui", 'Séances', 'Coach', 'Santé', 'Agora', 'Nutrition']);
   });
 
   it('annonce l onglet courant, y compris depuis un écran intérieur', () => {
