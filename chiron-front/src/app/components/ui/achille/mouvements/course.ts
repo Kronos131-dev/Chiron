@@ -134,6 +134,14 @@ export const courirSurPlace = (
     };
   });
 
+const COURIR: Allure = {
+  cuisse: [27, 20, 3, -14, -18, 4, 27, 42, 44, 36],
+  genou: [20, 34, 30, 26, 45, 82, 98, 84, 50, 20],
+  talon: [-2, 0, 12, 40, 50, 30, 14, 2, -6, -6],
+  appui: 0.34,
+  envol: 0.035,
+};
+
 const GRIFFER: Allure = {
   cuisse: [28, 6, -12, -22, -12, 20, 56, 74, 68, 48],
   genou: [22, 32, 22, 14, 86, 130, 118, 86, 50, 26],
@@ -533,6 +541,11 @@ const bloquerLesBras = (): Cle[] => {
 const CONE_CENTRAL: Decor = { type: 'cone', lieu: [0, 0, 0], hauteur: 0.3 };
 
 export const COURSES = differer({
+  course: () => ({
+    azimut: 66,
+    continu: true,
+    cles: courirSurPlace(COURIR, { duree: 0.7, images: 20 }),
+  }),
   griffe: () => ({ azimut: 72, continu: true, cles: courirSurPlace(GRIFFER) }),
   pasSautes: () => ({ azimut: 64, continu: true, cles: bondirAChaquePas() }),
   pasCroises: () => ({ azimut: 14, continu: true, cles: croiserLesPas() }),
