@@ -48,12 +48,12 @@ public interface ExerciceRepository extends JpaRepository<Exercice, Long> {
     // WHY: un record se juge face à tout le passé. Ne lire que la meilleure charge par nombre de répétitions
     // rend quelques dizaines de lignes là où l'historique en compte des milliers.
     @Query("""
-            SELECT e.definition.id AS definitionId, e.charges AS charges, e.unilateral AS unilateral,
-                   serie.nombreReps AS reps, MAX(serie.poids) AS poids
+            SELECT e.definition.id AS definitionId, s.salleId AS salleId, e.charges AS charges,
+                   e.unilateral AS unilateral, serie.nombreReps AS reps, MAX(serie.poids) AS poids
             FROM Serie serie JOIN serie.exercice e JOIN e.seance s
             WHERE s.utilisateur.username = :username AND s.historique = true AND s.startTime < :avant
               AND e.definition.id IN :definitionIds AND serie.poids > 0 AND serie.nombreReps > 0
-            GROUP BY e.definition.id, e.charges, e.unilateral, serie.nombreReps
+            GROUP BY e.definition.id, s.salleId, e.charges, e.unilateral, serie.nombreReps
             """)
     List<MeilleureSerie> findMeilleuresSeries(@Param("username") String username,
             @Param("definitionIds") Collection<Long> definitionIds, @Param("avant") java.time.LocalDateTime avant);
