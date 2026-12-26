@@ -841,7 +841,7 @@ export const CUISSES = differer({
     ),
   }),
   hipThrustUneJambe: () => ({
-    porte: 'hanches',
+    porte: 'mains',
     azimut: 72,
     decor: [BANC_DES_OMOPLATES],
     cles: repeter(
