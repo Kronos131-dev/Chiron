@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Corps, decoder } from './corps';
-import { Deroule, harmoniserLeGeste } from './deroule';
-import { Compte, MouvementCompte } from './geste';
+import { Deroule, Moment, harmoniserLeGeste } from './deroule';
+import { MouvementCompte } from './geste';
 import { MOUVEMENTS, NomDeGeste } from './mouvements';
 import { CorpsPose, Cote, Pose, Squelette } from './pose';
 
@@ -231,13 +231,13 @@ describe('la justesse des gestes', () => {
   });
 
   describe('dans Cindy', () => {
-    let ronde: (Image & { compte: Compte | null })[];
+    let ronde: (Image & Pick<Moment, 'compte' | 'travail'>)[];
     beforeAll(() => {
       const deroule = new Deroule(MOUVEMENTS.tractionPompeSquat);
-      ronde = rejouer('tractionPompeSquat').map((image) => ({
-        ...image,
-        compte: deroule.momentA(image.instant).compte,
-      }));
+      ronde = rejouer('tractionPompeSquat').map((image) => {
+        const { compte, travail } = deroule.momentA(image.instant);
+        return { ...image, compte, travail };
+      });
     });
 
     const repetitions = (mouvement: MouvementCompte) =>
@@ -255,6 +255,18 @@ describe('la justesse des gestes', () => {
       expect([...repetitions(mouvement)]).toEqual(
         Array.from({ length: total }, (_, rang) => rang + 1),
       );
+    });
+
+    it.each([
+      ['traction', 'DOS'],
+      ['pompe', 'PECTORAUX'],
+      ['squat', 'QUADRICEPS'],
+    ] as const)('n’allume à fond pendant chaque %s que le muscle %s', (mouvement, muscle) => {
+      for (const { compte, travail } of ronde) {
+        if (compte?.mouvement !== mouvement) continue;
+        const aFond = Object.entries(travail!).filter(([, chaleur]) => chaleur === 1);
+        expect(aFond).toEqual([[muscle, 1]]);
+      }
     });
 
     it('descend la hanche sous le genou à chacun des quinze squats', () => {

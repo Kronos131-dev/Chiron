@@ -18,6 +18,7 @@ export interface Moment {
   enPause: boolean;
   part: number;
   renfort: Chaleurs;
+  travail: Chaleurs | null;
   voile: number;
   compte: Compte | null;
 }
@@ -30,6 +31,7 @@ interface Phase {
   effort: Effort;
   jalons: Jalon[];
   renfort: Chaleurs;
+  travail: Chaleurs | null;
   balistique: boolean;
   coupe: boolean;
   compte: Compte | null;
@@ -128,6 +130,7 @@ export class Deroule {
         etape,
         effort: geste.continu ? (cle.effort ?? 'passage') : effortDe(cles, suivant),
         renfort: cle.renfort ?? {},
+        travail: cle.travail ?? null,
         balistique: !!cle.balistique,
         coupe: !!cle.coupe,
         compte: cle.compte ?? null,
@@ -175,6 +178,7 @@ export class Deroule {
       enPause,
       part,
       renfort: lieu.renfort,
+      travail: lieu.travail,
       voile: phase.coupe && !enPause ? 1 - Math.abs(2 * part - 1) : 0,
       compte: lieu.compte,
     };

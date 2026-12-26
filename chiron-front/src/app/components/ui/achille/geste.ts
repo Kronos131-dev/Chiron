@@ -98,6 +98,7 @@ export interface Cle {
   effort?: Effort;
   par?: Passage[];
   renfort?: Chaleurs;
+  travail?: Chaleurs;
   suite?: boolean;
   balistique?: boolean;
   coupe?: boolean;

@@ -120,21 +120,48 @@ export function chaleursDeLaSeance(muscles: readonly MuscleSollicite[]): Chaleur
   return chaleurs;
 }
 
+const allumer = (principaux: Muscle[], secondaires: Muscle[]): Chaleurs => ({
+  ...Object.fromEntries(secondaires.map((muscle) => [muscle, CHALEUR_SECONDAIRE])),
+  ...Object.fromEntries(principaux.map((muscle) => [muscle, 1])),
+});
+
+export const TRAVAIL_DE_CINDY = {
+  traction: allumer(['DOS'], ['BICEPS']),
+  pompe: allumer(['PECTORAUX'], ['EPAULES', 'TRICEPS']),
+  squat: allumer(['QUADRICEPS'], ['FESSIERS', 'ISCHIO_JAMBIERS']),
+} satisfies Record<string, Chaleurs>;
+
+const FOULEE = allumer(['QUADRICEPS', 'MOLLETS'], ['FESSIERS', 'ISCHIO_JAMBIERS']);
+
+// WHY: la base range ces exercices sous « CARDIO », qui n'est pas un muscle. Leur donner des muscles
+// en base compterait chaque sortie de course comme des séries de quadriceps dans le volume.
+const TRAVAIL_DU_CARDIO: Partial<Record<string, Chaleurs>> = {
+  Running: FOULEE,
+  'Outdoor Running': FOULEE,
+  'Incline Walk': allumer(['FESSIERS', 'ISCHIO_JAMBIERS'], ['QUADRICEPS', 'MOLLETS']),
+  Rower: allumer(
+    ['QUADRICEPS', 'DOS'],
+    ['FESSIERS', 'ISCHIO_JAMBIERS', 'LOMBAIRES', 'TRAPEZES', 'BICEPS'],
+  ),
+  SkiErg: allumer(['DOS', 'TRICEPS', 'ABDOMINAUX'], ['EPAULES', 'QUADRICEPS', 'FESSIERS']),
+  Cindy: Object.assign({}, ...Object.values(TRAVAIL_DE_CINDY)),
+};
+
 export interface MusclesVises {
+  nomEn: string;
   musclePrincipal: string | null;
   musclesSecondaires: string[];
 }
 
 export function chaleursDeLExercice({
+  nomEn,
   musclePrincipal,
   musclesSecondaires,
 }: MusclesVises): Chaleurs {
-  return {
-    ...Object.fromEntries(
-      musclesSecondaires.filter(estUnMuscle).map((muscle) => [muscle, CHALEUR_SECONDAIRE]),
-    ),
-    ...(musclePrincipal && estUnMuscle(musclePrincipal) ? { [musclePrincipal]: 1 } : {}),
-  };
+  const principaux = [musclePrincipal ?? ''].filter(estUnMuscle);
+  const secondaires = musclesSecondaires.filter(estUnMuscle);
+  const sansMuscle = !principaux.length && !secondaires.length;
+  return (sansMuscle && TRAVAIL_DU_CARDIO[nomEn]) || allumer(principaux, secondaires);
 }
 
 const ORDRE_D_EMBRASEMENT: readonly Muscle[] = [

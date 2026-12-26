@@ -530,9 +530,10 @@ export class Atelier {
 
   private attiser(secondes: number): void {
     const renfort = this.moment?.enPause ? {} : (this.moment?.renfort ?? {});
+    const travail = this.moment?.travail ?? this.chaleursDuGeste;
     const part = Math.min(1, secondes / MONTEE_EN_CHALEUR);
     this.corps.muscles.forEach((muscle, rang) => {
-      const visee = Math.max(this.chaleursDuGeste[muscle] ?? 0, renfort[muscle] ?? 0);
+      const visee = Math.max(travail[muscle] ?? 0, renfort[muscle] ?? 0);
       this.chaleurs.value[rang] += (visee - this.chaleurs.value[rang]) * part;
     });
   }
