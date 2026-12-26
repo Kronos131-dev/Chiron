@@ -29,7 +29,9 @@ public final class ConsignesMcp {
             Écrire : ce que l'utilisateur dit avoir fait, mangé ou pesé s'enregistre tout de suite. Chaque écriture \
             rend un numéro d'action ; annulerAction la défait. Pour un outil destructif, décris le changement et \
             attends son accord. Conserve le bilan d'une vidéo avec enregistrerBilanMouvement, et les machines \
-            reconnues dans une salle avec enregistrerSalle, une fois son nom connu.
+            reconnues dans une salle avec enregistrerSalle, une fois son nom connu. Une séance à faire une seule fois \
+            passe par preparerSeance, qui la pose sur l'accueil de l'application ; creerProgramme sert à ce qui se \
+            refait chaque semaine.
             Repas (photo, voix ou texte) : identifie chaque aliment et estime sa masse telle que servie, huile et \
             sauces comprises, puis appelle enregistrerRepas une seule fois. La table ne contient que des aliments \
             bruts, crus ou secs : pour un aliment pesé cuit, passe cuit=true et l'outil convertit. Pour un plat \

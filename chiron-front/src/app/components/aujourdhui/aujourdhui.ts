@@ -12,9 +12,12 @@ import {
   Semaine,
 } from '../../service/chiron-api';
 import { CompteService } from '../../service/compte.service';
+import { AuthService } from '../../service/auth.service';
 import { DialogueService } from '../../service/dialogue.service';
+import { EnvoisService } from '../../service/envois.service';
 import { I18nService } from '../../service/i18n.service';
 import { LancementSeanceService } from '../../service/lancement-seance.service';
+import { NotificationService } from '../../service/notification.service';
 import { ProvisionsService } from '../../service/provisions.service';
 import { TranslatePipe } from '../../service/translate.pipe';
 import { Chargement, EN_ATTENTE, suivre } from '../../util/chargement';
@@ -30,7 +33,7 @@ import { CarteMuscles } from './carte-muscles/carte-muscles';
 import { CarteNutrition } from './carte-nutrition/carte-nutrition';
 import { CarteRecuperation } from './carte-recuperation/carte-recuperation';
 import { CarteSemaine } from './carte-semaine/carte-semaine';
-import { ChoixDeSeance, ChoixSeance } from './choix-seance/choix-seance';
+import { ChoixDeSeance, ChoixSeance, SeancesAuChoix } from './choix-seance/choix-seance';
 
 const FRAICHEUR_MS = 5 * 60 * 1000;
 const JOURS_DE_NUTRITION = 7;
@@ -59,6 +62,7 @@ const MUSCLES_CITES = 3;
 export class Aujourdhui implements OnInit, OnDestroy {
   protected readonly semaine = signal<Chargement<Semaine>>(EN_ATTENTE);
   protected readonly propositions = signal<Chargement<PropositionSeance[]>>(EN_ATTENTE);
+  private readonly preparations = signal<Chargement<PropositionSeance[]>>(EN_ATTENTE);
   protected readonly nutrition = signal<Chargement<NutritionStats>>(EN_ATTENTE);
   protected readonly sante = signal<Chargement<SanteResume>>(EN_ATTENTE);
   protected readonly brulees = computed(() => {
@@ -83,7 +87,16 @@ export class Aujourdhui implements OnInit, OnDestroy {
     return jours.find((jour) => jour.date === aujourdHui)?.seances ?? [];
   });
 
+  private readonly preparees = computed(() => {
+    const preparations = this.preparations();
+    if (preparations.etat !== 'pret') return [];
+    const dejaFaites = new Set(this.envois.seancesEnAttente().map(({ modeleId }) => modeleId));
+    return preparations.valeur.filter(({ id }) => !dejaFaites.has(id));
+  });
+
   protected readonly suggestion = computed(() => {
+    const [preparee] = this.preparees();
+    if (preparee) return preparee;
     const propositions = this.propositions();
     if (propositions.etat !== 'pret') return null;
     return propositions.valeur.find((proposition) => proposition.suggeree) ?? null;
@@ -91,16 +104,18 @@ export class Aujourdhui implements OnInit, OnDestroy {
 
   private readonly propositionEnCours = computed(() => {
     const propositions = this.propositions();
-    if (propositions.etat !== 'pret') return null;
+    const programmes = propositions.etat === 'pret' ? propositions.valeur : [];
     const enCours = this.seanceEnCours.routineId();
-    return propositions.valeur.find(({ id }) => String(id) === enCours) ?? null;
+    return [...this.preparees(), ...programmes].find(({ id }) => String(id) === enCours) ?? null;
   });
 
   protected readonly situation = computed(() => {
     if (this.seanceEnCours.routineId() !== null) return 'enCours';
     const propositions = this.propositions().etat;
-    if (this.semaine().etat === 'attente' || propositions === 'attente') return 'attente';
+    const enAttente = [this.semaine().etat, this.preparations().etat, propositions];
+    if (enAttente.includes('attente')) return 'attente';
     if (this.faitesAujourdhui().length) return 'faite';
+    if (this.preparees().length) return 'aFaire';
     if (propositions === 'echec') return 'echec';
     return this.suggestion() ? 'aFaire' : 'sansProgramme';
   });
@@ -160,7 +175,7 @@ export class Aujourdhui implements OnInit, OnDestroy {
       case 'enCours':
         return [this.debutDeSeance()];
       case 'faite':
-        return [this.bilanDuJour()];
+        return [this.bilanDuJour(), ...this.prochainePreparee()];
       case 'aFaire':
         return this.apercu(this.suggestion()!);
       case 'sansProgramme':
@@ -177,18 +192,25 @@ export class Aujourdhui implements OnInit, OnDestroy {
   });
 
   private chargeA = 0;
+  // WHY: on revient souvent de l'assistant une minute après lui avoir demandé une séance. Elle doit
+  // être là, sans attendre que le reste de l'accueil ait vieilli.
   private readonly auRetour = () => {
-    if (!document.hidden && Date.now() - this.chargeA > FRAICHEUR_MS) this.recharger();
+    if (document.hidden) return;
+    if (Date.now() - this.chargeA > FRAICHEUR_MS) this.recharger();
+    else this.chargerLesPreparees();
   };
 
   constructor(
     protected readonly compte: CompteService,
     protected readonly lancement: LancementSeanceService,
     protected readonly seanceEnCours: ActiveSessionService,
+    private auth: AuthService,
     private chironApi: ChironApi,
     private destruction: DestroyRef,
     private dialogue: DialogueService,
+    private envois: EnvoisService,
     private i18n: I18nService,
+    private notifications: NotificationService,
     private provisions: ProvisionsService,
     private router: Router,
   ) {}
@@ -210,6 +232,7 @@ export class Aujourdhui implements OnInit, OnDestroy {
     this.maintenant.set(new Date());
     suivre(this.chironApi.getSemaine(), this.semaine);
     suivre(this.chironApi.getPropositions(), this.propositions);
+    this.chargerLesPreparees();
     suivre(this.chironApi.getStatsNutrition(JOURS_DE_NUTRITION), this.nutrition);
     suivre(this.chironApi.getSanteResume(), this.sante);
     suivre(this.chironApi.getRecuperation(), this.recuperation);
@@ -226,15 +249,45 @@ export class Aujourdhui implements OnInit, OnDestroy {
   protected choisirUneSeance(): void {
     const propositions = this.propositions();
     this.dialogue
-      .ouvrirFeuille<
-        ChoixDeSeance,
-        PropositionSeance[]
-      >(ChoixSeance, propositions.etat === 'pret' ? propositions.valeur : [])
+      .ouvrirFeuille<ChoixDeSeance, SeancesAuChoix>(ChoixSeance, {
+        preparees: this.preparees(),
+        programmes: propositions.etat === 'pret' ? propositions.valeur : [],
+      })
       .closed.subscribe((choix) => {
         if (choix?.type === 'programme') this.lancement.commencer(choix.id);
+        if (choix?.type === 'retirer') void this.retirer(choix.seance);
         if (choix?.type === 'coach') this.lancement.commencerAvecLeCoach();
         if (choix?.type === 'nouveau') this.router.navigate(['/programme', 'new']);
       });
+  }
+
+  private chargerLesPreparees(): void {
+    suivre(this.chironApi.getSeancesPreparees(), this.preparations);
+  }
+
+  private async retirer(preparee: PropositionSeance): Promise<void> {
+    const titre = preparee.titre || this.i18n.t('seance.sansTitre');
+    const accord = await this.dialogue.confirmer({
+      titre: this.i18n.t('preparee.retirer.titre', { titre }),
+      message: this.i18n.t('preparee.retirer.message'),
+      action: this.i18n.t('preparee.retirer.action'),
+      danger: true,
+    });
+    if (!accord) return;
+    this.chironApi.deleteProgramme(preparee.id, this.auth.getUsername()!).subscribe({
+      next: () => {
+        this.notifications.succes(this.i18n.t('preparee.retiree'));
+        this.chargerLesPreparees();
+      },
+      error: () => this.notifications.erreur(this.i18n.t('preparee.retirer.echec')),
+    });
+  }
+
+  private prochainePreparee(): string[] {
+    const [preparee] = this.preparees();
+    if (!preparee) return [];
+    const titre = preparee.titre || this.i18n.t('seance.sansTitre');
+    return [this.i18n.t('preparee.prete', { titre })];
   }
 
   private inviterAuProfil(): void {
@@ -260,6 +313,7 @@ export class Aujourdhui implements OnInit, OnDestroy {
       this.i18n.pluriel('today.exercices', proposition.exercices.length),
       this.i18n.pluriel('today.series', proposition.nbSeries),
     ].join(', ');
+    if (this.preparees().includes(proposition)) return [contenu, this.i18n.t('preparee.uneFois')];
     if (!proposition.derniereFois) return [contenu];
     const quand = ilYA(proposition.derniereFois, this.maintenant(), this.i18n.lang());
     return [contenu, this.i18n.t('today.derniereFois', { quand })];

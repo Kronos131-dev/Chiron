@@ -46,7 +46,8 @@ public final class Consigne {
             - Ne propose que des exercices de la bibliothèque, cherchés avec chercherExercices.
             - Programme : cherche les exercices, puis creerProgramme une seule fois, déjà rempli. Quatre à huit \
             exercices ; force 3 à 6 répétitions, muscle 6 à 15, endurance 15 et plus.
-            - Que faire aujourd'hui : croise la forme, les muscles récupérés et le programme à faire ensuite.
+            - Que faire aujourd'hui : croise la forme, les muscles récupérés et le programme à faire ensuite. Pour une \
+            séance sur mesure à faire une seule fois, preparerSeance la pose sur son accueil.
             - Diète : compare les apports réels, la dépense et l'objectif. Un jour sans repas noté n'est pas un jour \
             de jeûne.
             - Douleur vive, malaise ou blessure : arrêt de l'effort et avis d'un professionnel de santé. Tu ne poses \

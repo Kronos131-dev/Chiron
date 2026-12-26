@@ -1,6 +1,35 @@
 <app-feuille [titre]="'today.choisir' | t">
+  @if (auChoix.preparees.length) {
+    <ul class="-mx-3 mb-2 border-b border-trait pb-2">
+      @for (preparee of auChoix.preparees; track preparee.id) {
+        <li class="flex items-center rounded-2xl hover:bg-surface-haute/60">
+          <button
+            type="button"
+            class="min-h-16 min-w-0 flex-1 rounded-2xl px-3 py-2 text-left"
+            (click)="choisirProgramme(preparee)"
+          >
+            <span class="block truncate text-lg font-semibold">
+              {{ preparee.titre || ('seance.sansTitre' | t) }}
+            </span>
+            <span class="block text-encre-douce">{{ resumePreparee(preparee) }}</span>
+          </button>
+          <button
+            type="button"
+            class="grid size-12 shrink-0 place-items-center rounded-full text-encre-douce"
+            [attr.aria-label]="
+              'preparee.retirer' | t: { titre: preparee.titre || ('seance.sansTitre' | t) }
+            "
+            (click)="choisir({ type: 'retirer', seance: preparee })"
+          >
+            <ng-icon name="phosphorTrash" size="1.25rem" aria-hidden="true" />
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
   <ul class="-mx-3">
-    @for (proposition of propositions; track proposition.id) {
+    @for (proposition of auChoix.programmes; track proposition.id) {
       <li>
         <button
           type="button"

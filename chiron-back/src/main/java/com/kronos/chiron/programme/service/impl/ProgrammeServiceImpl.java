@@ -150,7 +150,9 @@ public class ProgrammeServiceImpl implements ProgrammeService {
         }
 
         if (!isUpdate && seance.isHistorique()) {
-            seance.setModeleId(modeleAppartenant(seanceDto.modeleId(), targetUser));
+            Optional<Seance> origine = modeleAppartenant(seanceDto.modeleId(), targetUser);
+            seance.setModeleId(origine.filter(modele -> !modele.isPreparee()).map(Seance::getId).orElse(null));
+            origine.filter(Seance::isPreparee).ifPresent(seanceRepository::delete);
         }
         if (seance.isHistorique()) {
             salles.sienne(targetUser.getId(), seanceDto.salleId()).ifPresent(seance::setSalleId);
@@ -270,14 +272,12 @@ public class ProgrammeServiceImpl implements ProgrammeService {
     // WHY: le modèle d'origine arrive du client. Un identifiant qui ne désigne pas un modèle de
     // l'utilisateur est ignoré plutôt que refusé : la séance doit s'enregistrer, seul son
     // rattachement automatique à un export en pâtirait.
-    private Long modeleAppartenant(Long modeleId, Utilisateur proprietaire) {
-        if (modeleId == null) return null;
+    private Optional<Seance> modeleAppartenant(Long modeleId, Utilisateur proprietaire) {
+        if (modeleId == null) return Optional.empty();
         return seanceRepository.findById(modeleId)
                 .filter(modele -> !modele.isHistorique())
                 .filter(modele -> modele.getUtilisateur() != null
-                        && Objects.equals(modele.getUtilisateur().getId(), proprietaire.getId()))
-                .map(Seance::getId)
-                .orElse(null);
+                        && Objects.equals(modele.getUtilisateur().getId(), proprietaire.getId()));
     }
 
     // WHY: la trace est téléversée avant la séance, donc son identifiant arrive du client.
@@ -292,17 +292,35 @@ public class ProgrammeServiceImpl implements ProgrammeService {
 
     @Override
     public List<Seance> getProgrammes(String username) {
-        List<Seance> programmes = seanceRepository
-                .findByUtilisateurUsernameAndHistoriqueFalseOrderByDisplayOrderAscStartTimeDesc(username);
+        List<Seance> programmes = seanceRepository.findProgrammes(username);
         logger.info("Found {} programmes for user {}", programmes.size(), username);
         return programmes;
+    }
+
+    @Transactional
+    @Override
+    public Seance preparerSeance(String username, SeanceDto seanceDto) {
+        Seance seance = sauvegarderProgramme(username, seanceDto);
+        seance.setPreparee(true);
+        salles.sienne(seance.getUtilisateur().getId(), seanceDto.salleId()).ifPresent(seance::setSalleId);
+        return seance;
+    }
+
+    @Override
+    public List<Seance> getPreparees(String username) {
+        return seanceRepository.findByUtilisateurUsernameAndPrepareeTrueOrderByStartTimeDesc(username);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<PropositionSeanceDto> getPropositionsPreparees(String username) {
+        return getPreparees(username).stream().map(seance -> proposition(seance, null, null)).toList();
     }
 
     @Transactional(readOnly = true)
     @Override
     public List<PropositionSeanceDto> getPropositions(String username) {
-        List<Seance> modeles = seanceRepository
-                .findByUtilisateurUsernameAndHistoriqueFalseOrderByDisplayOrderAscStartTimeDesc(username);
+        List<Seance> modeles = seanceRepository.findProgrammes(username);
         if (modeles.isEmpty()) return List.of();
 
         List<SeanceFaite> faites = seanceRepository.findFaites(username, HISTORIQUE_UTILE);

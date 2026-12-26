@@ -1,5 +1,9 @@
 package com.kronos.chiron.coach.persistence;
 
+import com.kronos.chiron.seance.model.Seance;
+import com.kronos.chiron.seance.dto.SeanceDto;
+import com.kronos.chiron.programme.service.ProgrammeService;
+import com.kronos.chiron.programme.dto.PropositionSeanceDto;
 import com.kronos.chiron.coach.service.ActionCoachService;
 import com.kronos.chiron.coach.service.ContexteAthleteService;
 import com.kronos.chiron.coach.tools.CatalogueOutils;
@@ -8,6 +12,7 @@ import com.kronos.chiron.coach.tools.Tour;
 import com.kronos.chiron.utilisateur.model.Role;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,6 +31,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -60,6 +66,11 @@ class CarnetDuCoachPersistenceTest {
                     + "ORDER BY date",
             "note", "SELECT type, content FROM chiron_memory_note WHERE utilisateur_id = ? ORDER BY content");
 
+    private static final String PREPARATION = """
+            {"titre": "Jambes du jour", "salle": "basic fit", "exercices": [
+              {"nom": "%s", "series": 3, "reps": 8, "poids": 80, "repos": 150}]}
+            """.formatted(SQUAT);
+
     @Container
     @ServiceConnection
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
@@ -81,6 +92,8 @@ class CarnetDuCoachPersistenceTest {
     private ContexteAthleteService contexte;
     @Autowired
     private UtilisateurRepository utilisateurs;
+    @Autowired
+    private ProgrammeService programmes;
     @Autowired
     private JdbcTemplate jdbc;
 
@@ -268,6 +281,78 @@ class CarnetDuCoachPersistenceTest {
         assertThat(cree.action().titre()).contains("Bas du corps");
         assertThat(reussir("lireProgrammes", "{}").texte()).contains("Descends lentement").contains("150");
         assertThat(reussir("proposerRotation", "{}").texte()).isNotBlank();
+    }
+
+    @Test
+    void preparerSeance_staysOutOfTheProgrammesAndCanBeModifiedAndUndone() {
+        reussir("creerProgramme", """
+                {"titre": "Bas du corps", "exercices": [{"nom": "%s", "series": 3, "reps": 8, "poids": 80}]}
+                """.formatted(SQUAT));
+        reussir("enregistrerSalle", "{\"nom\": \"Basic-Fit\", \"machines\": []}");
+
+        ecrireEtAnnuler("preparerSeance", PREPARATION);
+        Issue prete = reussir("preparerSeance", PREPARATION);
+        Long preparee = programmes.getPreparees(nom()).getFirst().getId();
+        ecrireEtAnnuler("modifierProgramme", """
+                {"programmeId": %d, "modifications": [
+                  {"action": "REGLER", "position": 1, "nomActuel": "%s", "repos": 90}]}
+                """.formatted(preparee, SQUAT));
+
+        assertThat(prete.texte()).contains("sur l'accueil", "« Basic-Fit »", "Séance préparée #" + preparee);
+        assertThat(prete.action().titre()).isEqualTo("Séance « Jambes du jour » préparée");
+        assertThat(programmes.getProgrammes(nom())).extracting(Seance::getTitre).containsExactly("Bas du corps");
+        assertThat(programmes.getPropositions(nom())).extracting(PropositionSeanceDto::titre)
+                .containsExactly("Bas du corps");
+        assertThat(programmes.getPropositionsPreparees(nom())).singleElement()
+                .satisfies(p -> assertThat(p.titre()).isEqualTo("Jambes du jour"))
+                .satisfies(p -> assertThat(p.nbSeries()).isEqualTo(3));
+        assertThat(reussir("lireProgrammes", "{}").texte()).contains("Séance préparée #" + preparee,
+                "Programme #", "À faire ensuite, d'après son cycle : « Bas du corps »");
+        assertThat(reussir("preparerSeance", PREPARATION).texte()).contains("Déjà préparées et pas encore faites",
+                "(#" + preparee + ")");
+    }
+
+    @Test
+    void preparerSeance_onceDone_leavesTheHomeEvenWhenThePhoneSendsItTwice() {
+        reussir("enregistrerSalle", "{\"nom\": \"Basic-Fit\", \"machines\": []}");
+        reussir("preparerSeance", PREPARATION);
+        Long preparee = programmes.getPreparees(nom()).getFirst().getId();
+        LocalDateTime debut = LocalDateTime.now().minusHours(1);
+        SeanceDto faite = new SeanceDto(null, "Jambes du jour", null, debut, debut.plusMinutes(50), 1, true, null,
+                List.of(), preparee, "envoi-unique", null, null, null);
+
+        Long recue = programmes.sauvegarderProgramme(nom(), faite).getId();
+        Long renvoyee = programmes.sauvegarderProgramme(nom(), faite).getId();
+
+        assertThat(renvoyee).isEqualTo(recue);
+        assertThat(programmes.getPreparees(nom())).isEmpty();
+        assertThat(programmes.getProgrammes(nom())).isEmpty();
+        assertThat(jdbc.queryForList("SELECT historique FROM seance WHERE utilisateur_id = ?", Boolean.class, athlete))
+                .containsExactly(true);
+    }
+
+    @Test
+    void preparerSeance_withoutLoad_saysTheAppStartsFromTheLastOne() {
+        Issue prete = reussir("preparerSeance", """
+                {"titre": "Jambes", "exercices": [{"nom": "%s", "series": 3, "reps": 8}]}
+                """.formatted(SQUAT));
+
+        assertThat(prete.texte()).contains("Sans charge visée : " + SQUAT + ". L'application reprendra sa dernière");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{\"titre\": \"Jambes\", \"exercices\": []}",
+            "{\"titre\": \" \", \"exercices\": [{\"nom\": \"Fentes\", \"series\": 3, \"reps\": 8}]}",
+            "{\"titre\": \"Jambes\", \"exercices\": [{\"nom\": \"Fentes\", \"series\": 3, \"reps\": 8}], "
+                    + "\"salle\": \"Inconnue\"}"})
+    void preparerSeance_missingOrUnknownInformation_writesNothing(String arguments) {
+        assertThat(faire("preparerSeance", arguments).erreur()).isTrue();
+        assertThat(carnet().get("seance")).isEmpty();
+    }
+
+    private String nom() {
+        return utilisateurs.findById(athlete).orElseThrow().getUsername();
     }
 
     @Test

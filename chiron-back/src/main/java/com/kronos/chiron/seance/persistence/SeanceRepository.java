@@ -73,7 +73,15 @@ public interface SeanceRepository extends JpaRepository<Seance, Long> {
 
     int countByUtilisateurUsernameAndHistoriqueTrueAndExercicesIsNotEmpty(String username);
 
-    List<Seance> findByUtilisateurUsernameAndHistoriqueFalseOrderByDisplayOrderAscStartTimeDesc(String username);
+    List<Seance> findByUtilisateurUsernameAndHistoriqueFalseAndPrepareeFalseOrderByDisplayOrderAscStartTimeDesc(
+            String username);
+
+    default List<Seance> findProgrammes(String username) {
+        return findByUtilisateurUsernameAndHistoriqueFalseAndPrepareeFalseOrderByDisplayOrderAscStartTimeDesc(
+                username);
+    }
+
+    List<Seance> findByUtilisateurUsernameAndPrepareeTrueOrderByStartTimeDesc(String username);
 
     @Query("SELECT COUNT(s) FROM Serie s JOIN s.exercice e JOIN e.seance se WHERE se.utilisateur.id = :userId AND se.historique = true AND se.startTime >= :startDate")
     Integer countTotalSeriesForUserSince(@Param("userId") Long userId, @Param("startDate") LocalDateTime startDate);

@@ -81,8 +81,7 @@ public class ProfileServiceImpl implements ProfileService {
         user.setRank(rank);
         utilisateurRepository.save(user);
 
-        List<Seance> programmes = seanceRepository
-                .findByUtilisateurUsernameAndHistoriqueFalseOrderByDisplayOrderAscStartTimeDesc(username);
+        List<Seance> programmes = seanceRepository.findProgrammes(username);
         List<SeanceSummaryDto> programmeSummaries = programmes.stream()
                 .map(this::toSeanceSummaryDto)
                 .collect(Collectors.toList());

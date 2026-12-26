@@ -35,6 +35,9 @@ public class Seance {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean historique;
 
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean preparee;
+
     @Column(nullable = false, columnDefinition = "integer default 0")
     private int displayOrder;
 

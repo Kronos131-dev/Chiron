@@ -91,6 +91,17 @@ class ProgrammeControllerTest {
     }
 
     @Test
+    void getPreparees_isNotMistakenForAProgrammeId() throws Exception {
+        when(programmeService.getPropositionsPreparees("alice")).thenReturn(List.of(
+                new PropositionSeanceDto(9L, "Jambes du jour", 12, List.of(), List.of(), null, false)));
+
+        mockMvc.perform(get("/api/programmes/preparees"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(9))
+                .andExpect(jsonPath("$[0].titre").value("Jambes du jour"));
+    }
+
+    @Test
     void getPropositions_readsTheAuthenticatedAthlete() throws Exception {
         when(programmeService.getPropositions("alice")).thenReturn(List.of(
                 new PropositionSeanceDto(3L, "Pull", 18,

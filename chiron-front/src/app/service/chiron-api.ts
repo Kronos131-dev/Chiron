@@ -407,6 +407,13 @@ export class ChironApi {
     );
   }
 
+  getSeancesPreparees(): Observable<PropositionSeance[]> {
+    return this.http.get<PropositionSeance[]>(
+      `${this.apiUrl}/programmes/preparees`,
+      deMemoireDabord(),
+    );
+  }
+
   /**
    * Saves a new or updated workout program for a user.
    *

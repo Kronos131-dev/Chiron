@@ -16,6 +16,12 @@ public interface ProgrammeService {
 
     List<PropositionSeanceDto> getPropositions(String username);
 
+    Seance preparerSeance(String username, SeanceDto seanceDto);
+
+    List<Seance> getPreparees(String username);
+
+    List<PropositionSeanceDto> getPropositionsPreparees(String username);
+
     void reorderProgrammes(String username, List<Long> orderedIds);
 
     Seance getProgrammeById(Long id, String username);

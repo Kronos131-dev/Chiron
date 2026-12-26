@@ -77,6 +77,7 @@ public enum DemandePrete {
                     3. Adapte si ma récupération est basse ou si un muscle n'est pas remis : moins de séries, moins de \
                     charge ou un autre exercice, et dis pourquoi.
                     4. Rends la séance prête à suivre : échauffement, exercices, séries × répétitions à la charge, repos.
+                    5. Avec mon accord, envoie-la dans l'application avec preparerSeance.
                     Ne modifie aucun programme sans mon accord."""),
 
     SEANCE_AVEC_LES_MACHINES("seance-machines", "Séance avec les machines filmées",
@@ -96,8 +97,9 @@ public enum DemandePrete {
                     Respecte mes blessures et ce qui n'a pas récupéré.
                     4. Présente la séance ou le programme : exercices, séries, répétitions, charge, repos. La charge vient \
                     de mes derniers passages ; sans passage, laisse-la vide et explique comment la trouver.
-                    5. Attends mon accord, puis crée chaque séance avec creerProgramme, en donnant les identifiants. Garde \
-                    aussi les machines avec enregistrerSalle, sous le nom que je donne à la salle.
+                    5. Attends mon accord. Garde d'abord les machines avec enregistrerSalle, sous le nom que je donne à la \
+                    salle. Crée ensuite, avec les identifiants : preparerSeance pour une séance unique, creerProgramme pour \
+                    chaque séance d'un programme.
                     Pose-moi au plus deux questions, et seulement si la réponse change la séance.""");
 
     private final String nom;

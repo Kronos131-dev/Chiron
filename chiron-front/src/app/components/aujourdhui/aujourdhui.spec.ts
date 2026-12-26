@@ -51,7 +51,8 @@ function proposition(surcharge: Partial<PropositionSeance> = {}): PropositionSea
 describe('Aujourdhui', () => {
   let fixture: ComponentFixture<Aujourdhui>;
   const lancement = { commencer: vi.fn(), reprendre: vi.fn(), commencerAvecLeCoach: vi.fn() };
-  const dialogue = { ouvrirFeuille: vi.fn() };
+  const dialogue = { ouvrirFeuille: vi.fn(), confirmer: vi.fn() };
+  const PREPAREE = proposition({ id: 30, titre: 'Jambes du jour', suggeree: false });
   let chironApi: Record<string, ReturnType<typeof vi.fn>>;
 
   beforeEach(() => {
@@ -66,6 +67,8 @@ describe('Aujourdhui', () => {
       getProfileSetup: vi.fn().mockReturnValue(of({ isOnboarded: true })),
       getSemaine: vi.fn().mockReturnValue(of(semaine())),
       getPropositions: vi.fn().mockReturnValue(of([proposition()])),
+      getSeancesPreparees: vi.fn().mockReturnValue(of([])),
+      deleteProgramme: vi.fn().mockReturnValue(of(null)),
       getStatsNutrition: vi.fn().mockReturnValue(EMPTY),
       getSanteResume: vi.fn().mockReturnValue(EMPTY),
       getRecuperation: vi.fn().mockReturnValue(of([])),
@@ -170,6 +173,75 @@ describe('Aujourdhui', () => {
     fixture.detectChanges();
 
     expect(titre(element)).toBe('Push');
+  });
+
+  describe('avec une séance préparée', () => {
+    beforeEach(() => chironApi['getSeancesPreparees'].mockReturnValue(of([PREPAREE])));
+
+    it('la propose avant le programme du jour', () => {
+      const element = ouvrir();
+
+      expect(titre(element)).toBe('Jambes du jour');
+      expect(element.textContent).toContain('Préparée pour toi, à faire une seule fois.');
+      bouton(element, 'Commencer')?.click();
+      expect(lancement.commencer).toHaveBeenCalledWith('30');
+    });
+
+    it('la propose aussi sans programme, ou quand les programmes ne répondent pas', () => {
+      chironApi['getPropositions'].mockReturnValue(of([]));
+      expect(titre(ouvrir())).toBe('Jambes du jour');
+
+      chironApi['getPropositions'].mockReturnValue(throwError(() => new Error('503')));
+      expect(titre(ouvrir())).toBe('Jambes du jour');
+    });
+
+    it('la rappelle sous la séance déjà faite aujourd’hui', () => {
+      const faite = { id: 91, titre: 'Push', tonnage: 640, nbSeries: 9, dureeMin: 40, muscles: [] };
+      chironApi['getSemaine'].mockReturnValue(
+        of(semaine({ jours: [{ date: AUJOURD_HUI, tonnage: 640, seances: [faite] }] })),
+      );
+
+      const element = ouvrir();
+
+      expect(titre(element)).toBe('Push');
+      expect(element.textContent).toContain('« Jambes du jour » est prête.');
+    });
+
+    it('la fait apparaître dès le retour de l’assistant', () => {
+      chironApi['getSeancesPreparees'].mockReturnValue(of([]));
+      const element = ouvrir();
+      expect(titre(element)).toBe('Push');
+
+      chironApi['getSeancesPreparees'].mockReturnValue(of([PREPAREE]));
+      document.dispatchEvent(new Event('visibilitychange'));
+      fixture.detectChanges();
+
+      expect(titre(element)).toBe('Jambes du jour');
+      expect(chironApi['getPropositions']).toHaveBeenCalledOnce();
+    });
+
+    it('ne la repropose pas quand elle est faite et attend le réseau', () => {
+      const envoi = { athlete: 'alice', seance: { modeleId: 30 }, modele: null };
+      localStorage.setItem('chiron.envois', JSON.stringify([envoi]));
+
+      expect(titre(ouvrir())).toBe('Push');
+    });
+
+    it('la retire quand l’athlète le confirme', async () => {
+      dialogue.ouvrirFeuille.mockReturnValue({
+        closed: of({ type: 'retirer', seance: PREPAREE }),
+      });
+      dialogue.confirmer.mockResolvedValue(true);
+      const element = ouvrir();
+      chironApi['getSeancesPreparees'].mockReturnValue(of([]));
+
+      element.querySelector<HTMLButtonElement>('button[aria-label="Une autre séance"]')!.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(chironApi['deleteProgramme']).toHaveBeenCalledWith(30, 'alice');
+      expect(titre(element)).toBe('Push');
+    });
   });
 
   it('envoie un nouvel athlète remplir son profil', () => {

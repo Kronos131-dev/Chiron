@@ -86,7 +86,7 @@ class ProfileServiceTest {
         emptyPerf = PerformanceSummaryDto.builder()
                 .overallTier("Éphèbe").overallTierLevel(1).build();
 
-        when(seanceRepository.findByUtilisateurUsernameAndHistoriqueFalseOrderByDisplayOrderAscStartTimeDesc(any()))
+        when(seanceRepository.findProgrammes(any()))
                 .thenReturn(List.of());
         when(seanceRepository
                 .findByUtilisateurUsernameAndHistoriqueTrueAndExercicesIsNotEmptyOrderByStartTimeDesc(any(), any()))

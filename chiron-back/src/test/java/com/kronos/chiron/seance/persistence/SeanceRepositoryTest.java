@@ -236,9 +236,22 @@ class SeanceRepositoryTest {
         makeSeance("Template2", false, 0, LocalDateTime.now().minusDays(1), null);
 
         List<Seance> results = seanceRepository
-                .findByUtilisateurUsernameAndHistoriqueFalseOrderByDisplayOrderAscStartTimeDesc(user.getUsername());
+                .findProgrammes(user.getUsername());
 
         assertThat(results).hasSize(2);
+    }
+
+    @Test
+    void findProgrammes_leavesPreparedSessionsToTheirOwnList() {
+        makeSeance("Template", false, 0, LocalDateTime.now(), null);
+        makeSeance("Avant-hier", false, 0, LocalDateTime.now().minusDays(2), null).setPreparee(true);
+        makeSeance("Ce matin", false, 0, LocalDateTime.now(), null).setPreparee(true);
+        em.flush();
+
+        assertThat(seanceRepository.findProgrammes(user.getUsername())).extracting(Seance::getTitre)
+                .containsExactly("Template");
+        assertThat(seanceRepository.findByUtilisateurUsernameAndPrepareeTrueOrderByStartTimeDesc(user.getUsername()))
+                .extracting(Seance::getTitre).containsExactly("Ce matin", "Avant-hier");
     }
 
     @Test
@@ -248,7 +261,7 @@ class SeanceRepositoryTest {
         makeSeance("Second", false, 0, LocalDateTime.now().minusDays(1), null, 1);
 
         List<Seance> results = seanceRepository
-                .findByUtilisateurUsernameAndHistoriqueFalseOrderByDisplayOrderAscStartTimeDesc(user.getUsername());
+                .findProgrammes(user.getUsername());
 
         assertThat(results).extracting(Seance::getTitre)
                 .containsExactly("First", "Second", "Third");
@@ -261,7 +274,7 @@ class SeanceRepositoryTest {
         makeSeance("Newer Default", false, 0, LocalDateTime.now(), null, 0);
 
         List<Seance> results = seanceRepository
-                .findByUtilisateurUsernameAndHistoriqueFalseOrderByDisplayOrderAscStartTimeDesc(user.getUsername());
+                .findProgrammes(user.getUsername());
 
         assertThat(results.get(0).getTitre()).isEqualTo("Newer Default");
         assertThat(results.get(1).getTitre()).isEqualTo("Older Default");

@@ -1,4 +1,12 @@
-import { Injectable, computed, effect, linkedSignal, signal, untracked } from '@angular/core';
+import {
+  Injectable,
+  WritableSignal,
+  computed,
+  effect,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import { ActiveSessionService, SEANCE_LIBRE } from '../../service/active-session.service';
 import { AuthService } from '../../service/auth.service';
@@ -12,7 +20,11 @@ import {
 import { EnvoisService } from '../../service/envois.service';
 import { I18nService } from '../../service/i18n.service';
 import { conseillerLaSerie } from '../../shared/conseil-serie';
-import { avecLesChargesDIci, passageEnSalle } from '../../shared/passage-en-salle';
+import {
+  avecLaDerniereCharge,
+  avecLesChargesDIci,
+  passageEnSalle,
+} from '../../shared/passage-en-salle';
 import { dureeDuRepos } from '../../shared/repos';
 import { ReposService } from '../../service/repos.service';
 import { SallesService } from '../../service/salles.service';
@@ -86,6 +98,7 @@ export class SeanceEnCours implements ListeModifiable {
   private readonly exercicesAuDepart = signal('');
   private salleSuivie: number | null = null;
   private readonly chargesASituer = signal<ReadonlySet<ExerciceForm['id']>>(new Set());
+  private readonly chargesATrouver = signal<ReadonlySet<ExerciceForm['id']>>(new Set());
 
   readonly derniereValidee = signal<SerieForm['id'] | null>(null);
   readonly courant = computed<ExerciceForm | null>(() => {
@@ -180,6 +193,11 @@ export class SeanceEnCours implements ListeModifiable {
     this.interactive = memoire.interactive;
     this.debut = memoire.startedAt;
     effect(() => this.suivreLaSalle(this.passages(), this.salleId()));
+    effect(() => {
+      if (this.salles.mesSalles().etat !== 'attente') {
+        this.trouverLesCharges(this.passages(), this.salleId());
+      }
+    });
   }
 
   ouvrir(id: string | null, interactive: boolean): Observable<void> {
@@ -199,10 +217,13 @@ export class SeanceEnCours implements ListeModifiable {
     }
     return this.lire(seance).pipe(
       map((dto) => {
-        const exercices = (dto.exercices ?? []).map(exerciceFormFromDto);
-        this.memoire.start(seance, dto.titre ?? '', exercices, interactive, dto.note ?? '');
-        if (dto.salleId) this.choisirLaSalle(dto.salleId);
-        this.attendreLesChargesDIci();
+        const exercices: ExerciceForm[] = (dto.exercices ?? []).map(exerciceFormFromDto);
+        const aFaireUneFois = interactive || dto.preparee === true;
+        this.memoire.start(seance, dto.titre ?? '', exercices, aFaireUneFois, dto.note ?? '');
+        if (dto.salleId) this.memoire.salleChoisie.set(dto.salleId);
+        if (dto.preparee) this.chargesATrouver.set(new Set(exercices.map(({ id }) => id)));
+        else this.attendreLesChargesDIci();
+        this.garder();
         this.exercicesAuDepart.set(this.empreinte(exercices));
         this.chargerTousLesPassages();
       }),
@@ -239,26 +260,43 @@ export class SeanceEnCours implements ListeModifiable {
     passages: Record<number, PassagePrecedent | null>,
     salleId: number,
   ): void {
-    const aSituer = this.chargesASituer();
-    if (!aSituer.size) return;
-    const connus = untracked(this.exercices).filter(
-      ({ id, definitionId }) => aSituer.has(id) && !!definitionId && passages[definitionId],
+    this.aLaLecture(this.chargesASituer, passages, (exercice, passage) =>
+      avecLesChargesDIci(exercice, passage, salleId),
     );
-    if (!connus.length) return;
-    this.chargesASituer.set(
-      new Set([...aSituer].filter((id) => !connus.some((exercice) => exercice.id === id))),
+  }
+
+  private trouverLesCharges(
+    passages: Record<number, PassagePrecedent | null>,
+    salleId: number | null,
+  ): void {
+    this.aLaLecture(this.chargesATrouver, passages, (exercice, passage) =>
+      avecLaDerniereCharge(exercice, passage, salleId),
     );
-    const situes = new Map(
-      connus.map((exercice) => [
-        exercice.id,
-        avecLesChargesDIci(exercice, passages[exercice.definitionId!]!, salleId),
-      ]),
+  }
+
+  private aLaLecture(
+    attendus: WritableSignal<ReadonlySet<ExerciceForm['id']>>,
+    passages: Record<number, PassagePrecedent | null>,
+    changer: (exercice: ExerciceForm, passage: PassagePrecedent) => ExerciceForm,
+  ): void {
+    const enAttente = attendus();
+    if (!enAttente.size) return;
+    const lus = untracked(this.exercices).filter(
+      ({ id, definitionId }) => enAttente.has(id) && !!definitionId && passages[definitionId],
     );
-    this.exercices.update((liste) => liste.map((exercice) => situes.get(exercice.id) ?? exercice));
+    if (!lus.length) return;
+    attendus.set(new Set([...enAttente].filter((id) => !lus.some((lu) => lu.id === id))));
+    const changes = new Map(
+      lus.map((exercice) => [exercice.id, changer(exercice, passages[exercice.definitionId!]!)]),
+    );
+    this.exercices.update((liste) => liste.map((exercice) => changes.get(exercice.id) ?? exercice));
+    untracked(() => this.garder());
   }
 
   private chargeEcriteALaMain(id: ExerciceForm['id'] | undefined): void {
-    this.chargesASituer.update((ids) => new Set([...ids].filter((autre) => autre !== id)));
+    [this.chargesASituer, this.chargesATrouver].forEach((attendus) =>
+      attendus.update((ids) => new Set([...ids].filter((autre) => autre !== id))),
+    );
   }
 
   chargerLePassage(): void {
@@ -464,8 +502,8 @@ export class SeanceEnCours implements ListeModifiable {
     const tous = this.exercices();
     const faits = toutesLesSeries ? tous : seulementCeQuiEstFait(tous);
     const seance = {
-      id: this.interactive() && !this.estLibre() ? Number(this.memoire.routineId()) : null,
-      modeleId: modele ? Number(modele) : null,
+      id: null,
+      modeleId: this.estLibre() ? null : Number(this.memoire.routineId()),
       titre: this.titre(),
       note: this.note() || null,
       weekNumber: getIsoWeekNumber(new Date()),

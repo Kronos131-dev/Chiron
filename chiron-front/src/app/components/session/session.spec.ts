@@ -310,6 +310,58 @@ describe('Session', () => {
       expect(seance.courant()!.series[0].poids).toBe(70);
     });
 
+    it('garde la charge choisie pour une séance préparée, dans la salle prévue', () => {
+      passagePrecedent.mockReturnValue(
+        of({ ...chezBasic, parSalle: [chezBasic, passage(2, 45, ilYa(20))], mieux }),
+      );
+      const [exercice] = structuredClone(MODELE).exercices;
+      const series = [{ ...exercice.series[0], poids: 70, reps: 10 }];
+      api.getProgrammeALancer.mockReturnValue(
+        of({
+          ...structuredClone(MODELE),
+          preparee: true,
+          salleId: 2,
+          exercices: [{ ...exercice, exerciceDefinitionId: TIRAGE.id, series }],
+        }),
+      );
+      ouvrir();
+
+      expect(seance.salleId()).toBe(2);
+      expect(seance.exercices()[0].series[0].poids).toBe(70);
+      expect(seance.conseil()).toMatchObject({ raison: 'salle', poids: 45 });
+    });
+
+    it('part de la dernière charge quand une séance préparée n’en donne pas', () => {
+      const [exercice] = structuredClone(MODELE).exercices;
+      const series = [{ ...exercice.series[0], poids: 0, reps: 10 }];
+      const prevu = { ...exercice, exerciceDefinitionId: TIRAGE.id, series };
+      api.getProgrammeALancer.mockReturnValue(
+        of({ ...structuredClone(MODELE), preparee: true, exercices: [prevu] }),
+      );
+      ouvrir();
+
+      expect(seance.salleId()).toBe(1);
+      expect(seance.exercices()[0].series[0].poids).toBe(70);
+    });
+
+    it('garde le zéro écrit à la main avant que la dernière charge arrive', () => {
+      const [exercice] = structuredClone(MODELE).exercices;
+      const series = [{ ...exercice.series[0], poids: 0, reps: 10 }];
+      const prevu = { ...exercice, exerciceDefinitionId: TIRAGE.id, series };
+      const reponse = new Subject<PassagePrecedent>();
+      passagePrecedent.mockReturnValue(reponse);
+      api.getProgrammeALancer.mockReturnValue(
+        of({ ...structuredClone(MODELE), preparee: true, exercices: [prevu] }),
+      );
+      ouvrir();
+
+      seance.regler(seance.serieActive()!, { poids: 0 });
+      reponse.next({ ...chezBasic, parSalle: [chezBasic], mieux });
+      fixture.detectChanges();
+
+      expect(seance.exercices()[0].series[0].poids).toBe(0);
+    });
+
     it('ajoute un exercice avec la charge d’ici, sauf si elle date de trois mois', () => {
       ouvrir();
       seance.choisirLaSalle(2);
@@ -422,12 +474,16 @@ describe('Session', () => {
       expect(bouton('Enregistrer la séance')).toBeDefined();
     });
 
-    it('ne rattache aucun modèle à une séance interactive', () => {
-      ouvrir({ interactive: 'true' });
+    it('envoie une séance préparée avec son origine, sans rien y reporter', () => {
+      api.getProgrammeALancer.mockReturnValue(
+        of({ ...structuredClone(MODELE), preparee: true, salleId: 2 }),
+      );
+      ouvrir();
+      expect(seance.suitUnModele()).toBe(false);
       finir();
       toucher('Enregistrer la séance');
 
-      expect(envoi(0)).toMatchObject({ id: 7, modeleId: null });
+      expect(envoi(0)).toMatchObject({ id: null, modeleId: 7 });
       expect(api.sauvegarderProgramme).toHaveBeenCalledOnce();
     });
   });

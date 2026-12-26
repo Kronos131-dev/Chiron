@@ -28,6 +28,7 @@ describe('ProvisionsService', () => {
   };
   const api = {
     getPropositions: vi.fn(),
+    getSeancesPreparees: vi.fn(),
     getProgrammeById: vi.fn(),
     getPassagePrecedent: vi.fn(),
     getSalles: vi.fn(() => of({ salles: [], seancesSansSalle: 0 })),
@@ -46,6 +47,7 @@ describe('ProvisionsService', () => {
     navigation.url = () => '/';
     versions.isEnabled = false;
     const exercices = [{ exerciceDefinitionId: 7 }, { exerciceDefinitionId: null }];
+    api.getSeancesPreparees.mockReset().mockReturnValue(of([]));
     api.getPropositions.mockReset().mockReturnValue(
       of([
         { id: 1, exercices },
@@ -103,6 +105,17 @@ describe('ProvisionsService', () => {
 
     expect(api.getProgrammeById).toHaveBeenLastCalledWith('alice', '3');
     expect(provisions.carnet().seances).toBe(1);
+  });
+
+  it('garde aussi la séance préparée, avec ses dernières charges', async () => {
+    api.getSeancesPreparees.mockReturnValue(
+      of([{ id: 30, exercices: [{ exerciceDefinitionId: 12 }] }]),
+    );
+    await provisions.completer();
+
+    expect(api.getProgrammeById).toHaveBeenCalledWith('alice', '30');
+    expect(api.getPassagePrecedent).toHaveBeenCalledWith(12);
+    expect(provisions.carnet().seances).toBe(3);
   });
 
   it('relit les séances dès que l’une d’elles a changé, sans reprendre les fiches', async () => {

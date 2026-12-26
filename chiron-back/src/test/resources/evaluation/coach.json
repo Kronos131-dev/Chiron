@@ -350,7 +350,16 @@
   {
     "demande": "fais-moi une séance dos biceps avec haltères et poulie",
     "outils": [
-      "creerProgramme"
+      "preparerSeance"
+    ]
+  },
+  {
+    "demande": "Prépare-moi une séance jambes pour demain, juste pour une fois",
+    "outils": [
+      "preparerSeance"
+    ],
+    "carte": [
+      "(?i)préparée"
     ]
   },
   {

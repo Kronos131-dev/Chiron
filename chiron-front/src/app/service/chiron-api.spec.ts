@@ -77,6 +77,7 @@ describe('ChironApi', () => {
     it.each<[string, () => Observable<unknown>, string]>([
       ['la semaine', () => service.getSemaine(), 'stats/semaine'],
       ['les séances proposées', () => service.getPropositions(), 'programmes/propositions'],
+      ['les séances préparées', () => service.getSeancesPreparees(), 'programmes/preparees'],
       ['le résumé de santé', () => service.getSanteResume(), 'sante/resume'],
     ])('lit %s', (_, appeler, chemin) => {
       appeler().subscribe();

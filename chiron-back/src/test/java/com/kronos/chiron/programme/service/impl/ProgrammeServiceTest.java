@@ -134,7 +134,7 @@ class ProgrammeServiceTest {
 
     private SeanceDto seanceEnvoyee(String cle) {
         return new SeanceDto(null, "Push", null, LocalDateTime.now(clock), LocalDateTime.now(clock), 1, false, null,
-                List.of(), null, cle, null, null);
+                List.of(), null, cle, null, null, null);
     }
 
     @Test
@@ -416,6 +416,32 @@ class ProgrammeServiceTest {
     }
 
     @Test
+    void sauvegarderProgramme_fromAPreparedSession_consumesItWithoutLinking() {
+        Seance preparee = modele(5L, owner, false);
+        preparee.setPreparee(true);
+        when(utilisateurRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
+        when(seanceRepository.findById(5L)).thenReturn(Optional.of(preparee));
+
+        Seance result = programmeService.sauvegarderProgramme("owner", seanceFaiteDepuis(5L));
+
+        assertThat(result.getModeleId()).isNull();
+        assertThat(result.isPreparee()).isFalse();
+        verify(seanceRepository).delete(preparee);
+    }
+
+    @Test
+    void sauvegarderProgramme_fromAnotherAthletesPreparedSession_leavesItAlone() {
+        Seance preparee = modele(5L, otherUser, false);
+        preparee.setPreparee(true);
+        when(utilisateurRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
+        when(seanceRepository.findById(5L)).thenReturn(Optional.of(preparee));
+
+        programmeService.sauvegarderProgramme("owner", seanceFaiteDepuis(5L));
+
+        verify(seanceRepository, never()).delete(any());
+    }
+
+    @Test
     void sauvegarderProgramme_unknownModeleId_isIgnored() {
         when(utilisateurRepository.findByUsername("owner")).thenReturn(Optional.of(owner));
         when(seanceRepository.findById(5L)).thenReturn(Optional.empty());
@@ -456,7 +482,7 @@ class ProgrammeServiceTest {
     void getProgrammes_returnsListFromRepository() {
         Seance s = new Seance();
         s.setTitre("My Programme");
-        when(seanceRepository.findByUtilisateurUsernameAndHistoriqueFalseOrderByDisplayOrderAscStartTimeDesc("owner"))
+        when(seanceRepository.findProgrammes("owner"))
                 .thenReturn(List.of(s));
 
         List<Seance> result = programmeService.getProgrammes("owner");
@@ -754,7 +780,7 @@ class ProgrammeServiceTest {
     }
 
     private String titreSuggere(List<Seance> modeles, List<SeanceFaite> faites) {
-        when(seanceRepository.findByUtilisateurUsernameAndHistoriqueFalseOrderByDisplayOrderAscStartTimeDesc("owner"))
+        when(seanceRepository.findProgrammes("owner"))
                 .thenReturn(modeles);
         when(seanceRepository.findFaites(eq("owner"), any())).thenReturn(faites);
         return programmeService.getPropositions("owner").stream()

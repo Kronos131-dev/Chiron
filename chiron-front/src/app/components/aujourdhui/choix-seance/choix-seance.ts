@@ -5,6 +5,7 @@ import {
   phosphorCaretRight,
   phosphorMicrophone,
   phosphorPlus,
+  phosphorTrash,
 } from '@ng-icons/phosphor-icons/regular';
 import { PropositionSeance } from '../../../service/chiron-api';
 import { I18nService } from '../../../service/i18n.service';
@@ -14,18 +15,26 @@ import { Feuille } from '../../ui/feuille/feuille';
 
 export type ChoixDeSeance =
   | { type: 'programme'; id: string }
+  | { type: 'retirer'; seance: PropositionSeance }
   | { type: 'coach' }
   | { type: 'nouveau' };
+
+export interface SeancesAuChoix {
+  preparees: PropositionSeance[];
+  programmes: PropositionSeance[];
+}
 
 @Component({
   selector: 'app-choix-seance',
   imports: [Feuille, NgIcon, TranslatePipe],
-  providers: [provideIcons({ phosphorCaretRight, phosphorMicrophone, phosphorPlus })],
+  providers: [
+    provideIcons({ phosphorCaretRight, phosphorMicrophone, phosphorPlus, phosphorTrash }),
+  ],
   templateUrl: './choix-seance.html',
 })
 export class ChoixSeance {
   constructor(
-    @Inject(DIALOG_DATA) protected readonly propositions: PropositionSeance[],
+    @Inject(DIALOG_DATA) protected readonly auChoix: SeancesAuChoix,
     private reference: DialogRef<ChoixDeSeance>,
     private i18n: I18nService,
   ) {}
@@ -36,6 +45,11 @@ export class ChoixSeance {
 
   protected choisirProgramme(proposition: PropositionSeance): void {
     this.choisir({ type: 'programme', id: String(proposition.id) });
+  }
+
+  protected resumePreparee({ exercices }: PropositionSeance): string {
+    const nombre = this.i18n.pluriel('today.exercices', exercices.length);
+    return this.i18n.t('preparee.resume', { exercices: nombre });
   }
 
   protected resume(proposition: PropositionSeance): string {

@@ -43,6 +43,11 @@ public class ProgrammeController {
         return ResponseEntity.ok(programmeService.getPropositions(athleteConnecte()));
     }
 
+    @GetMapping("/preparees")
+    public ResponseEntity<List<PropositionSeanceDto>> getPreparees() {
+        return ResponseEntity.ok(programmeService.getPropositionsPreparees(athleteConnecte()));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<SeanceDto> getProgrammeById(@PathVariable Long id) {
         Seance seance = programmeService.getProgrammeById(id, athleteConnecte());

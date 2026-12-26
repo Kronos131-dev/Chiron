@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MeilleureSerie, PassagePrecedent } from '../service/chiron-api';
 import { ExerciceForm, makeEmptyExercice } from './exercise-forms';
-import { avecLesChargesDIci, passageEnSalle } from './passage-en-salle';
+import { avecLaDerniereCharge, avecLesChargesDIci, passageEnSalle } from './passage-en-salle';
 
 const BASIC = 1;
 const BUREAU = 2;
@@ -109,5 +109,27 @@ describe('avecLesChargesDIci', () => {
     expect(avecLesChargesDIci(commencee, alternees, BUREAU)).toBe(commencee);
     expect(avecLesChargesDIci(nouvelle, machine, 3)).toBe(nouvelle);
     expect(avecLesChargesDIci(nouvelle, machine, null)).toBe(nouvelle);
+  });
+});
+
+describe('avecLaDerniereCharge', () => {
+  const prevu = (poids: number, reste: Partial<ExerciceForm> = {}): ExerciceForm => {
+    const vide = makeEmptyExercice('Tirage');
+    const series = [0, 1].map((id) => ({ ...makeEmptyExercice('').series[0], id, poids, reps: 8 }));
+    return { ...vide, series, ...reste } as ExerciceForm;
+  };
+  const charges = ({ series }: ExerciceForm) => series.map(({ poids }) => poids);
+
+  it('remplit une charge laissée vide, avec ou sans salle', () => {
+    expect(charges(avecLaDerniereCharge(prevu(0), machine, BASIC))).toEqual([70, 70]);
+    expect(charges(avecLaDerniereCharge(prevu(0), chezBasic, null))).toEqual([70, 70]);
+  });
+
+  it('laisse une charge choisie, et un exercice qui se fait sans charge', () => {
+    const choisie = prevu(50);
+    const auPoidsDuCorps = prevu(0, { charges: 0 });
+
+    expect(avecLaDerniereCharge(choisie, machine, BASIC)).toBe(choisie);
+    expect(avecLaDerniereCharge(auPoidsDuCorps, machine, BASIC)).toBe(auPoidsDuCorps);
   });
 });

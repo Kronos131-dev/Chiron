@@ -1,6 +1,6 @@
 import { MeilleureSerie, PassagePrecedent } from '../service/chiron-api';
 import { ExerciceForm, SerieForm } from './exercise-forms';
-import { facteur } from './soulevement';
+import { chargesDe, facteur } from './soulevement';
 
 const JOURS_ENCORE_PARLANTS = 60;
 const JOUR_EN_MS = 24 * 60 * 60 * 1000;
@@ -66,6 +66,24 @@ export function avecLesChargesDIci(
     series: exercice.series.map((serie, rang) => ({
       ...serie,
       poids: chargeAuRang(ici, rang) ?? serie.poids,
+    })),
+  };
+}
+
+export function avecLaDerniereCharge(
+  exercice: ExerciceForm,
+  passage: PassagePrecedent,
+  salleId: number | null,
+): ExerciceForm {
+  const { depart } = passageEnSalle(passage, salleId);
+  const sansCharge = exercice.series.every(({ faite, poids }) => !faite && !poids);
+  if (!depart || !sansCharge || !chargesDe(exercice)) return exercice;
+  if (facteur(depart.exercice) !== facteur(exercice)) return exercice;
+  return {
+    ...exercice,
+    series: exercice.series.map((serie, rang) => ({
+      ...serie,
+      poids: chargeAuRang(depart, rang) || serie.poids,
     })),
   };
 }

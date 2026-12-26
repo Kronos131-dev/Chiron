@@ -121,9 +121,13 @@ export class ProvisionsService {
     const depart = Date.now();
     this.catalogue.charger();
     const athlete = this.auth.getUsername()!;
-    const propositions = await lastValueFrom(this.api.getPropositions());
-    const empreinte = JSON.stringify(propositions);
-    const seances = propositions.slice(0, SEANCES_GARDEES);
+    const [preparees, propositions] = await Promise.all([
+      lastValueFrom(this.api.getSeancesPreparees()),
+      lastValueFrom(this.api.getPropositions()),
+    ]);
+    const proposees = [...preparees, ...propositions];
+    const empreinte = JSON.stringify(proposees);
+    const seances = proposees.slice(0, SEANCES_GARDEES);
     const exercices = new Set(
       seances.flatMap((seance) =>
         seance.exercices.map(({ exerciceDefinitionId }) => exerciceDefinitionId),

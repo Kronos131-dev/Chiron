@@ -9,7 +9,7 @@ coach and the assistant unless its `@Acces(pour = …)` says otherwise; the last
 | `BilanTools` | `lireBilan`: up to 52 weeks side by side | | |
 | `SeanceTools` | `lireSeances` | `demarrerSeance` `enregistrerSeries` `corrigerSerie` `terminerSeance` | |
 | `ExerciceTools` | `chercherExercices` `lireExercice` `lireMuscles` | | |
-| `ProgrammeTools` | `lireProgrammes` `proposerRotation` | `creerProgramme` `modifierProgramme` | |
+| `ProgrammeTools` | `lireProgrammes` `proposerRotation` | `creerProgramme` `modifierProgramme` `preparerSeance` | |
 | `SalleTools` | `lireSalles` | `enregistrerSalle` | |
 | `NutritionTools` | `lireNutrition` `lirePlanRepas` `chercherAliments` | `enregistrerRepas` `supprimerConsommations` | |
 | `CorpsTools` | `lireProfil` `lireCorps` | `enregistrerPesee` | |

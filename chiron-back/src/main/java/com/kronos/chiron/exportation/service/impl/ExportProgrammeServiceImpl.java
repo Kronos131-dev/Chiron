@@ -203,7 +203,8 @@ public class ExportProgrammeServiceImpl implements ExportProgrammeService {
         seanceRepository.findAllById(modeleIds).forEach(m -> modeles.put(m.getId(), m));
         for (Long modeleId : modeleIds) {
             Seance modele = modeles.get(modeleId);
-            boolean valable = modele != null && !modele.isHistorique() && modele.getUtilisateur() != null
+            boolean valable = modele != null && !modele.isHistorique() && !modele.isPreparee()
+                    && modele.getUtilisateur() != null
                     && Objects.equals(modele.getUtilisateur().getId(), user.getId());
             if (!valable) {
                 throw badRequest("La séance du programme " + modeleId + " n'existe pas ou n'est pas à toi.");

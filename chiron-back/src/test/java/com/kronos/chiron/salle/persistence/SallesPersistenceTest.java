@@ -274,7 +274,7 @@ class SallesPersistenceTest {
 
     private static SeanceDto dto(Long id, LocalDateTime debut, Long salle, ExerciceDto... exercices) {
         return new SeanceDto(id, "Séance", null, debut, debut.plusHours(1), 1, true, null, List.of(exercices), null,
-                null, null, salle);
+                null, null, salle, null);
     }
 
     private static ExerciceDto exercice(Long definitionId, double poids) {
