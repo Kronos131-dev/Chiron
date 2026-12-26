@@ -347,7 +347,8 @@ const REGLES: Regle[] = [
   [nommes('Cross Body Hammer Curl'), 'curlMarteauCroise', HALTERES],
   [nommes('Cable Hammer Curls - Rope Attachment'), 'curlMarteauCorde', CABLE],
   [nommes('Incline Hammer Curls'), 'curlInclineMarteau', HALTERES],
-  [nommes('Barbell Curl', 'EZ-Bar Curl'), 'curlBarre', BARRE],
+  [nommes('EZ-Bar Curl'), 'curlBarreCoudee', BARRE],
+  [nommes('Barbell Curl'), 'curlBarre', BARRE],
   [nommes('Close-Grip Standing Barbell Curl', 'Close-Grip EZ Bar Curl'), 'curlSerre', BARRE],
   [
     nommes('Reverse Cable Curl', 'Standing Dumbbell Reverse Curl'),
@@ -559,6 +560,8 @@ const REGLES_GENERALES: Regle[] = [
   [/^(standing biceps cable|band) curl$/i, 'curlPoulie', CABLE],
   [/^dumbbell bicep curl$/i, 'curl', HALTERES],
   [/kickback/i, 'kickback', { HALTERES: 'halteres' }],
+  [/^(triceps pushdown - rope|cable rope triceps pushdown)/i, 'extensionPoulieCorde', CABLE],
+  [/^triceps pushdown - v-bar/i, 'extensionPoulieEtrier', CABLE],
   [/^triceps pushdown/i, 'extensionPoulie', CABLE],
   [/^(ez-bar skullcrusher|lying triceps press)$/i, 'barreAuFront', { BARRE: 'barre' }],
   [/standing overhead barbell triceps/i, 'extensionNuqueBarre', { BARRE: 'barre' }],

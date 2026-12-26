@@ -8,6 +8,10 @@ import {
   POUCES_DEVANT,
   PRONATION,
   SUPINATION,
+  brasPendants,
+  contreLesCuisses,
+  flechir,
+  lEpaule,
   melangerLesAxes,
   pencherAvec,
   plierLeCoude,
@@ -76,10 +80,65 @@ export const flechirLibre = (
     FLECHIR,
   );
 
+const DEVANT: Triplet = [0, 0, 1];
+
+// WHY: paumes face à face, le pouce reste perpendiculaire à l'avant-bras et tourne avec lui. Fixé dans
+// l'espace, il casserait le poignet à un bout de la course.
+const pouceNeutre = (bras: Triplet, flexion: number, vers: Triplet): Triplet =>
+  flechir(bras, flexion + 90, vers);
+
+const enDemiSupination = (flexion: number, bras: Triplet): Triplet => {
+  const pouce = pouceNeutre(bras, flexion, DEVANT);
+  const norme = Math.hypot(...pouce);
+  return [1, (0.45 * pouce[1]) / norme, (0.45 * pouce[2]) / norme];
+};
+const POULIE_AU_SOL: Triplet = [0, 0.12, 0.78];
+const PRISE_DEVANT_LA_CUISSE = 0.045;
+const COUDE_DEVERROUILLE = 5;
+
+// WHY: bras tendus, la barre repose devant les cuisses et non dedans. L'inclinaison du bras se déduit de
+// ce contact, et le coude garde ensuite cette place : seul l'avant-bras tourne.
+export const flechirDevantSoi = (
+  appui: Appui,
+  ecart: number,
+  prises: (flexion: number, bras: Triplet) => Triplet,
+  plieA = COUDE_PLIE,
+): Cle[] => {
+  const epaule = lEpaule(appui);
+  const [, hauteur] = brasPendants(appui, ecart, epaule[2]);
+  const devant = contreLesCuisses(appui, hauteur) + PRISE_DEVANT_LA_CUISSE;
+  const main = brasPendants(appui, ecart, devant);
+  const bras = main.map((axe, rang) => axe - epaule[rang]) as Triplet;
+  return repeter((part) => {
+    const flexion = melanger(COUDE_DEVERROUILLE, plieA, part);
+    return {
+      ...appui,
+      bras: plierLeCoude(appui, { bras, flexion, ecart, prise: prises(flexion, bras) }),
+    };
+  }, FLECHIR);
+};
+
 const ouvertVersLExterieur = (part: number): Bras =>
   replier([0.22, -1, 0.02 + 0.08 * part], flexionA(part), [0.7, 0, -0.7], [0.85, 0, 1]);
 
 const CURL_INCLINE: Dossier = { penche: 42, pied: [0, 0.42, -0.13], longueur: 0.9 };
+
+const BRAS_LE_LONG_DU_DOSSIER: Triplet = [0.24, -1, 0.04];
+const AVANT_LES_PECTORAUX = 124;
+const A_COTE_DU_BUSTE: Triplet = [0.22, 0, 1];
+
+// WHY: sur banc incliné, tout l'intérêt est l'épaule en extension : le bras pend derrière le buste et
+// n'avance pas. L'avant-bras s'arrête avant que l'haltère ne touche la poitrine.
+const flechirIncline = (prises: Prises): Cle[] => {
+  const appui = installer(CURL_INCLINE, { pont: 6, omoplates: 8 });
+  return repeter((part) => {
+    const flexion = melanger(COUDE_TENDU, AVANT_LES_PECTORAUX, part);
+    return {
+      ...appui,
+      bras: replier(BRAS_LE_LONG_DU_DOSSIER, flexion, prises(part), A_COTE_DU_BUSTE),
+    };
+  }, FLECHIR);
+};
 
 export const VENTRAL: Triplet = [0, 0.8, -0.2];
 export const SUR_LE_VENTRE: Appui = {
@@ -90,16 +149,17 @@ export const SUR_LE_VENTRE: Appui = {
 };
 export const PUPITRE: Decor[] = [
   TABOURET,
-  { type: 'banc', de: [0, 1.0, 0.18], a: [0, 0.74, 0.5], largeur: 0.56 },
+  { type: 'banc', de: [0, 0.83, 0.264], a: [0, 0.685, 0.484], largeur: 0.56, dossier: true },
+  { type: 'tige', de: [0, 0.74, 0.37], a: [0, 0, 0.37], rayon: 0.03 },
 ];
 export const AU_PUPITRE: Appui = {
   ...assis(),
-  penche: 14,
-  tete: -6,
-  haussement: 4,
-  jambe: { pied: [0.32, 0, 0.3], ouverture: 20, genou: [0.7, 0.6, 0.6] },
+  penche: 12,
+  tete: -12,
+  omoplates: -10,
+  jambe: { pied: [0.3, 0, 0.38], ouverture: 18, genou: [0.5, 0.6, 0.6] },
 };
-export const SUR_LE_PUPITRE: Triplet = [-0.06, -0.76, 0.72];
+export const SUR_LE_PUPITRE: Triplet = [-0.04, -0.55, 0.83];
 
 export const COUDE_SUR_LA_CUISSE: Appui = {
   ...assis(),
@@ -178,30 +238,45 @@ const curlTraine = (part: number): Pose => ({
   },
 });
 
-interface Extension extends Partial<Charniere> {
+interface Extension extends Partial<Omit<Charniere, 'ecart' | 'prise'>> {
   ferme: number;
   ouvert?: number;
+  ecart?: number | [number, number];
+  prise?: Triplet | 'neutre';
 }
+
+const enFinDeCourse = (ecart: Extension['ecart'], part: number): number | undefined =>
+  Array.isArray(ecart) ? melanger(ecart[0], ecart[1], part ** 2) : ecart;
 
 export const etendre = (
   appui: Appui,
-  { ferme, ouvert = 3, bras = [0, -1, 0], ...reste }: Extension,
+  { ferme, ouvert = 3, bras = [0, -1, 0], vers = DEVANT, ecart, prise }: Extension,
   autre?: Bras,
   tempo: Repetition = ETENDRE,
 ): Cle[] =>
-  repeter(
-    (part) => ({
+  repeter((part) => {
+    const flexion = melanger(ferme, ouvert, part);
+    return {
       ...appui,
-      bras: plierLeCoude(appui, { bras, flexion: melanger(ferme, ouvert, part), ...reste }),
+      bras: plierLeCoude(appui, {
+        bras,
+        flexion,
+        vers,
+        ecart: enFinDeCourse(ecart, part),
+        prise: prise === 'neutre' ? pouceNeutre(bras, flexion, vers) : prise,
+      }),
       ...(autre && { brasDroit: autre }),
-    }),
-    tempo,
-  );
+    };
+  }, tempo);
 
 const FACE_A_LA_POULIE: Appui = { ...enCharniere(14, { tibia: 5 }), dos: -3, tete: -8 };
 export const LE_LONG_DES_COTES: Triplet = [0.05, -1, 0.02];
 export const A_COTE_DE_LA_TETE: Triplet = [-0.04, 1, 0.12];
 const COUDES_SERRES: Triplet = [-0.2, 1, 0.12];
+const COUDES_AUX_COTES: Appui = { ...enCharniere(16, { tibia: 7 }), dos: -3, tete: -8 };
+const COUDE_DEVANT_LES_COTES: Triplet = [0.03, -1, 0.2];
+const POULIE_DEVANT_LE_VISAGE: Triplet = [0, 2.1, 0.56];
+const SUR_L_ETRIER: Triplet = [-0.8, 0.6, 0.1];
 const DOS_A_LA_POULIE: Appui = fendu(24, { bassin: [0, 0.862, 0.02], dos: -4 });
 
 const auFront = (dossier: Dossier, ecart: number, prise: Triplet = PRONATION): Cle[] => {
@@ -243,11 +318,21 @@ export const BRAS = differer({
     azimut: 38,
     cles: flechirLibre(DEBOUT_GAINE, EN_MARTEAU),
   }),
-  curlMarteauCorde: () => ({
-    porte: 'jointes',
-    ancre: [0, 0.12, 0.62],
+  curlBarreCoudee: () => ({
+    porte: 'mains',
     azimut: 50,
-    cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.1, EN_MARTEAU),
+    disques: PETITS_DISQUES,
+    barreCoudee: true,
+    cles: flechirDevantSoi(DERRIERE_LA_BARRE, 0.24, enDemiSupination),
+  }),
+  curlMarteauCorde: () => ({
+    porte: 'mains',
+    ancre: POULIE_AU_SOL,
+    attelage: 'corde',
+    azimut: 50,
+    cles: flechirDevantSoi(DERRIERE_LA_BARRE, 0.215, (flexion, bras) =>
+      pouceNeutre(bras, flexion, DEVANT),
+    ),
   }),
   curlInverse: () => ({
     porte: 'mains',
@@ -259,37 +344,31 @@ export const BRAS = differer({
   curlPoulie: () => ({
     porte: 'mains',
     azimut: 54,
-    ancre: [0, 0.12, 0.62],
-    cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.23, EN_SUPINATION),
+    ancre: POULIE_AU_SOL,
+    attelage: 'barre',
+    cles: flechirDevantSoi(DERRIERE_LA_BARRE, 0.24, () => SUPINATION),
   }),
   curlIncline: () => ({
     porte: 'mains',
     azimut: 56,
     decor: dessiner(CURL_INCLINE),
-    cles: flechirLibre(installer(CURL_INCLINE, { pont: 6, omoplates: 8 }), EN_TOURNANT, (part) => [
-      0.13,
-      -1,
-      0.02 + 0.06 * part,
-    ]),
+    cles: flechirIncline(EN_TOURNANT),
   }),
   curlInclineMarteau: () => ({
     porte: 'mains',
     azimut: 56,
     decor: dessiner(CURL_INCLINE),
-    cles: flechirLibre(installer(CURL_INCLINE, { pont: 6, omoplates: 8 }), EN_MARTEAU, (part) => [
-      0.13,
-      -1,
-      0.02 + 0.06 * part,
-    ]),
+    cles: flechirIncline(EN_MARTEAU),
   }),
   curlPupitre: () => ({
     porte: 'mains',
     ancre: [0, 0.15, 1.2],
-    pivot: [0.37, 0.82, 0.36],
+    pivot: [0.45, 0.9, 0.34],
+    leviers: { forme: 'sagittal' },
     azimut: 60,
     disques: 0.13,
     decor: PUPITRE,
-    cles: tenirUneBarre(AU_PUPITRE, 0.2, EN_SUPINATION, { bras: SUR_LE_PUPITRE }, 112),
+    cles: tenirUneBarre(AU_PUPITRE, 0.2, EN_SUPINATION, { bras: SUR_LE_PUPITRE }, 119),
   }),
   curlAssis: () => ({
     porte: 'mains',
@@ -387,6 +466,32 @@ export const BRAS = differer({
       prise: PRONATION,
     }),
   }),
+  extensionPoulieCorde: () => ({
+    porte: 'mains',
+    azimut: 56,
+    ancre: POULIE_DEVANT_LE_VISAGE,
+    attelage: 'corde',
+    cles: etendre(COUDES_AUX_COTES, {
+      ferme: 108,
+      ouvert: 2,
+      bras: COUDE_DEVANT_LES_COTES,
+      ecart: [0.075, 0.23],
+      prise: 'neutre',
+    }),
+  }),
+  extensionPoulieEtrier: () => ({
+    porte: 'mains',
+    azimut: 56,
+    ancre: POULIE_DEVANT_LE_VISAGE,
+    attelage: 'etrier',
+    cles: etendre(COUDES_AUX_COTES, {
+      ferme: 108,
+      ouvert: 2,
+      bras: COUDE_DEVANT_LES_COTES,
+      ecart: 0.12,
+      prise: SUR_L_ETRIER,
+    }),
+  }),
   extensionPoulieInversee: () => ({
     porte: 'mains',
     azimut: 56,
@@ -459,15 +564,17 @@ export const BRAS = differer({
     ),
   }),
   extensionNuqueCorde: () => ({
-    porte: 'jointes',
+    porte: 'mains',
     azimut: 70,
     ancre: [0, 0.14, -0.95],
+    attelage: 'corde',
     cles: etendre(DOS_A_LA_POULIE, {
-      ferme: 112,
-      bras: pencherAvec([-0.18, 1, 0.12], 20),
+      ferme: 138,
+      ouvert: 3,
+      bras: pencherAvec([-0.1, 1, 0.14], 20),
       vers: pencherAvec(EN_ARRIERE, 20),
-      ecart: 0.09,
-      prise: [0, 0.4, -1],
+      ecart: [0.08, 0.15],
+      prise: 'neutre',
     }),
   }),
   barreAuFront: () => ({
