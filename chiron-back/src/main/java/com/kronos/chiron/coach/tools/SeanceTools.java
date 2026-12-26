@@ -6,7 +6,6 @@ import com.kronos.chiron.coach.tools.Acces.Nature;
 import com.kronos.chiron.coach.tools.Resultat.Carte;
 import com.kronos.chiron.exercice.dto.ExerciceDefinitionDto;
 import com.kronos.chiron.exercice.model.ExerciceDefinition;
-import com.kronos.chiron.exercice.model.TypeEquipement;
 import com.kronos.chiron.exercice.persistence.ExerciceDefinitionRepository;
 import com.kronos.chiron.salle.dto.SalleDto;
 import com.kronos.chiron.salle.service.SalleService;
@@ -291,10 +290,7 @@ class SeanceTools implements Outillage {
 
     private static List<Exercice> comparables(List<Exercice> precedents, Exercice exercice) {
         Long salle = exercice.getSeance().getSalleId();
-        TypeEquipement materiel = exercice.getDefinition() == null
-                ? null
-                : exercice.getDefinition().getTypeEquipement();
-        if (salle == null || materiel == null || !materiel.changeSelonLaSalle()) return precedents;
+        if (salle == null || !Soulevement.changeSelonLaSalle(exercice)) return precedents;
         return precedents.stream().filter(e -> salle.equals(e.getSeance().getSalleId())).toList();
     }
 

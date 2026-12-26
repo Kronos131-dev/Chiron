@@ -74,7 +74,7 @@ module-local Spring configuration (`nutrition/configuration/OlympusDbConfig`).
 | `coach/` | the AI coach — `agent/` (the loop and the instructions), `tools/` (the catalogue shared with MCP), `service/` (context, conversations, notes, undo), `controller/` (stream) |
 | `mcp/` | the same tools for an external assistant: protocol, OAuth, read-only access, ready-made prompts |
 | `journalier/` | `EtatJournalier` and `RecoveryService` |
-| `salle/` | the gyms of an athlete and what each one offers; `seance.salle_id` ties a session to one. Loads on `MACHINE` and `POULIE` only compare within a gym (`TypeEquipement.changeSelonLaSalle`) |
+| `salle/` | the gyms of an athlete and what each one offers; `seance.salle_id` ties a session to one. Loads on `MACHINE` and `POULIE` only compare within a gym: ask `Soulevement.changeSelonLaSalle` before comparing two loads |
 | `performance/` | `PerformanceRecord`, `PerformanceTier`, 1RM and tiers |
 | `agora/` | the social listing |
 | `stats/` | server-side aggregation for the statistics screen |

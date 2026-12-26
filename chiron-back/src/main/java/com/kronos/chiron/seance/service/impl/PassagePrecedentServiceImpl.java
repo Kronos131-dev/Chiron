@@ -38,7 +38,7 @@ public class PassagePrecedentServiceImpl implements PassagePrecedentService {
                 .filter(e -> !e.getSeries().isEmpty())
                 .toList();
         if (passages.isEmpty()) return Optional.empty();
-        if (!changeSelonLaSalle(passages.getFirst())) return Optional.of(resume(passages, null, null));
+        if (!Soulevement.changeSelonLaSalle(passages.getFirst())) return Optional.of(resume(passages, null, null));
         List<PassagePrecedentDto> parSalle = passages.stream()
                 .filter(e -> salle(e) != null)
                 .collect(Collectors.groupingBy(PassagePrecedentServiceImpl::salle, LinkedHashMap::new,
@@ -71,11 +71,6 @@ public class PassagePrecedentServiceImpl implements PassagePrecedentService {
         return ProgressionExercice.record(passages).map(record -> new MeilleureSerieDto(record.serie().getPoids(),
                 record.serie().getNombreReps(), record.exercice().getCharges(), record.exercice().isUnilateral(),
                 record.exercice().getSeance().getStartTime(), salle(record.exercice())));
-    }
-
-    private static boolean changeSelonLaSalle(Exercice exercice) {
-        return exercice.getDefinition() != null && exercice.getDefinition().getTypeEquipement() != null
-                && exercice.getDefinition().getTypeEquipement().changeSelonLaSalle();
     }
 
     private static Long salle(Exercice exercice) {

@@ -204,10 +204,7 @@ class ExerciceTools implements Outillage {
     }
 
     private Map<Long, String> lieux(Utilisateur athlete, Exercice exercice) {
-        return exercice.getDefinition() != null && exercice.getDefinition().getTypeEquipement() != null
-                && exercice.getDefinition().getTypeEquipement().changeSelonLaSalle()
-                        ? salles.noms(athlete.getId())
-                        : Map.of();
+        return Soulevement.changeSelonLaSalle(exercice) ? salles.noms(athlete.getId()) : Map.of();
     }
 
     private static String lieu(Exercice exercice, Map<Long, String> lieux) {

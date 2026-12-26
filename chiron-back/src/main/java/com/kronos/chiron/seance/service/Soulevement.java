@@ -39,6 +39,14 @@ public final class Soulevement {
         return parCote * facteur(exercice);
     }
 
+    // WHY: une machine ou une poulie ne pèse pas pareil d'une salle à l'autre. Sa charge ne se compare donc
+    // que sur place, alors qu'une barre de 80 kg en pèse 80 partout.
+    public static boolean changeSelonLaSalle(Exercice exercice) {
+        ExerciceDefinition definition = exercice.getDefinition();
+        return definition != null && definition.getTypeEquipement() != null
+                && definition.getTypeEquipement().changeSelonLaSalle();
+    }
+
     public static int facteur(Exercice exercice) {
         return facteur(exercice.getCharges(), exercice.isUnilateral());
     }
