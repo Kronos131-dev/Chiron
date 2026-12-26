@@ -988,6 +988,8 @@ export const en: Record<string, string> = {
   'stats.wellbeing': 'Wellbeing (energy, fatigue, stress, soreness)',
   'stats.notEnoughWellbeing': 'Not enough data. Log your daily state to track your wellbeing here.',
   // Chart dataset labels
+  'stats.parSalle': 'One line per gym: the same machine weighs differently in each.',
+  'stats.autresSeances': 'Other sessions',
   'stats.chart.e1rm': 'Estimated 1RM (kg)',
   'stats.chart.maxLoad': 'Max load (kg)',
   'stats.chart.volumeKg': 'Volume (kg)',

@@ -10,6 +10,10 @@ import com.kronos.chiron.seance.dto.PassagePrecedentDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.dto.SerieDto;
 import com.kronos.chiron.seance.service.PassagePrecedentService;
+import com.kronos.chiron.stats.dto.BilanHebdoDto;
+import com.kronos.chiron.stats.dto.ExerciseProgressPointDto;
+import com.kronos.chiron.stats.service.BilanHebdoService;
+import com.kronos.chiron.stats.service.StatsService;
 import com.kronos.chiron.utilisateur.model.Role;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
@@ -63,6 +67,10 @@ class SallesPersistenceTest {
     private ProgrammeService programmes;
     @Autowired
     private PassagePrecedentService passages;
+    @Autowired
+    private BilanHebdoService bilans;
+    @Autowired
+    private StatsService stats;
     @Autowired
     private ProfileService profils;
     @Autowired
@@ -182,6 +190,23 @@ class SallesPersistenceTest {
         assertThat(passage.dans(autre).orElseThrow().chargeMax()).isEqualTo(45);
         assertThat(passage.mieux().poids()).isEqualTo(80);
         assertThat(passage.mieux().salleId()).isEqualTo(basic);
+    }
+
+    @Test
+    void bilanEtCourbe_deuxSalles_jugentLaMachineSurPlaceEtLaBarrePartout() {
+        Long basic = salles.creer(athlete, "Basic-Fit").id();
+        Long bureau = salles.creer(athlete, "Bureau").id();
+        seance(CE_SOIR.minusWeeks(3), basic, exercice(poulie, 70), exercice(barre, 100));
+        seance(CE_SOIR.minusWeeks(2), bureau, exercice(poulie, 45));
+        seance(CE_SOIR, bureau, exercice(poulie, 50), exercice(barre, 90));
+        Utilisateur moi = utilisateurs.findByUsername(athlete).orElseThrow();
+
+        assertThat(bilans.semaines(moi, CE_SOIR.toLocalDate(), 1).getFirst().entrainement().records())
+                .extracting(BilanHebdoDto.Record::poids).containsExactly(50.0);
+        assertThat(stats.getExerciseProgress(athlete, "Exercice " + poulie))
+                .extracting(ExerciseProgressPointDto::salleId).containsExactly(basic, bureau, bureau);
+        assertThat(stats.getExerciseProgress(athlete, "Exercice " + barre))
+                .extracting(ExerciseProgressPointDto::salleId).containsOnlyNulls();
     }
 
     @Test

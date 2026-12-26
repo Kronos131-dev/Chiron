@@ -3,15 +3,17 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { BaseChartDirective } from 'ng2-charts';
-import { ChartConfiguration, ChartData } from 'chart.js';
+import { ChartConfiguration, ChartData, ChartDataset, PointStyle } from 'chart.js';
 import { HeaderComponent } from '../shared/header/header';
 import { TranslatePipe } from '../../service/translate.pipe';
 import { I18nService } from '../../service/i18n.service';
 import { couleurDuTheme } from '../../util/couleurs-theme';
 import { AuthService } from '../../service/auth.service';
+import { SallesService } from '../../service/salles.service';
 import { formatDuration } from '../../util/duration';
 import { CompositionGaugeComponent } from './composition-gauge/composition-gauge';
 import { COMPOSITION_METRICS, GaugeProfile } from './composition-gauges.config';
+import { CourbeDeSalle, courbesParSalle } from './courbes-par-salle';
 import {
   ChironApi,
   StatsOverview,
@@ -40,6 +42,8 @@ type Tab =
 type Periode = 30 | 90 | 365 | 3650;
 type ProgressMetric = 'e1rm' | 'chargeMax' | 'volume';
 
+const FORMES_DES_SALLES: PointStyle[] = ['circle', 'triangle', 'rect', 'rectRot', 'star'];
+
 /**
  * Page Statistiques : regroupe tous les graphes de l'utilisateur (force, volume,
  * progression par exercice, poids de corps, nutrition, récupération). Mobile-first :
@@ -67,6 +71,7 @@ export class Statistics implements OnInit {
   private auth = inject(AuthService);
   private router = inject(Router);
   private i18n = inject(I18nService);
+  private salles = inject(SallesService);
 
   private username = this.auth.getUsername() ?? '';
 
@@ -206,6 +211,7 @@ export class Statistics implements OnInit {
         });
         break;
       case 'exercices':
+        this.salles.charger();
         this.api.getStatsExercises().subscribe({
           next: (d) => {
             this.exerciseList.set(d);
@@ -336,9 +342,37 @@ export class Statistics implements OnInit {
     this.progressMetric.set(m);
   }
 
+  protected readonly courbesDesSalles = computed(() =>
+    courbesParSalle(this.exerciseProgress(), this.salles.salles()),
+  );
+
+  private courbeDeSalle({ salle, rang, points }: CourbeDeSalle): ChartDataset<'line'> {
+    const metric = this.progressMetric();
+    const { orange, cyan, red, indigo, green, text } = this.COL;
+    const couleur = rang === null ? text : [orange, cyan, red, indigo, green][rang];
+    return {
+      data: points.map((point) => point?.[metric] ?? null),
+      label: salle ?? this.i18n.t('stats.autresSeances'),
+      borderColor: couleur,
+      backgroundColor: couleur,
+      borderWidth: 2,
+      pointStyle: rang === null ? 'circle' : FORMES_DES_SALLES[rang],
+      pointRadius: 4,
+      spanGaps: true,
+      tension: 0.3,
+    };
+  }
+
   exerciseChart = computed<ChartData<'line'>>(() => {
     const pts = this.exerciseProgress();
     const metric = this.progressMetric();
+    const courbes = this.courbesDesSalles();
+    if (courbes.length) {
+      return {
+        labels: pts.map((p) => this.dateLabel(p.date)),
+        datasets: courbes.map((courbe) => this.courbeDeSalle(courbe)),
+      };
+    }
     const label =
       metric === 'e1rm'
         ? this.i18n.t('stats.chart.e1rm')
@@ -897,6 +931,21 @@ export class Statistics implements OnInit {
         grid: { color: this.COL.grid },
       },
       y: { ticks: { color: this.COL.text }, grid: { color: this.COL.grid }, beginAtZero: true },
+    },
+  }));
+
+  readonly exerciseOptions = computed<ChartConfiguration<'line'>['options']>(() => ({
+    ...this.lineOptions(),
+    plugins: {
+      legend: {
+        labels: {
+          color: this.COL.text,
+          boxWidth: 12,
+          font: { size: 11 },
+          usePointStyle: this.courbesDesSalles().length > 0,
+          boxHeight: 8,
+        },
+      },
     },
   }));
 
