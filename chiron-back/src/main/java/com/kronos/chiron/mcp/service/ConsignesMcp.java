@@ -15,6 +15,11 @@ public final class ConsignesMcp {
             Vidéo d'un mouvement : ne décris que ce qui est visible (amplitude, trajectoire, tempo, symétrie, \
             gainage) et dis ce que l'angle ne montre pas. Compare avec chercherExercices, lireExercice et lireNotes, \
             puis propose un ajustement.
+            Photo ou vidéo d'une salle : liste les machines que tu vois et dis lesquelles sont incertaines. N'en \
+            invente jamais une ; en cas de doute, demande une photo de l'étiquette. Si tu ne lis pas les vidéos, \
+            demande des photos. Pour les retrouver, appelle chercherExercices avec le matériel (MACHINE, POULIE…) et \
+            sans nom : il rend toute la liste. Reconnais chaque machine à son mouvement, pas au nom écrit dessus, et \
+            désigne-la ensuite par son identifiant « #456 ». Si aucune fiche ne correspond, dis-le.
             Une douleur signalée relève d'un professionnel de santé.
             """;
     private static final String ECRIRE = """

@@ -1,6 +1,8 @@
 package com.kronos.chiron.coach.tools;
 
+import com.kronos.chiron.coach.model.Origine;
 import com.kronos.chiron.coach.tools.Acces.Nature;
+import com.kronos.chiron.exercice.dto.ExerciceCatalogueDto;
 import com.kronos.chiron.exercice.dto.ExerciceDefinitionDto;
 import com.kronos.chiron.exercice.model.MuscleGroup;
 import com.kronos.chiron.exercice.model.NiveauDifficulte;
@@ -34,7 +36,10 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import static com.kronos.chiron.coach.tools.Ecrits.enClair;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.badRequest;
@@ -49,6 +54,7 @@ class ExerciceTools implements Outillage {
     private static final int PASSAGES_MAX = 100;
     private static final int HOMONYMES_ESSAYES = 6;
     private static final int RECHERCHE_MAX = 10;
+    private static final int LISTE_MAX = 350;
     private static final int MEMOIRE_DES_MUSCLES_JOURS = 90;
 
     private final ExerciceRepository passages;
@@ -60,13 +66,14 @@ class ExerciceTools implements Outillage {
 
     @Tool("Lit tout ce que l'athlète a fait sur un exercice : derniers passages, record, tendance et progression conseillée pour la prochaine fois.")
     @Acces(value = Nature.LECTURE, titre = "Lire un exercice")
-    public Resultat lireExercice(@ToolMemoryId Tour tour, @P("Nom de l'exercice") String exercice,
+    public Resultat lireExercice(@ToolMemoryId Tour tour,
+            @P("Nom de l'exercice, ou son identifiant « #456 »") String exercice,
             @P(value = "Nombre de passages à détailler, 5 par défaut, 100 au plus", required = false) Integer nbPassages) {
         if (Ecrits.estVide(exercice)) throw badRequest("Précise le nom de l'exercice.");
         Utilisateur athlete = athletes.de(tour);
         List<Exercice> faits = passagesDe(athlete.getUsername(), exercice.strip());
         if (faits.isEmpty()) {
-            return Resultat.lu("Aucun passage sur « " + exercice.strip() + " » dans le carnet.");
+            return Resultat.lu("Aucun passage sur « " + nomLisible(exercice.strip()) + " » dans le carnet.");
         }
         List<Exercice> termines = faits.stream()
                 .filter(e -> e.getSeance().getEndTime() != null && !e.getSeries().isEmpty()).toList();
@@ -118,36 +125,60 @@ class ExerciceTools implements Outillage {
                 + (oublies.isEmpty() ? "" : "\nPas travaillés sur la période : " + oublies + "."));
     }
 
-    @Tool("Cherche dans la bibliothèque d'exercices, par nom ou par critères. Rend les identifiants, et la fiche complète du meilleur résultat quand un nom est donné.")
+    @Tool("Cherche dans la bibliothèque d'exercices, par nom ou par critères. Rend les identifiants, et la fiche complète du meilleur résultat quand un nom est donné. Un identifiant « #456 » remplace le nom de l'exercice dans tous les outils. Pour reconnaître une machine photographiée, donne le matériel sans nom.")
     @Acces(value = Nature.LECTURE, titre = "Chercher un exercice")
-    public Resultat chercherExercices(
-            @P(value = "Nom ou mots du nom", required = false) String texte,
+    public Resultat chercherExercices(@ToolMemoryId Tour tour,
+            @P(value = "Nom, mots du nom ou identifiant « #456 »", required = false) String texte,
             @P(value = "Muscle principal", required = false) MuscleGroup muscle,
             @P(value = "Matériel", required = false) TypeEquipement materiel,
             @P(value = "Difficulté", required = false) NiveauDifficulte difficulte) {
         if (Ecrits.estVide(texte) && muscle == null && materiel == null && difficulte == null) {
             throw badRequest("Donne un nom ou au moins un critère.");
         }
-        List<ExerciceDefinitionDto> trouves = exercices.search(Ecrits.estVide(texte) ? null : texte.strip(),
-                nom(muscle), nom(materiel), nom(difficulte));
+        if (Ecrits.estVide(texte) && tour.origine() == Origine.ASSISTANT) {
+            return Resultat.lu(listeComplete(muscle, materiel, difficulte));
+        }
+        List<ExerciceDefinitionDto> trouves = Optional.ofNullable(texte).flatMap(Bibliotheque::identifiant)
+                .map(id -> List.of(exercices.getById(id)))
+                .orElseGet(() -> exercices.search(Ecrits.estVide(texte) ? null : texte.strip(), nom(muscle),
+                        nom(materiel), nom(difficulte)));
         if (trouves.isEmpty()) return Resultat.lu("Aucun exercice ne correspond.");
         String liste = trouves.stream().limit(RECHERCHE_MAX).map(ExerciceTools::enUneLigne).collect(joining("\n"));
-        String suite = trouves.size() > RECHERCHE_MAX
-                ? "\n… et " + (trouves.size() - RECHERCHE_MAX) + " autres : ajoute un critère."
-                : "";
+        String suite = trouves.size() > RECHERCHE_MAX ? "\n… et d'autres : ajoute un critère." : "";
         return Resultat.lu(liste + suite + (Ecrits.estVide(texte) ? "" : "\n\n" + fiche(trouves.getFirst())));
+    }
+
+    // WHY: les noms écrits sur les machines ne figurent souvent pas dans la bibliothèque, ou y désignent un
+    // autre exercice. L'assistant, qui voit la photo, reconnaît donc le mouvement dans la liste entière.
+    private String listeComplete(MuscleGroup muscle, TypeEquipement materiel, NiveauDifficulte difficulte) {
+        List<ExerciceCatalogueDto> retenus = exercices.catalogue().stream()
+                .filter(e -> muscle == null || e.musclePrincipal() == muscle)
+                .filter(e -> materiel == null || e.typeEquipement() == materiel)
+                .filter(e -> difficulte == null || e.difficulte() == difficulte)
+                .toList();
+        if (retenus.isEmpty()) return "Aucun exercice ne correspond.";
+        int masques = retenus.size() - LISTE_MAX;
+        return retenus.size() + " exercices, du plus au moins pratiqué :\n"
+                + retenus.stream().limit(LISTE_MAX).map(ExerciceTools::enUneLigne).collect(joining("\n"))
+                + (masques > 0 ? "\n… et " + masques + " autres : ajoute un critère." : "");
     }
 
     // WHY: « squat » désigne la fiche la plus connue, mais l'athlète fait peut-être le sien à la Smith.
     // On retient la première fiche voisine qu'il a réellement pratiquée.
     private List<Exercice> passagesDe(String username, String nom) {
         Limit limite = Limit.of(PASSAGES_MAX);
+        Optional<Long> identifiant = Bibliotheque.identifiant(nom);
+        if (identifiant.isPresent()) return passages.findDerniersPassages(username, identifiant.get(), limite);
         for (ExerciceDefinitionDto fiche : exercices.search(nom, null, null, null).stream().limit(HOMONYMES_ESSAYES)
                 .toList()) {
             List<Exercice> faits = passages.findDerniersPassages(username, fiche.id(), limite);
             if (!faits.isEmpty()) return faits;
         }
         return passages.findDerniersPassagesHorsBibliotheque(username, nom, limite);
+    }
+
+    private String nomLisible(String exercice) {
+        return Bibliotheque.identifiant(exercice).map(exercices::getById).map(Bibliotheque::nom).orElse(exercice);
     }
 
     private static void ajouterLeRecord(StringBuilder texte, List<Exercice> faits) {
@@ -194,6 +225,13 @@ class ExerciceTools implements Outillage {
         if (e.typeEquipement() != null) traits.add(enClair(e.typeEquipement()));
         if (e.difficulte() != null) traits.add(enClair(e.difficulte()));
         return "#" + e.id() + " " + Bibliotheque.nom(e) + (traits.isEmpty() ? "" : " — " + String.join(", ", traits));
+    }
+
+    private static String enUneLigne(ExerciceCatalogueDto e) {
+        String noms = Stream.of(e.nomFr(), e.nomEn()).filter(Objects::nonNull).distinct().collect(joining(" / "));
+        String traits = Stream.of(e.musclePrincipal(), e.typeEquipement(), e.mouvement()).filter(Objects::nonNull)
+                .map(Ecrits::enClair).collect(joining(", "));
+        return "#" + e.id() + " " + noms + (traits.isEmpty() ? "" : " — " + traits);
     }
 
     private static String fiche(ExerciceDefinitionDto e) {

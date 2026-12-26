@@ -1621,6 +1621,8 @@ export const en: Record<string, string> = {
   'assistants.exempleBilan':
     'Compare my last twelve weeks: what explains the times when I make progress?',
   'assistants.exempleSeance': 'Prepare today’s session from my recovery and my latest loads.',
+  'assistants.exempleMachines':
+    'Here’s a video of the machines at my gym, build me a 45-minute session with them.',
 
   'bilan.titre': 'Week in review',
   'bilan.precedente': 'Previous week',

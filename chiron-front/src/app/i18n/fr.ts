@@ -1636,6 +1636,8 @@ export const fr: Record<string, string> = {
     'Compare mes douze dernières semaines : qu’est-ce qui explique les moments où je progresse ?',
   'assistants.exempleSeance':
     'Prépare ma séance d’aujourd’hui d’après ma récupération et mes dernières charges.',
+  'assistants.exempleMachines':
+    'Voici les machines de ma salle en vidéo, construis-moi une séance de 45 minutes avec.',
 
   'bilan.titre': 'Bilan de la semaine',
   'bilan.precedente': 'Semaine précédente',

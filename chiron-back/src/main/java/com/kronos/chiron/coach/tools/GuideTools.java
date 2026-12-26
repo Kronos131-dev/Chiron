@@ -110,8 +110,8 @@ class GuideTools implements Outillage {
         GUIDES.put(Partie.ASSISTANTS,
                 """
                         La page Assistants, dans les réglages, relie Chiron à un assistant externe plus puissant. Il lit et écrit dans \
-                        le même carnet, et convient aux bilans de plusieurs mois, à la construction d'un cycle complet ou à l'analyse d'une \
-                        vidéo de mouvement. Tu copies l'adresse de Chiron, tu l'ajoutes dans l'assistant, puis tu autorises l'accès. Tu peux \
+                        le même carnet, et convient aux bilans de plusieurs mois, à la construction d'un cycle complet, à l'analyse d'une \
+                        vidéo de mouvement ou à une séance bâtie sur les machines que tu photographies. Tu copies l'adresse de Chiron, tu l'ajoutes dans l'assistant, puis tu autorises l'accès. Tu peux \
                         le limiter à la lecture et le retirer à tout moment.""");
     }
 

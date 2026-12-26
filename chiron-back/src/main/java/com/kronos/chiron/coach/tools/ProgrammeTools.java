@@ -6,6 +6,7 @@ import com.kronos.chiron.coach.tools.ModificationProgramme.Action;
 import com.kronos.chiron.coach.tools.Resultat.Carte;
 import com.kronos.chiron.exercice.dto.ExerciceDefinitionDto;
 import com.kronos.chiron.exercice.model.ExerciceDefinition;
+import com.kronos.chiron.exercice.model.TypeEquipement;
 import com.kronos.chiron.exercice.service.ExerciceDefinitionService;
 import com.kronos.chiron.programme.dto.PropositionSeanceDto;
 import com.kronos.chiron.programme.service.ProgrammeService;
@@ -33,10 +34,12 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import static com.kronos.chiron.core.exceptions.ErrorFactory.badRequest;
 import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
@@ -55,6 +58,8 @@ class ProgrammeTools implements Outillage {
     private static final int TITRE_MAX = 120;
     private static final int SEMAINES_AVANT_ROTATION = 8;
     private static final int ALTERNATIVES = 2;
+    private static final Set<TypeEquipement> A_CHARGER = EnumSet.of(TypeEquipement.MACHINE, TypeEquipement.POULIE,
+            TypeEquipement.BARRE, TypeEquipement.HALTERES, TypeEquipement.KETTLEBELL);
 
     private final ProgrammeService programmes;
     private final ExerciceDefinitionService exercices;
@@ -88,11 +93,15 @@ class ProgrammeTools implements Outillage {
         if (Ecrits.estVide(titre) || titre.strip().length() > TITRE_MAX) {
             throw badRequest("Donne un titre de " + TITRE_MAX + " caractères au plus.");
         }
-        List<ExerciceDto> contenu = exercices == null ? List.of() : exercices.stream().map(this::creer).toList();
+        List<ExerciceCible> cibles = exercices == null ? List.of() : exercices;
+        Bibliotheque.Choix choix = bibliotheque.choix();
+        List<ExerciceDto> contenu = cibles.stream().map(cible -> creer(cible, choix)).toList();
         String username = athletes.de(tour).getUsername();
         SeanceDto cree = enregistrer(username, new SeanceDto(null, titre.strip(), null, null, null, 0, false, null,
                 contenu));
-        return Resultat.ecrit("Programme créé, visible dans l'onglet Programmes.\n" + decrire(cree),
+        return Resultat.ecrit(
+                "Programme créé, visible dans l'onglet Programmes.\n" + decrire(cree) + choix.rapprochements()
+                        + chargesATrouver(cibles, choix),
                 new Carte("Programme « " + cree.titre() + " » créé", resumer(cree)),
                 new Retour.ProgrammeCree(cree.id(), sansSonAuteur(cree)));
     }
@@ -107,12 +116,13 @@ class ProgrammeTools implements Outillage {
         SeanceDto avant = programmes.getProgrammes(username).stream()
                 .filter(p -> p.getId().equals(programmeId)).findFirst().map(mapper::toDto)
                 .orElseThrow(() -> notFound("Programme introuvable. Relis lireProgrammes."));
-        List<ExerciceDto> apres = appliquer(avant.exercices(), modifications);
+        Bibliotheque.Choix choix = bibliotheque.choix();
+        List<ExerciceDto> apres = appliquer(avant.exercices(), modifications, choix);
         SeanceDto modifie = enregistrer(username, new SeanceDto(avant.id(), avant.titre(), avant.note(),
                 avant.startTime(), avant.endTime(), avant.weekNumber(), false, null, apres));
-        return Resultat.ecrit("Programme modifié.\n" + decrire(modifie),
+        return Resultat.ecrit("Programme modifié.\n" + decrire(modifie) + choix.rapprochements(),
                 new Carte("Programme « " + modifie.titre() + " » modifié",
-                        modifications.stream().map(ProgrammeTools::resumer).toList()),
+                        modifications.stream().map(m -> resumer(m, choix)).toList()),
                 new Retour.ProgrammeModifie(sansSonAuteur(avant), sansSonAuteur(modifie)));
     }
 
@@ -161,7 +171,8 @@ class ProgrammeTools implements Outillage {
         return trouves;
     }
 
-    private List<ExerciceDto> appliquer(List<ExerciceDto> exercices, List<ModificationProgramme> modifications) {
+    private static List<ExerciceDto> appliquer(List<ExerciceDto> exercices, List<ModificationProgramme> modifications,
+            Bibliotheque.Choix choix) {
         List<List<ExerciceDto>> places = new ArrayList<>();
         for (ExerciceDto exercice : exercices)
             places.add(new ArrayList<>(List.of(exercice)));
@@ -175,13 +186,13 @@ class ProgrammeTools implements Outillage {
                 int rang = m.position() == null
                         ? exercices.size()
                         : Math.clamp(m.position() - 1L, 0, exercices.size());
-                avantChaquePlace.get(rang).add(ajoute(m));
+                avantChaquePlace.get(rang).add(ajoute(m, choix));
                 continue;
             }
             int rang = placeDesignee(exercices, m);
             if (m.action() == Action.RETIRER) places.set(rang, List.of());
             else
-                places.set(rang, List.of(change(exercices.get(rang), m)));
+                places.set(rang, List.of(change(exercices.get(rang), m, choix)));
         }
         List<ExerciceDto> resultat = new ArrayList<>();
         for (int i = 0; i <= exercices.size(); i++) {
@@ -204,11 +215,11 @@ class ProgrammeTools implements Outillage {
         return position - 1;
     }
 
-    private ExerciceDto change(ExerciceDto avant, ModificationProgramme m) {
+    private static ExerciceDto change(ExerciceDto avant, ModificationProgramme m, Bibliotheque.Choix choix) {
         ExerciceDefinitionDto fiche = null;
         if (m.action() == Action.REMPLACER) {
             if (Ecrits.estVide(m.exercice())) throw badRequest("Donne le nom du nouvel exercice.");
-            fiche = bibliotheque.exiger(m.exercice());
+            fiche = choix.exiger(m.exercice());
         }
         boolean parDefaut = fiche == null ? avant.unilateral() : fiche.unilateral();
         boolean unilateral = m.unCoteALaFois() == null ? parDefaut : m.unCoteALaFois();
@@ -221,27 +232,36 @@ class ProgrammeTools implements Outillage {
                 m.repos() == null ? avant.reposSecondes() : m.repos(), memeFaconDeNoter ? avant.charges() : null);
     }
 
-    private ExerciceDto ajoute(ModificationProgramme m) {
+    private static ExerciceDto ajoute(ModificationProgramme m, Bibliotheque.Choix choix) {
         if (Ecrits.estVide(m.exercice())) throw badRequest("Donne le nom de l'exercice à ajouter.");
         if (m.series() == null || m.series().isEmpty()) {
             throw badRequest("Donne les séries de « " + m.exercice() + " ».");
         }
-        ExerciceDefinitionDto fiche = bibliotheque.exiger(m.exercice());
+        ExerciceDefinitionDto fiche = choix.exiger(m.exercice());
         return new ExerciceDto(null, Bibliotheque.nom(fiche), m.consigne(), fiche.id(), enSeries(m.series()), null,
                 null, null, null, m.unCoteALaFois() == null ? fiche.unilateral() : m.unCoteALaFois(), m.repos());
     }
 
-    private ExerciceDto creer(ExerciceCible cible) {
+    private static ExerciceDto creer(ExerciceCible cible, Bibliotheque.Choix choix) {
         if (cible == null || Ecrits.estVide(cible.nom())) throw badRequest("Un exercice n'a pas de nom.");
         if (cible.series() == null || cible.series() < 1 || cible.series() > SERIES_MAX) {
             throw badRequest("Donne entre 1 et " + SERIES_MAX + " séries pour « " + cible.nom() + " ».");
         }
         verifierLeRepos(cible.repos());
-        ExerciceDefinitionDto fiche = bibliotheque.exiger(cible.nom());
+        ExerciceDefinitionDto fiche = choix.exiger(cible.nom());
         SerieCible serie = new SerieCible(cible.reps(), cible.poids());
         return new ExerciceDto(null, Bibliotheque.nom(fiche), cible.consigne(), fiche.id(),
                 enSeries(Collections.nCopies(cible.series(), serie)), null, null, null, null, fiche.unilateral(),
                 cible.repos());
+    }
+
+    private static String chargesATrouver(List<ExerciceCible> cibles, Bibliotheque.Choix choix) {
+        String sansCharge = cibles.stream().filter(cible -> cible.poids() == null || cible.poids() == 0)
+                .map(cible -> choix.exiger(cible.nom())).filter(fiche -> A_CHARGER.contains(fiche.typeEquipement()))
+                .map(Bibliotheque::nom).distinct().collect(joining(", "));
+        return sansCharge.isEmpty()
+                ? ""
+                : "\nSans charge visée : " + sansCharge + ". Dis à l'athlète de la trouver à la première séance.";
     }
 
     private SeanceDto enregistrer(String username, SeanceDto programme) {
@@ -300,11 +320,11 @@ class ProgrammeTools implements Outillage {
         return programme.exercices().stream().map(e -> e.nom() + " : " + series(e)).toList();
     }
 
-    private static String resumer(ModificationProgramme m) {
+    private static String resumer(ModificationProgramme m, Bibliotheque.Choix choix) {
         return switch (m.action()) {
-            case AJOUTER -> "Ajouté : " + m.exercice().strip();
+            case AJOUTER -> "Ajouté : " + Bibliotheque.nom(choix.exiger(m.exercice()));
             case RETIRER -> "Retiré : " + m.nomActuel().strip();
-            case REMPLACER -> m.nomActuel().strip() + " → " + m.exercice().strip();
+            case REMPLACER -> m.nomActuel().strip() + " → " + Bibliotheque.nom(choix.exiger(m.exercice()));
             case REGLER -> "Réglé : " + m.nomActuel().strip();
         };
     }

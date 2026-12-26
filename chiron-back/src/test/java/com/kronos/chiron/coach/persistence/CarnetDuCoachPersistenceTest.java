@@ -266,6 +266,54 @@ class CarnetDuCoachPersistenceTest {
     }
 
     @Test
+    void creerProgramme_byIdentifierOrApproximateName_saysWhatWasRetained() {
+        Long squat = jdbc.queryForObject("SELECT id FROM exercice_definition WHERE nom_fr = ?", Long.class, SQUAT);
+
+        Issue cree = ecrireEtAnnuler("creerProgramme", """
+                {"titre": "Machines", "exercices": [
+                  {"nom": "#%d", "series": 3, "reps": 8, "poids": 80},
+                  {"nom": "Low Row", "series": 3, "reps": 12}]}
+                """.formatted(squat));
+
+        assertThat(cree.texte()).contains("1. " + SQUAT, "« Low Row » → ", "Sans charge visée : ")
+                .doesNotContain("« #");
+        assertThat(cree.action().lignes().getFirst()).startsWith(SQUAT);
+    }
+
+    @Test
+    void creerProgramme_unknownIdentifier_writesNothing() {
+        Issue issue = faire("creerProgramme", """
+                {"titre": "Machines", "exercices": [{"nom": "#99999999", "series": 3, "reps": 8}]}
+                """);
+
+        assertThat(issue.erreur()).isTrue();
+        assertThat(carnet().get("seance")).isEmpty();
+    }
+
+    @Test
+    void enregistrerSeries_byIdentifier_joinsTheExerciseAlreadyOpen() {
+        Long squat = jdbc.queryForObject("SELECT id FROM exercice_definition WHERE nom_fr = ?", Long.class, SQUAT);
+        reussir("enregistrerSeries", series(SQUAT, 10, 60));
+
+        Issue issue = ecrireEtAnnuler("enregistrerSeries", series("#" + squat, 8, 70));
+
+        assertThat(issue.texte()).contains("2 série(s)").doesNotContain("n'existe pas");
+        assertThat(ecrireEtAnnuler("corrigerSerie", "{\"exercice\": \"#" + squat + "\", \"reps\": 9}").texte())
+                .contains(SQUAT);
+    }
+
+    @Test
+    void chercherExercices_assistant_getsTheWholeListOfMachines() {
+        Integer machines = jdbc.queryForObject(
+                "SELECT count(*) FROM exercice_definition WHERE type_equipement = 'MACHINE'", Integer.class);
+
+        Issue issue = catalogue.executer("chercherExercices", "{\"materiel\": \"MACHINE\"}",
+                Tour.deLAssistant(athlete));
+
+        assertThat(issue.texte().lines().filter(ligne -> ligne.startsWith("#"))).hasSize(machines);
+    }
+
+    @Test
     void annuler_dataChangedSince_isRefusedAndKeepsTheData() {
         Issue premiere = reussir("enregistrerSeries", series(SQUAT, 10, 60));
         reussir("corrigerSerie", "{\"poids\": 65}");

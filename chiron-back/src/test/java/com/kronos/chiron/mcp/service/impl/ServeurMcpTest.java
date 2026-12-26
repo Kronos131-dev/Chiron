@@ -246,7 +246,8 @@ class ServeurMcpTest {
                 .at("/result/prompts");
 
         assertThat(demandes.values()).extracting(d -> d.get("name").asString()).containsExactly("bilan-semaine",
-                "construire-programme", "analyser-video", "analyser-assiette", "preparer-seance");
+                "construire-programme", "analyser-video", "analyser-assiette", "preparer-seance",
+                "seance-machines");
         assertThat(demandes.at("/1/arguments").size()).isEqualTo(3);
     }
 

@@ -26,6 +26,7 @@ export class Assistants implements OnInit {
     'assistants.exempleVideo',
     'assistants.exempleBilan',
     'assistants.exempleSeance',
+    'assistants.exempleMachines',
   ];
   protected readonly acces = signal<Chargement<AccesAssistant[]>>(EN_ATTENTE);
 

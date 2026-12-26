@@ -83,7 +83,7 @@ class SeanceTools implements Outillage {
     @Tool("Enregistre les séries d'un exercice dans la séance en cours, toutes en un seul appel. Ouvre la séance et ajoute l'exercice s'ils manquent.")
     @Acces(value = Nature.ECRITURE, titre = "Enregistrer des séries")
     public Resultat enregistrerSeries(@ToolMemoryId Tour tour,
-            @P(value = "Nom de l'exercice ; vide pour celui en cours", required = false) String exercice,
+            @P(value = "Nom de l'exercice ou identifiant « #456 » ; vide pour celui en cours", required = false) String exercice,
             @P("Une entrée par série faite, dans l'ordre : « 3 séries de 10 à 60 » donne 3 entrées. Poids noté comme l'exercice l'indique : par haltère, par côté, ou au total") List<SerieFaite> series) {
         refuserSiSurLeTelephone(tour);
         verifier(series);
@@ -235,6 +235,12 @@ class SeanceTools implements Outillage {
     }
 
     private static Optional<Exercice> dansLaSeance(Seance seance, String nom) {
+        Optional<Long> identifiant = Bibliotheque.identifiant(nom);
+        if (identifiant.isPresent()) {
+            return seance.getExercices().reversed().stream()
+                    .filter(e -> e.getDefinition() != null && e.getDefinition().getId().equals(identifiant.get()))
+                    .findFirst();
+        }
         List<String> cherches = motsUtiles(normaliser(nom));
         if (cherches.isEmpty()) return Optional.empty();
         return dansLaSeance(seance, mots -> mots.equals(cherches))
@@ -256,6 +262,7 @@ class SeanceTools implements Outillage {
 
     private static String rapprochement(Exercice cree, String demande) {
         if (cree.getDefinition() == null) return " Exercice hors bibliothèque : pas d'analyse de progression.";
+        if (Bibliotheque.identifiant(demande).isPresent()) return "";
         List<String> cherches = motsUtiles(normaliser(demande));
         return nomsConnus(cree).anyMatch(nom -> motsUtiles(normaliser(nom)).equals(cherches))
                 ? ""
