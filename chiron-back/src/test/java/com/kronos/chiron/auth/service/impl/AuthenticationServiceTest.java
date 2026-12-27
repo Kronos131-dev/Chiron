@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -147,18 +148,22 @@ class AuthenticationServiceTest {
     @ParameterizedTest
     @ValueSource(strings = {"alice@test.com", "@alice", " ", ""})
     void register_pseudoVideOuEmail_estRefuse(String pseudo) {
-        assertThatThrownBy(() -> authenticationService.register(new RegisterRequest(pseudo, null, "pass")))
+        assertThatThrownBy(() -> authenticationService.register(new RegisterRequest(pseudo, "a@test.com", "pass")))
                 .isInstanceOfSatisfying(ErrorResponseException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
 
         verify(repository, never()).save(any());
     }
 
-    @Test
-    void register_sansEmail_creeLeCompteAvecUnEmailNul() {
-        authenticationService.register(new RegisterRequest(" alice ", "  ", "pass"));
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"  ", "alice"})
+    void register_sansEmail_estRefuse(String email) {
+        assertThatThrownBy(() -> authenticationService.register(new RegisterRequest("alice", email, "pass")))
+                .isInstanceOfSatisfying(ErrorResponseException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
 
-        verify(repository).save(argThat(user -> user.getEmail() == null && user.getUsername().equals("alice")));
+        verify(repository, never()).save(any());
     }
 
     @Test

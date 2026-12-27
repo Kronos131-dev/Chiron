@@ -116,13 +116,18 @@ describe('Login', () => {
     remplir('Le pseudo que tu veux', '  ');
     remplir('Mot de passe', 'secret');
     cliquer('Créer mon compte');
-    expect(alertes()).toEqual(['Écris ton pseudo.']);
+    expect(alertes()).toEqual([
+      'Écris ton pseudo.',
+      'Écris une adresse email complète, comme prenom@exemple.fr.',
+    ]);
+    expect(authService.register).not.toHaveBeenCalled();
+    remplir('Adresse email', 'zoe@test.fr');
 
     remplir('Le pseudo que tu veux', ' zoe_m ');
     cliquer('Créer mon compte');
 
     expect(authService.register).toHaveBeenCalledWith(
-      expect.objectContaining({ username: 'zoe_m', email: '' }),
+      expect.objectContaining({ username: 'zoe_m', email: 'zoe@test.fr' }),
     );
     expect(alertes()).toEqual(['Ce pseudo est déjà pris. Choisis-en un autre.']);
   });
@@ -130,6 +135,7 @@ describe('Login', () => {
   it('refuse une adresse email comme pseudo, que tous les athlètes verraient', () => {
     cliquer('Créer un compte');
     remplir('Le pseudo que tu veux', 'zoe@test.fr');
+    remplir('Adresse email', 'zoe@test.fr');
     remplir('Mot de passe', 'secret');
 
     cliquer('Créer mon compte');

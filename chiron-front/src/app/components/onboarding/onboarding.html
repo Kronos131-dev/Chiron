@@ -1,10 +1,10 @@
-<app-scene-connexion sobre [ardeur]="rang() / etapes().length">
+<app-scene-connexion sobre [ardeur]="etape() / etapes.length">
   @if (pret()) {
     <div
       class="flex min-h-[calc(100dvh-var(--encoche)-var(--barre-gestuelle))] flex-col lg:min-h-0 lg:flex-1"
     >
       <div class="flex h-16 items-center justify-between">
-        @if (rang() > 1) {
+        @if (etape() > 1) {
           <button
             appBouton
             type="button"
@@ -31,7 +31,7 @@
           >
             <ng-icon name="phosphorX" size="1.5rem" />
           </button>
-        } @else {
+        } @else if (peutPasser()) {
           <button
             appBouton
             type="button"
@@ -49,15 +49,15 @@
         class="flex gap-2"
         role="progressbar"
         aria-valuemin="1"
-        [attr.aria-valuemax]="etapes().length"
-        [attr.aria-valuenow]="rang()"
-        [attr.aria-label]="'onboarding.progression' | t: { n: rang(), total: etapes().length }"
+        [attr.aria-valuemax]="etapes.length"
+        [attr.aria-valuenow]="etape()"
+        [attr.aria-label]="'onboarding.progression' | t: { n: etape(), total: etapes.length }"
       >
-        @for (numero of etapes(); track numero; let i = $index) {
+        @for (numero of etapes; track numero) {
           <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-haute">
             <span
               class="block h-full origin-left rounded-full bg-linear-to-r from-[#c2410c] to-[#ffb45f] transition-transform duration-700 ease-sortie"
-              [class.scale-x-0]="i >= rang()"
+              [class.scale-x-0]="numero > etape()"
             ></span>
           </span>
         }
@@ -174,11 +174,8 @@
         </div>
 
         <div class="sticky bottom-0 mt-8 bg-fond pt-3 pb-6">
-          @if (erreur()) {
-            <p role="alert" class="mb-3 font-medium text-erreur">{{ erreur() }}</p>
-          }
-          @if (derniere() && !dejaRempli()) {
-            <p class="mb-3 text-[0.9375rem] text-encre-douce">{{ 'onboarding.reste' | t }}</p>
+          @if (message(); as message) {
+            <p role="alert" class="mb-3 font-medium text-erreur">{{ message }}</p>
           }
           <button appBouton type="submit" class="w-full" [occupe]="enCours()">
             {{ (derniere() ? 'onboarding.finish' : 'onboarding.next') | t }}

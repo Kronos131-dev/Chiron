@@ -229,7 +229,6 @@ export const fr: Record<string, string> = {
   'login.pseudoExemple': 'Par exemple {{pseudo}}',
   'login.passwordRequired': 'Écris ton mot de passe.',
   'login.emailInvalid': 'Écris une adresse email complète, comme prenom@exemple.fr.',
-  'login.emailFacultatif': 'Adresse email (facultatif)',
   'login.emailAide':
     "Pour retrouver ton compte si tu oublies ton mot de passe. Personne d'autre ne la voit.",
 
@@ -302,8 +301,11 @@ export const fr: Record<string, string> = {
   'onboarding.equipmentHint': 'Plusieurs choix possibles.',
   'onboarding.finish': 'Enregistrer mon profil',
   'onboarding.plusTard': 'Plus tard',
-  'onboarding.reste':
-    'Taille, poids, blessures : tu les ajouteras quand tu veux dans les réglages.',
+  'onboarding.manque': 'Indique encore {{liste}}.',
+  'onboarding.manque.dateNaissance': 'ta date de naissance',
+  'onboarding.manque.sexe': 'ton sexe',
+  'onboarding.manque.taille': 'ta taille',
+  'onboarding.manque.poids': 'ton poids',
 
   // ── Équipement (partagé) ──
   'equip.POIDS_DU_CORPS': 'Poids du corps',
@@ -1899,7 +1901,7 @@ export const fr: Record<string, string> = {
   'google.continuer': 'Continuer avec Google',
   'google.lier': 'Lier mon compte Google',
   'google.ou': 'ou',
-  'google.ouEmail': 'ou avec un pseudo',
+  'google.ouEmail': 'ou avec une adresse email',
   'google.attente': 'Connexion avec Google…',
   'google.departImpossible': "Google n'a pas pu s'ouvrir. Vérifie ta connexion, puis réessaie.",
   'google.inscription.titre': 'Choisis ton pseudo',

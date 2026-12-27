@@ -36,14 +36,17 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     @Override
     public AuthenticationResponse register(RegisterRequest request) {
         String pseudo = Pseudo.exiger(request.username());
-        String email = request.email() == null || request.email().isBlank() ? null : request.email().strip();
+        String email = request.email() == null ? "" : request.email().strip();
+        if (!email.contains("@")) {
+            throw badRequest("Une adresse email est nécessaire pour retrouver ton compte");
+        }
         // WHY: ces noms donnent les droits d'administration et la migration V3 crée déjà leurs comptes.
         // La contrainte d'unicité, sensible à la casse, laissait passer « KRONOS » à côté de « Kronos ».
         if (AdminRule.isOwnerUsername(pseudo)
                 || repository.existsByUsernameIgnoreCase(pseudo)) {
             throw conflict("Ce pseudo est déjà pris");
         }
-        if (email != null && repository.existsByEmailIgnoreCase(email)) {
+        if (repository.existsByEmailIgnoreCase(email)) {
             throw badRequest("Cet email est déjà utilisé");
         }
 

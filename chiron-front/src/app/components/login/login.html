@@ -50,18 +50,18 @@
           />
         </app-champ>
         <app-champ
+          [libelle]="'login.emailLabel' | t"
+          [aide]="'login.emailAide' | t"
+          [erreur]="manques()['email']"
+        >
+          <input appSaisie type="email" formControlName="email" autocomplete="email" />
+        </app-champ>
+        <app-champ
           [libelle]="'login.password' | t"
           [erreur]="manques()['password']"
           [secret]="true"
         >
           <input appSaisie formControlName="password" autocomplete="new-password" />
-        </app-champ>
-        <app-champ
-          [libelle]="'login.emailFacultatif' | t"
-          [aide]="'login.emailAide' | t"
-          [erreur]="manques()['email']"
-        >
-          <input appSaisie type="email" formControlName="email" autocomplete="email" />
         </app-champ>
         @if (erreur()) {
           <p role="alert" class="font-medium text-erreur">{{ erreur() }}</p>

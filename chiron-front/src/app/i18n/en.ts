@@ -223,7 +223,6 @@ export const en: Record<string, string> = {
   'login.badCreds': 'Wrong username, email or password.',
   'login.passwordRequired': 'Enter your password.',
   'login.emailInvalid': 'Enter a full email address, like name@example.com.',
-  'login.emailFacultatif': 'Email address (optional)',
   'login.emailAide': 'To recover your account if you forget your password. Nobody else sees it.',
 
   'login.pseudoVoulu': 'The username you want',
@@ -296,7 +295,11 @@ export const en: Record<string, string> = {
   'onboarding.equipmentHint': 'Choose as many as you like.',
   'onboarding.finish': 'Save my profile',
   'onboarding.plusTard': 'Later',
-  'onboarding.reste': 'Height, weight, injuries: add them whenever you like in the settings.',
+  'onboarding.manque': 'Please also fill in {{liste}}.',
+  'onboarding.manque.dateNaissance': 'your date of birth',
+  'onboarding.manque.sexe': 'your sex',
+  'onboarding.manque.taille': 'your height',
+  'onboarding.manque.poids': 'your weight',
 
   // ── Equipment (shared) ──
   'equip.POIDS_DU_CORPS': 'Bodyweight',
@@ -1884,7 +1887,7 @@ export const en: Record<string, string> = {
   'google.continuer': 'Continue with Google',
   'google.lier': 'Link my Google account',
   'google.ou': 'or',
-  'google.ouEmail': 'or with a username',
+  'google.ouEmail': 'or with an email address',
   'google.attente': 'Signing in with Google…',
   'google.departImpossible': "Google couldn't open. Check your connection, then try again.",
   'google.inscription.titre': 'Choose your username',

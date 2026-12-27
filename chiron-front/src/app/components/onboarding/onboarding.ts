@@ -23,8 +23,8 @@ import { Compteur } from '../ui/compteur/compteur';
 import { OptionAChoisir, Options } from '../ui/options/options';
 import { OptionSegment, Segments } from '../ui/segments/segments';
 
-const ETAPES_COMPLETES = [1, 2, 3, 4];
-const ETAPES_A_L_INSCRIPTION = [2, 3];
+const ETAPES = [1, 2, 3, 4] as const;
+const ETAPE_DES_MESURES = 1;
 
 const SEXES: OptionSegment[] = (['HOMME', 'FEMME', 'AUTRE'] satisfies Sexe[]).map((valeur) => ({
   valeur,
@@ -90,6 +90,7 @@ const FREQUENCES: OptionSegment[] = [1, 2, 3, 4, 5, 6, 7].map((n) => ({
 export class OnboardingComponent implements OnInit {
   private readonly titre = viewChild<ElementRef<HTMLElement>>('titreEtape');
 
+  protected readonly etapes = ETAPES;
   protected readonly sexes = SEXES;
   protected readonly niveaux = NIVEAUX;
   protected readonly objectifs = OBJECTIFS;
@@ -97,14 +98,11 @@ export class OnboardingComponent implements OnInit {
   protected readonly frequences = FREQUENCES;
 
   protected readonly pret = signal(false);
-  protected readonly rang = signal(1);
+  protected readonly etape = signal(1);
   protected readonly dejaRempli = signal(false);
-  protected readonly etapes = computed(() =>
-    this.dejaRempli() ? ETAPES_COMPLETES : ETAPES_A_L_INSCRIPTION,
-  );
-  protected readonly etape = computed(() => this.etapes()[this.rang() - 1]);
   protected readonly enCours = signal(false);
-  protected readonly erreur = signal('');
+  private readonly erreur = signal('');
+  private readonly tentative = signal(false);
 
   protected readonly dateNaissance = signal('');
   protected readonly sexe = signal<Sexe | null>(null);
@@ -117,7 +115,28 @@ export class OnboardingComponent implements OnInit {
   protected readonly blessures = signal('');
   protected readonly preferences = signal('');
 
-  protected readonly derniere = computed(() => this.rang() === this.etapes().length);
+  protected readonly derniere = computed(() => this.etape() === ETAPES.length);
+  protected readonly peutPasser = computed(
+    () => !this.dejaRempli() && this.etape() > ETAPE_DES_MESURES,
+  );
+  private readonly mesuresManquantes = computed(() =>
+    Object.entries({
+      dateNaissance: this.dateNaissance(),
+      sexe: this.sexe(),
+      taille: this.tailleCm(),
+      poids: this.poidsCorps(),
+    })
+      .filter(([, valeur]) => !valeur)
+      .map(([champ]) => champ),
+  );
+
+  protected readonly message = computed(() => {
+    if (this.erreur()) return this.erreur();
+    if (!this.tentative() || !this.mesuresManquantes().length) return '';
+    const champs = this.mesuresManquantes().map((c) => this.i18n.t(`onboarding.manque.${c}`));
+    const liste = new Intl.ListFormat(this.i18n.lang(), { type: 'conjunction' }).format(champs);
+    return this.i18n.t('onboarding.manque', { liste });
+  });
 
   constructor(
     private router: Router,
@@ -135,12 +154,15 @@ export class OnboardingComponent implements OnInit {
 
   protected suivant(): void {
     if (this.enCours()) return;
+    const bloque = this.etape() === ETAPE_DES_MESURES && this.mesuresManquantes().length > 0;
+    this.tentative.set(bloque);
+    if (bloque) return;
     if (this.derniere()) this.enregistrer();
-    else this.aller(this.rang() + 1);
+    else this.aller(this.etape() + 1);
   }
 
   protected precedent(): void {
-    if (this.rang() > 1) this.aller(this.rang() - 1);
+    if (this.etape() > 1) this.aller(this.etape() - 1);
   }
 
   protected quitter(): void {
@@ -173,8 +195,8 @@ export class OnboardingComponent implements OnInit {
       });
   }
 
-  private aller(rang: number): void {
-    this.rang.set(rang);
+  private aller(etape: number): void {
+    this.etape.set(etape);
     window.scrollTo({ top: 0 });
     setTimeout(() => this.titre()?.nativeElement.focus({ preventScroll: true }));
   }

@@ -78,26 +78,45 @@ describe('OnboardingComponent', () => {
     fixture.detectChanges();
   }
 
-  it('ne demande que deux étapes à l inscription, sans rien exiger', () => {
-    const element = ouvrir(profil());
-    expect(element.querySelector('[role="progressbar"]')?.getAttribute('aria-valuemax')).toBe('2');
-    expect(element.textContent).not.toContain('Date de naissance');
+  const MESURES: Partial<UserProfileSetup> = {
+    dateNaissance: '1996-04-12',
+    sexe: 'FEMME',
+    tailleCm: 168,
+    poidsCorps: 62,
+  };
 
-    [1, 2].forEach(() => valider(element));
+  it('exige les mesures qui servent aux calculs, sans pouvoir les passer', () => {
+    const element = ouvrir(profil({ sexe: 'FEMME' }));
+    expect(element.textContent).not.toContain('Plus tard');
 
-    expect(chironApi.saveProfileSetup).toHaveBeenCalledWith(profil({ isOnboarded: true }));
-    expect(router.navigate).toHaveBeenCalledWith(['/']);
+    valider(element);
+
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      'Indique encore ta date de naissance, ta taille et ton poids.',
+    );
+    expect(etape(element)).toBe('1');
+  });
+
+  it('laisse vide tout ce qui ne sert qu au coach', () => {
+    const element = ouvrir(profil(MESURES));
+
+    [1, 2, 3, 4].forEach(() => valider(element));
+
+    expect(chironApi.saveProfileSetup).toHaveBeenCalledWith(
+      profil({ ...MESURES, isOnboarded: true }),
+    );
   });
 
   it('« Plus tard » garde ce qui est déjà choisi et n invente rien', () => {
-    const element = ouvrir(profil());
+    const element = ouvrir(profil(MESURES));
+    valider(element);
     element.querySelector<HTMLInputElement>('input[value="DEBUTANT"]')!.click();
     fixture.detectChanges();
 
     cliquer(element, 'Plus tard');
 
     expect(chironApi.saveProfileSetup).toHaveBeenCalledWith(
-      profil({ isOnboarded: true, niveauExperience: 'DEBUTANT' }),
+      profil({ ...MESURES, isOnboarded: true, niveauExperience: 'DEBUTANT' }),
     );
     expect(router.navigate).toHaveBeenCalledWith(['/']);
   });

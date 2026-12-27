@@ -64,8 +64,11 @@ export class Login implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(/^[^@]*[^\s@][^@]*$/)],
     }),
+    email: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.email],
+    }),
     password: new FormControl('', { nonNullable: true, validators: Validators.required }),
-    email: new FormControl('', { nonNullable: true, validators: Validators.email }),
   });
 
   protected readonly oubli = new FormControl('', {
