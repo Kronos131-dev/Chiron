@@ -1,0 +1,19 @@
+<p class="sr-only">
+  @if (detail()) {
+    {{ 'execution.disquesHaltere' | t: { disques: detail(), manche: manche() } }}
+  } @else {
+    {{ 'execution.mancheVide' | t: { manche: manche() } }}
+  }
+</p>
+@for (piece of pieces(); track piece.cle) {
+  <img
+    [src]="piece.source"
+    alt=""
+    class="piece absolute max-w-none"
+    [class.enfile-a-gauche]="piece.disque && piece.bout === -1"
+    [class.enfile-a-droite]="piece.disque && piece.bout === 1"
+    [style.left.%]="piece.gauche"
+    [style.top.%]="piece.haut"
+    [style.width.%]="piece.largeur"
+  />
+}

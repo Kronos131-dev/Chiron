@@ -8,7 +8,10 @@ import { estNatif } from './plateforme';
 
 const DERNIERE_VERSION = 'https://api.github.com/repos/Kronos131-dev/Chiron/releases/latest';
 const FICHIER = 'chiron.apk';
+// WHY: les applications déjà installées ne reconnaissent que « android-v1.N » : changer l'étiquette les
+// priverait de toute mise à jour. La version montrée à l'athlète se lit donc dans le titre.
 const ETIQUETTE = /^android-v1\.(\d+)$/;
+const VERSION_DU_TITRE = /\d+(?:\.\d+)+$/;
 const CLE_REFUS = 'chiron.majApkRefusee';
 const JOUR_MS = 86_400_000;
 const ENTRE_DEUX_CONTROLES_MS = 600_000;
@@ -23,18 +26,19 @@ export interface VersionPubliee {
 
 interface PublicationGithub {
   tag_name: string;
+  name?: string | null;
   assets: { name: string; browser_download_url: string; digest: string | null; size: number }[];
 }
 
 export function versionAInstaller(
-  { tag_name: etiquette, assets }: PublicationGithub,
+  { tag_name: etiquette, name: titre, assets }: PublicationGithub,
   installee: string,
 ): VersionPubliee | null {
   const numero = ETIQUETTE.exec(etiquette)?.[1];
   const fichier = assets.find(({ name }) => name === FICHIER);
   if (!numero || !fichier?.digest || Number(numero) <= Number(installee)) return null;
   return {
-    version: `1.${numero}`,
+    version: VERSION_DU_TITRE.exec(titre ?? '')?.[0] ?? `1.${numero}`,
     url: fichier.browser_download_url,
     empreinte: fichier.digest,
     octets: fichier.size,

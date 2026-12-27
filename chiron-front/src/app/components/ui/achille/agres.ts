@@ -30,6 +30,18 @@ const HAUTEUR_DE_LA_SELLERIE = 0.07;
 const DISQUES_DE_COMPETITION = 0.225;
 const DISQUE_OLYMPIQUE_LE_PLUS_LEGER = 10;
 const PETITS_DISQUES: Record<number, number> = { 5: 0.6, 2.5: 0.5, 1.25: 0.42 };
+const DISQUES_D_HALTERE: Record<number, { rayon: number; epaisseur: number }> = {
+  10: { rayon: 0.095, epaisseur: 0.026 },
+  5: { rayon: 0.08, epaisseur: 0.022 },
+  2: { rayon: 0.066, epaisseur: 0.017 },
+  1: { rayon: 0.056, epaisseur: 0.014 },
+  0.5: { rayon: 0.048, epaisseur: 0.012 },
+  0.25: { rayon: 0.041, epaisseur: 0.01 },
+};
+const DEMI_MANCHE = 0.0625;
+const DEBORD_DU_MANCHE = 0.022;
+const ALESAGE_OLYMPIQUE = 0.026;
+const ALESAGE_D_HALTERE = 0.0135;
 const EPAISSEUR_MAXIMALE = 0.04;
 const MANCHON = 0.739;
 const LONGUEUR_DU_MANCHON = 0.215;
@@ -76,6 +88,11 @@ function sansTravers(rotation: Quaternion): Quaternion {
   return new Quaternion().setFromUnitVectors(HAUT, dessus);
 }
 
+interface Enfile {
+  rayon: number;
+  epaisseur: number;
+}
+
 type Suivi = (corps: CorpsPose) => void;
 type MainPosee = CorpsPose['mains'][Cote];
 type Accessoire = (mains: CorpsPose['mains'], milieu: Vector3, versLAncre: Vector3) => Vector3;
@@ -117,11 +134,15 @@ function tourDeCorde(mains: CorpsPose['mains'], bascule: Quaternion, rayon: numb
   });
 }
 
-function corpsDuDisque(rayon: number, epaisseur: number): LatheGeometry {
+function corpsDuDisque(
+  rayon: number,
+  epaisseur: number,
+  alesage = ALESAGE_OLYMPIQUE,
+): LatheGeometry {
   const demi = epaisseur / 2;
   const creux = demi * 0.62;
   const profil = [
-    [0.026, demi],
+    [alesage, demi],
     [rayon * 0.3, demi],
     [rayon * 0.36, creux],
     [rayon * 0.8, creux],
@@ -203,6 +224,7 @@ export class Agres {
     private readonly matieres: MatieresDesAgres,
     private readonly disques: number[] | null = null,
     private readonly partDuSol = false,
+    private readonly gardeAuSol = Infinity,
   ) {
     this.rayonDesDisques = geste.disques ?? DISQUES_DE_COMPETITION;
     this.gabarit = geste.gabarit ?? 1;
@@ -385,24 +407,36 @@ export class Agres {
         this.piece(new CylinderGeometry(0.025, 0.025, 0.24, 18), this.matieres.acier, barre),
         cote * 0.84,
       );
-      let bord = MANCHON;
-      const matieres = this.metalDesDisques(barre, cote);
-      for (const { rayon, epaisseur } of this.disquesEnfiles()) {
-        const lieu = cote * (bord + epaisseur / 2);
-        this.rouler(this.piece(corpsDuDisque(rayon, epaisseur), matieres.corps, barre), lieu);
-        for (const face of [-1, 1]) {
-          const lisere = this.piece(
-            new TorusGeometry(rayon - LISERE, LISERE, 8, 56),
-            matieres.lisere,
-            barre,
-          );
-          lisere.rotation.y = Math.PI / 2;
-          lisere.position.x = lieu + face * (epaisseur / 2 - LISERE * 0.35);
-        }
-        bord += epaisseur + JEU_ENTRE_DISQUES;
-      }
+      this.enfiler(barre, cote, MANCHON, this.disquesEnfiles());
     }
     return barre;
+  }
+
+  private enfiler(
+    support: Group,
+    cote: number,
+    depart: number,
+    disques: Enfile[],
+    alesage = ALESAGE_OLYMPIQUE,
+    epaisseurDuLisere = LISERE,
+  ): void {
+    let bord = depart;
+    const matieres = this.metalDesDisques(support, cote);
+    for (const { rayon, epaisseur } of disques) {
+      const lieu = cote * (bord + epaisseur / 2);
+      const corps = corpsDuDisque(rayon, epaisseur, alesage);
+      this.rouler(this.piece(corps, matieres.corps, support), lieu);
+      for (const face of [-1, 1]) {
+        const lisere = this.piece(
+          new TorusGeometry(rayon - epaisseurDuLisere, epaisseurDuLisere, 8, 56),
+          matieres.lisere,
+          support,
+        );
+        lisere.rotation.y = Math.PI / 2;
+        lisere.position.x = lieu + face * (epaisseur / 2 - epaisseurDuLisere * 0.35);
+      }
+      bord += epaisseur + JEU_ENTRE_DISQUES;
+    }
   }
 
   private couderLeFut(barre: Group): void {
@@ -443,7 +477,7 @@ export class Agres {
 
   // WHY: les disques de dix kilos et plus ont tous le diamètre olympique. Sous cette charge, un départ
   // au sol se fait sur des disques légers de même taille : la barre part toujours de la même hauteur.
-  private disquesEnfiles(): { rayon: number; epaisseur: number }[] {
+  private disquesEnfiles(): Enfile[] {
     const grand = this.rayonDesDisques;
     if (!this.disques) {
       return [grand, grand, grand * 0.72].map((rayon) => ({ rayon, epaisseur: 0.032 }));
@@ -490,7 +524,37 @@ export class Agres {
     });
   }
 
+  // WHY: un haltère posé au sol, sous une pompe ou un rowing, a la main à quelques centimètres du
+  // tapis. De grands disques le traverseraient : ils se réduisent à la place qu'il reste. Et la scène
+  // passe d'un exercice à l'autre avant de changer de charge : des disques de barre peuvent y traîner.
+  private haltereCharge(disques: number[]): Group {
+    const haltere = new Group();
+    this.groupe.add(haltere);
+    const connus = disques.flatMap((poids) => DISQUES_D_HALTERE[poids] ?? []);
+    const plusGrand = Math.max(...connus.map(({ rayon }) => rayon), 0);
+    const reduction = plusGrand ? Math.min(1, this.gardeAuSol / plusGrand) : 1;
+    const enfiles = connus.map(({ rayon, epaisseur }) => ({ rayon: rayon * reduction, epaisseur }));
+    const tete = enfiles.reduce(
+      (longueur, { epaisseur }) => longueur + epaisseur + JEU_ENTRE_DISQUES,
+      0,
+    );
+    const longueur = 2 * (DEMI_MANCHE + tete + DEBORD_DU_MANCHE);
+    this.rouler(
+      this.piece(new CylinderGeometry(0.0142, 0.0142, longueur, 14), this.matieres.acier, haltere),
+      0,
+    );
+    for (const cote of [-1, 1]) {
+      for (const lieu of [DEMI_MANCHE - 0.006, DEMI_MANCHE + tete + 0.006]) {
+        const collier = new CylinderGeometry(0.024, 0.024, 0.01, 24);
+        this.rouler(this.piece(collier, this.matieres.acier, haltere), cote * lieu);
+      }
+      this.enfiler(haltere, cote, DEMI_MANCHE, enfiles, ALESAGE_D_HALTERE, 0.0025);
+    }
+    return haltere;
+  }
+
   private haltere(): Group {
+    if (this.disques) return this.haltereCharge(this.disques);
     const haltere = new Group();
     this.groupe.add(haltere);
     this.rouler(

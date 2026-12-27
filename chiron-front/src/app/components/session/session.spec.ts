@@ -127,6 +127,27 @@ describe('Session', () => {
     expect(element.querySelector('h2')?.textContent).toContain('Dips');
   });
 
+  it.each([
+    [2, '10 + 1'],
+    [1, '2 + 2'],
+  ])("charge l'haltère quand la série se note avec %s charge(s)", (charges, attendu) => {
+    const fiche = { ...POMPES, nomEn: 'Unheard-of Lift', typeEquipement: 'HALTERES', charges: 2 };
+    api.getCatalogue.mockReturnValue(of([fiche]));
+    const exercice = {
+      id: 31,
+      nom: 'Inconnu',
+      exerciceDefinitionId: 50,
+      charges,
+      series: [serie(charges === 2 ? 24 : 20, 8)],
+    };
+    api.getProgrammeALancer.mockReturnValue(of({ ...MODELE, exercices: [exercice] }));
+    ouvrir();
+
+    expect(element.querySelector('app-haltere-charge')?.textContent).toContain(attendu);
+    toucher('Manche de 2');
+    expect(bouton('Manche de 2,5')).toBeDefined();
+  });
+
   it('garde les séries validées quand on quitte puis revient', () => {
     ouvrir();
     toucher('Valider la série 1');

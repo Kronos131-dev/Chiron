@@ -72,6 +72,9 @@ the trailers. This overrides any global default that would append such a trailer
 - **Subject in English**: a conventional prefix (`feat|fix|refacto|tech|chore|docs|test|perf|style|build|ci`),
   then `: `, then an imperative summary, at most 72 characters.
 - **Body in French**: what the change does and why.
+- **Le préfixe décide de la version publiée**, `2.y.z`, un cran par mise à jour : `feat` avance y, `!`
+  (`feat!:`, toute l'app change) avance x, tout le reste avance z. Calculée par
+  `.github/scripts/version-suivante.py`, jamais écrite à la main.
 - One logical change per commit; stage only the files that belong to it.
 
 Enforced by `.claude/hooks/check-commit-message.py`. The procedure is the `commit-changes` skill.
