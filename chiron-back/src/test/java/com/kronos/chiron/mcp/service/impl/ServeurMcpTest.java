@@ -134,6 +134,20 @@ class ServeurMcpTest {
     }
 
     @Test
+    void traiter_toolThatShowsPictures_sendsThemAfterTheText() {
+        byte[] jpeg = {(byte) 0xFF, (byte) 0xD8, 1};
+        when(outils.executer(any(), any(), any())).thenReturn(new Issue("Planche 1", null, false, List.of(jpeg, jpeg)));
+
+        JsonNode contenu = corps(serveur.traiter(ANCIEN, demande("tools/call", "\"name\": \"lireNotes\""), COMPLET))
+                .at("/result/content");
+
+        assertThat(contenu.values()).extracting(bloc -> bloc.get("type").asString())
+                .containsExactly("text", "image", "image");
+        assertThat(contenu.at("/1/mimeType").asString()).isEqualTo("image/jpeg");
+        assertThat(Base64.getDecoder().decode(contenu.at("/1/data").asString())).isEqualTo(jpeg);
+    }
+
+    @Test
     void traiter_toolCallThatFails_isAnErrorTheModelCanRead() {
         when(outils.executer(any(), any(), any())).thenReturn(new Issue("Poids impossible.", null, true));
 

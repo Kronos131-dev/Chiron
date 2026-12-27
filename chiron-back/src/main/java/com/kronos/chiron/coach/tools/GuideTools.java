@@ -45,7 +45,10 @@ class GuideTools implements Outillage {
                         La salle s'affiche sous le titre, et se change d'un geste. Sur une machine ou une poulie, tes dernières charges \
                         sont celles de cette salle, avec ton mieux toutes salles à côté. Mes salles, dans les réglages, garde les \
                         exercices faisables dans chacune et le repère de chaque machine. Les courbes, les records et les exports \
-                        séparent aussi les salles pour ces machines.""");
+                        séparent aussi les salles pour ces machines.
+                        L'icône caméra d'une série la filme ou y joint une vidéo de ton téléphone, 100 Mo au plus. Elle existe aussi \
+                        dans tes Annales. La vidéo reste 90 jours et toi seul la vois. Un assistant relié à Chiron peut la regarder \
+                        et commenter ta technique ; moi, je ne vois pas les vidéos.""");
 
         GUIDES.put(Partie.ANNALES,
                 "Les Annales (icône livre dans le menu) regroupent toutes tes séances réellement effectuées,\n" +
@@ -119,7 +122,7 @@ class GuideTools implements Outillage {
                         le même carnet, et convient aux bilans de plusieurs mois, à la construction d'un cycle complet, à l'analyse d'une \
                         vidéo de mouvement ou à une séance bâtie sur les machines que tu photographies. Tu copies l'adresse de Chiron, \
                         tu l'ajoutes dans l'assistant, puis tu autorises l'accès. Tu peux le limiter à la lecture et le retirer à tout \
-                        moment.""");
+                        moment. Pour une vidéo filmée dans Chiron, demande-lui simplement « analyse ma dernière vidéo ».""");
     }
 
     @Tool("Explique une partie de l'application. À appeler avant de répondre à une question sur son fonctionnement.")

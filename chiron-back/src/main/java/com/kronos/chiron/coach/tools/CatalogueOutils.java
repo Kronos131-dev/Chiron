@@ -5,6 +5,7 @@ import com.kronos.chiron.coach.dto.ActionDto;
 import com.kronos.chiron.coach.model.Origine;
 import com.kronos.chiron.coach.service.ActionCoachService;
 import com.kronos.chiron.coach.tools.Acces.Nature;
+import com.kronos.chiron.coach.tools.Resultat.Vue;
 import dev.langchain4j.agent.tool.Tool;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;
@@ -121,10 +122,14 @@ public class CatalogueOutils {
         }
     }
 
+    // WHY: les images se fabriquent une fois la transaction rendue. Découper une vidéo prend des secondes, et
+    // une connexion à la base gardée tout ce temps manquerait aux autres.
     private Issue lire(Outil outil, String arguments, Tour tour) {
         try {
-            return lecture.execute(statut -> new Issue(abreger(appeler(outil, arguments, tour).texte(), tour), null,
-                    false));
+            Resultat resultat = lecture.execute(statut -> appeler(outil, arguments, tour));
+            if (resultat.vue() == null) return new Issue(abreger(resultat.texte(), tour), null, false);
+            Vue vue = resultat.vue().get();
+            return new Issue(abreger(resultat.texte() + "\n" + vue.legende(), tour), null, false, vue.images());
         } catch (RuntimeException e) {
             return echec(outil, e);
         }
@@ -205,7 +210,11 @@ public class CatalogueOutils {
         }
     }
 
-    public record Issue(String texte, ActionDto action, boolean erreur) {
+    public record Issue(String texte, ActionDto action, boolean erreur, List<byte[]> images) {
+
+        public Issue(String texte, ActionDto action, boolean erreur) {
+            this(texte, action, erreur, List.of());
+        }
 
         static Issue refusee(String detail) {
             return new Issue(detail, null, true);

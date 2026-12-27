@@ -15,6 +15,7 @@ coach and the assistant unless its `@Acces(pour = …)` says otherwise; the last
 | `CorpsTools` | `lireProfil` `lireCorps` | `enregistrerPesee` | |
 | `RecuperationTools` | `lireRecuperation` `lireActivites` | `enregistrerEtat` | |
 | `MemoireTools` | `lireNotes` | `enregistrerNote` `oublierNote` `enregistrerBilanMouvement` | `enregistrerBilanMouvement`: assistant, which can watch a video |
+| `VideoTools` | `regarderVideo`: contact sheets of a filmed set | | assistant, the coach's model reads no image |
 | `GuideTools` | `expliquerFonctionnement` | | coach |
 
 ## Helpers to reuse

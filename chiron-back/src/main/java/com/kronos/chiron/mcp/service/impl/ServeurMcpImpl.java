@@ -185,7 +185,8 @@ public class ServeurMcpImpl implements ServeurMcp {
     private static Map<String, Object> issue(Outil outil, Issue issue) {
         if (issue.erreur()) return echec(issue.texte());
         Map<String, Object> resultat = new LinkedHashMap<>();
-        resultat.put("content", texte(issue.texte()));
+        resultat.put("content", Stream.concat(Stream.of(bloc(issue.texte())),
+                issue.images().stream().map(ServeurMcpImpl::image)).toList());
         if (outil.nature().ecrit()) resultat.put("structuredContent", ecriture(issue.action()));
         resultat.put("isError", false);
         return resultat;
@@ -204,6 +205,10 @@ public class ServeurMcpImpl implements ServeurMcp {
 
     private static List<Map<String, Object>> texte(String texte) {
         return List.of(bloc(texte));
+    }
+
+    private static Map<String, Object> image(byte[] jpeg) {
+        return Map.of("type", "image", "data", Base64.getEncoder().encodeToString(jpeg), "mimeType", "image/jpeg");
     }
 
     private static Map<String, Object> bloc(String texte) {

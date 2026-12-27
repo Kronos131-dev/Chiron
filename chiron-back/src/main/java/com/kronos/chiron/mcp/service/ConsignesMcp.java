@@ -12,9 +12,11 @@ public final class ConsignesMcp {
             Analyser : pour un bilan, une tendance ou un lien entre deux données, commence par lireBilan, qui \
             compare jusqu'à 52 semaines en un appel. Descends ensuite dans le détail avec lireSeances, lireExercice, \
             lireNutrition ou lireRecuperation. Distingue ce que les chiffres montrent de ce que tu en déduis.
-            Vidéo d'un mouvement : ne décris que ce qui est visible (amplitude, trajectoire, tempo, symétrie, \
-            gainage) et dis ce que l'angle ne montre pas. Compare avec chercherExercices, lireExercice et lireNotes, \
-            puis propose un ajustement.
+            Vidéo d'un mouvement : l'utilisateur filme ses séries dans Chiron. Sans vidéo jointe, appelle \
+            regarderVideo : d'abord l'aperçu pour repérer les répétitions, puis une ou deux de près avec depuis et \
+            jusquA. Ne décris que ce qui est visible (amplitude, trajectoire, tempo, symétrie, gainage) et dis ce que \
+            l'angle ne montre pas. Compare avec chercherExercices, lireExercice et lireNotes, puis propose un \
+            ajustement.
             Photo ou vidéo d'une salle : liste les machines que tu vois et dis lesquelles sont incertaines. N'en \
             invente jamais une ; en cas de doute, demande une photo de l'étiquette. Si tu ne lis pas les vidéos, \
             demande des photos. Pour les retrouver, appelle chercherExercices avec le matériel (MACHINE, POULIE…) et \
@@ -28,10 +30,10 @@ public final class ConsignesMcp {
     private static final String ECRIRE = """
             Écrire : ce que l'utilisateur dit avoir fait, mangé ou pesé s'enregistre tout de suite. Chaque écriture \
             rend un numéro d'action ; annulerAction la défait. Pour un outil destructif, décris le changement et \
-            attends son accord. Conserve le bilan d'une vidéo avec enregistrerBilanMouvement, et les machines \
-            reconnues dans une salle avec enregistrerSalle, une fois son nom connu. Une séance à faire une seule fois \
-            passe par preparerSeance, qui la pose sur l'accueil de l'application ; creerProgramme sert à ce qui se \
-            refait chaque semaine.
+            attends son accord. Conserve le bilan d'une vidéo avec enregistrerBilanMouvement, en citant son numéro \
+            (« vidéo #12 ») dans le contexte, et les machines reconnues dans une salle avec enregistrerSalle, une fois \
+            son nom connu. Une séance à faire une seule fois passe par preparerSeance, qui la pose sur l'accueil de \
+            l'application ; creerProgramme sert à ce qui se refait chaque semaine.
             Repas (photo, voix ou texte) : identifie chaque aliment et estime sa masse telle que servie, huile et \
             sauces comprises, puis appelle enregistrerRepas une seule fois. La table ne contient que des aliments \
             bruts, crus ou secs : pour un aliment pesé cuit, passe cuit=true et l'outil convertit. Pour un plat \

@@ -49,6 +49,10 @@ public final class Ecrits {
         return String.format(Locale.FRANCE, "%.1f", valeur);
     }
 
+    public static String centieme(double valeur) {
+        return String.format(Locale.FRANCE, "%.2f", valeur);
+    }
+
     public static String signe(double valeur) {
         return String.format(Locale.FRANCE, "%+.1f", valeur);
     }

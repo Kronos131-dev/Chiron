@@ -7,6 +7,7 @@ import com.kronos.chiron.coach.service.ActionCoachService;
 import com.kronos.chiron.coach.tools.Acces.Nature;
 import com.kronos.chiron.coach.tools.CatalogueOutils.Issue;
 import com.kronos.chiron.coach.tools.Resultat.Carte;
+import com.kronos.chiron.coach.tools.Resultat.Vue;
 import com.kronos.chiron.core.exceptions.ErrorFactory;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
@@ -36,6 +37,7 @@ class CatalogueOutilsTest {
 
     private static final Tour COACH = Tour.duCoach(7L, 42L, "cle-1", false);
     private static final Tour ASSISTANT = Tour.deLAssistant(7L);
+    private static final byte[] IMAGE = {1, 2, 3};
 
     private final ActionCoachService actions = mock(ActionCoachService.class);
     private final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
@@ -84,6 +86,22 @@ class CatalogueOutilsTest {
         assertThat(issue.erreur()).isFalse();
         assertThat(issue.texte()).contains("#5");
         assertThat(outils.ecritures).isEqualTo(1);
+    }
+
+    // WHY: découper une vidéo prend des secondes. La connexion à la base doit être rendue avant.
+    @Test
+    void executer_pictures_areMadeOnceTheTransactionIsOver() {
+        Issue issue = catalogue.executer("montrer", "{}", ASSISTANT);
+
+        assertThat(issue.erreur()).isFalse();
+        assertThat(issue.texte()).isEqualTo("Vidéo #12\nPlanche 1");
+        assertThat(issue.images()).containsExactly(IMAGE);
+    }
+
+    @Test
+    void executer_picturesThatFail_explainWhy() {
+        assertThat(catalogue.executer("echouerAMontrer", "{}", ASSISTANT))
+                .isEqualTo(new Issue("Cette vidéo n'a pas pu être lue.", null, true));
     }
 
     @Test
@@ -138,7 +156,7 @@ class CatalogueOutilsTest {
                 .isInstanceOf(ChironTechnicalException.class);
     }
 
-    static class OutilsDeTest implements Outillage {
+    class OutilsDeTest implements Outillage {
 
         private int ecritures;
 
@@ -177,6 +195,23 @@ class CatalogueOutilsTest {
         @Acces(value = Nature.LECTURE, titre = "Bavarder")
         Resultat bavarder() {
             return Resultat.lu("a".repeat(20_000));
+        }
+
+        @Tool("Montre")
+        @Acces(value = Nature.LECTURE, titre = "Montrer")
+        Resultat montrer() {
+            return Resultat.montre("Vidéo #12", () -> {
+                verify(transactions).commit(any());
+                return new Vue("Planche 1", List.of(IMAGE));
+            });
+        }
+
+        @Tool("Échoue à montrer")
+        @Acces(value = Nature.LECTURE, titre = "Échouer à montrer")
+        Resultat echouerAMontrer() {
+            return Resultat.montre("Vidéo #12", () -> {
+                throw ErrorFactory.unprocessableEntity("Cette vidéo n'a pas pu être lue.");
+            });
         }
 
         @Tool("Réservé")

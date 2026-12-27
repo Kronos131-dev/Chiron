@@ -38,10 +38,13 @@ public enum DemandePrete {
 
     ANALYSER_UNE_VIDEO("analyser-video", "Analyser une vidéo",
             "La technique d'un mouvement filmé, comparée à tes séances et à tes vidéos précédentes.",
-            List.of(new Precision("exercice", "Nom de l'exercice filmé"),
+            List.of(new Precision("video", "Numéro de la vidéo dans Chiron, la dernière par défaut"),
+                    new Precision("exercice", "Nom de l'exercice filmé"),
                     new Precision("charge", "Charge et répétitions")),
             """
-                    Analyse la technique du mouvement que je t'envoie en vidéo. Si aucune vidéo n'est jointe, demande-la.
+                    Analyse la technique du mouvement que j'ai filmé. Si je joins une vidéo, prends celle-là ; sinon ouvre \
+                    celle de Chiron avec regarderVideo. L'aperçu montre où sont les répétitions : redemande ensuite la \
+                    première et la plus dure de près, avec depuis et jusquA. S'il n'y a aucune vidéo, demande-la-moi.
                     1. Lis la fiche avec chercherExercices, mes passages avec lireExercice et mes bilans précédents avec \
                     lireNotes.
                     2. Décris ce que tu vois répétition par répétition : amplitude, trajectoire, tempo, symétrie, gainage. \
@@ -49,7 +52,8 @@ public enum DemandePrete {
                     3. Donne un point fort et deux corrections au plus, la plus importante d'abord, avec un repère \
                     concret à sentir pendant la série.
                     4. Compare au dernier bilan : ce qui est corrigé, ce qui persiste.
-                    5. Conserve le bilan avec enregistrerBilanMouvement si l'accès le permet, puis dis si la charge doit \
+                    5. Conserve le bilan avec enregistrerBilanMouvement si l'accès le permet, en citant le numéro de la \
+                    vidéo, puis dis si la charge doit \
                     monter, rester ou baisser."""),
 
     ANALYSER_UNE_ASSIETTE("analyser-assiette", "Analyser une assiette",
