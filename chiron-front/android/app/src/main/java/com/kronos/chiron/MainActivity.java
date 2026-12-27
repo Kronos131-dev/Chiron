@@ -8,6 +8,7 @@ import com.getcapacitor.BridgeActivity;
 import com.kronos.chiron.coquille.BoiteNoire;
 import com.kronos.chiron.coquille.ChironCoquillePlugin;
 import com.kronos.chiron.coquille.ReveilDeLaPage;
+import com.kronos.chiron.connexion.ChironConnexionPlugin;
 import com.kronos.chiron.course.ChironCoursePlugin;
 import com.kronos.chiron.maj.ChironMajPlugin;
 import com.kronos.chiron.repos.ChironReposPlugin;
@@ -26,6 +27,7 @@ public class MainActivity extends BridgeActivity {
             ChironCoquillePlugin::seFaitAttendre
         );
         dirigerVersOlympus(getIntent());
+        registerPlugin(ChironConnexionPlugin.class);
         registerPlugin(ChironCoursePlugin.class);
         registerPlugin(ChironVoixPlugin.class);
         registerPlugin(ChironReposPlugin.class);

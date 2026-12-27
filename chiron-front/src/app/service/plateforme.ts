@@ -29,6 +29,20 @@ export function ouvrirALExterieur(url: string): void {
   });
 }
 
+interface ChironConnexionPlugin {
+  ouvrir(options: { url: string }): Promise<void>;
+}
+
+const ChironConnexion = registerPlugin<ChironConnexionPlugin>('ChironConnexion');
+
+export function ouvrirLaConnexion(url: string): void {
+  if (!estNatif()) {
+    ouvrirALExterieur(url);
+    return;
+  }
+  ChironConnexion.ouvrir({ url }).catch(() => ouvrirALExterieur(url));
+}
+
 export function ouvrirDansUnOnglet(url: string): void {
   if (!estNatif()) {
     window.open(url, '_blank');

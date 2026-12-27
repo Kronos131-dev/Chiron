@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Observable, from, switchMap, tap } from 'rxjs';
 import { ChironApi } from './chiron-api';
-import { estNatif, ouvrirALExterieur } from './plateforme';
+import { estNatif, ouvrirLaConnexion } from './plateforme';
 
 export type IntentionGoogle = 'connexion' | 'liaison';
 
@@ -39,7 +39,7 @@ export class ConnexionGoogleService {
         // WHY: Android peut tuer l'application pendant que Google est à l'écran. sessionStorage
         // disparaîtrait avec elle, et le retour serait refusé.
         localStorage.setItem(CLE, JSON.stringify(demande));
-        ouvrirALExterieur(adresse);
+        ouvrirLaConnexion(adresse);
       }),
     );
   }
