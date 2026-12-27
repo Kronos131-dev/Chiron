@@ -301,13 +301,9 @@ export const fr: Record<string, string> = {
     'Tu peux laisser ces deux champs vides et les remplir plus tard dans les réglages.',
   'onboarding.equipmentHint': 'Plusieurs choix possibles.',
   'onboarding.finish': 'Enregistrer mon profil',
-  'onboarding.manque': 'Indique encore {{liste}}.',
-  'onboarding.manque.dateNaissance': 'ta date de naissance',
-  'onboarding.manque.sexe': 'ton sexe',
-  'onboarding.manque.taille': 'ta taille',
-  'onboarding.manque.niveau': 'ton niveau',
-  'onboarding.manque.objectif': 'ton objectif',
-  'onboarding.manque.materiel': 'au moins un matériel',
+  'onboarding.plusTard': 'Plus tard',
+  'onboarding.reste':
+    'Taille, poids, blessures : tu les ajouteras quand tu veux dans les réglages.',
 
   // ── Équipement (partagé) ──
   'equip.POIDS_DU_CORPS': 'Poids du corps',

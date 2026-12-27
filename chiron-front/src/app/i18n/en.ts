@@ -295,13 +295,8 @@ export const en: Record<string, string> = {
     'You can leave both fields empty and fill them in later in the settings.',
   'onboarding.equipmentHint': 'Choose as many as you like.',
   'onboarding.finish': 'Save my profile',
-  'onboarding.manque': 'Please also fill in {{liste}}.',
-  'onboarding.manque.dateNaissance': 'your date of birth',
-  'onboarding.manque.sexe': 'your sex',
-  'onboarding.manque.taille': 'your height',
-  'onboarding.manque.niveau': 'your level',
-  'onboarding.manque.objectif': 'your goal',
-  'onboarding.manque.materiel': 'at least one piece of equipment',
+  'onboarding.plusTard': 'Later',
+  'onboarding.reste': 'Height, weight, injuries: add them whenever you like in the settings.',
 
   // ── Equipment (shared) ──
   'equip.POIDS_DU_CORPS': 'Bodyweight',

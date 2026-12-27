@@ -24,6 +24,7 @@ function profil(surcharge: Partial<UserProfileSetup> = {}): UserProfileSetup {
 }
 
 const COMPLET = profil({
+  isOnboarded: true,
   dateNaissance: '1996-04-12',
   sexe: 'FEMME',
   tailleCm: 168,
@@ -70,15 +71,35 @@ describe('OnboardingComponent', () => {
     return element.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow');
   }
 
-  it('dit ce qui manque au lieu de griser le bouton', () => {
-    const element = ouvrir(profil({ sexe: 'FEMME' }));
+  function cliquer(element: HTMLElement, libelle: string): void {
+    Array.from(element.querySelectorAll('button'))
+      .find((bouton) => bouton.textContent?.includes(libelle))!
+      .click();
+    fixture.detectChanges();
+  }
 
-    valider(element);
+  it('ne demande que deux étapes à l inscription, sans rien exiger', () => {
+    const element = ouvrir(profil());
+    expect(element.querySelector('[role="progressbar"]')?.getAttribute('aria-valuemax')).toBe('2');
+    expect(element.textContent).not.toContain('Date de naissance');
 
-    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
-      'Indique encore ta date de naissance et ta taille.',
+    [1, 2].forEach(() => valider(element));
+
+    expect(chironApi.saveProfileSetup).toHaveBeenCalledWith(profil({ isOnboarded: true }));
+    expect(router.navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('« Plus tard » garde ce qui est déjà choisi et n invente rien', () => {
+    const element = ouvrir(profil());
+    element.querySelector<HTMLInputElement>('input[value="DEBUTANT"]')!.click();
+    fixture.detectChanges();
+
+    cliquer(element, 'Plus tard');
+
+    expect(chironApi.saveProfileSetup).toHaveBeenCalledWith(
+      profil({ isOnboarded: true, niveauExperience: 'DEBUTANT' }),
     );
-    expect(etape(element)).toBe('1');
+    expect(router.navigate).toHaveBeenCalledWith(['/']);
   });
 
   it('enregistre tout à la dernière étape puis ouvre Aujourd hui', () => {
@@ -86,7 +107,7 @@ describe('OnboardingComponent', () => {
 
     [1, 2, 3, 4].forEach(() => valider(element));
 
-    expect(chironApi.saveProfileSetup).toHaveBeenCalledWith({ ...COMPLET, isOnboarded: true });
+    expect(chironApi.saveProfileSetup).toHaveBeenCalledWith(COMPLET);
     expect(router.navigate).toHaveBeenCalledWith(['/']);
   });
 

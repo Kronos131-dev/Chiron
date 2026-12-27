@@ -1,170 +1,190 @@
-<app-scene-connexion sobre [ardeur]="etape() / etapes.length">
-  <div
-    class="flex min-h-[calc(100dvh-var(--encoche)-var(--barre-gestuelle))] flex-col lg:min-h-0 lg:flex-1"
-  >
-    <div class="flex h-16 items-center justify-between">
-      @if (etape() > 1) {
-        <button
-          appBouton
-          type="button"
-          ton="discret"
-          taille="icone"
-          class="-ml-2"
-          [attr.aria-label]="'onboarding.back' | t"
-          (click)="precedent()"
-        >
-          <ng-icon name="phosphorArrowLeft" size="1.5rem" />
-        </button>
-      } @else {
-        <span class="titre text-2xl lg:hidden">Chiron</span>
-      }
-      @if (dejaRempli()) {
-        <button
-          appBouton
-          type="button"
-          ton="discret"
-          taille="icone"
-          class="-mr-2"
-          [attr.aria-label]="'common.close' | t"
-          (click)="quitter()"
-        >
-          <ng-icon name="phosphorX" size="1.5rem" />
-        </button>
-      }
-    </div>
-
+<app-scene-connexion sobre [ardeur]="rang() / etapes().length">
+  @if (pret()) {
     <div
-      class="flex gap-2"
-      role="progressbar"
-      aria-valuemin="1"
-      [attr.aria-valuemax]="etapes.length"
-      [attr.aria-valuenow]="etape()"
-      [attr.aria-label]="'onboarding.progression' | t: { n: etape(), total: etapes.length }"
+      class="flex min-h-[calc(100dvh-var(--encoche)-var(--barre-gestuelle))] flex-col lg:min-h-0 lg:flex-1"
     >
-      @for (numero of etapes; track numero) {
-        <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-haute">
-          <span
-            class="block h-full origin-left rounded-full bg-linear-to-r from-[#c2410c] to-[#ffb45f] transition-transform duration-700 ease-sortie"
-            [class.scale-x-0]="numero > etape()"
-          ></span>
-        </span>
-      }
+      <div class="flex h-16 items-center justify-between">
+        @if (rang() > 1) {
+          <button
+            appBouton
+            type="button"
+            ton="discret"
+            taille="icone"
+            class="-ml-2"
+            [attr.aria-label]="'onboarding.back' | t"
+            (click)="precedent()"
+          >
+            <ng-icon name="phosphorArrowLeft" size="1.5rem" />
+          </button>
+        } @else {
+          <span class="titre text-2xl lg:hidden">Chiron</span>
+        }
+        @if (dejaRempli()) {
+          <button
+            appBouton
+            type="button"
+            ton="discret"
+            taille="icone"
+            class="-mr-2"
+            [attr.aria-label]="'common.close' | t"
+            (click)="quitter()"
+          >
+            <ng-icon name="phosphorX" size="1.5rem" />
+          </button>
+        } @else {
+          <button
+            appBouton
+            type="button"
+            ton="discret"
+            taille="moyen"
+            class="-mr-3"
+            (click)="enregistrer()"
+          >
+            {{ 'onboarding.plusTard' | t }}
+          </button>
+        }
+      </div>
+
+      <div
+        class="flex gap-2"
+        role="progressbar"
+        aria-valuemin="1"
+        [attr.aria-valuemax]="etapes().length"
+        [attr.aria-valuenow]="rang()"
+        [attr.aria-label]="'onboarding.progression' | t: { n: rang(), total: etapes().length }"
+      >
+        @for (numero of etapes(); track numero; let i = $index) {
+          <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-haute">
+            <span
+              class="block h-full origin-left rounded-full bg-linear-to-r from-[#c2410c] to-[#ffb45f] transition-transform duration-700 ease-sortie"
+              [class.scale-x-0]="i >= rang()"
+            ></span>
+          </span>
+        }
+      </div>
+
+      <form class="flex flex-1 flex-col" novalidate (ngSubmit)="suivant()">
+        <h1 #titreEtape tabindex="-1" class="titre mt-9 text-[2.5rem] outline-none">
+          {{ 'onboarding.titre.' + etape() | t }}
+        </h1>
+        <p class="mt-3 text-lg leading-snug text-encre-douce">
+          {{ 'onboarding.pourquoi.' + etape() | t }}
+        </p>
+
+        <div class="mt-8 flex-1 space-y-7">
+          @switch (etape()) {
+            @case (1) {
+              <app-champ [libelle]="'onboarding.birthDate' | t">
+                <input
+                  appSaisie
+                  type="date"
+                  name="dateNaissance"
+                  autocomplete="bday"
+                  [ngModel]="dateNaissance()"
+                  (ngModelChange)="dateNaissance.set($event)"
+                />
+              </app-champ>
+              <div>
+                <p class="mb-1.5 text-[0.9375rem] font-medium" aria-hidden="true">
+                  {{ 'onboarding.sex' | t }}
+                </p>
+                <app-segments
+                  [libelle]="'onboarding.sex' | t"
+                  [options]="sexes"
+                  [(valeur)]="sexe"
+                />
+              </div>
+              <div class="grid gap-7 min-[26rem]:grid-cols-2 min-[26rem]:gap-4">
+                <app-compteur
+                  [libelle]="'onboarding.height' | t"
+                  unite="cm"
+                  [min]="100"
+                  [max]="230"
+                  [depart]="170"
+                  [(valeur)]="tailleCm"
+                />
+                <app-compteur
+                  [libelle]="'onboarding.weight' | t"
+                  unite="kg"
+                  [pas]="0.5"
+                  [min]="30"
+                  [max]="250"
+                  [depart]="70"
+                  [(valeur)]="poidsCorps"
+                />
+              </div>
+            }
+            @case (2) {
+              <app-options
+                [libelle]="'onboarding.experience' | t"
+                [options]="niveaux"
+                [(choix)]="niveau"
+              />
+              <app-options
+                [libelle]="'onboarding.mainGoal' | t"
+                [options]="objectifs"
+                [(choix)]="objectif"
+              />
+            }
+            @case (3) {
+              <div>
+                <p class="mb-1.5 text-[0.9375rem] font-medium" aria-hidden="true">
+                  {{ 'onboarding.sessionsPerWeek' | t }}
+                </p>
+                <app-segments
+                  class="chiffres [&_span]:text-xl"
+                  [libelle]="'onboarding.sessionsPerWeek' | t"
+                  [options]="frequences"
+                  [(valeur)]="frequence"
+                />
+              </div>
+              <app-options
+                disposition="puces"
+                [libelle]="'onboarding.equipment' | t"
+                [aide]="'onboarding.equipmentHint' | t"
+                [options]="materiels"
+                [multiple]="true"
+                [(choix)]="materiel"
+              />
+            }
+            @case (4) {
+              <app-champ [libelle]="'onboarding.injuries' | t" [aide]="'onboarding.injuriesPh' | t">
+                <textarea
+                  appSaisie
+                  name="blessures"
+                  rows="3"
+                  [ngModel]="blessures()"
+                  (ngModelChange)="blessures.set($event)"
+                ></textarea>
+              </app-champ>
+              <app-champ
+                [libelle]="'onboarding.preferences' | t"
+                [aide]="'onboarding.preferencesPh' | t"
+              >
+                <textarea
+                  appSaisie
+                  name="preferences"
+                  rows="3"
+                  [ngModel]="preferences()"
+                  (ngModelChange)="preferences.set($event)"
+                ></textarea>
+              </app-champ>
+            }
+          }
+        </div>
+
+        <div class="sticky bottom-0 mt-8 bg-fond pt-3 pb-6">
+          @if (erreur()) {
+            <p role="alert" class="mb-3 font-medium text-erreur">{{ erreur() }}</p>
+          }
+          @if (derniere() && !dejaRempli()) {
+            <p class="mb-3 text-[0.9375rem] text-encre-douce">{{ 'onboarding.reste' | t }}</p>
+          }
+          <button appBouton type="submit" class="w-full" [occupe]="enCours()">
+            {{ (derniere() ? 'onboarding.finish' : 'onboarding.next') | t }}
+          </button>
+        </div>
+      </form>
     </div>
-
-    <form class="flex flex-1 flex-col" novalidate (ngSubmit)="suivant()">
-      <h1 #titreEtape tabindex="-1" class="titre mt-9 text-[2.5rem] outline-none">
-        {{ 'onboarding.titre.' + etape() | t }}
-      </h1>
-      <p class="mt-3 text-lg leading-snug text-encre-douce">
-        {{ 'onboarding.pourquoi.' + etape() | t }}
-      </p>
-
-      <div class="mt-8 flex-1 space-y-7">
-        @switch (etape()) {
-          @case (1) {
-            <app-champ [libelle]="'onboarding.birthDate' | t">
-              <input
-                appSaisie
-                type="date"
-                name="dateNaissance"
-                autocomplete="bday"
-                [ngModel]="dateNaissance()"
-                (ngModelChange)="dateNaissance.set($event)"
-              />
-            </app-champ>
-            <div>
-              <p class="mb-1.5 text-[0.9375rem] font-medium" aria-hidden="true">
-                {{ 'onboarding.sex' | t }}
-              </p>
-              <app-segments [libelle]="'onboarding.sex' | t" [options]="sexes" [(valeur)]="sexe" />
-            </div>
-            <div class="grid gap-7 min-[26rem]:grid-cols-2 min-[26rem]:gap-4">
-              <app-compteur
-                [libelle]="'onboarding.height' | t"
-                unite="cm"
-                [min]="100"
-                [max]="230"
-                [depart]="170"
-                [(valeur)]="tailleCm"
-              />
-              <app-compteur
-                [libelle]="'onboarding.weight' | t"
-                unite="kg"
-                [pas]="0.5"
-                [min]="30"
-                [max]="250"
-                [depart]="70"
-                [(valeur)]="poidsCorps"
-              />
-            </div>
-          }
-          @case (2) {
-            <app-options
-              [libelle]="'onboarding.experience' | t"
-              [options]="niveaux"
-              [(choix)]="niveau"
-            />
-            <app-options
-              [libelle]="'onboarding.mainGoal' | t"
-              [options]="objectifs"
-              [(choix)]="objectif"
-            />
-          }
-          @case (3) {
-            <div>
-              <p class="mb-1.5 text-[0.9375rem] font-medium" aria-hidden="true">
-                {{ 'onboarding.sessionsPerWeek' | t }}
-              </p>
-              <app-segments
-                class="chiffres [&_span]:text-xl"
-                [libelle]="'onboarding.sessionsPerWeek' | t"
-                [options]="frequences"
-                [(valeur)]="frequence"
-              />
-            </div>
-            <app-options
-              disposition="puces"
-              [libelle]="'onboarding.equipment' | t"
-              [aide]="'onboarding.equipmentHint' | t"
-              [options]="materiels"
-              [multiple]="true"
-              [(choix)]="materiel"
-            />
-          }
-          @case (4) {
-            <app-champ [libelle]="'onboarding.injuries' | t" [aide]="'onboarding.injuriesPh' | t">
-              <textarea
-                appSaisie
-                name="blessures"
-                rows="3"
-                [ngModel]="blessures()"
-                (ngModelChange)="blessures.set($event)"
-              ></textarea>
-            </app-champ>
-            <app-champ
-              [libelle]="'onboarding.preferences' | t"
-              [aide]="'onboarding.preferencesPh' | t"
-            >
-              <textarea
-                appSaisie
-                name="preferences"
-                rows="3"
-                [ngModel]="preferences()"
-                (ngModelChange)="preferences.set($event)"
-              ></textarea>
-            </app-champ>
-          }
-        }
-      </div>
-
-      <div class="sticky bottom-0 mt-8 bg-fond pt-3 pb-6">
-        @if (message(); as message) {
-          <p role="alert" class="mb-3 font-medium text-erreur">{{ message }}</p>
-        }
-        <button appBouton type="submit" class="w-full" [occupe]="enCours()">
-          {{ (derniere() ? 'onboarding.finish' : 'onboarding.next') | t }}
-        </button>
-      </div>
-    </form>
-  </div>
+  }
 </app-scene-connexion>
