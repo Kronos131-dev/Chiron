@@ -4,7 +4,7 @@ apply plugin: 'com.android.application'
 // secret. Les deux retombent sur des valeurs locales quand les variables sont absentes, pour
 // qu'un assembleDebug sur un poste de développement continue de marcher sans rien configurer.
 def codeVersion = (System.getenv("ANDROID_VERSION_CODE") ?: "1") as Integer
-def nomVersion = System.getenv("ANDROID_VERSION_NAME") ?: "2.0"
+def nomVersion = System.getenv("ANDROID_VERSION_NAME") ?: "2.0.0"
 def keystoreEncode = System.getenv("ANDROID_KEYSTORE_BASE64")
 def keystorePresent = keystoreEncode != null && !keystoreEncode.isEmpty()
 

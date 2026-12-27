@@ -27,8 +27,8 @@ describe('versionAInstaller', () => {
   });
 
   it('montre la version du titre sans changer d étiquette', () => {
-    const publiee = { ...publication('android-v1.240'), name: 'Chiron Android 2.0.240' };
-    expect(versionAInstaller(publiee, '239')?.version).toBe('2.0.240');
+    const publiee = { ...publication('android-v1.240'), name: 'Chiron Android 2.1.0' };
+    expect(versionAInstaller(publiee, '239')?.version).toBe('2.1.0');
     expect(versionAInstaller(publiee, '240')).toBeNull();
   });
 

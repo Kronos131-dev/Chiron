@@ -17,7 +17,6 @@ on:
 env:
   JAVA_VERSION: '25'
   NODE_VERSION: '22'
-  VERSION_APP: '2.0'
   SERVER_HOST: 46.224.227.209
   DEPLOY_DIR: /opt/chiron
   # Force les actions JS (upload-artifact@v5, etc.) à tourner sur Node 24
@@ -113,7 +112,27 @@ jobs:
         working-directory: chiron-front
 
     steps:
+      # WHY: la version se déduit des commits livrés depuis la dernière publication.
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # WHY: relancer ce même run ne livre rien de neuf : il reprend la version déjà publiée.
+      - name: Compute the version
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DERNIERE=$(gh release view --json tagName --jq .tagName)
+          TITRE=$(gh release view "$DERNIERE" --json name --jq .name)
+          if [ "$DERNIERE" = "android-v1.${{ github.run_number }}" ]; then
+            VERSION=${TITRE##* }
+          else
+            VERSION=$(git log -z --format=%B "$DERNIERE..HEAD" \
+              | python3 .github/scripts/version-suivante.py "$TITRE")
+          fi
+          echo "VERSION_APP=$VERSION" >> "$GITHUB_ENV"
+          echo "Version $VERSION, après « $TITRE »"
 
       - uses: actions/setup-node@v5
         with:
@@ -157,7 +176,7 @@ jobs:
         working-directory: chiron-front/android
         env:
           ANDROID_VERSION_CODE: ${{ github.run_number }}
-          ANDROID_VERSION_NAME: ${{ env.VERSION_APP }}.${{ github.run_number }}
+          ANDROID_VERSION_NAME: ${{ env.VERSION_APP }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -190,7 +209,7 @@ jobs:
           # affichée est celle du titre ; changer l'étiquette les priverait de mise à jour.
           TAG="android-v1.${{ github.run_number }}"
           gh release create "$TAG" chiron.apk \
-            --title "Chiron Android ${{ env.VERSION_APP }}.${{ github.run_number }}" \
+            --title "Chiron Android ${{ env.VERSION_APP }}" \
             --notes "Build automatique du commit ${{ github.sha }}." \
             --latest \
           || gh release upload "$TAG" chiron.apk --clobber
