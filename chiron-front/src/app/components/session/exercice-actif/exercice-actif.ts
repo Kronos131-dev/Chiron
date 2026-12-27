@@ -28,13 +28,12 @@ import { SallesService } from '../../../service/salles.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { imageDuMuscle } from '../../../shared/catalogue';
 import {
-  BARRES,
-  BARRE_OLYMPIQUE,
   REPS_DE_DEPART,
   auPoidsDuCorps,
   disquesParCote,
   pasDeCharge,
   poidsDeDepart,
+  supportDe,
 } from '../../../shared/charge';
 import { SerieForm } from '../../../shared/exercise-forms';
 import { demonstrationDe } from '../../../shared/gestes';
@@ -53,6 +52,7 @@ import { glisserDepuis } from '../../../util/glisser-depuis';
 import { EstradeAchille } from '../../ui/achille/estrade/estrade';
 import { BarreChargee } from '../../ui/barre-chargee/barre-chargee';
 import { Bouton } from '../../ui/bouton/bouton';
+import { HaltereCharge } from '../../ui/haltere-charge/haltere-charge';
 import { Compteur } from '../../ui/compteur/compteur';
 import { ListeVivante } from '../../ui/liste-vivante/liste-vivante';
 import { ChoixDuRepere, RepereMachine } from '../../salles/repere-machine/repere-machine';
@@ -80,6 +80,7 @@ function barresMemorisees(): Record<string, number> {
     BoutonVideo,
     Compteur,
     EstradeAchille,
+    HaltereCharge,
     ListeVivante,
     NgIcon,
     TranslatePipe,
@@ -123,18 +124,20 @@ export class ExerciceActif {
   protected readonly image = computed(() =>
     imageDuMuscle(this.seance().fiche()?.musclePrincipal ?? null),
   );
-  protected readonly chargeALaBarre = computed(
-    () => this.genre() === 'force' && this.materiel() === 'BARRE',
+  protected readonly support = computed(() =>
+    this.genre() === 'force' && chargesDe(this.exercice()) ? supportDe(this.materiel()) : null,
   );
   protected readonly enScene = computed(() => {
     const fiche = this.seance().fiche();
     return fiche && demonstrationDe(fiche) ? fiche : null;
   });
-  protected readonly disques = computed(() =>
-    this.chargeALaBarre() && this.charge()
-      ? disquesParCote(this.charge(), this.barre()).map(({ poids }) => poids)
-      : null,
-  );
+  protected readonly disques = computed(() => {
+    const support = this.support();
+    if (!support || !this.chargeDUnSupport()) return null;
+    return disquesParCote(this.chargeDUnSupport(), this.aVide(), support.disques).map(
+      ({ poids }) => poids,
+    );
+  });
   protected readonly disquesLisibles = computed(() =>
     (this.disques() ?? []).map((poids) => this.nombre(poids)).join(' + '),
   );
@@ -144,8 +147,13 @@ export class ExerciceActif {
   protected readonly charge = computed(
     () => (this.active() ?? this.exercice().series.at(-1))?.poids ?? null,
   );
-  protected readonly barre = computed(
-    () => this.barres()[this.exercice().definitionId ?? 0] ?? BARRE_OLYMPIQUE,
+  protected readonly chargeDUnSupport = computed(() => {
+    const charge = this.charge();
+    const pourLesDeux = this.unitePoids() === 'charge.kg.total' && this.materiel() === 'HALTERES';
+    return charge && pourLesDeux ? charge / 2 : charge;
+  });
+  protected readonly aVide = computed(
+    () => this.barres()[this.exercice().definitionId ?? 0] ?? this.support()?.usuel ?? 0,
   );
   protected readonly pas = computed(() => pasDeCharge(this.materiel()));
   protected readonly poidsDeDepart = computed(() => poidsDeDepart(this.materiel()));
@@ -285,11 +293,12 @@ export class ExerciceActif {
     });
   }
 
-  protected changerDeBarre(): void {
+  protected changerDeSupport(): void {
     const id = this.exercice().definitionId;
-    if (!id) return;
-    const rang = BARRES.findIndex((barre) => barre === this.barre());
-    const barres = { ...this.barres(), [id]: BARRES[(rang + 1) % BARRES.length] };
+    const vides = this.support()?.vides;
+    if (!id || !vides) return;
+    const rang = vides.indexOf(this.aVide());
+    const barres = { ...this.barres(), [id]: vides[(rang + 1) % vides.length] };
     this.barres.set(barres);
     try {
       localStorage.setItem(CLE_BARRES, JSON.stringify(barres));

@@ -175,7 +175,7 @@ totalEmissiveRadiance += lueur * lueur * .62;`;
 interface GesteJoue {
   geste: Geste;
   charge: Charge;
-  partDuSol: boolean;
+  auPlusBas: number;
 }
 
 const ouvertureDesCuisses = ({ os }: CorpsPose): number => {
@@ -370,7 +370,7 @@ export class Atelier {
     this.instant = 0;
     const poses = this.posesDuGeste(deroule);
     const auPlusBas = Math.min(...poses.map(({ mains }) => mains.G.prise.y));
-    this.joue = { geste, charge, partDuSol: auPlusBas < RAYON_DU_DISQUE_AU_SOL };
+    this.joue = { geste, charge, auPlusBas };
     this.equiper(this.joue);
     this.momentFort = (this.rangLePlusParlant(poses) * deroule.duree) / ECHANTILLONS_DU_GESTE;
     this.contraction.mesurer(poses);
@@ -378,12 +378,19 @@ export class Atelier {
     return { deroule, poses };
   }
 
-  private equiper({ geste, charge, partDuSol }: GesteJoue): void {
+  private equiper({ geste, charge, auPlusBas }: GesteJoue): void {
     if (this.agres) {
       this.scene.remove(this.agres.groupe);
       this.agres.liberer();
     }
-    this.agres = new Agres(geste, charge, this.matieresDesAgres, this.disques, partDuSol);
+    this.agres = new Agres(
+      geste,
+      charge,
+      this.matieresDesAgres,
+      this.disques,
+      auPlusBas < RAYON_DU_DISQUE_AU_SOL,
+      auPlusBas,
+    );
     this.scene.add(this.agres.groupe);
   }
 

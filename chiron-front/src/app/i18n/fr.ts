@@ -1480,6 +1480,10 @@ export const fr: Record<string, string> = {
   'execution.disques': 'Barre de {{barre}} kg, disques de chaque côté : {{disques}}',
   'execution.barreVide': 'Barre de {{barre}} kg à vide',
   'execution.barre': 'Barre de {{poids}} kg',
+  'execution.disquesHaltere':
+    'Haltère, manche de {{manche}} kg, disques de chaque côté : {{disques}}',
+  'execution.mancheVide': 'Haltère, manche de {{manche}} kg à vide',
+  'execution.manche': 'Manche de {{poids}} kg',
   'execution.parCote': 'de chaque côté',
   'execution.exerciceLibre': 'Exercice personnalisé',
   'execution.superset': 'Superset avec {{nom}}',
