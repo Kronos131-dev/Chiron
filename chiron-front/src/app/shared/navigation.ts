@@ -128,6 +128,7 @@ const SANS_NAVIGATION = [
   '/login',
   '/connexion-google',
   '/reset-password',
+  '/ios',
   '/onboarding',
   '/autoriser',
 ];

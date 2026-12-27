@@ -1,0 +1,131 @@
+<main
+  class="mx-auto max-w-md px-5 pt-4"
+  [class]="situation === 'iphone' ? 'pb-20' : 'pb-8 sm:pt-16'"
+>
+  @switch (situation) {
+    @case ('horsSafari') {
+      <ng-container [ngTemplateOutlet]="icone" />
+      <h1 class="titre mt-5 text-4xl">{{ 'ios.horsSafari.titre' | t }}</h1>
+      <p class="mt-3 text-lg text-encre-douce">{{ 'ios.horsSafari.aide' | t }}</p>
+      <a appBouton taille="geant" class="mt-6 w-full" [href]="lienVersSafari">
+        {{ 'ios.ouvrirSafari' | t }}
+      </a>
+      <p class="mt-8 text-encre-douce">{{ 'ios.horsSafari.secours' | t }}</p>
+      <ng-container [ngTemplateOutlet]="lienACopier" />
+    }
+
+    @case ('android') {
+      <ng-container [ngTemplateOutlet]="icone" />
+      <h1 class="titre mt-5 text-4xl">{{ 'ios.android.titre' | t }}</h1>
+      <p class="mt-3 text-lg text-encre-douce">{{ 'ios.android.aide' | t }}</p>
+      <a appBouton taille="geant" class="mt-6 w-full" href="/chiron.apk">
+        {{ 'ios.android.action' | t }}
+      </a>
+    }
+
+    @case ('ordinateur') {
+      <ng-container [ngTemplateOutlet]="icone" />
+      <h1 class="titre mt-5 text-4xl">{{ 'ios.ordinateur.titre' | t }}</h1>
+      <p class="mt-3 text-lg text-encre-douce">{{ 'ios.ordinateur.aide' | t }}</p>
+      <ng-container [ngTemplateOutlet]="lienACopier" />
+      <a appBouton ton="discret" class="mt-3 w-full" routerLink="/">
+        {{ 'ios.ordinateur.continuer' | t }}
+      </a>
+    }
+
+    @default {
+      <div class="flex items-center gap-4">
+        <ng-container [ngTemplateOutlet]="icone" />
+        <h1 class="titre text-[1.75rem]">
+          {{ (situation === 'ipad' ? 'ios.titreIpad' : 'ios.titre') | t }}
+        </h1>
+      </div>
+      <p class="mt-3 leading-snug text-encre-douce">
+        {{ 'ios.promesse' | t: { n: etapes.length } }}
+      </p>
+
+      <ol class="mt-4 space-y-2">
+        @for (etape of etapes; track etape.cle) {
+          <li class="carte flex items-center gap-3 rounded-champ px-3 py-2.5">
+            <span
+              class="chiffres w-4 shrink-0 text-center text-xl font-bold text-action"
+              aria-hidden="true"
+            >
+              {{ $index + 1 }}
+            </span>
+            <span
+              class="grid size-11 shrink-0 place-items-center rounded-champ bg-white/10"
+              aria-hidden="true"
+            >
+              <ng-icon [name]="etape.icone" size="1.625rem" />
+            </span>
+            <span class="min-w-0 leading-snug">
+              <span class="block font-semibold">{{ 'ios.etape.' + etape.cle | t }}</span>
+              <span class="block text-sm leading-snug text-encre-douce">
+                {{ 'ios.aide.' + etape.cle | t }}
+              </span>
+            </span>
+          </li>
+        }
+      </ol>
+
+      <p class="mt-4 leading-snug">{{ 'ios.fin' | t }}</p>
+      <a
+        class="inline-flex min-h-11 items-center text-sm text-encre-douce underline underline-offset-4"
+        [href]="lienVersSafari"
+      >
+        {{ 'ios.pasPareil' | t }}
+      </a>
+
+      @if (situation === 'ipad') {
+        <div class="fixed top-3 right-16 text-action" aria-hidden="true">
+          <ng-icon
+            name="phosphorArrowFatDownFill"
+            size="2.75rem"
+            class="rotate-180 motion-safe:animate-pouls"
+          />
+        </div>
+      } @else {
+        <div
+          class="pointer-events-none fixed inset-x-0 bottom-0 h-20 bg-linear-to-t from-fond from-60% to-transparent font-semibold text-action paysage:hidden"
+          aria-hidden="true"
+        >
+          <div class="absolute bottom-0.5" [class]="doigt.place">
+            <ng-icon
+              name="phosphorArrowFatDownFill"
+              size="2.75rem"
+              class="block motion-safe:animate-bounce"
+            />
+            <span class="absolute top-2 whitespace-nowrap" [class]="doigt.legende">
+              {{ 'ios.commenceIci' | t }}
+            </span>
+          </div>
+        </div>
+      }
+    }
+  }
+</main>
+
+<ng-template #icone>
+  <img
+    src="/icons/apple-touch-icon.png"
+    width="180"
+    height="180"
+    alt=""
+    class="size-15 shrink-0 rounded-[0.85rem] ring-1 ring-white/15"
+  />
+</ng-template>
+
+<ng-template #lienACopier>
+  <p class="mt-3 rounded-champ bg-surface px-4 py-3 font-semibold break-all select-all">
+    {{ adresse }}
+  </p>
+  <button appBouton ton="contour" type="button" class="mt-3 w-full" (click)="copier()">
+    {{ (copie() === 'faite' ? 'ios.copie.faite' : 'ios.copie.action') | t }}
+  </button>
+  <p role="status" class="mt-2 text-encre-douce">
+    @if (copie() === 'refusee') {
+      {{ 'ios.copie.refusee' | t }}
+    }
+  </p>
+</ng-template>

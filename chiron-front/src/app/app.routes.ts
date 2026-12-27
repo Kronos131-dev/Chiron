@@ -3,6 +3,7 @@ import { ResolveFn, Routes } from '@angular/router';
 import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { authGuard } from './security/auth.guard';
 import { brouillonGuard } from './security/brouillon.guard';
+import { pasEncoreInstalleeGuard } from './security/ecran-accueil.guard';
 import { I18nService } from './service/i18n.service';
 
 function titre(cle: string): ResolveFn<string> {
@@ -43,6 +44,13 @@ export const routes: Routes = [
     title: titre('reset.title'),
     loadComponent: () =>
       import('./components/reset-password/reset-password').then((m) => m.ResetPassword),
+  },
+  {
+    path: 'ios',
+    title: titre('ios.titre'),
+    loadComponent: () =>
+      import('./components/installer-ios/installer-ios').then((m) => m.InstallerIos),
+    canActivate: [pasEncoreInstalleeGuard],
   },
   {
     path: 'onboarding',
