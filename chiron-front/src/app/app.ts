@@ -10,6 +10,7 @@ import { EnvoisService } from './service/envois.service';
 import { leverLeRideau, preparerCoquilleNative, quitterApplication } from './service/plateforme';
 import { PwaUpdateService } from './service/pwa-update.service';
 import { TranslatePipe } from './service/translate.pipe';
+import { VideosService } from './service/videos.service';
 import { ongletVoisin } from './shared/navigation';
 import { Glissement, brancherGlissement } from './util/glissement-pages';
 import { oublierLesAnciennesVignettes } from './util/anciennes-vignettes';
@@ -31,6 +32,7 @@ export class App implements OnDestroy {
     inject(PwaUpdateService).init();
     inject(MajApkService).init();
     inject(EnvoisService).reprendre();
+    void inject(VideosService).reprendre();
     void oublierLesAnciennesVignettes();
     this.navigation.premierEcran.then(() => this.reprendreLaSeance()).then(leverLeRideau);
     preparerCoquilleNative(quitterApplication, (chemin) => this.router.navigateByUrl(chemin));

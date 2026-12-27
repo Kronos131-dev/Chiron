@@ -170,52 +170,65 @@
                 </div>
               </div>
               <ul class="mt-2 flex flex-wrap gap-x-6 gap-y-1.5">
-                @for (serie of exercice.series; track serie.id) {
-                  <li class="chiffres text-2xl font-bold">
-                    @if (exercice.wodType) {
-                      {{ serie.reps ?? 0 }}
-                      <span class="text-base font-medium text-encre-douce">{{
-                        'journal.wodRounds' | t: { minutes: serie.dureeMin ?? 20 }
-                      }}</span>
-                    } @else if (exercice.cardioType) {
-                      @if (serie.dureeMin) {
-                        {{ nombre(serie.dureeMin) }}
-                        <span class="mr-3 text-base font-medium text-encre-douce">min</span>
-                      }
-                      @if (serie.distanceM) {
-                        {{ nombre(serie.distanceM / 1000) }}
-                        <span class="mr-3 text-base font-medium text-encre-douce">km</span>
-                      }
-                      @if (serie.allureKmh) {
-                        {{ nombre(serie.allureKmh) }}
-                        <span class="mr-3 text-base font-medium text-encre-douce">km/h</span>
-                      }
-                      @if (serie.pentePct) {
-                        {{ nombre(serie.pentePct) }}
-                        <span class="mr-3 text-base font-medium text-encre-douce">{{
-                          'editeur.pente' | t
-                        }}</span>
-                      }
-                      @if (serie.calories) {
-                        {{ nombre(serie.calories) }}
-                        <span class="text-base font-medium text-encre-douce">kcal</span>
-                      }
-                    } @else {
-                      @if (serie.poids) {
-                        {{ nombre(serie.poids) }}
-                        <span class="text-base font-medium text-encre-douce">kg ×</span>
-                        {{ serie.reps ?? 0 }}
-                      } @else {
+                @for (
+                  serie of exercice.series;
+                  track serie.serieId ?? serie.id;
+                  let rangDeLaSerie = $index
+                ) {
+                  <li class="flex items-center gap-1">
+                    <span class="chiffres text-2xl font-bold">
+                      @if (exercice.wodType) {
                         {{ serie.reps ?? 0 }}
                         <span class="text-base font-medium text-encre-douce">{{
-                          'execution.reps' | t
+                          'journal.wodRounds' | t: { minutes: serie.dureeMin ?? 20 }
                         }}</span>
+                      } @else if (exercice.cardioType) {
+                        @if (serie.dureeMin) {
+                          {{ nombre(serie.dureeMin) }}
+                          <span class="mr-3 text-base font-medium text-encre-douce">min</span>
+                        }
+                        @if (serie.distanceM) {
+                          {{ nombre(serie.distanceM / 1000) }}
+                          <span class="mr-3 text-base font-medium text-encre-douce">km</span>
+                        }
+                        @if (serie.allureKmh) {
+                          {{ nombre(serie.allureKmh) }}
+                          <span class="mr-3 text-base font-medium text-encre-douce">km/h</span>
+                        }
+                        @if (serie.pentePct) {
+                          {{ nombre(serie.pentePct) }}
+                          <span class="mr-3 text-base font-medium text-encre-douce">{{
+                            'editeur.pente' | t
+                          }}</span>
+                        }
+                        @if (serie.calories) {
+                          {{ nombre(serie.calories) }}
+                          <span class="text-base font-medium text-encre-douce">kcal</span>
+                        }
+                      } @else {
+                        @if (serie.poids) {
+                          {{ nombre(serie.poids) }}
+                          <span class="text-base font-medium text-encre-douce">kg ×</span>
+                          {{ serie.reps ?? 0 }}
+                        } @else {
+                          {{ serie.reps ?? 0 }}
+                          <span class="text-base font-medium text-encre-douce">{{
+                            'execution.reps' | t
+                          }}</span>
+                        }
+                        @for (degressif of serie.degressifs; track degressif.id) {
+                          <span class="text-lg text-encre-douce"
+                            >+ {{ nombre(degressif.poids) }} × {{ degressif.reps ?? 0 }}</span
+                          >
+                        }
                       }
-                      @for (degressif of serie.degressifs; track degressif.id) {
-                        <span class="text-lg text-encre-douce"
-                          >+ {{ nombre(degressif.poids) }} × {{ degressif.reps ?? 0 }}</span
-                        >
-                      }
+                    </span>
+                    @if (filmable(exercice, serie)) {
+                      <app-bouton-video
+                        [rang]="rangDeLaSerie + 1"
+                        [filmee]="!!serie.videoCle"
+                        (click)="filmer(exercice, serie, rangDeLaSerie + 1)"
+                      />
                     }
                   </li>
                 }

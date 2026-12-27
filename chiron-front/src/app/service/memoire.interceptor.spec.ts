@@ -141,6 +141,27 @@ describe('memoireInterceptor', () => {
     http.post(`${salles}/3/anciennes-seances`, {}).subscribe();
     serveur.expectOne(`${salles}/3/anciennes-seances`).flush({});
     expect(memoire.lesSeancesOntChange).toHaveBeenCalledTimes(3);
+
+    http.put(`${environment.apiUrl}/journal/series/9/video`, {}).subscribe();
+    serveur.expectOne(`${environment.apiUrl}/journal/series/9/video`).flush({});
+    http.delete(`${environment.apiUrl}/videos/cle-1`).subscribe();
+    serveur.expectOne(`${environment.apiUrl}/videos/cle-1`).flush({});
+    expect(memoire.lesSeancesOntChange).toHaveBeenCalledTimes(5);
+  });
+
+  it('laisse la copie des écrans valable pendant qu’une vidéo part', async () => {
+    const morceau = `${environment.apiUrl}/videos/cle-1/morceaux`;
+    await new Promise((suite) => setTimeout(suite, 5));
+    gardees.set(`alice ${ADRESSE}`, { corps: { n: 1 }, quand: Date.now() });
+    await new Promise((suite) => setTimeout(suite, 5));
+    http.put(morceau, {}, sansMemoire()).subscribe();
+    serveur.expectOne(morceau).flush({});
+
+    lire(deMemoireDabord());
+    await laisserPasser();
+
+    expect(recues).toEqual([{ n: 1 }]);
+    serveur.expectOne(ADRESSE).flush({ n: 1 });
   });
 
   it('ne garde pas une réponse déjà rangée ailleurs', async () => {

@@ -28,7 +28,7 @@ import { ReseauService } from './reseau.service';
 
 const PATIENCE_MS = 4000;
 const TOUCHE_LES_SEANCES =
-  /\/(programmes|courses)(\/|\?|$)|\/salles\/(seances\/|\d+\/anciennes-seances)/;
+  /\/(programmes|courses)(\/|\?|$)|\/salles\/(seances\/|\d+\/anciennes-seances)|\/journal\/series\/|\/videos\/[^/]+$/;
 const MEMOIRE_DABORD = new HttpContextToken(() => false);
 const MEMOIRE_SI_CA_TRAINE = new HttpContextToken(() => false);
 const SANS_MEMOIRE = new HttpContextToken(() => false);
@@ -46,6 +46,9 @@ export function memoireSiCaTraine(): { context: HttpContext } {
   return { context: new HttpContext().set(MEMOIRE_SI_CA_TRAINE, true) };
 }
 
+// WHY: sur une écriture, dit qu'elle ne change rien de ce que l'application affiche. Les morceaux
+// d'une vidéo partent pendant toute la séance : sans cela, chacun périmerait la copie de tous les
+// écrans.
 export function sansMemoire(): { context: HttpContext } {
   return { context: new HttpContext().set(SANS_MEMOIRE, true) };
 }
@@ -81,7 +84,8 @@ export const memoireInterceptor: HttpInterceptorFn = (requete, suite) => {
   if (requete.method !== 'GET') {
     return lue.pipe(
       tap((evenement) => {
-        if (!(evenement instanceof HttpResponse)) return;
+        const sansEffet = requete.context.get(SANS_MEMOIRE);
+        if (!(evenement instanceof HttpResponse) || sansEffet) return;
         derniereEcriture = Date.now();
         if (TOUCHE_LES_SEANCES.test(requete.url)) memoire.lesSeancesOntChange();
       }),

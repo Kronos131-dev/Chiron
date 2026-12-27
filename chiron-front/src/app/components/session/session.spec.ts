@@ -10,11 +10,13 @@ import {
   PassagePrecedent,
   Salle,
 } from '../../service/chiron-api';
+import { DialogueService } from '../../service/dialogue.service';
 import { NotificationService } from '../../service/notification.service';
 import { ReposService } from '../../service/repos.service';
 import { EvenementCoach } from '../../shared/discussion';
 import { SeanceEnCours } from './seance-en-cours';
 import { Session } from './session';
+import { DonneesVideoSerie } from './video-serie/video-serie';
 
 const serie = (poids: number, reps: number) => ({ poids, reps, degressifs: [] });
 const MODELE = {
@@ -135,6 +137,27 @@ describe('Session', () => {
     expect(api.getProgrammeALancer).toHaveBeenCalledOnce();
     expect(seance.faites()).toBe(1);
     expect(bouton('Valider la série 2')).toBeDefined();
+  });
+
+  it('enregistre la vidéo avec sa série, sans reprendre celles de la séance ouverte', () => {
+    const modele = structuredClone(MODELE);
+    Object.assign(modele.exercices[0].series[1], { videoCle: 'ancienne' });
+    api.getProgrammeALancer.mockReturnValue(of(modele));
+    const feuille = vi.spyOn(TestBed.inject(DialogueService), 'ouvrirFeuille');
+    feuille.mockReturnValue(null!);
+    ouvrir();
+    element.querySelector<HTMLElement>('[aria-label="Filmer la série 1"]')!.click();
+    (feuille.mock.calls[0][1] as DonneesVideoSerie).noter('cle-1');
+    fixture.detectChanges();
+    toucher('Valider la série 1');
+    expect(element.querySelector('[aria-label="Vidéo de la série 1"]')).not.toBeNull();
+
+    seance.enregistrer({ toutesLesSeries: true, exercicesDuModele: false }).subscribe();
+
+    const cles = (rang: number) =>
+      envoi(rang).exercices[0].series.map((s: { videoCle: string | null }) => s.videoCle);
+    expect(cles(0)).toEqual(['cle-1', null]);
+    expect(cles(1)).toEqual([null, null]);
   });
 
   it('signale un record, mais pas une charge déjà soulevée', () => {

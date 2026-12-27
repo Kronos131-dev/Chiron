@@ -34,6 +34,17 @@ describe('ChironApi', () => {
     req.flush({ journee: null, ajoutees: [] });
   });
 
+  it('sends a piece of a video as raw bytes, out of the service worker', () => {
+    const morceau = new Blob(['abc'], { type: 'video/mp4' });
+    service.envoyerMorceauDeVideo('cle-1', 5, morceau).subscribe();
+
+    const { request } = httpMock.expectOne((r) => r.url.endsWith('/videos/cle-1/morceaux'));
+    expect(request.method).toBe('PUT');
+    expect(request.body).toBe(morceau);
+    expect(request.headers.get('Content-Type')).toBe('application/octet-stream');
+    expect(request.params.toString()).toBe('debut=5&ngsw-bypass=true');
+  });
+
   describe('updateProgrammesOrder', () => {
     it('sends PUT to /api/programmes/order with the ordered IDs as body', () => {
       service.updateProgrammesOrder('alice', [3, 1, 2]).subscribe();

@@ -1656,7 +1656,7 @@ export const fr: Record<string, string> = {
   'assistants.exemples': 'Ce que tu peux lui demander',
   'assistants.exempleRepas': 'Voici la photo de mon déjeuner, enregistre-le.',
   'assistants.exempleVideo':
-    'Regarde ma vidéo de développé couché, compare avec mes dernières séances et propose un ajustement de mon programme.',
+    'Regarde ma dernière vidéo de développé couché, compare avec mes dernières séances et propose un ajustement de mon programme.',
   'assistants.exempleBilan':
     'Compare mes douze dernières semaines : qu’est-ce qui explique les moments où je progresse ?',
   'assistants.exempleSeance':
@@ -1857,6 +1857,47 @@ export const fr: Record<string, string> = {
   'reseau.horsLigne': 'Hors ligne',
   'reseau.aide':
     'Tu vois les dernières données enregistrées sur ton téléphone. Une séance terminée est gardée ici et part au retour du réseau.',
+
+  'video.filmer': 'Filmer la série {{rang}}',
+  'video.titre': 'Vidéo de la série {{rang}}',
+  'video.aide':
+    'Place ton téléphone de profil ou de trois quarts, et filme toute la série. 100 Mo maximum, soit environ une minute en 1080p. Toi seul la verras, avec l’assistant que tu as connecté à Chiron.',
+  'video.prendre': 'Filmer',
+  'video.choisir': 'Choisir dans la galerie',
+  'video.ajouter': 'Ajouter une vidéo',
+  'video.envoi': 'Envoi en cours',
+  'video.envoiAide':
+    'Tu peux fermer cette fenêtre et continuer ta séance. Si tu quittes Chiron, l’envoi reprendra à ton retour.',
+  'video.pause': 'Envoi en pause à {{part}} %',
+  'video.pauseAide':
+    'Le serveur ne répond pas. L’envoi repartira de là où il s’est arrêté, dès que le réseau revient.',
+  'video.preparation': 'Vidéo reçue, préparation en cours…',
+  'video.demander':
+    'Ton assistant peut la voir. Demande-lui par exemple : « Regarde ma dernière vidéo et dis-moi quoi corriger. »',
+  'video.conservation':
+    'La vidéo s’efface au bout de 90 jours. Il en reste un aperçu en images pour ton assistant.',
+  'video.effacee':
+    'Cette vidéo a été effacée au bout de 90 jours. Ton assistant en garde un aperçu en images.',
+  'video.perdue': 'Cette vidéo n’existe plus. Tu peux en ajouter une autre.',
+  'video.inachevee':
+    'Cette vidéo n’est pas arrivée en entier. Si tu l’as envoyée depuis un autre appareil, rouvre Chiron dessus. Sinon, ajoute-la à nouveau.',
+  'video.illisible': 'Chiron n’arrive pas à lire cette vidéo. Ajoute un fichier MP4, MOV ou WebM.',
+  'video.introuvable': 'Impossible de charger cette vidéo.',
+  'video.lectureImpossible':
+    'La lecture a échoué. Réessaie, ou ouvre cette séance sur le téléphone qui a filmé : certains navigateurs ne lisent pas tous les formats.',
+  'video.tropLourde':
+    'Cette vidéo pèse {{taille}} Mo, le maximum est de 100 Mo. Raccourcis-la dans ta galerie, ou filme en 1080p.',
+  'video.rattachementImpossible':
+    'La vidéo n’a pas pu être ajoutée à cette série. Vérifie ton réseau et réessaie.',
+  'video.supprimer': 'Supprimer la vidéo',
+  'video.supprimer.titre': 'Supprimer cette vidéo ?',
+  'video.supprimer.message': 'Elle sera effacée pour de bon. La série reste dans ta séance.',
+  'video.suppressionImpossible':
+    'La vidéo n’a pas pu être supprimée. Vérifie ton réseau et réessaie.',
+  'video.arrivee': 'Vidéo prête : {{exercice}}. Ton assistant peut la regarder.',
+  'video.refusee':
+    'Vidéo refusée : {{exercice}}. Il faut un fichier MP4, MOV ou WebM de 100 Mo maximum.',
+  'video.ratee': 'Vidéo illisible : {{exercice}}. Essaie avec un fichier MP4, MOV ou WebM.',
 
   'envoi.gardee': 'Gardée sur ton téléphone. Elle rejoindra ton journal au retour du réseau.',
   'envoi.arrivee': '« {{titre}} » est dans ton journal.',

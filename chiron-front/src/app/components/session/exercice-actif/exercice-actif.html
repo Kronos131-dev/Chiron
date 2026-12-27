@@ -189,6 +189,11 @@
                   }}
                 </h3>
                 <div class="-mr-2 flex">
+                  <app-bouton-video
+                    [rang]="rang + 1"
+                    [filmee]="!!serie.videoCle"
+                    (click)="filmer(serie, rang + 1)"
+                  />
                   @if (genre() === 'force') {
                     <button
                       appBouton
@@ -342,55 +347,67 @@
               }
             </section>
           } @else {
-            <button
-              type="button"
-              class="relative flex min-h-13 w-full items-center gap-4 overflow-hidden rounded-2xl px-4 text-left transition-[scale,background-color] active:scale-[0.985]"
+            <div
+              class="relative flex items-center overflow-hidden rounded-2xl transition-[scale,background-color] has-[>button:active]:scale-[0.985]"
               [class]="serie.faite ? 'bg-action/14' : 'hover:bg-surface'"
               [class.refroidit]="serie.id === seance().derniereValidee()"
-              [attr.aria-label]="
-                (serie.faite ? 'execution.corriger' : 'execution.passerA') | t: { rang: rang + 1 }
-              "
-              (click)="toucher(serie)"
             >
-              <span class="chiffres w-5 text-xl text-encre-douce">{{ rang + 1 }}</span>
-              <span class="chiffres flex-1 text-[1.375rem] font-bold">
-                @if (genre() === 'force') {
-                  @if (serie.poids) {
-                    {{ nombre(serie.poids) }}
-                    <span class="text-base font-medium text-encre-douce">kg ×</span>
-                    {{ serie.reps ?? 0 }}
+              <button
+                type="button"
+                class="flex min-h-13 min-w-0 flex-1 items-center gap-4 rounded-2xl px-4 text-left"
+                [attr.aria-label]="
+                  (serie.faite ? 'execution.corriger' : 'execution.passerA') | t: { rang: rang + 1 }
+                "
+                (click)="toucher(serie)"
+              >
+                <span class="chiffres w-5 text-xl text-encre-douce">{{ rang + 1 }}</span>
+                <span class="chiffres flex-1 text-[1.375rem] font-bold">
+                  @if (genre() === 'force') {
+                    @if (serie.poids) {
+                      {{ nombre(serie.poids) }}
+                      <span class="text-base font-medium text-encre-douce">kg ×</span>
+                      {{ serie.reps ?? 0 }}
+                    } @else {
+                      {{ serie.reps ?? 0 }}
+                      <span class="text-base font-medium text-encre-douce">{{
+                        'execution.reps' | t
+                      }}</span>
+                    }
+                    @for (degressif of serie.degressifs; track degressif.id) {
+                      <span class="text-base font-medium text-encre-douce">
+                        + {{ nombre(degressif.poids) }} × {{ degressif.reps ?? 0 }}
+                      </span>
+                    }
                   } @else {
-                    {{ serie.reps ?? 0 }}
-                    <span class="text-base font-medium text-encre-douce">{{
-                      'execution.reps' | t
-                    }}</span>
+                    {{ nombre(serie.dureeMin) }}
+                    <span class="text-base font-medium text-encre-douce">min</span>
                   }
-                  @for (degressif of serie.degressifs; track degressif.id) {
-                    <span class="text-base font-medium text-encre-douce">
-                      + {{ nombre(degressif.poids) }} × {{ degressif.reps ?? 0 }}
-                    </span>
-                  }
-                } @else {
-                  {{ nombre(serie.dureeMin) }}
-                  <span class="text-base font-medium text-encre-douce">min</span>
+                </span>
+                @if (serie.record) {
+                  <span
+                    class="jaillit rounded-full bg-or px-2.5 py-0.5 text-sm font-bold text-sur-action"
+                    >{{ 'execution.record' | t }}</span
+                  >
                 }
-              </span>
-              @if (serie.record) {
-                <span
-                  class="jaillit rounded-full bg-or px-2.5 py-0.5 text-sm font-bold text-sur-action"
-                  >{{ 'execution.record' | t }}</span
-                >
-              }
-              @if (serie.faite) {
-                <ng-icon
-                  name="phosphorCheck"
-                  size="1.375rem"
-                  class="text-action"
-                  [class.jaillit]="serie.id === seance().derniereValidee()"
-                  aria-hidden="true"
+                @if (serie.faite) {
+                  <ng-icon
+                    name="phosphorCheck"
+                    size="1.375rem"
+                    class="text-action"
+                    [class.jaillit]="serie.id === seance().derniereValidee()"
+                    aria-hidden="true"
+                  />
+                }
+              </button>
+              @if (serie.faite || serie.videoCle) {
+                <app-bouton-video
+                  class="-ml-2 pr-1.5"
+                  [rang]="rang + 1"
+                  [filmee]="!!serie.videoCle"
+                  (click)="filmer(serie, rang + 1)"
                 />
               }
-            </button>
+            </div>
           }
         </li>
       }

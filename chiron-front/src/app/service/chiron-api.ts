@@ -155,6 +155,30 @@ export interface SerieEnregistree {
   pentePct: number | null;
   calories: number | null;
   courseTraceId: number | null;
+  id?: number | null;
+  videoCle?: string | null;
+}
+
+export type EtatVideo = 'RECEPTION' | 'PRETE' | 'ILLISIBLE' | 'EFFACEE';
+
+export interface VideoDto {
+  id: number;
+  cle: string;
+  etat: EtatVideo;
+  taille: number;
+  recus: number;
+  dureeMs: number | null;
+  creeLe: string;
+  lien: string | null;
+}
+
+export interface OuvertureVideoDto {
+  cle: string;
+  taille: number;
+  exercice: string;
+  definitionId: number | null;
+  poids: number | null;
+  reps: number | null;
 }
 
 export type TypeActionSeance =
@@ -673,6 +697,42 @@ export class ChironApi {
 
   getTraceCourse(id: number): Observable<CourseTraceDto> {
     return this.http.get<CourseTraceDto>(`${this.apiUrl}/courses/traces/${id}`);
+  }
+
+  ouvrirVideo(ouverture: OuvertureVideoDto): Observable<VideoDto> {
+    return this.http.post<VideoDto>(`${this.apiUrl}/videos`, ouverture, sansMemoire());
+  }
+
+  // WHY: à travers le service worker d'Angular, un envoi ne dit plus où il en est. ngsw-bypass le
+  // fait passer à côté.
+  envoyerMorceauDeVideo(
+    cle: string,
+    debut: number,
+    morceau: Blob,
+  ): Observable<HttpEvent<VideoDto>> {
+    return this.http.put<VideoDto>(`${this.apiUrl}/videos/${cle}/morceaux`, morceau, {
+      ...sansMemoire(),
+      headers: { 'Content-Type': 'application/octet-stream' },
+      params: { debut, 'ngsw-bypass': true },
+      reportProgress: true,
+      observe: 'events',
+    });
+  }
+
+  getVideo(cle: string): Observable<VideoDto> {
+    return this.http.get<VideoDto>(`${this.apiUrl}/videos/${cle}`, sansMemoire());
+  }
+
+  supprimerVideo(cle: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/videos/${cle}`);
+  }
+
+  rattacherVideo(serieId: number, cle: string): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/journal/series/${serieId}/video`, { cle });
+  }
+
+  adresseDeLaVideo(lien: string): string {
+    return new URL(lien, this.apiUrl).href;
   }
 
   interpretVoiceCommand(transcript: string, language: string = 'fr'): Observable<any> {

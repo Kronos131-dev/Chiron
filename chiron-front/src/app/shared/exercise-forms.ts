@@ -28,6 +28,8 @@ export interface SerieForm {
   calories?: number | null;
   /** Trace GPS d'une sortie en extérieur, téléversée avant l'enregistrement de la séance. */
   courseTraceId?: number | null;
+  videoCle?: string | null;
+  serieId?: number | null;
   faite?: boolean;
   record?: boolean;
 }
@@ -159,7 +161,17 @@ export function seriesFromDto(series: any[]): SerieForm[] {
     pentePct: dto.pentePct ?? null,
     calories: dto.calories ?? null,
     courseTraceId: dto.courseTraceId ?? null,
+    videoCle: dto.videoCle ?? null,
+    serieId: dto.id ?? null,
   }));
+}
+
+// WHY: la trace GPS et la vidéo appartiennent à la série du jour. Les reporter dans une séance type
+// ou une nouvelle séance rattacherait celles d'aujourd'hui à toutes les suivantes.
+export function pourUneAutreSeance<T extends Pick<SerieForm, 'courseTraceId' | 'videoCle'>>(
+  serie: T,
+): T {
+  return { ...serie, courseTraceId: null, videoCle: null };
 }
 
 export function exerciceFormFromDto(dto: any): ExerciceForm {
@@ -193,6 +205,7 @@ export function serieFormToDto(serie: SerieForm) {
     allureKmh: nombreOuNull(serie.allureKmh),
     pentePct: nombreOuNull(serie.pentePct),
     courseTraceId: serie.courseTraceId ?? null,
+    videoCle: serie.videoCle ?? null,
     degressifs: serie.degressifs.map((degressif) => ({
       poids: nombreOuNull(degressif.poids) ?? 0,
       reps: nombreOuNull(degressif.reps) ?? 0,

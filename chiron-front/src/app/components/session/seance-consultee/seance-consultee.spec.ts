@@ -24,6 +24,7 @@ const SEANCE = {
       blockType: 'SUPERSET',
       series: [
         {
+          id: 501,
           poids: 12,
           reps: 10,
           commentaire: 'dernière difficile',
@@ -39,7 +40,15 @@ const SEANCE = {
       blockId: 5,
       blockType: 'SUPERSET',
       series: [
-        { poids: 0, reps: 0, dureeMin: 30, distanceM: 5000, allureKmh: 10, courseTraceId: 321 },
+        {
+          id: 502,
+          poids: 0,
+          reps: 0,
+          dureeMin: 30,
+          distanceM: 5000,
+          allureKmh: 10,
+          courseTraceId: 321,
+        },
       ],
     },
   ],
@@ -207,6 +216,29 @@ describe('SeanceConsultee', () => {
 
     expect(api.deleteProgramme).toHaveBeenCalledWith(7, 'alice');
     expect(naviguer).toHaveBeenCalledWith(['/journal'], { replaceUrl: true });
+  });
+
+  it('ajoute une vidéo à une série passée et la garde quand on modifie la séance', () => {
+    dialogue.ouvrirFeuille.mockReset();
+    ouvrir();
+    toucher('Filmer la série 1');
+    const [, donnees] = dialogue.ouvrirFeuille.mock.calls[0];
+    expect(donnees).toMatchObject({ exercice: 'Curl', rang: 1, serieDuJournal: 501 });
+
+    donnees.noter('cle-1');
+    fixture.detectChanges();
+    expect(page.querySelector('[aria-label="Vidéo de la série 1"]')).not.toBeNull();
+    toucher('Modifier');
+    toucher('Enregistrer');
+
+    const [, envoye] = api.sauvegarderProgramme.mock.calls[0];
+    expect(envoye.exercices[0].series[0].videoCle).toBe('cle-1');
+  });
+
+  it("ne montre pas les vidéos de la séance d'un autre", () => {
+    ouvrir(true);
+
+    expect(page.querySelector('app-bouton-video')).toBeNull();
   });
 
   it('indique après coup la salle de la séance', () => {

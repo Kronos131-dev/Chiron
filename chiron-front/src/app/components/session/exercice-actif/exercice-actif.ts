@@ -57,7 +57,9 @@ import { Compteur } from '../../ui/compteur/compteur';
 import { ListeVivante } from '../../ui/liste-vivante/liste-vivante';
 import { ChoixDuRepere, RepereMachine } from '../../salles/repere-machine/repere-machine';
 import { MenuExercice } from '../../shared/menu-exercice/menu-exercice';
+import { BoutonVideo } from '../bouton-video/bouton-video';
 import { SeanceEnCours } from '../seance-en-cours';
+import { DonneesVideoSerie, VideoSerie } from '../video-serie/video-serie';
 
 const CLE_BARRES = 'chiron.barres';
 const COURSE_SUR_TAPIS = ['MARCHE_PENTE', 'COURSE'];
@@ -72,7 +74,16 @@ function barresMemorisees(): Record<string, number> {
 
 @Component({
   selector: 'app-exercice-actif',
-  imports: [BarreChargee, Bouton, Compteur, EstradeAchille, ListeVivante, NgIcon, TranslatePipe],
+  imports: [
+    BarreChargee,
+    Bouton,
+    BoutonVideo,
+    Compteur,
+    EstradeAchille,
+    ListeVivante,
+    NgIcon,
+    TranslatePipe,
+  ],
   providers: [
     provideIcons({
       phosphorArrowsDownUp,
@@ -260,6 +271,18 @@ export class ExerciceActif {
   protected toucher(serie: SerieForm): void {
     if (serie.faite) this.seance().rouvrir(serie.id);
     else this.seance().serieActive.set(serie.id);
+  }
+
+  protected filmer(serie: SerieForm, rang: number): void {
+    const { nom, definitionId } = this.exercice();
+    this.dialogue.ouvrirFeuille<void, DonneesVideoSerie>(VideoSerie, {
+      rang,
+      exercice: nom,
+      definitionId: definitionId ?? null,
+      serie,
+      serieDuJournal: null,
+      noter: (videoCle) => this.seance().regler(serie.id, { videoCle }),
+    });
   }
 
   protected changerDeBarre(): void {

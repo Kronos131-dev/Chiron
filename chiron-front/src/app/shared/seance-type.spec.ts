@@ -34,7 +34,7 @@ function fait(id: number | string, nom: string, poids: number, extra: Partial<Ex
     id,
     nom,
     commentaire: '',
-    series: [{ id: 'serie', poids, reps: 6, degressifs: [], courseTraceId: 99 }],
+    series: [{ id: 'serie', poids, reps: 6, degressifs: [], courseTraceId: 99, videoCle: 'cle-1' }],
     ...extra,
   } as ExerciceForm;
 }
@@ -66,7 +66,7 @@ describe('seanceTypeAvecValeursDe', () => {
     expect(resultat.exercices[1].commentaire).toBe('Lest à prévoir');
   });
 
-  it('keeps the title and the note of the template and never carries a GPS trace into it', () => {
+  it('keeps the title and the note of the template and never carries a GPS trace or a video into it', () => {
     const resultat = seanceTypeAvecValeursDe(seanceType(), [fait(31, 'Développé couché', 105)]);
 
     expect(resultat).toMatchObject({
@@ -75,7 +75,7 @@ describe('seanceTypeAvecValeursDe', () => {
       note: 'Échauffement long',
       historique: false,
     });
-    expect(resultat.exercices[0].series[0].courseTraceId).toBeNull();
+    expect(resultat.exercices[0].series[0]).toMatchObject({ courseTraceId: null, videoCle: null });
   });
 });
 
@@ -88,7 +88,11 @@ describe('seanceTypeAvecExercicesDe', () => {
 
     expect(resultat.exercices.map((e: any) => e.nom)).toEqual(['Pompes', 'Développé couché']);
     expect(resultat.exercices[1]).toMatchObject({ commentaire: 'Nouvelle note', blockId: 2 });
-    expect(resultat.exercices[1].series[0]).toMatchObject({ poids: 105, courseTraceId: null });
+    expect(resultat.exercices[1].series[0]).toMatchObject({
+      poids: 105,
+      courseTraceId: null,
+      videoCle: null,
+    });
     expect(resultat.exercices[0].blockId).toBeNull();
   });
 

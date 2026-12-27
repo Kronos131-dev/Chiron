@@ -455,5 +455,7 @@ export function momentPour(date: Date): MomentRepas {
 // téléphone ne pourrait plus rien enregistrer.
 export function cleUnique(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  const [a, b, c, d] = crypto.getRandomValues(new Uint32Array(4));
+  const hexa = [a, b, c, d].map((mot) => mot.toString(16).padStart(8, '0')).join('');
+  return `${hexa.slice(0, 8)}-${hexa.slice(8, 12)}-4${hexa.slice(13, 16)}-a${hexa.slice(17, 20)}-${hexa.slice(20)}`;
 }

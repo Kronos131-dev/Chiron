@@ -16,6 +16,7 @@ import {
   CourseTraceDto,
   ExerciceCatalogue,
   SanteActiviteDto,
+  SerieEnregistree,
 } from '../../../service/chiron-api';
 import { DialogueService } from '../../../service/dialogue.service';
 import { ExamenService } from '../../../service/examen.service';
@@ -27,6 +28,7 @@ import { SallesService } from '../../../service/salles.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import {
   ExerciceForm,
+  SerieForm,
   exerciceFormFromDto,
   exerciceFormToDto,
 } from '../../../shared/exercise-forms';
@@ -45,7 +47,9 @@ import { Saisie } from '../../ui/champ/saisie';
 import { Etat } from '../../ui/etat/etat';
 import { Statue } from '../../ui/statue/statue';
 import { ActiviteMontre } from '../activite-montre/activite-montre';
+import { BoutonVideo } from '../bouton-video/bouton-video';
 import { TraceCourse } from '../trace-course/trace-course';
+import { DonneesVideoSerie, VideoSerie } from '../video-serie/video-serie';
 
 interface SeanceLue {
   id: number;
@@ -71,6 +75,7 @@ const JOURS_D_ACTIVITES = 400;
   imports: [
     ActiviteMontre,
     Bouton,
+    BoutonVideo,
     Champ,
     EditeurExercices,
     Etat,
@@ -199,6 +204,33 @@ export class SeanceConsultee implements OnInit, OnDestroy, GardeUnBrouillon {
 
   protected garderLaTrace(trace: CourseTraceDto): void {
     this.traces.update((traces) => new Map(traces).set(trace.id, trace));
+  }
+
+  protected filmable({ cardioType, wodType }: ExerciceForm, { serieId }: SerieForm): boolean {
+    return !this.externe() && !!serieId && !wodType && cardioType !== 'COURSE_EXTERIEUR';
+  }
+
+  protected filmer({ nom, definitionId }: ExerciceForm, serie: SerieForm, rang: number): void {
+    const numero = serie.serieId!;
+    this.dialogue.ouvrirFeuille<void, DonneesVideoSerie>(VideoSerie, {
+      rang,
+      exercice: nom,
+      definitionId: definitionId ?? null,
+      serie,
+      serieDuJournal: numero,
+      noter: (videoCle) => this.noterLaVideo(numero, videoCle),
+    });
+  }
+
+  private noterLaVideo(numero: number, videoCle: string | null): void {
+    const seance = this.lue()!;
+    const exercices = seance.exercices!.map((exercice) => ({
+      ...exercice,
+      series: exercice.series.map((serie: SerieEnregistree) =>
+        serie.id === numero ? { ...serie, videoCle } : serie,
+      ),
+    }));
+    this.seance.set({ etat: 'pret', valeur: { ...seance, exercices } });
   }
 
   protected choisirLaSalle(): void {

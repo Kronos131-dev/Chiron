@@ -1,4 +1,4 @@
-import { ExerciceForm, serieFormToDto } from './exercise-forms';
+import { ExerciceForm, SerieForm, pourUneAutreSeance, serieFormToDto } from './exercise-forms';
 
 function enteteDe(seanceType: any) {
   return {
@@ -25,7 +25,7 @@ export function seanceTypeAvecValeursDe(seanceType: any, exercicesFaits: Exercic
         unilateral: (fait ?? exo).unilateral ?? false,
         charges: (fait ?? exo).charges ?? null,
         reposSecondes: (fait ?? exo).reposSecondes ?? null,
-        series: fait ? fait.series.map(serieSansTrace) : exo.series,
+        series: fait ? fait.series.map(serieType) : exo.series,
       };
     }),
   };
@@ -48,14 +48,12 @@ export function seanceTypeAvecExercicesDe(seanceType: any, exercicesFaits: Exerc
         unilateral: fait.unilateral ?? false,
         charges: fait.charges ?? null,
         reposSecondes: fait.reposSecondes ?? null,
-        series: fait.series.map(serieSansTrace),
+        series: fait.series.map(serieType),
       };
     }),
   };
 }
 
-// WHY: une trace GPS appartient à la sortie du jour, pas à la séance type : l'y reporter
-// rattacherait la course d'aujourd'hui à toutes celles de demain.
-function serieSansTrace(serie: ExerciceForm['series'][number]) {
-  return { ...serieFormToDto(serie), courseTraceId: null };
+function serieType(serie: SerieForm) {
+  return pourUneAutreSeance(serieFormToDto(serie));
 }

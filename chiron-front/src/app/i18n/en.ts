@@ -1641,7 +1641,7 @@ export const en: Record<string, string> = {
   'assistants.exemples': 'What you can ask',
   'assistants.exempleRepas': 'Here’s a photo of my lunch, log it.',
   'assistants.exempleVideo':
-    'Watch my bench press video, compare it with my recent sessions and suggest a change to my programme.',
+    'Watch my latest bench press video, compare it with my recent sessions and suggest a change to my programme.',
   'assistants.exempleBilan':
     'Compare my last twelve weeks: what explains the times when I make progress?',
   'assistants.exempleSeance': 'Prepare today’s session from my recovery and my latest loads.',
@@ -1843,6 +1843,47 @@ export const en: Record<string, string> = {
   'reseau.horsLigne': 'Offline',
   'reseau.aide':
     'You are seeing the last data saved on your phone. A finished workout is kept here and is sent once you are back online.',
+
+  'video.filmer': 'Film set {{rang}}',
+  'video.titre': 'Video of set {{rang}}',
+  'video.aide':
+    'Set your phone to the side or at a three-quarter angle, and film the whole set. 100 MB maximum, about one minute in 1080p. Only you can see it, along with the assistant you connected to Chiron.',
+  'video.prendre': 'Film',
+  'video.choisir': 'Choose from gallery',
+  'video.ajouter': 'Add a video',
+  'video.envoi': 'Uploading',
+  'video.envoiAide':
+    'You can close this window and carry on with your workout. If you leave Chiron, the upload resumes when you come back.',
+  'video.pause': 'Upload paused at {{part}}%',
+  'video.pauseAide':
+    'The server isn’t responding. The upload will pick up where it stopped as soon as you’re back online.',
+  'video.preparation': 'Video received, getting it ready…',
+  'video.demander':
+    'Your assistant can see it. Ask it, for example: “Watch my latest video and tell me what to fix.”',
+  'video.conservation':
+    'The video is deleted after 90 days. A few still images remain for your assistant.',
+  'video.effacee':
+    'This video was deleted after 90 days. Your assistant still has a few still images of it.',
+  'video.perdue': 'This video no longer exists. You can add another one.',
+  'video.inachevee':
+    'This video didn’t fully arrive. If you sent it from another device, reopen Chiron there. Otherwise, add it again.',
+  'video.illisible': 'Chiron can’t read this video. Add an MP4, MOV or WebM file.',
+  'video.introuvable': 'Couldn’t load this video.',
+  'video.lectureImpossible':
+    'Playback failed. Try again, or open this workout on the phone that filmed it: some browsers can’t play every format.',
+  'video.tropLourde':
+    'This video is {{taille}} MB, the maximum is 100 MB. Trim it in your gallery, or film in 1080p.',
+  'video.rattachementImpossible':
+    'The video couldn’t be added to this set. Check your connection and try again.',
+  'video.supprimer': 'Delete video',
+  'video.supprimer.titre': 'Delete this video?',
+  'video.supprimer.message': 'It will be gone for good. The set stays in your workout.',
+  'video.suppressionImpossible':
+    'The video couldn’t be deleted. Check your connection and try again.',
+  'video.arrivee': 'Video ready: {{exercice}}. Your assistant can watch it.',
+  'video.refusee':
+    'Video rejected: {{exercice}}. It must be an MP4, MOV or WebM file, 100 MB maximum.',
+  'video.ratee': 'Unreadable video: {{exercice}}. Try an MP4, MOV or WebM file.',
 
   'envoi.gardee': 'Saved on your phone. It will join your journal once you are back online.',
   'envoi.arrivee': '“{{titre}}” is in your journal.',

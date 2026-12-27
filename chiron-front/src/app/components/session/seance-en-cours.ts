@@ -38,6 +38,7 @@ import {
   exerciceFormToDto,
   makeEmptyDegressif,
   makeEmptyExercice,
+  pourUneAutreSeance,
 } from '../../shared/exercise-forms';
 import {
   ListeModifiable,
@@ -217,7 +218,9 @@ export class SeanceEnCours implements ListeModifiable {
     }
     return this.lire(seance).pipe(
       map((dto) => {
-        const exercices: ExerciceForm[] = (dto.exercices ?? []).map(exerciceFormFromDto);
+        const exercices = ((dto.exercices ?? []) as unknown[])
+          .map(exerciceFormFromDto)
+          .map((exercice) => ({ ...exercice, series: exercice.series.map(pourUneAutreSeance) }));
         const aFaireUneFois = interactive || dto.preparee === true;
         this.memoire.start(seance, dto.titre ?? '', exercices, aFaireUneFois, dto.note ?? '');
         if (dto.salleId) this.memoire.salleChoisie.set(dto.salleId);

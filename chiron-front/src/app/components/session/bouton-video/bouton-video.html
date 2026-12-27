@@ -1,0 +1,13 @@
+<button
+  appBouton
+  type="button"
+  ton="discret"
+  taille="icone"
+  [attr.aria-label]="(filmee() ? 'video.titre' : 'video.filmer') | t: { rang: rang() }"
+>
+  <ng-icon
+    [name]="filmee() ? 'phosphorVideoCameraFill' : 'phosphorVideoCamera'"
+    [color]="filmee() ? 'var(--color-action)' : undefined"
+    size="1.375rem"
+  />
+</button>

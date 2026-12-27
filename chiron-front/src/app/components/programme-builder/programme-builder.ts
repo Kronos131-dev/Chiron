@@ -8,7 +8,12 @@ import { DialogueService } from '../../service/dialogue.service';
 import { I18nService } from '../../service/i18n.service';
 import { NotificationService } from '../../service/notification.service';
 import { TranslatePipe } from '../../service/translate.pipe';
-import { ExerciceForm, exerciceFormFromDto, exerciceFormToDto } from '../../shared/exercise-forms';
+import {
+  ExerciceForm,
+  exerciceFormFromDto,
+  exerciceFormToDto,
+  pourUneAutreSeance,
+} from '../../shared/exercise-forms';
 import { musclesSollicites, sansBlocSolitaire } from '../../shared/seance-active';
 import { chaleursDeLaSeance, posePour } from '../../shared/statue';
 import { EditeurExercices } from '../shared/editeur-exercices/editeur-exercices';
@@ -108,7 +113,7 @@ export class ProgrammeBuilder implements OnInit, GardeUnBrouillon {
       historique: false,
       exercices: this.exercices().map((exercice) => {
         const { series, ...reste } = exerciceFormToDto(exercice);
-        return { ...reste, series: series.map((serie) => ({ ...serie, courseTraceId: null })) };
+        return { ...reste, series: series.map(pourUneAutreSeance) };
       }),
     };
     this.enregistrement.set(true);

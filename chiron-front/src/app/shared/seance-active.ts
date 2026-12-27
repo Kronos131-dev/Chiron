@@ -12,6 +12,7 @@ import {
   SerieForm,
   makeEmptyExercice,
   makeSerieFor,
+  pourUneAutreSeance,
   seriesFromDto,
 } from './exercise-forms';
 
@@ -169,7 +170,7 @@ export function commeLaDerniereFois(
     ...exercice,
     unilateral,
     charges: charges ?? exercice.charges,
-    series: seriesFromDto(series).map((serie) => ({ ...serie, courseTraceId: null })),
+    series: seriesFromDto(series).map(pourUneAutreSeance),
   };
 }
 
