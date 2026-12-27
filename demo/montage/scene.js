@@ -49,15 +49,16 @@ async function imageDuRush(scene, images, seconde) {
     else haut = milieu - 1;
   }
   const cle = `${scene}/${images[bas].fichier}`;
-  if (!rushes.has(cle)) {
-    if (rushes.size > 40) {
-      const [vieille, image] = rushes.entries().next().value;
-      (await image).close();
-      rushes.delete(vieille);
-    }
-    rushes.set(cle, fetch(`/travail/rushes/${cle}`).then((r) => r.blob()).then(createImageBitmap));
+  const image = rushes.get(cle) ?? fetch(`/travail/rushes/${cle}`).then((r) => r.blob()).then(createImageBitmap);
+  // L'image servie repasse en queue : on ne libère que celles que plus aucun écran ne montre.
+  rushes.delete(cle);
+  rushes.set(cle, image);
+  if (rushes.size > 40) {
+    const [vieille, oubliee] = rushes.entries().next().value;
+    rushes.delete(vieille);
+    oubliee.then((perdue) => perdue.close());
   }
-  return rushes.get(cle);
+  return image;
 }
 
 function poser(toile, image) {
