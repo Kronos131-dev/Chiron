@@ -1,5 +1,8 @@
 <label [attr.for]="idSaisie" class="mb-1.5 block text-[0.9375rem] font-medium">
   {{ libelle() }}
+  @if (requis()) {
+    <app-requis />
+  }
 </label>
 <div class="relative" [class.saisie-secrete]="secret()">
   <ng-content />

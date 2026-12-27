@@ -3,7 +3,12 @@
   [style.--parts]="options().length"
   [style.--rang]="rang()"
 >
-  <legend class="sr-only">{{ libelle() }}</legend>
+  <legend class="sr-only">
+    {{ libelle() }}
+    @if (requis()) {
+      <app-requis />
+    }
+  </legend>
   @if (rang() >= 0) {
     <span
       class="absolute inset-y-1 left-1 w-[calc((100%-0.5rem-(var(--parts)-1)*0.25rem)/var(--parts))] translate-x-[calc(var(--rang)*(100%+0.25rem))] rounded-[0.875rem] bg-encre transition-[translate] duration-(--duree-nette) ease-ressort"

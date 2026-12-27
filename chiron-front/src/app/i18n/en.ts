@@ -1127,6 +1127,8 @@ export const en: Record<string, string> = {
 
   'champ.afficher': 'Show password',
   'champ.masquer': 'Hide password',
+  'requis.lu': 'required',
+  'requis.legende': 'Required field',
 
   'compteur.plus': 'Increase: {{nom}}',
   'compteur.moins': 'Decrease: {{nom}}',

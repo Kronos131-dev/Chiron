@@ -74,7 +74,10 @@
         <div class="mt-8 flex-1 space-y-7">
           @switch (etape()) {
             @case (1) {
-              <app-champ [libelle]="'onboarding.birthDate' | t">
+              <p class="-mt-4 text-[0.9375rem] text-encre-douce" aria-hidden="true">
+                <span class="text-coeur">*</span> {{ 'requis.legende' | t }}
+              </p>
+              <app-champ requis [libelle]="'onboarding.birthDate' | t">
                 <input
                   appSaisie
                   type="date"
@@ -87,8 +90,10 @@
               <div>
                 <p class="mb-1.5 text-[0.9375rem] font-medium" aria-hidden="true">
                   {{ 'onboarding.sex' | t }}
+                  <span class="text-coeur">*</span>
                 </p>
                 <app-segments
+                  requis
                   [libelle]="'onboarding.sex' | t"
                   [options]="sexes"
                   [(valeur)]="sexe"
@@ -96,6 +101,7 @@
               </div>
               <div class="grid gap-7 min-[26rem]:grid-cols-2 min-[26rem]:gap-4">
                 <app-compteur
+                  requis
                   [libelle]="'onboarding.height' | t"
                   unite="cm"
                   [min]="100"
@@ -104,6 +110,7 @@
                   [(valeur)]="tailleCm"
                 />
                 <app-compteur
+                  requis
                   [libelle]="'onboarding.weight' | t"
                   unite="kg"
                   [pas]="0.5"

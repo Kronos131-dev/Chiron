@@ -1,8 +1,9 @@
-<label
-  [attr.for]="id"
-  [class]="geant() ? 'sr-only' : 'mb-1.5 block text-[0.9375rem] font-medium'"
-  >{{ libelle() }}</label
->
+<label [attr.for]="id" [class]="geant() ? 'sr-only' : 'mb-1.5 block text-[0.9375rem] font-medium'">
+  {{ libelle() }}
+  @if (requis()) {
+    <app-requis />
+  }
+</label>
 <div
   class="flex items-stretch"
   [class]="

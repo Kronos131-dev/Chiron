@@ -144,6 +144,14 @@ describe('Login', () => {
     expect(authService.register).not.toHaveBeenCalled();
   });
 
+  it('marque d une étoile chaque champ obligatoire de l inscription', () => {
+    cliquer('Créer un compte');
+
+    ['Le pseudo que tu veux', 'Adresse email', 'Mot de passe'].forEach((libelle) =>
+      expect(champ(libelle).labels?.[0].textContent).toContain('*'),
+    );
+  });
+
   it('accepte une adresse email pour se connecter', () => {
     authService.login.mockReturnValue(of({}));
     remplir('Pseudo ou email', 'zoe@test.fr');

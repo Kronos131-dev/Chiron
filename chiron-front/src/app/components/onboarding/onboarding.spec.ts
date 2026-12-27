@@ -88,6 +88,7 @@ describe('OnboardingComponent', () => {
   it('exige les mesures qui servent aux calculs, sans pouvoir les passer', () => {
     const element = ouvrir(profil({ sexe: 'FEMME' }));
     expect(element.textContent).not.toContain('Plus tard');
+    expect(element.querySelectorAll('app-requis')).toHaveLength(4);
 
     valider(element);
 

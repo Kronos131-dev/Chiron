@@ -35,7 +35,11 @@
         <span class="h-px flex-1 bg-surface-haute"></span>
       </div>
       <form class="space-y-5" novalidate [formGroup]="inscription" (ngSubmit)="envoyer()">
+        <p class="text-[0.9375rem] text-encre-douce" aria-hidden="true">
+          <span class="text-coeur">*</span> {{ 'requis.legende' | t }}
+        </p>
         <app-champ
+          requis
           [libelle]="'login.pseudoVoulu' | t"
           [aide]="'login.usernameHint' | t"
           [erreur]="manques()['username']"
@@ -50,6 +54,7 @@
           />
         </app-champ>
         <app-champ
+          requis
           [libelle]="'login.emailLabel' | t"
           [aide]="'login.emailAide' | t"
           [erreur]="manques()['email']"
@@ -57,6 +62,7 @@
           <input appSaisie type="email" formControlName="email" autocomplete="email" />
         </app-champ>
         <app-champ
+          requis
           [libelle]="'login.password' | t"
           [erreur]="manques()['password']"
           [secret]="true"

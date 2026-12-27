@@ -4,6 +4,7 @@ import { phosphorMinus, phosphorPlus } from '@ng-icons/phosphor-icons/regular';
 import { I18nService } from '../../../service/i18n.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { vibrerLegerement } from '../../../service/haptique';
+import { Requis } from '../requis/requis';
 
 const ATTENTE_MS = 420;
 const CADENCE_MS = 80;
@@ -12,7 +13,7 @@ let compteur = 0;
 
 @Component({
   selector: 'app-compteur',
-  imports: [NgIcon, TranslatePipe],
+  imports: [NgIcon, Requis, TranslatePipe],
   providers: [provideIcons({ phosphorMinus, phosphorPlus })],
   templateUrl: './compteur.html',
   host: { class: 'block' },
@@ -21,6 +22,7 @@ export class Compteur implements OnDestroy {
   readonly libelle = input.required<string>();
   readonly unite = input('');
   readonly geant = input(false, { transform: booleanAttribute });
+  readonly requis = input(false, { transform: booleanAttribute });
   readonly pas = input(1);
   readonly min = input(0);
   readonly max = input(999);
