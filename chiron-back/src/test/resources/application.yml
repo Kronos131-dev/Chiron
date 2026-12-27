@@ -24,6 +24,8 @@ jwt:
 
 chiron:
   uploads-dir: /tmp/chiron-test-uploads
+  videos-dir: /tmp/chiron-test-videos
+  videos-espace-reserve: 0
 
 olympus:
   base-url: http://localhost:8080

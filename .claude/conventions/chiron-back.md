@@ -33,7 +33,7 @@ to start without them**; `JwtService` additionally rejects a blank, non-base64 o
 so an empty value fails the boot instead of breaking every login at runtime),
 `CHIRON_AI_MODEL` (defaults to `deepseek/deepseek-v4-flash-0731`), `CHIRON_AI_BASE_URL`,
 `CHIRON_SECRET_KEY` (base64 AES-256, encrypts stored OAuth tokens),
-`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`, `FRONTEND_URL`, `UPLOADS_DIR`, `OLYMPUS_*`, `FITBIT_*`,
+`GMAIL_USERNAME` / `GMAIL_APP_PASSWORD`, `FRONTEND_URL`, `UPLOADS_DIR`, `VIDEOS_DIR`, `OLYMPUS_*`, `FITBIT_*`,
 `VISBODY_*`. JWT expiration is 30 days. Apply the `manage-env-and-secrets` skill before adding one.
 
 ## Package map
@@ -75,6 +75,7 @@ module-local Spring configuration (`nutrition/configuration/OlympusDbConfig`).
 | `mcp/` | the same tools for an external assistant: protocol, OAuth, read-only access, ready-made prompts |
 | `journalier/` | `EtatJournalier` and `RecoveryService` |
 | `salle/` | the gyms of an athlete and what each one offers; `seance.salle_id` ties a session to one. Loads on `MACHINE` and `POULIE` only compare within a gym: ask `Soulevement.changeSelonLaSalle` before comparing two loads |
+| `video/` | the filmed sets: resumable upload, contact sheets cut by the embedded ffmpeg, signed playback link, 90-day cleanup. A set points at its video through `serie.video_cle`, a key drawn on the phone, because the set has no row yet when it is filmed |
 | `performance/` | `PerformanceRecord`, `PerformanceTier`, 1RM and tiers |
 | `agora/` | the social listing |
 | `stats/` | server-side aggregation for the statistics screen |
@@ -169,7 +170,7 @@ One catalogue of tools, two callers: the coach in the app and an external assist
 
 ## Database
 
-Migrations in `src/main/resources/db/migration/`, named `V<n>__snake_case.sql`, currently V0 to V89.
+Migrations in `src/main/resources/db/migration/`, named `V<n>__snake_case.sql`, currently V0 to V92.
 `ddl-auto: validate` — an entity field without a migration fails startup. V34 to V36 were deleted
 after having run in production, which is why `spring.flyway.ignore-migration-patterns: "*:missing"` is
 set. **An applied migration is never edited**; a hook blocks it. Apply the `add-flyway-migration`

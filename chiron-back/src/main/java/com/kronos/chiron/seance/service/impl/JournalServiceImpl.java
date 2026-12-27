@@ -6,6 +6,7 @@ import com.kronos.chiron.seance.dto.JournalDuMoisDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
 import com.kronos.chiron.seance.model.Seance;
+import com.kronos.chiron.seance.model.Serie;
 import com.kronos.chiron.seance.persistence.BornesDuJournal;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
@@ -25,6 +26,7 @@ import java.time.temporal.WeekFields;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
@@ -89,6 +91,17 @@ public class JournalServiceImpl implements JournalService {
                         LocalDateTime.now(clock).minusWeeks(SEMAINES_DE_RECUL))
                 .map(seanceMapper::toExerciceDto)
                 .orElseThrow(() -> notFound("No recent performance found for this exercise"));
+    }
+
+    @Transactional
+    @Override
+    public void rattacherVideo(String username, Long serieId, UUID videoCle) {
+        Utilisateur utilisateur = utilisateurRepository.findByUsername(username)
+                .orElseThrow(() -> notFound("User not found"));
+        Serie serie = seanceRepository.findSerie(utilisateur.getId(), serieId)
+                .filter(trouvee -> trouvee.getExercice().getSeance().isHistorique())
+                .orElseThrow(() -> notFound("série", serieId));
+        serie.setVideoCle(videoCle);
     }
 
     @Override

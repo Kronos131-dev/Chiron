@@ -85,6 +85,9 @@ public class SecurityConfig {
                                 "/swagger-ui.html")
                         .permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/fitbit/callback").permitAll()
+                        // WHY: une balise vidéo ne sait pas joindre le jeton, ni un assistant à qui l'on donne
+                        // l'adresse. C'est la signature du lien qui ouvre, pour une heure.
+                        .requestMatchers(HttpMethod.GET, "/api/videos/fichier/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/exercices/import").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .sessionManagement(session -> session

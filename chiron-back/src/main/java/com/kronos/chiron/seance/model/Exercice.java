@@ -58,7 +58,10 @@ public class Exercice {
     @JoinColumn(name = "exercice_definition_id")
     private ExerciceDefinition definition;
 
+    // WHY: sans ordre demandé, PostgreSQL rend une ligne modifiée après les autres. Attacher une vidéo à la
+    // première série la ferait passer en dernier dans le journal.
     @OneToMany(mappedBy = "exercice", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
     @org.hibernate.annotations.BatchSize(size = 500)
     @Builder.Default
     private List<Serie> series = new ArrayList<>();

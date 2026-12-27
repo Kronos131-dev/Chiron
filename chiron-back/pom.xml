@@ -76,6 +76,13 @@
             <artifactId>pdfbox</artifactId>
             <version>3.0.3</version>
         </dependency>
+        <!-- Découpe des vidéos de séries. Le jar ne porte qu'un ffmpeg statique : il tourne tel quel sur l'image
+             Alpine de production. Un serveur ARM demande l'artefact jave-nativebin-linux-arm64. -->
+        <dependency>
+            <groupId>ws.schild</groupId>
+            <artifactId>jave-nativebin-linux64</artifactId>
+            <version>4.2.0</version>
+        </dependency>
         <!-- Export des séances de programme au format XLSX : onglets, styles et graphiques. -->
         <dependency>
             <groupId>org.apache.poi</groupId>

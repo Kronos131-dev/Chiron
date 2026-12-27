@@ -13,6 +13,7 @@ import com.kronos.chiron.salle.dto.SalleDto;
 import com.kronos.chiron.salle.service.SalleService;
 import com.kronos.chiron.seance.dto.ExerciceDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
+import com.kronos.chiron.seance.dto.SerieDto;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
 import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.model.Seance;
@@ -133,9 +134,14 @@ class RetourEnArriere {
     // que l'athlète y lit, pas les numéros de ligne.
     private static List<ExerciceDto> contenu(SeanceDto programme) {
         return programme.exercices().stream()
-                .map(e -> new ExerciceDto(null, e.nom(), e.commentaire(), e.exerciceDefinitionId(), e.series(),
-                        e.blockId(), e.blockType(), null, null, e.unilateral(), e.reposSecondes(), e.charges()))
+                .map(e -> new ExerciceDto(null, e.nom(), e.commentaire(), e.exerciceDefinitionId(),
+                        sansIdentite(e.series()), e.blockId(), e.blockType(), null, null, e.unilateral(),
+                        e.reposSecondes(), e.charges()))
                 .toList();
+    }
+
+    private static List<SerieDto> sansIdentite(List<SerieDto> series) {
+        return series == null ? null : series.stream().map(SerieDto::sansIdentite).toList();
     }
 
     private Seance seance(Long utilisateurId, Long seanceId) {

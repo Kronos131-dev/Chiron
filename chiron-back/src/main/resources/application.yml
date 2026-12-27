@@ -132,6 +132,10 @@ chiron:
       cout-par-jour-usd: ${CHIRON_AI_QUOTA_USD:0.30}
 
   uploads-dir: ${UPLOADS_DIR:./uploads/images}
+  # Les vidéos des séries, à part des images : ce dossier-là n'est servi à personne sans lien signé.
+  videos-dir: ${VIDEOS_DIR:./uploads/videos}
+  # Place toujours laissée libre sur le disque, que la base de données partage.
+  videos-espace-reserve: 5GB
 
   frontend-url: ${FRONTEND_URL:https://chiron-sanctuaire.fr}
   # Clé AES-256 base64 (32 octets) pour chiffrer les tokens externes (Olympus).

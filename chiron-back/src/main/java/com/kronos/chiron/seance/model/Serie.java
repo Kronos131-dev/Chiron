@@ -6,6 +6,7 @@ import lombok.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -42,6 +43,9 @@ public class Serie {
 
     @Column(name = "course_trace_id")
     private Long courseTraceId;
+
+    @Column(name = "video_cle")
+    private UUID videoCle;
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)

@@ -14,6 +14,7 @@ import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,6 +23,7 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -116,5 +118,18 @@ class JournalControllerTest {
                 .andExpect(status().isOk());
 
         verify(journalService).getLastPerformance("alice", 7L);
+    }
+
+    @Test
+    void rattacherVideo_cleOuNull_attacheOuDetacheSurLeCompteDuJeton() throws Exception {
+        UUID cle = UUID.randomUUID();
+
+        mockMvc.perform(put("/api/journal/series/42/video").principal(ALICE).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"cle\": \"" + cle + "\"}")).andExpect(status().isNoContent());
+        mockMvc.perform(put("/api/journal/series/42/video").principal(ALICE).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"cle\": null}")).andExpect(status().isNoContent());
+
+        verify(journalService).rattacherVideo("alice", 42L, cle);
+        verify(journalService).rattacherVideo("alice", 42L, null);
     }
 }

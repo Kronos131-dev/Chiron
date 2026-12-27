@@ -50,6 +50,8 @@ services:
       - OLYMPUS_DB_PASSWORD=${OLYMPUS_DB_PASSWORD:-olympus_password}
       # Dossier des photos de profil — pointé sur le volume persistant ci-dessous
       - UPLOADS_DIR=/app/uploads/images
+      # Dossier des vidéos de séries, sur son propre volume lui aussi
+      - VIDEOS_DIR=/app/uploads/videos
     ports:
       - "9090:9090"
     volumes:
@@ -57,6 +59,7 @@ services:
       # Persiste les photos de profil hors du conteneur :
       # sans ce volume elles sont effacées à chaque recréation du conteneur.
       - ./uploads/images:/app/uploads/images
+      - ./uploads/videos:/app/uploads/videos
     # À court de mémoire, une JVM reste en vie sans plus répondre. Elle s'arrête donc aussitôt, et
     # `restart: always` la relance.
     command: ["java", "-Xmx512m", "-XX:+UseSerialGC", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/app.jar"]

@@ -78,6 +78,7 @@ explicit configuration and fails locally unless the containers are up.
 | Variable | Default | Absent ⇒ |
 |----------|---------|----------|
 | `UPLOADS_DIR` | `./uploads/images` | images are written relative to the working directory |
+| `VIDEOS_DIR` | `./uploads/videos` | set by `docker-compose.yml`, not by the deploy. Never under `UPLOADS_DIR`: that folder is public |
 
 ## What the deploy actually writes to the server
 

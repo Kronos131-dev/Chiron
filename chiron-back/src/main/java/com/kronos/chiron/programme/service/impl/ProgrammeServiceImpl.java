@@ -191,6 +191,7 @@ public class ProgrammeServiceImpl implements ProgrammeService {
                         serie.setAllureKmh(serieDto.allureKmh());
                         serie.setPentePct(serieDto.pentePct());
                         serie.setCourseTraceId(traceAppartenant(serieDto.courseTraceId(), targetUser));
+                        serie.setVideoCle(seance.isHistorique() ? serieDto.videoCle() : null);
                         if (cardioType != null) {
                             serie.setCalories(cardioCalorieService.estimate(
                                     cardioType, serieDto.dureeMin(), serieDto.allureKmh(),

@@ -3,6 +3,7 @@ package com.kronos.chiron.seance.controller;
 import com.kronos.chiron.seance.dto.ExerciceDto;
 import com.kronos.chiron.seance.dto.JournalDuMoisDto;
 import com.kronos.chiron.seance.dto.PassagePrecedentDto;
+import com.kronos.chiron.seance.dto.RattachementVideoDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.service.JournalService;
 import com.kronos.chiron.seance.service.PassagePrecedentService;
@@ -10,6 +11,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -44,6 +48,13 @@ public class JournalController {
         return passagePrecedentService.dernierPassage(auth.getName(), definitionId)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @PutMapping("/series/{serieId}/video")
+    public ResponseEntity<Void> rattacherVideo(@PathVariable Long serieId,
+            @RequestBody RattachementVideoDto rattachement, Authentication auth) {
+        journalService.rattacherVideo(auth.getName(), serieId, rattachement.cle());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/last-performance")

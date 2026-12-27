@@ -22,6 +22,7 @@ import com.kronos.chiron.utilisateur.model.Role;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
+import com.kronos.chiron.video.service.VideoSerieService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -60,6 +61,8 @@ class ProfileServiceTest {
     private PerformanceService performanceService;
     @Mock
     private FitbitService fitbitService;
+    @Mock
+    private VideoSerieService videoSerieService;
     @TempDir
     private Path dossierDesPhotos;
 
@@ -309,6 +312,7 @@ class ProfileServiceTest {
 
         // Then
         verify(fitbitService).revoquerAcces(user);
+        verify(videoSerieService).effacerCellesDe(1L);
         assertThat(photo).doesNotExist();
     }
 

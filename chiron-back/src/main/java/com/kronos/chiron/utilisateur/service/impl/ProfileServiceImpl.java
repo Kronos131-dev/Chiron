@@ -22,6 +22,7 @@ import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
+import com.kronos.chiron.video.service.VideoSerieService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -61,6 +62,7 @@ public class ProfileServiceImpl implements ProfileService {
     private final SeanceRepository seanceRepository;
     private final PerformanceService performanceService;
     private final FitbitService fitbitService;
+    private final VideoSerieService videoSerieService;
 
     private final Clock clock;
     @Value("${chiron.uploads-dir:./uploads/images}")
@@ -292,6 +294,7 @@ public class ProfileServiceImpl implements ProfileService {
         userToDelete.getCoachedUsers().clear();
 
         fitbitService.revoquerAcces(userToDelete);
+        videoSerieService.effacerCellesDe(userToDelete.getId());
         utilisateurRepository.delete(userToDelete);
         utilisateurRepository.flush();
         effacerPhoto(userToDelete.getIcon());
