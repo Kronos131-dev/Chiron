@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tourner() { node tournage/tourner.mjs "$@"; }
 
-[ $# -gt 0 ] || set -- a b c d e f g
+[ $# -gt 0 ] || set -- a b c d e f g h
 for groupe in "$@"; do
   compte/figer.sh remettre
   case $groupe in
@@ -17,5 +17,7 @@ for groupe in "$@"; do
     e) tourner assistant ;;
     f) tourner agora & tourner rangs & wait ;;
     g) tourner geste achille-souleve achille-couche achille-traction ;;
+    # Il manque « carre-planning », qui demande un backend redémarré : voir « Les carrés du générique » dans LISEZMOI.md.
+    h) tourner carre-semaine carre-salle carre-muscles carre-bilan && tourner carre-course carre-squat ;;
   esac
 done

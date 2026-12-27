@@ -3,6 +3,7 @@
 import { join } from 'node:path';
 import { brancherLAssistant } from '../mcp/client.mjs';
 import { filmDuProduit } from './camera.mjs';
+import { appelerLApi } from './studio.mjs';
 
 const RALENTI_3D = 26;
 const IMAGES = join(import.meta.dirname, 'images');
@@ -69,7 +70,91 @@ const versProgres = async (p) => {
   await p.toucher('a[href="/statistics"]', { attente: 700 });
 };
 
+const LANCER_LA_COURSE = 'button:has-text("Lancer la course")';
+const DEPART = { lat: 48.8606, lon: 2.3376 };
+const METRES_PAR_DEGRE = 111_195;
+
+// Une sortie déjà commencée, posée dans la mémoire de l'app comme elle l'y laisse elle-même, puis un GPS qui avance.
+const reprendreLaCourse = ({ page, depart, metresParDegre, kmh, km }) => {
+  const [, , routineId, , exoId] = page.split('/');
+  const maintenant = Date.now();
+  const vitesse = kmh / 3.6;
+  const secondes = Math.round((km * 1000) / vitesse);
+  const position = (s) => ({ lat: depart.lat + (s * vitesse) / metresParDegre, lon: depart.lon });
+  const points = Array.from({ length: Math.floor(secondes / 4) + 1 }, (_, n) => ({ ...position(n * 4), t: maintenant - (secondes - n * 4) * 1000, alt: null }));
+  localStorage.setItem('chiron.course', JSON.stringify({ routineId, exoId, points, msAccumules: 0, repriseA: maintenant - secondes * 1000, cibleMinParKm: 5, paliersAnnonces: Math.floor(km) }));
+  navigator.geolocation.watchPosition = (recevoir) => setInterval(() => {
+    const { lat, lon } = position((Date.now() - maintenant) / 1000 + secondes);
+    recevoir({ timestamp: Date.now(), coords: { latitude: lat, longitude: lon, accuracy: 4, altitude: null } });
+  }, 1000);
+};
+
+// Les carrés du générique : un écran par fonctionnalité que les chapitres n'ont pas montrée.
+const carre = (preparer, jouer) => ({ options: { format: 'carre' }, preparer, jouer });
+const defilerDoucement = (distance, ms) => async (p) => {
+  await p.attendre(700);
+  await p.defiler(distance, ms);
+  await p.attendre(900);
+};
+
 export const SCENES = {
+  'carre-semaine': carre(async (p) => {
+    await p.aller('/nutrition/semaine');
+    await p.defiler(150, 50);
+    await p.attendre(500);
+  }, defilerDoucement(560, 4200)),
+  'carre-planning': carre(async (p) => {
+    await p.aller('/nutrition');
+    await p.attendre(900);
+  }, async (p) => {
+    await p.attendre(700);
+    await p.toucher(libelle('mercredi'), { attente: 4200 });
+  }),
+  'carre-salle': carre(async (p) => {
+    const { salles } = await appelerLApi('GET', '/salles');
+    await p.aller(`/salles/${salles.find(({ nom }) => nom === 'Palestre du Lion').id}`);
+    await p.attendre(500);
+    await p.defilerVers('text="Dos"', 50);
+    await p.attendre(400);
+  }, defilerDoucement(330, 3600)),
+  'carre-muscles': carre(async (p) => {
+    await p.aller('/');
+    await p.attendre(700);
+    await p.defilerVers('#titre-muscles', 50);
+    await p.attendre(1500);
+    await p.defilerVers('app-carte-muscles app-statue', 50);
+    await p.attendre(600);
+  }, defilerDoucement(250, 2600)),
+  'carre-bilan': carre(async (p) => {
+    await p.aller('/bilan');
+    await p.attendre(900);
+  }, defilerDoucement(320, 3000)),
+  'carre-course': carre(async (p) => {
+    await p.aller('/programme');
+    await p.attendre(500);
+    await p.defilerVers(libelle('Commencer Sortie longue'), 50);
+    await p.toucher(libelle('Commencer Sortie longue'), { attente: 1500 });
+    await p.defilerVers(LANCER_LA_COURSE, 50);
+    await p.toucher(LANCER_LA_COURSE, { attente: 1200 });
+    const { pathname } = new URL(p.page.url());
+    await p.toucher(libelle('Retour à la séance'), { attente: 900 });
+    await p.page.evaluate(reprendreLaCourse, { page: pathname, depart: DEPART, metresParDegre: METRES_PAR_DEGRE, kmh: 12.4, km: 7.38 });
+    await p.defilerVers(LANCER_LA_COURSE, 50);
+    await p.toucher(LANCER_LA_COURSE, { attente: 3500 });
+  }, (p) => p.attendre(6500)),
+  'carre-squat': {
+    ralenti: RALENTI_3D,
+    options: { format: 'carre' },
+    preparer: async (p) => {
+      await p.aller('/exercice/64');
+      await p.toucher(VOIR);
+      await estPret(p);
+      await p.glisser(250, 330, 205, 330, 400);
+      await p.attendre(300);
+    },
+    jouer: (p) => p.attendre(6500),
+  },
+
   geste: {
     preparer: async (p) => {
       await chaufferAchille(p, 64);

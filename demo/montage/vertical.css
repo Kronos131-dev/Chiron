@@ -41,12 +41,24 @@ body.vertical { width: 1080px; height: 1920px; }
 .vertical #triptyque canvas { border-radius: 62px; }
 .vertical #triptyque figcaption { bottom: auto; top: -92px; font-size: 42px; color: var(--accent); }
 
-.vertical #fin .logo { top: 330px; }
+.vertical #suite > h1 { top: 250px; padding: 0 60px; font-size: 92px; text-wrap: balance; }
+.vertical #suite .liste { left: 0; top: 444px; width: 1080px; height: 1476px; overflow: hidden; mask-image: linear-gradient(transparent, #000 14px, #000 1116px, rgb(0 0 0 / .28) 1200px); }
+.vertical #suite .liste > div { position: absolute; left: 53px; top: 16px; }
+.vertical #suite h3 { height: 56px; font-size: 27.5px; line-height: 46px; }
+.vertical #suite .vue { border-radius: 42px; }
+.vertical #suite .bulle { left: 18px; right: 18px; bottom: 18px; padding: 16px 22px 19px; font-size: 26px; }
+.vertical #suite .echange { inset: 28px; }
+.vertical #suite .dit { font-size: 31px; }
+.vertical #suite .outil { font-size: 26px; }
+.vertical #suite .chiffre { font-size: 84px; }
+.vertical #suite .detail { font-size: 33px; }
+
+.vertical #fin .logo { top: 290px; }
 .vertical #fin .logo img { width: 270px; }
 .vertical #fin h1 { font-size: 210px; }
 .vertical #fin h2 { font-size: 44px; }
-.vertical #fin .liens { top: 960px; flex-direction: column; align-items: center; gap: 28px; }
-.vertical #fin .liens p { width: 820px; padding: 28px 40px 34px; font-size: 60px; }
+.vertical #fin .liens { top: 894px; flex-direction: column; align-items: center; gap: 22px; }
+.vertical #fin .liens p { width: 820px; padding: 20px 40px 26px; font-size: 58px; line-height: 1.15; }
 .vertical #fin .liens span { font-size: 32px; }
-.vertical #fin .offre { top: 1436px; font-size: 42px; }
+.vertical #fin .offre { top: 1474px; font-size: 42px; }
 .vertical #fin .mentions { left: 90px; right: 90px; bottom: 190px; font-size: 24px; text-wrap: balance; }

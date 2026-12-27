@@ -250,10 +250,11 @@ CARACTERES = [
     dict(tambours=0.95, plein=True, ostinato=1.0, nappe=1.0, voix=0.9, theme=1.0, lyre=0),
     dict(tambours=0.78, plein=True, ostinato=0.9, nappe=1.1, voix=1.0, theme=0.75, lyre=0.16),
     dict(tambours=1.05, plein=True, ostinato=1.1, nappe=1.2, voix=1.25, theme=1.15, lyre=0),
+    dict(tambours=1.1, plein=True, ostinato=1.15, nappe=1.15, voix=1.1, theme=1.1, lyre=0),
 ]
 
 prologue(D["prologue"]["mesures"])
-for chapitre, caractere in zip(D["chapitres"], CARACTERES):
+for chapitre, caractere in zip([*D["chapitres"], D["suite"]], CARACTERES):
     mesures = round((chapitre["fin"] - chapitre["debut"]) / MESURE)
     frappe_de_chapitre(chapitre["debut"], 38, 0.8 + 0.25 * caractere["tambours"])
     poser(jouer(montee, MESURE), chapitre["fin"] - MESURE, 0.2, 0, 0.3)
@@ -274,6 +275,10 @@ for chapitre, caractere in zip(D["chapitres"], CARACTERES):
             for k, note in enumerate(gamme):
                 if (k + n) % 3 != 2:
                     poser(jouer(lyre, note + 12 if n % 2 else note), debut + k * TEMPS / 2, caractere["lyre"], 0.4, 0.6)
+
+# Les lances saluent chaque carré de la suite.
+for rang, carre in enumerate(D["suite"]["carres"]):
+    poser(jouer(choc_de_lances), D["suite"]["debut"] + carre["arrivee"], 0.34, 0.5 if rang % 2 else -0.5, 0.5)
 
 fin = D["fin"]["debut"]
 frappe_de_chapitre(fin, 38, 1.25)

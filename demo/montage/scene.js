@@ -345,7 +345,9 @@ function decor(chapitre, t) {
     fond.style.backgroundImage = adresse;
     document.documentElement.style.setProperty('--accent', chapitre.accent);
   }
-  const part = (t - chapitre.debut) / (chapitre.fin - chapitre.debut);
+  // Le dernier décor reste derrière la suite et la fin : son lent recul dure jusqu'au bout de la vidéo.
+  const bout = chapitre === D.chapitres.at(-1) ? D.duree : chapitre.fin;
+  const part = (t - chapitre.debut) / (bout - chapitre.debut);
   const ouvert = 1 - doux((t - chapitre.debut - chapitre.ouverture + 0.55) / 0.55);
   fond.style.transform = `scale(${1.16 - 0.1 * part + 0.1 * ouvert}) translateX(${mix(22, -22, part)}px)`;
   fond.style.filter = `brightness(${mix(0.86, 1, ouvert)}) saturate(1.12)`;
@@ -390,6 +392,69 @@ function prologue(t) {
   titre.style.opacity = 1 - borner((t - suivant + 0.25) / 0.25);
 }
 
+const DUREE_DU_SCAN = 1.7;
+const CARRE = VERTICAL ? { cote: 472, pasX: 502, pasY: 562 } : { cote: 388, pasX: 428, pasY: 462 };
+
+function batirLesCarres() {
+  $('#suite .liste > div').replaceChildren(...D.suite.carres.map((carre, rang) => {
+    const bloc = document.createElement('section');
+    const [colonne, rangee] = VERTICAL ? [rang % 2, Math.floor(rang / 2)] : [Math.floor(rang / 2), rang % 2];
+    bloc.style.cssText = `left:${colonne * CARRE.pasX}px;top:${rangee * CARRE.pasY}px;width:${CARRE.cote}px`;
+    bloc.innerHTML = '<h3></h3><div class="vue"></div>';
+    bloc.firstChild.textContent = carre.titre;
+    const vue = bloc.lastChild;
+    vue.style.height = `${CARRE.cote}px`;
+    if (carre.scene) vue.append(Object.assign(document.createElement('canvas'), { width: CARRE.cote * 2, height: CARRE.cote * 2 }));
+    if (carre.photo) vue.insertAdjacentHTML('beforeend', `<div class="scan"><img src="/depot/demo/tournage/images/${carre.photo}" alt=""><i></i></div>`);
+    vue.classList.toggle('fondue', Boolean(carre.viseur));
+    if (carre.viseur) vue.insertAdjacentHTML('beforeend', '<i class="viseur"></i>');
+    if (carre.bulle) vue.insertAdjacentHTML('beforeend', '<p class="bulle"></p>');
+    if (carre.dit) vue.insertAdjacentHTML('beforeend', '<div class="echange"><p class="dit"></p><p class="outil"></p><p class="chiffre"></p><p class="detail"></p></div>');
+    return bloc;
+  }));
+}
+
+const poserTexte = (element, texte, avance) => {
+  const part = sortie(avance / 0.4);
+  element.textContent = texte;
+  element.style.opacity = part;
+  element.style.transform = `translateY(${(1 - part) * 26}px)`;
+};
+
+async function dessinerCarre(bloc, carre, age) {
+  const part = sortie(age / 0.42);
+  bloc.style.opacity = borner(age / 0.1);
+  bloc.style.transform = `scale(${mix(0.7, 1, part) + 0.05 * Math.sin(Math.PI * borner(age / 0.42))})`;
+  if (age < 0) return;
+  if (carre.scene) {
+    const attente = carre.photo ? DUREE_DU_SCAN : 0.25;
+    const image = await imageDuRush(carre.scene, carre.images, carre.depart + Math.max(0, age - attente) * (carre.vitesse ?? 1));
+    const [x, y, cote] = carre.cadre.map((valeur) => (valeur * image.width) / carre.viewport.width);
+    const dessin = bloc.querySelector('canvas').getContext('2d');
+    dessin.imageSmoothingQuality = 'high';
+    dessin.drawImage(image, x, y, cote, cote, 0, 0, CARRE.cote * 2, CARRE.cote * 2);
+  }
+  if (carre.photo) {
+    const balayage = borner((age - 0.2) / (DUREE_DU_SCAN - 0.4));
+    bloc.querySelector('.scan').style.clipPath = `inset(0 0 ${doux((age - DUREE_DU_SCAN + 0.1) / 0.5) * 100}% 0)`;
+    bloc.querySelector('.scan i').style.top = `${(1 - Math.abs(1 - 2 * balayage)) * 100}%`;
+  }
+  if (carre.bulle) poserTexte(bloc.querySelector('.bulle'), carre.bulle, age - 1.1);
+  if (carre.dit) for (const [nom, quand] of [['dit', 0.35], ['outil', 1.1], ['chiffre', 1.6], ['detail', 1.75]]) poserTexte(bloc.querySelector(`.${nom}`), carre[nom], age - quand);
+}
+
+async function suite(t) {
+  const age = t - D.suite.debut;
+  const visible = age >= 0 && t < D.suite.fin;
+  montrer($('#suite'), visible);
+  if (!visible) return;
+  const liste = $('#suite .liste > div');
+  if (!liste.children.length) batirLesCarres();
+  lever($('#suite h1'), D.suite.titre, age);
+  if (VERTICAL) liste.style.transform = `translateY(${-CARRE.pasY * D.suite.defilements.reduce((somme, instant) => somme + doux((age - instant + 0.3) / 0.5), 0)}px)`;
+  await Promise.all(D.suite.carres.map((carre, rang) => dessinerCarre(liste.children[rang], carre, age - carre.arrivee)));
+}
+
 function fin(t) {
   const age = t - D.fin.debut;
   montrer($('#fin'), age >= 0);
@@ -414,12 +479,13 @@ window.rendre = async (t) => {
   montrer($('#ouverture'), false);
   montrer($('#texte'), false);
   for (const nom of ['#camera', '#ordinateur', '#triptyque', '#enseigne']) montrer($(nom), false);
+  await suite(t);
   fin(t);
   montrer($('#decor'), Boolean(chapitre));
   if (chapitre) {
     decor(chapitre, t);
     await portail(chapitre);
-    if (t < D.fin.debut) {
+    if (t < D.suite.debut) {
       await ouverture(chapitre, t);
       const age = t - chapitre.debut;
       const plan = chapitre.plans.findLast(({ debut }) => t >= debut) ?? chapitre.plans[0];
@@ -439,7 +505,7 @@ window.rendre = async (t) => {
     }
   } else $('#voile').style.background = 'none';
   braises(t, chapitre?.accent ?? '#ff9d57', chapitre ? 0.75 : doux(t / 3));
-  const chocs = [...D.chapitres.map(({ debut }) => debut), D.fin.debut];
+  const chocs = [...D.chapitres.map(({ debut }) => debut), D.suite.debut, D.fin.debut];
   const dernier = chocs.findLast((instant) => t >= instant);
   $('#eclair').style.opacity = dernier === undefined ? 0 : 0.75 * (1 - sortie((t - dernier) / 0.4));
   $('#noir').style.opacity = Math.max(1 - borner(t / 0.8), borner((t - D.duree + 0.7) / 0.6));

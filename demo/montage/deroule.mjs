@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TRAVAIL } from '../commun.mjs';
-import { CHAPITRES, FIN, MESURE, OUVERTURE, PROLOGUE } from './plan.mjs';
+import { CHAPITRES, FIN, MESURE, OUVERTURE, PROLOGUE, SUITE } from './plan.mjs';
 
 const lirePrise = (scene) => JSON.parse(readFileSync(join(TRAVAIL, 'rushes', scene, 'prise.json'), 'utf8'));
 
@@ -60,6 +60,21 @@ function planTriptyque({ triptyque, mesures, vitesse = 1, textes }) {
   };
 }
 
+// Chaque carré tombe sur un demi-temps. À la verticale, ceux qui sont hors de l'écran attendent que la liste monte.
+function generique(format, debut) {
+  const demiTemps = MESURE / 8;
+  const carres = SUITE.carres.map((carre, rang) => {
+    const rangee = Math.floor(rang / 2);
+    const monte = format === 'vertical' && SUITE.defilements[rangee - 2];
+    return {
+      ...carre,
+      arrivee: monte ? monte + (rang % 2) * demiTemps : (rang + 2) * demiTemps,
+      ...(carre.scene && { images: lirePrise(carre.scene).images, viewport: lirePrise(carre.scene).viewport }),
+    };
+  });
+  return { ...SUITE, debut, fin: debut + SUITE.mesures * MESURE, carres };
+}
+
 export function derouler(format) {
   let t = PROLOGUE.mesures * MESURE;
   const chapitres = CHAPITRES.map(({ plans, ...chapitre }) => {
@@ -75,5 +90,6 @@ export function derouler(format) {
     });
     return { ...chapitre, debut, fin: t, ouverture: OUVERTURE * MESURE, plans: suite };
   });
-  return { mesure: MESURE, prologue: PROLOGUE, chapitres, fin: { ...FIN, debut: t }, duree: t + FIN.mesures * MESURE };
+  const suite = generique(format, t);
+  return { mesure: MESURE, prologue: PROLOGUE, chapitres, suite, fin: { ...FIN, debut: suite.fin }, duree: suite.fin + FIN.mesures * MESURE };
 }

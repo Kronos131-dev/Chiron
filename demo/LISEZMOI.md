@@ -39,6 +39,25 @@ node demo/montage/monter.mjs
 La vidéo sort dans `demo/travail/chiron-demo.mp4`. Pour juger un changement de découpage sans tout rendre :
 `node demo/montage/monter.mjs --apercu 12,30.5,64` écrit ces trois instants dans `demo/travail/apercus/`.
 
+## Les carrés du générique
+
+Juste avant le carton de fin, « Et plein d'autres choses » montre huit fonctionnalités que les chapitres n'ont pas
+eu le temps de raconter : un carré filmé chacune, leur titre au-dessus. La liste est `SUITE`, dans `plan.mjs`.
+Les scènes s'appellent `carre-…` et se tournent sur un écran étroit, pour que le texte reste lisible en petit.
+
+`carre-planning` montre une journée oubliée que l'app remplit seule. Elle le fait à quatre heures du matin ou au
+démarrage du serveur : la scène se tourne donc à part, backend arrêté puis relancé.
+
+```
+demo/compte/figer.sh remettre
+demo/compte/oublier-de-noter.sh
+demo/demarrer-backend.sh &
+node demo/tournage/tourner.mjs carre-planning
+```
+
+La vidéo dure 180 secondes exactement, et ses plans changent à 60 et à 120 secondes : une story, qui coupe toutes
+les minutes, tombe entre deux plans. Garde ces trois repères si tu changes une durée.
+
 ## La version verticale
 
 `node demo/montage/monter.mjs --vertical` compose la même vidéo en 1080 × 1920, dans `demo/travail/chiron-demo-vertical.mp4`.
@@ -56,9 +75,12 @@ mentions du carton de fin. Seul le bas du téléphone y descend.
   scan du code-barres, les appels au serveur MCP et leurs effets dans l'app.
 - **Vrai aussi** : la conversation avec Claude, filmée sur un téléphone avec un compte réel. Le montage saute
   l'attente et les recherches dans l'app.
+- **Vrai, mais redessiné** : le carré du repas noté par MCP. Les 592 kcal et les 66 g de protéines sont la réponse
+  du serveur à 180 g de poulet, 200 g de riz et 150 g de brocoli ; la bulle est du montage.
 - **Joué** : les phrases du coach, l'analyse du repas dicté et de la photo, la fiche du produit scanné, la
-  montre, et ce que « Ton assistant » dit de la machine photographiée. Le carton de fin l'annonce, sauf pour la
-  fiche du produit.
+  montre, la position GPS de la course, ce que « Ton assistant » dit de la machine photographiée, et la série
+  analysée des carrés, qui est l'animation 3D du squat avec une remarque écrite. Le carton de fin l'annonce, sauf
+  pour la fiche du produit.
 
 La conversation filmée n'est pas dans le dépôt : `montage/importer.mjs` la range dans les rushes sous le nom
 `assistant-filme`. Sans elle, le montage s'arrête sur une erreur ; il faut alors retirer ce plan de `plan.mjs`.

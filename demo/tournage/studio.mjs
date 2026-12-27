@@ -13,6 +13,8 @@ const DANS_LA_PAGE = readFileSync(join(import.meta.dirname, 'dans-la-page.js'), 
 const FORMATS = {
   mobile: { viewport: { width: 390, height: 800 }, densite: 2.25, tactile: true },
   ordinateur: { viewport: { width: 1440, height: 900 }, densite: 1.35, tactile: false },
+  // Un écran étroit et dense : dans un carré du générique, le texte de l'app garde la taille qu'il a sur le téléphone.
+  carre: { viewport: { width: 320, height: 640 }, densite: 3, tactile: true },
 };
 
 export async function seConnecter() {
@@ -21,6 +23,16 @@ export async function seConnecter() {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: nom, password: motDePasse }),
   });
   return { nom, jeton: (await reponse.json()).token };
+}
+
+export async function appelerLApi(methode, chemin, corps) {
+  const { jeton } = await seConnecter();
+  const reponse = await fetch(API + chemin, {
+    method: methode, headers: { authorization: `Bearer ${jeton}`, 'content-type': 'application/json' }, body: corps && JSON.stringify(corps),
+  });
+  const texte = await reponse.text();
+  if (!reponse.ok) throw new Error(`${methode} ${chemin} : ${reponse.status} ${texte.slice(0, 200)}`);
+  return texte ? JSON.parse(texte) : null;
 }
 
 export async function ouvrirLePlateau({ format = 'mobile', camera = null, ralenti = RALENTI, heure = '18:30:00', stockage = {} } = {}) {
@@ -153,7 +165,7 @@ class Plateau {
   async toucherA(x, y, { attente = 380, appui = 110 } = {}) {
     this.noter('touche', { x, y });
     await this.attendre(140);
-    if (this.format === 'mobile') {
+    if (FORMATS[this.format].tactile) {
       await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
       await this.attendre(appui);
       await this.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });

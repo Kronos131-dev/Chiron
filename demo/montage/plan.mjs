@@ -172,14 +172,34 @@ export const CHAPITRES = [
   },
   {
     grec: 'ΟΛΥΜΠΙΟΣ', nom: 'Olympien', verbe: 'Règne.', monde: '8', ecu: 'olympien-grec', accent: '#ffe0a0',
-    plans: [{ scene: 'ordinateur', mesures: 4, textes: [[0, 'Tout ton sanctuaire, en grand.', '']] }],
+    plans: [{ scene: 'ordinateur', mesures: 3, textes: [[0, 'Tout ton sanctuaire, en grand.', '']], rythme: [[0.9, 7.3, 1.42]] }],
   },
 ];
+
+// Tout ce que les chapitres n'ont pas eu le temps de montrer : des carrés, deux par deux, leur titre au-dessus.
+// « bulle » est une phrase dite par-dessus, par l'assistant ou par la voix de la course.
+// « cadre » est le morceau d'écran filmé (gauche, haut, côté), « depart » la seconde du rush où il commence, « vitesse » son allure.
+// À la verticale, quatre carrés tiennent à l'écran : la liste monte d'une rangée à chaque instant de « defilements ».
+export const SUITE = {
+  mesures: 5,
+  titre: 'Et plein d’autres choses.',
+  defilements: [3.375, 4.875],
+  carres: [
+    { titre: 'Ta diète, une fois pour toutes', scene: 'carre-semaine', cadre: [0, 72, 320], depart: 0.3 },
+    { titre: 'Un planning qui se remplit seul', scene: 'carre-planning', cadre: [0, 72, 320], depart: 0.6 },
+    { titre: 'Ta salle scannée par ton IA', scene: 'carre-salle', cadre: [0, 72, 320], depart: 0.3, photo: 'machine.jpg' },
+    { titre: 'Muscles chauds, temps de récup', scene: 'carre-muscles', cadre: [0, 158, 320], depart: 0.6, vitesse: 0.75 },
+    { titre: 'Ta série filmée, ton geste analysé', scene: 'carre-squat', cadre: [-40, 112, 400], depart: 0, viseur: true, bulle: 'Buste plus droit en remontant.' },
+    { titre: 'Tes repas notés par ton IA (MCP)', dit: 'Ce soir : poulet, riz et brocoli', outil: 'Enregistrer un repas', chiffre: '592 kcal', detail: '66 g de protéines' },
+    { titre: 'Course GPS, guidée à la voix', scene: 'carre-course', cadre: [8, 54, 300], depart: 0, bulle: '« Allure 4 minutes 51. »' },
+    { titre: 'Ton bilan de la semaine', scene: 'carre-bilan', cadre: [0, 72, 320], depart: 0.3 },
+  ],
+};
 
 export const FIN = {
   mesures: 5,
   mentions: [
-    'Compte de démonstration, montre simulée. Coach, analyse des repas et reconnaissance de la machine scénarisés.',
+    'Compte de démonstration, montre et course simulées. Coach, analyse des repas et du geste, reconnaissance des machines scénarisés.',
     'Conversation avec Claude filmée en vrai, raccourcie au montage.',
     'Photos : « Healthy Dinner », THX0477, et « Dual Axis Chest Press », Dakil Auctioneers (Flickr, CC BY 2.0, recadrées).',
   ],
