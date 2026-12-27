@@ -1,0 +1,75 @@
+@font-face { font-family: Mona; src: url(/depot/chiron-front/node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-standard-normal.woff2); font-weight: 200 900; font-stretch: 75% 125%; }
+@font-face { font-family: Mona; src: url(/depot/chiron-front/node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-ext-standard-normal.woff2); font-weight: 200 900; font-stretch: 75% 125%; unicode-range: U+0100-02BA, U+1E00-1E9F, U+2020, U+20A0-20C0; }
+@font-face { font-family: Grec; src: url(/travail/polices/gfs-neohellenic-greek-700-normal.woff2); font-weight: 700; }
+
+:root { --fond: #05070d; --encre: #f7f3ed; --douce: #b9b3aa; --or: #ffcf87; --accent: #ffb779; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1920px; height: 1080px; overflow: hidden; background: var(--fond); color: var(--encre); font-family: Mona, sans-serif; -webkit-font-smoothing: antialiased; }
+#scene, #monde, #camera, #decor, #voile, #braises, #eclair, #noir { position: absolute; inset: 0; }
+#scene { overflow: hidden; }
+#decor { background-size: cover; background-position: center; inset: -60px -90px; }
+#camera { transform-origin: 1390px 540px; }
+
+#portail { position: absolute; left: 1390px; top: 0; width: 760px; margin-left: -380px; height: 1080px; }
+#portail div { position: absolute; left: 0; width: 100%; background-size: 100% auto; background-repeat: repeat-y; }
+
+#telephone { position: absolute; left: 1390px; top: 62px; width: 466px; height: 956px; margin-left: -233px; border-radius: 62px; padding: 11px;
+  background: linear-gradient(145deg, #8a6243, #2a1c14 22%, #15100d 50%, #3a281c 80%, #a8794f); box-shadow: 0 50px 110px #000c, 0 0 0 1.5px #0009, inset 0 0 0 1.5px #ffdcb366; }
+#ecran { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 51px; background: var(--fond); }
+#ecran canvas { width: 100%; height: 100%; display: block; }
+.doigt { position: absolute; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%; border: 3px solid #fff; background: #ffffff55; box-shadow: 0 0 26px #ffb779aa; }
+
+#ordinateur { position: absolute; left: 960px; top: 262px; width: 1230px; margin-left: -615px; border-radius: 20px; padding: 13px; background: linear-gradient(145deg, #8a6243, #2a1c14 22%, #15100d 55%, #a8794f); box-shadow: 0 60px 130px #000d; }
+#enseigne { position: absolute; left: 0; right: 0; top: 104px; text-align: center; font-size: 84px; line-height: 1; font-weight: 800; font-stretch: 125%; letter-spacing: -.035em; text-shadow: 0 4px 40px #000c; }
+#ordinateur canvas { width: 100%; display: block; border-radius: 9px; }
+
+#texte { position: absolute; left: 118px; top: 0; width: 830px; height: 1080px; }
+#rang { position: absolute; top: 96px; left: 0; display: flex; align-items: center; gap: 24px; }
+#rang img { width: 118px; filter: drop-shadow(0 10px 22px #000a); }
+#rang b { display: block; font: 700 40px/1 Grec; letter-spacing: .2em; color: var(--accent); }
+#rang span { display: block; margin-top: 9px; font-size: 23px; font-weight: 500; color: var(--douce); }
+#accroche { position: absolute; left: 0; top: 0; }
+#accroche h1 { font-size: 82px; line-height: 1.02; font-weight: 800; font-stretch: 125%; letter-spacing: -.035em; text-wrap: balance; text-shadow: 0 4px 40px #000a; }
+#accroche p { margin-top: 24px; font-size: 31px; line-height: 1.35; font-weight: 450; color: #ddd6cc; text-wrap: balance; text-shadow: 0 2px 20px #000c; }
+#chemin { position: absolute; left: 0; bottom: 92px; display: flex; flex-wrap: wrap; align-items: center; row-gap: 12px; width: 900px; font-size: 27px; font-weight: 650; }
+#chemin div { display: inline-flex; align-items: center; }
+#chemin span { display: inline-flex; align-items: center; height: 2em; padding: 0 .82em; border-radius: 1em; border: 1.5px solid #ffffff2e; background: #0a0d15b8; white-space: nowrap; }
+#chemin span.neuf { background: var(--accent); border-color: transparent; color: #1a0f07; }
+#chemin i { width: 34px; height: 13px; margin: 0 5px; background: var(--accent); clip-path: polygon(0 42%, 55% 42%, 55% 0, 100% 50%, 55% 100%, 55% 58%, 0 58%); }
+
+#assistant { position: absolute; left: 0; width: 760px; display: flex; flex-direction: column; gap: 14px; font-size: 25px; }
+#assistant .dit { align-self: flex-end; max-width: 600px; padding: 16px 24px; border-radius: 26px 26px 8px 26px; background: #232a38f2; line-height: 1.35; }
+#assistant .dit img { display: block; height: 210px; width: 210px; object-fit: cover; border-radius: 16px; margin-bottom: 12px; }
+#assistant .outil { display: flex; gap: 16px; align-items: baseline; padding: 13px 22px; border-radius: 16px; border: 1.5px solid #ffffff24; background: #0a0d15d9; }
+#assistant .outil b { color: var(--accent); font-weight: 700; white-space: nowrap; }
+#assistant .outil span { color: #cfc8be; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+#loupes { position: absolute; left: 0; width: 700px; display: flex; flex-direction: column; gap: 18px; }
+#loupes canvas { width: 100%; display: block; border-radius: 26px; border: 2px solid #ffffff3a; box-shadow: 0 24px 60px #000b; }
+#loupes canvas.vive { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent), 0 24px 60px #000b; }
+#cadre { position: absolute; border-radius: 14px; border: 3px solid var(--accent); box-shadow: 0 0 22px var(--accent); }
+
+#ouverture { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+#ouverture img { width: 470px; filter: drop-shadow(0 40px 70px #000d); }
+#ouverture h2 { margin-top: 34px; font-size: 96px; line-height: 1; font-weight: 850; font-stretch: 125%; letter-spacing: -.03em; text-shadow: 0 6px 50px #000c; }
+
+#prologue, #fin { position: absolute; inset: 0; }
+#prologue .statue { position: absolute; right: -60px; top: -30px; height: 1190px; }
+#prologue h1 { position: absolute; left: 118px; top: 372px; width: 1010px; font-size: 108px; line-height: 1; font-weight: 850; font-stretch: 125%; letter-spacing: -.04em; text-wrap: balance; }
+#triptyque { position: absolute; inset: 0; }
+#triptyque figure { position: absolute; top: 120px; width: 372px; height: 764px; border-radius: 50px; padding: 9px; background: linear-gradient(145deg, #8a6243, #2a1c14 22%, #15100d 50%, #a8794f); box-shadow: 0 40px 90px #000c; }
+#triptyque canvas { width: 100%; height: 100%; display: block; border-radius: 41px; }
+#triptyque figcaption { position: absolute; left: 0; right: 0; bottom: -58px; text-align: center; font-size: 28px; font-weight: 700; }
+
+#fin { text-align: center; }
+#fin .logo { position: absolute; left: 0; right: 0; top: 150px; }
+#fin .logo img { width: 210px; }
+#fin h1 { margin-top: 12px; font-size: 168px; line-height: 1; font-weight: 850; font-stretch: 125%; letter-spacing: -.045em; }
+#fin h2 { margin-top: 22px; font-size: 36px; font-weight: 500; color: #eee5d8; }
+#fin .liens { position: absolute; left: 0; right: 0; top: 668px; display: flex; justify-content: center; gap: 36px; }
+#fin .liens p { padding: 22px 44px 26px; border-radius: 28px; border: 1.5px solid #ffffff2e; background: #0a0d15c4; font-size: 44px; font-weight: 750; color: var(--or); }
+#fin .liens span { display: block; margin-bottom: 8px; font-size: 26px; font-weight: 550; color: #eee5d8; }
+#fin .offre { position: absolute; left: 0; right: 0; top: 862px; font-size: 32px; font-weight: 550; }
+#fin .mentions { position: absolute; left: 0; right: 0; bottom: 34px; font-size: 20px; line-height: 1.5; color: #e2d9cb; }
+#eclair { background: #fff3df; opacity: 0; }
+#noir { background: #000; opacity: 0; }

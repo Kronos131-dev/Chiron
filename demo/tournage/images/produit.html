@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Mona; src: url(../../../chiron-front/public/polices/mona-sans-v1.woff2); font-weight: 200 900; font-stretch: 75% 125%; }
+  body { margin: 0; width: 2000px; height: 1500px; overflow: hidden; font-family: Mona, sans-serif;
+    background: radial-gradient(circle at 30% 20%, #4d4338, #241d17 60%, #120e0b); }
+  .table { position: absolute; inset: 1020px -100px -100px; background: linear-gradient(#6d5a48, #35291f); filter: blur(6px); }
+  .pot { position: absolute; left: 390px; top: 90px; width: 1220px; height: 1330px; border-radius: 60px 60px 150px 150px;
+    background: linear-gradient(90deg, #b9b3a8, #fdfaf4 22%, #fffefb 55%, #d8d1c4 88%, #8f887c); box-shadow: 0 60px 90px #0009; }
+  .couvercle { position: absolute; left: -26px; right: -26px; top: -14px; height: 92px; border-radius: 46px;
+    background: linear-gradient(90deg, #23506f, #3f85b1 30%, #2f6e97 70%, #173a52); }
+  h1 { position: absolute; top: 116px; left: 0; right: 0; margin: 0; text-align: center; color: #1d4a68; font-size: 170px; font-stretch: 125%; font-weight: 900; letter-spacing: -.03em; }
+  .frise { position: absolute; top: 330px; left: 0; right: 0; height: 46px; background: repeating-linear-gradient(90deg, #2f6e97 0 30px, transparent 30px 60px); opacity: .7; }
+  p { position: absolute; top: 400px; left: 0; right: 0; margin: 0; text-align: center; color: #46606f; font-size: 56px; font-weight: 600; }
+  .etiquette { position: absolute; left: 190px; right: 190px; top: 540px; height: 560px; background: #fff; border-radius: 20px; }
+  canvas { position: absolute; left: 60px; top: 50px; width: 720px; height: 400px; image-rendering: pixelated; }
+  .chiffres { position: absolute; bottom: 28px; left: 0; right: 0; text-align: center; font-size: 62px; letter-spacing: .16em; color: #111; font-weight: 600; }
+</style>
+<div class="table"></div>
+<div class="pot"><div class="couvercle"></div><h1>SKYR</h1><div class="frise"></div><p>Laiterie du Pélion · nature · 450 g</p>
+  <div class="etiquette"><canvas width="95" height="1"></canvas><div class="chiffres"></div></div></div>
+<script>
+  const code = new URLSearchParams(location.search).get('code');
+  const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
+  const inverse = (motif) => motif.replace(/./g, (bit) => 1 - bit);
+  const G = L.map((motif) => [...inverse(motif)].reverse().join(''));
+  const PARITE = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'][code[0]];
+  const gauche = [...code.slice(1, 7)].map((c, rang) => (PARITE[rang] === 'L' ? L : G)[c]).join('');
+  const droite = [...code.slice(7)].map((c) => inverse(L[c])).join('');
+  const dessin = document.querySelector('canvas').getContext('2d');
+  [...`101${gauche}01010${droite}101`].forEach((bit, x) => { dessin.fillStyle = bit === '1' ? '#111' : '#fff'; dessin.fillRect(x, 0, 1, 1); });
+  document.querySelector('.chiffres').textContent = code;
+</script>

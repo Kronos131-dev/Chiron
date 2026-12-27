@@ -1,0 +1,36 @@
+# Réglages du compte de démonstration : tout appel extérieur part vers demo/simulateurs/serveur.mjs.
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5454/chiron_db
+  mail:
+    host: 127.0.0.1
+    port: 9
+
+langchain4j:
+  open-ai:
+    chat-model:
+      api-key: cle-de-demonstration
+      base-url: http://127.0.0.1:9191/modele
+      model-name: scenario
+
+chiron:
+  frontend-url: http://localhost:4200
+  visbody:
+    mailbox:
+      enabled: false
+  ia:
+    gemini:
+      cle: ""
+
+fitbit:
+  client-id: demonstration
+  client-secret: demonstration
+  redirect-uri: http://localhost:9090/api/fitbit/callback
+  authorize-url: http://localhost:9191/montre/autoriser
+  token-url: http://127.0.0.1:9191/montre/jeton
+  revoke-url: http://127.0.0.1:9191/montre/revoquer
+  api-base-url: http://127.0.0.1:9191/montre/api
+
+openfoodfacts:
+  fiches-url: http://127.0.0.1:9191/produits
+  recherche-url: http://127.0.0.1:9191/produits
