@@ -96,7 +96,7 @@ describe('Login', () => {
   });
 
   it.each([
-    [401, 'Pseudo ou mot de passe incorrect.'],
+    [401, 'Identifiant ou mot de passe incorrect.'],
     [0, 'Le serveur est injoignable. Vérifie ta connexion, puis réessaie.'],
     [500, 'Le serveur a répondu 500. Réessaie dans un instant.'],
   ])('explique un refus %i', (status, message) => {
@@ -114,9 +114,7 @@ describe('Login', () => {
     authService.register.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409 })));
     cliquer('Créer un compte');
     remplir('Le pseudo que tu veux', '  ');
-    remplir('Adresse email', 'zoe@test.fr');
     remplir('Mot de passe', 'secret');
-    remplir('Confirme', 'secret');
     cliquer('Créer mon compte');
     expect(alertes()).toEqual(['Écris ton pseudo.']);
 
@@ -124,9 +122,30 @@ describe('Login', () => {
     cliquer('Créer mon compte');
 
     expect(authService.register).toHaveBeenCalledWith(
-      expect.objectContaining({ username: 'zoe_m' }),
+      expect.objectContaining({ username: 'zoe_m', email: '' }),
     );
     expect(alertes()).toEqual(['Ce pseudo est déjà pris. Choisis-en un autre.']);
+  });
+
+  it('refuse une adresse email comme pseudo, que tous les athlètes verraient', () => {
+    cliquer('Créer un compte');
+    remplir('Le pseudo que tu veux', 'zoe@test.fr');
+    remplir('Mot de passe', 'secret');
+
+    cliquer('Créer mon compte');
+
+    expect(alertes()).toEqual([expect.stringContaining('ton email doit rester privé')]);
+    expect(authService.register).not.toHaveBeenCalled();
+  });
+
+  it('accepte une adresse email pour se connecter', () => {
+    authService.login.mockReturnValue(of({}));
+    remplir('Pseudo ou email', 'zoe@test.fr');
+    remplir('Mot de passe', 'secret');
+
+    cliquer('Se connecter');
+
+    expect(authService.login).toHaveBeenCalledWith({ username: 'zoe@test.fr', password: 'secret' });
   });
 
   it('ne révèle pas si une adresse a un compte', () => {

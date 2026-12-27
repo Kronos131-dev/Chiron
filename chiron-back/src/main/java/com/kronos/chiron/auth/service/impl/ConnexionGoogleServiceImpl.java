@@ -23,6 +23,7 @@ import com.kronos.chiron.auth.service.SecretUrl;
 import com.kronos.chiron.core.configuration.AdresseSite;
 import com.kronos.chiron.core.security.AdminRule;
 import com.kronos.chiron.security.JwtService;
+import com.kronos.chiron.utilisateur.model.Pseudo;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
@@ -104,7 +105,7 @@ public class ConnexionGoogleServiceImpl implements ConnexionGoogleService {
     @Override
     public AuthenticationResponse inscrire(InscriptionGoogleRequest demande) {
         IdentiteGoogle identite = identite(demande.preuve());
-        String pseudo = demande.username().strip();
+        String pseudo = Pseudo.exiger(demande.username());
         refuserSiDejaLie(identite);
         if (AdminRule.isOwnerUsername(pseudo) || utilisateurs.existsByUsernameIgnoreCase(pseudo)) {
             throw conflict("Ce pseudo est déjà pris");
@@ -132,7 +133,7 @@ public class ConnexionGoogleServiceImpl implements ConnexionGoogleService {
         IdentiteGoogle identite = identite(demande.preuve());
         AuthenticationResponse session = authentification
                 .authenticate(new AuthenticationRequest(demande.username(), demande.password()));
-        rattacherLeCompte(demande.username(), identite);
+        rattacherLeCompte(authentification.pseudoDe(demande.username()), identite);
         registre.fermer(demande.preuve().code());
         return session;
     }
@@ -188,7 +189,7 @@ public class ConnexionGoogleServiceImpl implements ConnexionGoogleService {
     }
 
     private String pseudoLibre(IdentiteGoogle identite) {
-        String souhait = identite.prenom() != null ? identite.prenom() : identite.email().split("@")[0];
+        String souhait = identite.prenom() != null ? identite.prenom() : PSEUDO_PAR_DEFAUT;
         String nettoye = souhait.replaceAll("[^\\p{L}\\p{N}._-]", "");
         String base = nettoye.isEmpty() ? PSEUDO_PAR_DEFAUT : nettoye;
         return Stream.concat(Stream.of(base), IntStream.range(2, ESSAIS_DE_PSEUDO).mapToObj(rang -> base + rang))

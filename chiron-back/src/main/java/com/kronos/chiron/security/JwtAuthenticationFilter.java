@@ -12,6 +12,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.TransactionException;
@@ -23,6 +24,7 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
+    private static final String CONNEXION = "/api/auth/";
 
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
@@ -82,6 +84,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 log.warn("JWT_FILTER {} BASE_INDISPONIBLE user={} : {}", path, username, e.getMessage());
                 response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
                 return;
+            } catch (UsernameNotFoundException e) {
+                log.warn("JWT_FILTER {} COMPTE_INTROUVABLE", path);
+                // WHY: un compte renommé ou supprimé garde un jeton valable trente jours. L'application ne
+                // propose de se reconnecter que sur un 401 : le 403 habituel la laisserait bloquée.
+                if (!request.getRequestURI().startsWith(CONNEXION)) {
+                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+                    return;
+                }
             } catch (Exception e) {
                 log.warn("JWT_FILTER {} LOAD_USER_FAILED user={} : {}", path, username,
                         e.getClass().getSimpleName() + " " + e.getMessage());

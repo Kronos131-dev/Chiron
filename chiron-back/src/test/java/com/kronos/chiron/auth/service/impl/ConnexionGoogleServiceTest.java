@@ -79,6 +79,7 @@ class ConnexionGoogleServiceTest {
         when(google.adresseDeConnexion(anyString(), anyString())).thenAnswer(appel -> appel.getArgument(0));
         when(google.identifier(eq("code-google"), anyString())).thenReturn(ZOE);
         when(jwtService.generateToken(any())).thenReturn("jwt");
+        when(authentification.pseudoDe(anyString())).thenAnswer(appel -> appel.getArgument(0));
         when(utilisateurs.save(any())).thenAnswer(appel -> appel.getArgument(0));
         service = new ConnexionGoogleServiceImpl(google, new RegistreGoogle(clock), utilisateurs, authentification,
                 jwtService);
@@ -287,5 +288,33 @@ class ConnexionGoogleServiceTest {
         service.delier("zoe");
 
         assertThat(compte.getGoogleId()).isNull();
+    }
+
+    @Test
+    void ouvrirSession_sansPrenom_neProposeRienQuiVienneDeLEmail() {
+        when(google.identifier(eq("code-google"), anyString()))
+                .thenReturn(new IdentiteGoogle("42", "zoe.martin@test.fr", true, null, null));
+
+        assertThat(service.ouvrirSession(preuve()).inscription().pseudoPropose()).isEqualTo("Athlete");
+    }
+
+    @Test
+    void inscrire_pseudoEmail_estRefuse() {
+        PreuveGoogleRequest preuve = preuve();
+
+        refuse(HttpStatus.BAD_REQUEST,
+                () -> service.inscrire(new InscriptionGoogleRequest(preuve, "zoe@test.fr")));
+        verify(utilisateurs, never()).save(any());
+    }
+
+    @Test
+    void rattacher_avecLEmail_lieLeCompteDeCetteAdresse() {
+        Utilisateur compte = compte("hash");
+        when(authentification.pseudoDe("zoe@test.fr")).thenReturn("zoe");
+        when(authentification.authenticate(any())).thenReturn(new AuthenticationResponse("jwt-zoe"));
+
+        service.rattacher(new RattachementGoogleRequest(preuve(), "zoe@test.fr", "secret"));
+
+        assertThat(compte.getGoogleId()).isEqualTo("42");
     }
 }

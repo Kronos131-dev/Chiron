@@ -6,7 +6,6 @@ import {
   FormGroup,
   FormsModule,
   ReactiveFormsModule,
-  ValidationErrors,
   Validators,
 } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -16,6 +15,7 @@ import { AuthService } from '../../service/auth.service';
 import { ChironApi } from '../../service/chiron-api';
 import { I18nService } from '../../service/i18n.service';
 import { TranslatePipe } from '../../service/translate.pipe';
+import { ressembleAUnEmail } from '../../util/pseudo';
 import { BoutonGoogle } from '../shared/bouton-google/bouton-google';
 import { LiensLegaux } from '../shared/liens-legaux/liens-legaux';
 import { SceneConnexion } from '../shared/scene-connexion/scene-connexion';
@@ -28,11 +28,6 @@ export type ModeDeConnexion = 'connexion' | 'inscription' | 'oubli';
 const DELAI_MAX_MS = 20_000;
 const ARDEUR_AU_REPOS = 0.3;
 const ARDEUR_PRETE = 0.8;
-
-function memesMotsDePasse(groupe: AbstractControl): ValidationErrors | null {
-  const { password, confirmPassword } = groupe.value;
-  return password === confirmPassword ? null : { differents: true };
-}
 
 @Component({
   selector: 'app-login',
@@ -64,21 +59,14 @@ export class Login implements OnInit {
     password: new FormControl('', { nonNullable: true, validators: Validators.required }),
   });
 
-  protected readonly inscription = new FormGroup(
-    {
-      username: new FormControl('', {
-        nonNullable: true,
-        validators: [Validators.required, Validators.pattern(/\S/)],
-      }),
-      email: new FormControl('', {
-        nonNullable: true,
-        validators: [Validators.required, Validators.email],
-      }),
-      password: new FormControl('', { nonNullable: true, validators: Validators.required }),
-      confirmPassword: new FormControl('', { nonNullable: true }),
-    },
-    { validators: memesMotsDePasse },
-  );
+  protected readonly inscription = new FormGroup({
+    username: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(/^[^@]*[^\s@][^@]*$/)],
+    }),
+    password: new FormControl('', { nonNullable: true, validators: Validators.required }),
+    email: new FormControl('', { nonNullable: true, validators: Validators.email }),
+  });
 
   protected readonly oubli = new FormControl('', {
     nonNullable: true,
@@ -96,14 +84,12 @@ export class Login implements OnInit {
     if (!this.tentative()) return {} as Record<string, string>;
     const { username, password } =
       this.mode() === 'inscription' ? this.inscription.controls : this.connexion.controls;
-    const { email, confirmPassword } = this.inscription.controls;
+    const { email } = this.inscription.controls;
     const adresse = this.mode() === 'oubli' ? this.oubli : email;
     return {
-      username: username.valid ? '' : this.i18n.t('login.usernameRequired'),
+      username: username.valid ? '' : this.i18n.t(this.manqueDePseudo(username.value)),
       password: password.valid ? '' : this.i18n.t('login.passwordRequired'),
       email: adresse.valid ? '' : this.i18n.t('login.emailInvalid'),
-      confirmPassword:
-        confirmPassword.value === password.value ? '' : this.i18n.t('login.passwordMismatch'),
     } as Record<string, string>;
   });
 
@@ -124,6 +110,10 @@ export class Login implements OnInit {
 
   ngOnInit(): void {
     if (this.oubliDemande()) this.mode.set('oubli');
+  }
+
+  private manqueDePseudo(saisie: string): string {
+    return ressembleAUnEmail(saisie) ? 'login.usernameEmail' : 'login.usernameRequired';
   }
 
   private champsDuMode(): AbstractControl[] {

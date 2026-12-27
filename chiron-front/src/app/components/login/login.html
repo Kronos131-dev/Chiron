@@ -49,9 +49,6 @@
             spellcheck="false"
           />
         </app-champ>
-        <app-champ [libelle]="'login.emailLabel' | t" [erreur]="manques()['email']">
-          <input appSaisie type="email" formControlName="email" autocomplete="email" />
-        </app-champ>
         <app-champ
           [libelle]="'login.password' | t"
           [erreur]="manques()['password']"
@@ -60,11 +57,11 @@
           <input appSaisie formControlName="password" autocomplete="new-password" />
         </app-champ>
         <app-champ
-          [libelle]="'login.confirmPassword' | t"
-          [erreur]="manques()['confirmPassword']"
-          [secret]="true"
+          [libelle]="'login.emailFacultatif' | t"
+          [aide]="'login.emailAide' | t"
+          [erreur]="manques()['email']"
         >
-          <input appSaisie formControlName="confirmPassword" autocomplete="new-password" />
+          <input appSaisie type="email" formControlName="email" autocomplete="email" />
         </app-champ>
         @if (erreur()) {
           <p role="alert" class="font-medium text-erreur">{{ erreur() }}</p>
@@ -91,7 +88,7 @@
         {{ 'login.title.login' | t }}
       </h1>
       <form class="space-y-5" novalidate [formGroup]="connexion" (ngSubmit)="envoyer()">
-        <app-champ [libelle]="'login.username' | t" [erreur]="manques()['username']">
+        <app-champ [libelle]="'login.identifiant' | t" [erreur]="manques()['username']">
           <input
             appSaisie
             type="text"

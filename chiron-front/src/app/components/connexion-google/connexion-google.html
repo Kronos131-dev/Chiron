@@ -58,7 +58,7 @@
         }}
       </p>
       <form class="mt-6 space-y-5" novalidate (ngSubmit)="rattacher()">
-        <app-champ [libelle]="'login.username' | t" [erreur]="manquePseudo()">
+        <app-champ [libelle]="'login.identifiant' | t" [erreur]="manquePseudo()">
           <input
             appSaisie
             type="text"

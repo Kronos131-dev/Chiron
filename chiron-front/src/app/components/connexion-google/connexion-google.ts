@@ -9,6 +9,7 @@ import { ConnexionGoogleService, DemandeGoogle } from '../../service/connexion-g
 import { I18nService } from '../../service/i18n.service';
 import { NotificationService } from '../../service/notification.service';
 import { TranslatePipe } from '../../service/translate.pipe';
+import { ressembleAUnEmail } from '../../util/pseudo';
 import { LiensLegaux } from '../shared/liens-legaux/liens-legaux';
 import { SceneConnexion } from '../shared/scene-connexion/scene-connexion';
 import { Bouton } from '../ui/bouton/bouton';
@@ -48,9 +49,12 @@ export class ConnexionGoogle implements OnInit {
   private readonly tentative = signal(false);
   private demande: DemandeGoogle | null = null;
 
-  protected readonly manquePseudo = computed(() =>
-    this.tentative() && !this.pseudo().trim() ? this.i18n.t('login.usernameRequired') : '',
-  );
+  protected readonly manquePseudo = computed(() => {
+    if (!this.tentative()) return '';
+    if (!this.pseudo().trim()) return this.i18n.t('login.usernameRequired');
+    const email = this.etape() === 'inscription' && ressembleAUnEmail(this.pseudo());
+    return email ? this.i18n.t('login.usernameEmail') : '';
+  });
   protected readonly manqueMotDePasse = computed(() =>
     this.tentative() && !this.motDePasse() ? this.i18n.t('login.passwordRequired') : '',
   );

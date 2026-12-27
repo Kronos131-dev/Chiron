@@ -14,6 +14,7 @@ import com.kronos.chiron.auth.service.EmailService;
 
 import com.kronos.chiron.auth.model.PasswordResetToken;
 import com.kronos.chiron.utilisateur.dto.ReposPrefsDto;
+import com.kronos.chiron.utilisateur.model.Pseudo;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.auth.persistence.PasswordResetTokenRepository;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
@@ -110,15 +111,16 @@ public class SettingsServiceImpl implements SettingsService {
     public String changeUsername(String username, String newUsername) {
         Utilisateur user = utilisateurRepository.findByUsername(username)
                 .orElseThrow(() -> notFound("Utilisateur introuvable"));
-        if (AdminRule.isOwnerUsername(newUsername) && !AdminRule.isAdminOrOwner(user)) {
+        String pseudo = Pseudo.exiger(newUsername);
+        if (AdminRule.isOwnerUsername(pseudo) && !AdminRule.isAdminOrOwner(user)) {
             throw conflict("Ce pseudo est déjà pris");
         }
-        utilisateurRepository.findByUsernameIgnoreCase(newUsername)
+        utilisateurRepository.findByUsernameIgnoreCase(pseudo)
                 .filter(existing -> !existing.getId().equals(user.getId()))
                 .ifPresent(__ -> {
                     throw conflict("Ce pseudo est déjà pris");
                 });
-        user.setUsername(newUsername);
+        user.setUsername(pseudo);
         utilisateurRepository.save(user);
         return jwtService.generateToken(user);
     }

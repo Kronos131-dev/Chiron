@@ -367,4 +367,14 @@ class SettingsServiceTest {
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
         verify(utilisateurRepository, never()).save(any());
     }
+
+    @Test
+    void changeUsername_adresseEmail_estRefusee() {
+        givenUserExists();
+
+        assertThatThrownBy(() -> settingsService.changeUsername(USERNAME, "achille@troie.gr"))
+                .isInstanceOfSatisfying(ErrorResponseException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        verify(utilisateurRepository, never()).save(any());
+    }
 }

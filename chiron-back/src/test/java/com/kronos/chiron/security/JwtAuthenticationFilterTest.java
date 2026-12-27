@@ -64,7 +64,18 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
-    void filter_deletedAccount_continuesWithoutIdentity() throws Exception {
+    void filter_deletedOrRenamedAccount_asksToSignInAgain() throws Exception {
+        when(comptes.loadUserByUsername("athlete")).thenThrow(new UsernameNotFoundException("parti"));
+
+        new JwtAuthenticationFilter(jetons, comptes).doFilter(demande, reponse, suite);
+
+        assertThat(reponse.getStatus()).isEqualTo(401);
+        assertThat(suite.getRequest()).isNull();
+    }
+
+    @Test
+    void filter_deletedAccountOnSignIn_continuesWithoutIdentity() throws Exception {
+        demande.setRequestURI("/api/auth/authenticate");
         when(comptes.loadUserByUsername("athlete")).thenThrow(new UsernameNotFoundException("parti"));
 
         new JwtAuthenticationFilter(jetons, comptes).doFilter(demande, reponse, suite);

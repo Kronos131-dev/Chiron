@@ -10,6 +10,7 @@ import { I18nService, Lang } from '../../service/i18n.service';
 import { NotificationService } from '../../service/notification.service';
 import { estNatif, ouvrirDansUnOnglet } from '../../service/plateforme';
 import { ChironCourse } from '../../service/chiron-course.plugin';
+import { ressembleAUnEmail } from '../../util/pseudo';
 import { AccordSante } from '../shared/accord-sante/accord-sante';
 import { BoutonGoogle } from '../shared/bouton-google/bouton-google';
 import { ChoixDeconnexion, DeconnexionSante } from '../shared/deconnexion-sante/deconnexion-sante';
@@ -218,13 +219,18 @@ export class Settings implements OnInit, OnDestroy {
   }
 
   onChangeUsername() {
-    this.isLoading.set(true);
     this.clearFeedback();
-    this.chironApi.changeUsername({ newUsername: this.newUsername }).subscribe({
+    const pseudo = this.newUsername.trim();
+    if (!pseudo || ressembleAUnEmail(pseudo)) {
+      this.errorMessage.set(this.i18n.t(pseudo ? 'login.usernameEmail' : 'login.usernameRequired'));
+      return;
+    }
+    this.isLoading.set(true);
+    this.chironApi.changeUsername({ newUsername: pseudo }).subscribe({
       next: (res) => {
         this.isLoading.set(false);
         this.authService.saveToken(res.token);
-        this.username = this.newUsername;
+        this.username = pseudo;
         this.successMessage.set(this.i18n.t('settings.username.updated'));
       },
       error: (err) => {

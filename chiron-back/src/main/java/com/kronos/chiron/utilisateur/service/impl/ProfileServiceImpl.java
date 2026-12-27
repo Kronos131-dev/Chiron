@@ -1,5 +1,6 @@
 package com.kronos.chiron.utilisateur.service.impl;
 
+import com.kronos.chiron.utilisateur.service.PhotosAnonymes;
 import com.kronos.chiron.utilisateur.service.ProfileService;
 
 import java.time.Clock;
@@ -39,7 +40,6 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -225,7 +225,7 @@ public class ProfileServiceImpl implements ProfileService {
                 Files.createDirectories(uploadPath);
             }
 
-            String fileName = username + "_" + UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
+            String fileName = PhotosAnonymes.nouveauNom(file.getOriginalFilename());
             Path filePath = uploadPath.resolve(fileName);
 
             Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);

@@ -35,6 +35,7 @@ public class Utilisateur implements UserDetails {
     @Column(unique = true, nullable = false)
     private String username;
 
+    @JsonIgnore
     private String password;
 
     @Column(name = "icon")
@@ -54,6 +55,7 @@ public class Utilisateur implements UserDetails {
     private Role role = Role.USER;
 
     @Column(unique = true)
+    @JsonIgnore
     private String email;
 
     @Column(name = "prenom", length = 100)

@@ -23,6 +23,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.ErrorResponseException;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -141,5 +142,53 @@ class AuthenticationServiceTest {
         authenticationService.authenticate(new AuthenticationRequest("normaluser", "pass"));
 
         verify(repository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"alice@test.com", "@alice", " ", ""})
+    void register_pseudoVideOuEmail_estRefuse(String pseudo) {
+        assertThatThrownBy(() -> authenticationService.register(new RegisterRequest(pseudo, null, "pass")))
+                .isInstanceOfSatisfying(ErrorResponseException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void register_sansEmail_creeLeCompteAvecUnEmailNul() {
+        authenticationService.register(new RegisterRequest(" alice ", "  ", "pass"));
+
+        verify(repository).save(argThat(user -> user.getEmail() == null && user.getUsername().equals("alice")));
+    }
+
+    @Test
+    void register_emailDejaPris_estRefuse() {
+        when(repository.existsByEmailIgnoreCase("alice@test.com")).thenReturn(true);
+
+        assertThatThrownBy(
+                () -> authenticationService.register(new RegisterRequest("alice", "alice@test.com", "pass")))
+                .isInstanceOfSatisfying(ErrorResponseException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void authenticate_avecLEmail_ouvreLeCompteDeCetteAdresse() {
+        Utilisateur user = Utilisateur.builder().username("Athlete7").role(Role.USER).build();
+        when(repository.findAllByEmailIgnoreCase("Dave@test.com")).thenReturn(List.of(user));
+        when(repository.findByUsername("Athlete7")).thenReturn(Optional.of(user));
+
+        assertThat(authenticationService.authenticate(new AuthenticationRequest("Dave@test.com ", "pass")).token())
+                .isEqualTo("fake-token");
+        verify(authenticationManager).authenticate(new UsernamePasswordAuthenticationToken("Athlete7", "pass"));
+    }
+
+    @Test
+    void pseudoDe_emailPartageParDeuxComptes_neChoisitPas() {
+        when(repository.findAllByEmailIgnoreCase("dave@test.com"))
+                .thenReturn(List.of(new Utilisateur(), new Utilisateur()));
+
+        assertThat(authenticationService.pseudoDe("dave@test.com")).isEqualTo("dave@test.com");
     }
 }

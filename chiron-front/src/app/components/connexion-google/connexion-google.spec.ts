@@ -113,6 +113,10 @@ describe('ConnexionGoogle', () => {
     cliquer('Créer mon compte');
     expect(texte()).toContain('Écris ton pseudo.');
     expect(chironApi.inscrireAvecGoogle).not.toHaveBeenCalled();
+    saisir('pseudo', 'zoe@test.fr');
+    cliquer('Créer mon compte');
+    expect(texte()).toContain('ton email doit rester privé');
+    expect(chironApi.inscrireAvecGoogle).not.toHaveBeenCalled();
     saisir('pseudo', 'Zoé');
     cliquer('Créer mon compte');
     expect(texte()).toContain('Ce pseudo est déjà pris');
@@ -138,7 +142,7 @@ describe('ConnexionGoogle', () => {
     saisir('motDePasse', 'faux');
     cliquer('Lier et me connecter');
 
-    expect(texte()).toContain('Pseudo ou mot de passe incorrect');
+    expect(texte()).toContain('Identifiant ou mot de passe incorrect');
     expect(authService.saveToken).not.toHaveBeenCalled();
   });
 
