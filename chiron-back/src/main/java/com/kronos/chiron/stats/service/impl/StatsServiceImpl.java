@@ -286,16 +286,18 @@ public class StatsServiceImpl implements StatsService {
             if (s.getStartTime() == null) continue;
             double chargeMax = 0, e1rm = 0, volume = 0;
             boolean found = false;
+            Long salleId = null;
             for (Exercice e : s.getExercices()) {
                 if (e.getNom() == null || !cibles.contains(identite(e))) continue;
                 found = true;
+                if (Soulevement.changeSelonLaSalle(e)) salleId = s.getSalleId();
                 chargeMax = Math.max(chargeMax, Soulevement.meilleur(e, reference, Serie::getPoids));
                 e1rm = Math.max(e1rm, Soulevement.meilleur1Rm(e, reference));
                 volume += Soulevement.tonnage(e);
             }
             if (found) {
                 points.add(new ExerciseProgressPointDto(
-                        s.getStartTime().toLocalDate(), round1(chargeMax), round1(e1rm), round1(volume)));
+                        s.getStartTime().toLocalDate(), round1(chargeMax), round1(e1rm), round1(volume), salleId));
             }
         }
         return points;

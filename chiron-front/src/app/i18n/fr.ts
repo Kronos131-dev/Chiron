@@ -996,6 +996,8 @@ export const fr: Record<string, string> = {
   'stats.notEnoughWellbeing':
     'Pas assez de données. Note ton état quotidien pour suivre ta forme ici.',
   // Chart dataset labels
+  'stats.parSalle': 'Une ligne par salle : la même machine n’y pèse pas pareil.',
+  'stats.autresSeances': 'Autres séances',
   'stats.chart.e1rm': '1RM estimé (kg)',
   'stats.chart.maxLoad': 'Charge max (kg)',
   'stats.chart.volumeKg': 'Volume (kg)',

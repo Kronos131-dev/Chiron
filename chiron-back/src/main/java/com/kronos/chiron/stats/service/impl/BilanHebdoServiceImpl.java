@@ -138,11 +138,12 @@ public class BilanHebdoServiceImpl implements BilanHebdoService {
     }
 
     // WHY: la toute première fois sur un exercice n'est pas un record, sinon chaque nouveauté en serait un.
+    // Une machine découverte dans une autre salle est une première fois, elle aussi.
     private Map<LocalDate, List<Record>> records(String username, List<Seance> chronologiques, LocalDate debut) {
-        Set<Long> pratiques = chronologiques.stream().flatMap(s -> s.getExercices().stream())
-                .filter(e -> e.getDefinition() != null).map(e -> e.getDefinition().getId()).collect(toSet());
+        List<Exercice> pratiques = chronologiques.stream().flatMap(s -> s.getExercices().stream())
+                .filter(e -> e.getDefinition() != null).toList();
         if (pratiques.isEmpty()) return Map.of();
-        Map<Long, Double> sommets = sommetsAvant(username, pratiques, debut);
+        Map<Terrain, Double> sommets = sommetsAvant(username, pratiques, debut);
         Map<LocalDate, Map<Long, Record>> battus = new HashMap<>();
         for (Seance seance : chronologiques) {
             for (Exercice exercice : seance.getExercices()) {
@@ -150,10 +151,12 @@ public class BilanHebdoServiceImpl implements BilanHebdoService {
                 Sommet sommet = ProgressionExercice.record(List.of(exercice)).orElse(null);
                 if (sommet == null) continue;
                 Long id = exercice.getDefinition().getId();
+                Terrain terrain = new Terrain(id,
+                        Soulevement.changeSelonLaSalle(exercice) ? seance.getSalleId() : null);
                 double effort = sommet.unRepMax() * Soulevement.facteur(exercice);
-                Double ancien = sommets.get(id);
+                Double ancien = sommets.get(terrain);
                 if (ancien != null && effort <= ancien) continue;
-                sommets.put(id, effort);
+                sommets.put(terrain, effort);
                 if (ancien == null) continue;
                 battus.computeIfAbsent(lundi(seance.getStartTime().toLocalDate()), l -> new LinkedHashMap<>())
                         .put(id, new Record(EcritureSeance.nom(exercice), sommet.serie().getNombreReps(),
@@ -164,13 +167,23 @@ public class BilanHebdoServiceImpl implements BilanHebdoService {
                 .collect(toMap(Map.Entry::getKey, e -> List.copyOf(e.getValue().values())));
     }
 
-    private Map<Long, Double> sommetsAvant(String username, Set<Long> pratiques, LocalDate debut) {
-        Map<Long, Double> sommets = new HashMap<>();
-        passages.findMeilleuresSeries(username, pratiques, debut.atStartOfDay()).stream()
+    private Map<Terrain, Double> sommetsAvant(String username, List<Exercice> pratiques, LocalDate debut) {
+        Set<Long> definitions = pratiques.stream().map(e -> e.getDefinition().getId()).collect(toSet());
+        Set<Long> propresALaSalle = pratiques.stream().filter(Soulevement::changeSelonLaSalle)
+                .map(e -> e.getDefinition().getId()).collect(toSet());
+        Map<Terrain, Double> sommets = new HashMap<>();
+        passages.findMeilleuresSeries(username, definitions, debut.atStartOfDay()).stream()
                 .filter(s -> s.getCharges() > 0)
-                .forEach(s -> sommets.merge(s.getDefinitionId(), Soulevement.unRepMax(s.getPoids(), s.getReps())
-                        * Soulevement.facteur(s.getCharges(), s.isUnilateral()), Math::max));
+                .forEach(s -> sommets.merge(
+                        new Terrain(s.getDefinitionId(),
+                                propresALaSalle.contains(s.getDefinitionId()) ? s.getSalleId() : null),
+                        Soulevement.unRepMax(s.getPoids(), s.getReps())
+                                * Soulevement.facteur(s.getCharges(), s.isUnilateral()),
+                        Math::max));
         return sommets;
+    }
+
+    private record Terrain(Long definitionId, Long salleId) {
     }
 
     private static Nutrition nutrition(List<BilanDuJourDto> jours) {

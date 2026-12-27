@@ -44,7 +44,8 @@ class GuideTools implements Outillage {
                         par les Programmes.
                         La salle s'affiche sous le titre, et se change d'un geste. Sur une machine ou une poulie, tes dernières charges \
                         sont celles de cette salle, avec ton mieux toutes salles à côté. Mes salles, dans les réglages, garde les \
-                        exercices faisables dans chacune et le repère de chaque machine.""");
+                        exercices faisables dans chacune et le repère de chaque machine. Les courbes, les records et les exports \
+                        séparent aussi les salles pour ces machines.""");
 
         GUIDES.put(Partie.ANNALES,
                 "Les Annales (icône livre dans le menu) regroupent toutes tes séances réellement effectuées,\n" +

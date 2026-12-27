@@ -258,6 +258,23 @@ class StatsServiceTest {
     }
 
     @Test
+    void getExerciseProgress_machine_saysWhichGymEachLoadComesFrom() {
+        LocalDateTime jour = mondayOfCurrentWeek().atTime(10, 0);
+        Exercice presse = exercice("Presse", false, TypeEquipement.MACHINE, serie(120, 8));
+        presse.getDefinition().setId(1L);
+        Exercice squat = exercice("Squat", false, TypeEquipement.BARRE, serie(90, 5));
+        squat.getDefinition().setId(2L);
+        Seance auBureau = seance(jour, jour.plusHours(1), presse, squat);
+        auBureau.setSalleId(7L);
+        givenSessions(auBureau);
+
+        assertThat(statsService.getExerciseProgress(USERNAME, "Presse"))
+                .extracting(ExerciseProgressPointDto::salleId).containsExactly(7L);
+        assertThat(statsService.getExerciseProgress(USERNAME, "Squat"))
+                .extracting(ExerciseProgressPointDto::salleId).containsOnlyNulls();
+    }
+
+    @Test
     void getOverview_sessionInPreviousWeek_excludedFromWeeklyTonnage() {
         LocalDateTime lastWeek = mondayOfCurrentWeek().minusWeeks(1).atTime(10, 0);
         givenSessions(seance(lastWeek, lastWeek.plusHours(1),

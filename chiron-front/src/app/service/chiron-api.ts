@@ -1468,6 +1468,7 @@ export interface ExerciseProgressPoint {
   chargeMax: number;
   e1rm: number;
   volume: number;
+  salleId?: number | null;
 }
 
 export interface NutritionPoint {

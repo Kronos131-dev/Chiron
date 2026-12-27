@@ -4,6 +4,8 @@ public interface MeilleureSerie {
 
     Long getDefinitionId();
 
+    Long getSalleId();
+
     int getCharges();
 
     boolean isUnilateral();

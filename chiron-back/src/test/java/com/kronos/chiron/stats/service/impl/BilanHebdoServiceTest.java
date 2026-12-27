@@ -2,6 +2,7 @@ package com.kronos.chiron.stats.service.impl;
 
 import com.kronos.chiron.exercice.model.ExerciceDefinition;
 import com.kronos.chiron.exercice.model.MuscleGroup;
+import com.kronos.chiron.exercice.model.TypeEquipement;
 import com.kronos.chiron.journalier.dto.EtatDuJourDto;
 import com.kronos.chiron.journalier.service.RecoveryService;
 import com.kronos.chiron.nutrition.dto.BilanDuJourDto;
@@ -44,6 +45,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -53,6 +55,11 @@ class BilanHebdoServiceTest {
     private static final LocalDate JEUDI_SUIVANT = LocalDate.of(2026, 12, 24);
     private static final ExerciceDefinition SQUAT = ExerciceDefinition.builder().id(3L).nomFr("Squat")
             .musclePrincipal(MuscleGroup.QUADRICEPS).musclesSecondaires(List.of(MuscleGroup.FESSIERS)).build();
+    private static final ExerciceDefinition PRESSE = ExerciceDefinition.builder().id(4L).nomFr("Presse")
+            .typeEquipement(TypeEquipement.MACHINE).musclePrincipal(MuscleGroup.QUADRICEPS)
+            .musclesSecondaires(List.of()).build();
+    private static final Long BASIC = 1L;
+    private static final Long BUREAU = 2L;
 
     @Mock
     private SeanceRepository seances;
@@ -117,6 +124,29 @@ class BilanHebdoServiceTest {
                 .thenReturn(List.of(ancienne));
 
         assertThat(deuxSemaines()).allSatisfy(s -> assertThat(s.entrainement().records()).isEmpty());
+    }
+
+    @Test
+    void semaines_machineInAnotherGym_isJudgedAgainstThatGymAlone() {
+        faites(dans(BUREAU, seance(JEUDI_SUIVANT, presse(130))), dans(BUREAU, seance(LUNDI.plusWeeks(1), presse(120))),
+                dans(BASIC, seance(LUNDI, presse(180))));
+
+        List<BilanHebdoDto> semaines = deuxSemaines();
+
+        assertThat(semaines.getFirst().entrainement().records()).isEmpty();
+        assertThat(semaines.getLast().entrainement().records()).containsExactly(new Record("Presse", 8, 130));
+    }
+
+    @Test
+    void semaines_heavierElsewhereBeforeThePeriod_doesNotHideTheRecordHere() {
+        faites(dans(BUREAU, seance(LUNDI, presse(130), squat(8, 90))));
+        MeilleureSerie presseChezBasic = ancienne(4L, BASIC, 180);
+        MeilleureSerie presseAuBureau = ancienne(4L, BUREAU, 120);
+        MeilleureSerie squatChezBasic = ancienne(3L, BASIC, 100);
+        when(passages.findMeilleuresSeries("athlete", Set.of(3L, 4L), LUNDI.atStartOfDay()))
+                .thenReturn(List.of(presseChezBasic, presseAuBureau, squatChezBasic));
+
+        assertThat(deuxSemaines().getFirst().entrainement().records()).containsExactly(new Record("Presse", 8, 130));
     }
 
     @Test
@@ -198,6 +228,26 @@ class BilanHebdoServiceTest {
     private static Seance seance(LocalDate jour, Exercice... exercices) {
         return Seance.builder().startTime(jour.atTime(18, 0)).endTime(jour.atTime(19, 0))
                 .exercices(List.of(exercices)).build();
+    }
+
+    private static Seance dans(Long salle, Seance seance) {
+        seance.setSalleId(salle);
+        return seance;
+    }
+
+    private static MeilleureSerie ancienne(Long definition, Long salle, double poids) {
+        MeilleureSerie serie = mock(MeilleureSerie.class, withSettings().strictness(Strictness.LENIENT));
+        when(serie.getDefinitionId()).thenReturn(definition);
+        when(serie.getSalleId()).thenReturn(salle);
+        when(serie.getCharges()).thenReturn(1);
+        when(serie.getReps()).thenReturn(8);
+        when(serie.getPoids()).thenReturn(poids);
+        return serie;
+    }
+
+    private static Exercice presse(double poids) {
+        return Exercice.builder().nom("Presse").definition(PRESSE)
+                .series(List.of(Serie.builder().nombreReps(8).poids(poids).build())).build();
     }
 
     private static Exercice squat(int reps, double poids) {

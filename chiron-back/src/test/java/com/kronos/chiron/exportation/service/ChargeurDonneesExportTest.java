@@ -1,6 +1,8 @@
 package com.kronos.chiron.exportation.service;
 
 import com.kronos.chiron.exercice.model.ExerciceDefinition;
+import com.kronos.chiron.exercice.model.TypeEquipement;
+import com.kronos.chiron.salle.service.SalleService;
 import com.kronos.chiron.seance.model.CardioType;
 import com.kronos.chiron.seance.model.Degressif;
 import com.kronos.chiron.seance.model.Exercice;
@@ -50,6 +52,8 @@ class ChargeurDonneesExportTest {
     private SeanceRepository seanceRepository;
     @Mock
     private RattachementParTitre rattachementParTitre;
+    @Mock
+    private SalleService salles;
 
     private ChargeurDonneesExport chargeur;
     private Utilisateur alice;
@@ -57,7 +61,7 @@ class ChargeurDonneesExportTest {
 
     @BeforeEach
     void setUp() {
-        chargeur = new ChargeurDonneesExport(seanceRepository, rattachementParTitre, CLOCK);
+        chargeur = new ChargeurDonneesExport(seanceRepository, rattachementParTitre, salles, CLOCK);
         alice = Utilisateur.builder().id(1L).username("alice").build();
         export = ExportProgramme.builder().id(9L).utilisateur(alice).nom("Programme").build();
         when(seanceRepository.findAllById(anyCollection())).thenReturn(List.of());
@@ -129,6 +133,55 @@ class ChargeurDonneesExportTest {
         assertThat(onglet.titre()).isEqualTo("Séance 5");
         assertThat(onglet.ordreExercices()).containsExactly("d1", "d2");
         assertThat(onglet.seances()).extracting(s -> s.id()).containsExactly(22L, 21L);
+    }
+
+    private Seance dans(Long salleId, Seance seance) {
+        seance.setSalleId(salleId);
+        return seance;
+    }
+
+    private Exercice sur(TypeEquipement materiel, long id, double poids) {
+        ExerciceDefinition fiche = definition(id, null, null);
+        fiche.setTypeEquipement(materiel);
+        return exercice(materiel == TypeEquipement.MACHINE ? "Presse" : "Squat", (int) id, fiche, serie(poids, 8));
+    }
+
+    @Test
+    void charger_uneMachineFaiteDansDeuxSallesAUneLigneParSalle() {
+        lierModele(5L, 0);
+        when(salles.noms(1L)).thenReturn(Map.of(4L, "Basic-Fit", 7L, "Bureau"));
+        when(seanceRepository.findAllById(anyCollection())).thenReturn(List.of(seance(5L, false, null, 1,
+                sur(TypeEquipement.BARRE, 1, 0), sur(TypeEquipement.MACHINE, 2, 0))));
+        when(seanceRepository.findCompletesParModele(anyCollection())).thenReturn(List.of(
+                dans(4L, seance(21L, true, 5L, 6, sur(TypeEquipement.BARRE, 1, 90),
+                        sur(TypeEquipement.MACHINE, 2, 170))),
+                dans(7L, seance(22L, true, 5L, 13, sur(TypeEquipement.BARRE, 1, 95),
+                        sur(TypeEquipement.MACHINE, 2, 120))),
+                seance(23L, true, 5L, 20, sur(TypeEquipement.MACHINE, 2, 150))));
+
+        ModeleDonnees onglet = chargeur.charger(export).modeles().get(0);
+
+        assertThat(onglet.ordreExercices()).containsExactly("d1", "d2@4", "d2@7", "d2");
+        assertThat(onglet.seances()).extracting(s -> s.exercices().stream().map(e -> e.nom()).toList())
+                .containsExactly(List.of("Squat", "Presse, Basic-Fit"), List.of("Squat", "Presse, Bureau"),
+                        List.of("Presse"));
+    }
+
+    @Test
+    void charger_uneSeuleSalleConnueGardeUneSeuleLigne() {
+        lierModele(5L, 0);
+        when(salles.noms(1L)).thenReturn(Map.of(4L, "Basic-Fit"));
+        when(seanceRepository.findAllById(anyCollection()))
+                .thenReturn(List.of(seance(5L, false, null, 1, sur(TypeEquipement.MACHINE, 2, 0))));
+        when(seanceRepository.findCompletesParModele(anyCollection())).thenReturn(List.of(
+                dans(4L, seance(21L, true, 5L, 6, sur(TypeEquipement.MACHINE, 2, 170))),
+                seance(22L, true, 5L, 13, sur(TypeEquipement.MACHINE, 2, 150))));
+
+        ModeleDonnees onglet = chargeur.charger(export).modeles().get(0);
+
+        assertThat(onglet.ordreExercices()).containsExactly("d2");
+        assertThat(onglet.seances()).allSatisfy(
+                s -> assertThat(s.exercices()).extracting(e -> e.nom()).containsExactly("Presse"));
     }
 
     @Test

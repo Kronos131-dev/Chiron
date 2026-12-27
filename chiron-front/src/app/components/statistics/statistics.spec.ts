@@ -14,6 +14,9 @@ describe('Statistics', () => {
     getStatsOverview: ReturnType<typeof vi.fn>;
     getPerformanceSummary: ReturnType<typeof vi.fn>;
     getProfile: ReturnType<typeof vi.fn>;
+    getStatsExercises: ReturnType<typeof vi.fn>;
+    getStatsExerciseProgress: ReturnType<typeof vi.fn>;
+    getSalles: ReturnType<typeof vi.fn>;
   };
 
   async function monter() {
@@ -45,6 +48,17 @@ describe('Statistics', () => {
       ),
       getPerformanceSummary: vi.fn().mockReturnValue(of({ exercises: [] })),
       getProfile: vi.fn().mockReturnValue(of({ isAdmin: false })),
+      getStatsExercises: vi.fn().mockReturnValue(of([{ nom: 'Presse', nbSeances: 3 }])),
+      getStatsExerciseProgress: vi.fn(),
+      getSalles: vi.fn().mockReturnValue(
+        of({
+          salles: [
+            { id: 1, nom: 'Basic-Fit', exercices: [], seances: 9 },
+            { id: 2, nom: 'Bureau', exercices: [], seances: 2 },
+          ],
+          seancesSansSalle: 0,
+        }),
+      ),
     };
     TestBed.configureTestingModule({
       imports: [Statistics],
@@ -94,6 +108,41 @@ describe('Statistics', () => {
     fixture.detectChanges();
 
     expect(boutonExport()).toBeDefined();
+  });
+
+  const passage = (chargeMax: number, salleId: number | null) => ({
+    date: '2026-12-20',
+    chargeMax,
+    e1rm: chargeMax,
+    volume: chargeMax,
+    salleId,
+  });
+
+  it('trace une ligne par salle pour une machine faite dans deux salles', async () => {
+    chironApi.getStatsExerciseProgress.mockReturnValue(of([passage(170, 1), passage(120, 2)]));
+    await monter();
+    composant.selectTab('exercices');
+
+    const { datasets, labels } = composant.exerciseChart();
+
+    expect(labels).toHaveLength(2);
+    expect(datasets.map(({ label, data }) => [label, data])).toEqual([
+      ['Basic-Fit', [170, null]],
+      ['Bureau', [null, 120]],
+    ]);
+    expect(new Set(datasets.map(({ pointStyle }) => pointStyle)).size).toBe(2);
+  });
+
+  it('garde une seule ligne quand la salle ne change rien', async () => {
+    chironApi.getStatsExerciseProgress.mockReturnValue(of([passage(90, null), passage(95, null)]));
+    await monter();
+    composant.selectTab('exercices');
+
+    const { datasets } = composant.exerciseChart();
+
+    expect(datasets.map(({ label, data }) => [label, data])).toEqual([
+      ['1RM estimé (kg)', [90, 95]],
+    ]);
   });
 
   it('ouvre la liste des exports au clic', async () => {
