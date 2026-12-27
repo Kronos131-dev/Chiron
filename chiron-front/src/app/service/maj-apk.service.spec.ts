@@ -26,6 +26,12 @@ describe('versionAInstaller', () => {
     expect(versionAInstaller(publication(etiquette), installee)?.version).toBe(attendue);
   });
 
+  it('montre la version du titre sans changer d étiquette', () => {
+    const publiee = { ...publication('android-v1.240'), name: 'Chiron Android 2.0.240' };
+    expect(versionAInstaller(publiee, '239')?.version).toBe('2.0.240');
+    expect(versionAInstaller(publiee, '240')).toBeNull();
+  });
+
   it('attend que le fichier et son empreinte soient publiés', () => {
     expect(versionAInstaller(publication('android-v1.120', null), '1')).toBeNull();
     expect(versionAInstaller({ tag_name: 'android-v1.120', assets: [] }, '1')).toBeNull();
