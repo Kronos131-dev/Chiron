@@ -5,7 +5,7 @@
 :root { --fond: #05070d; --encre: #f7f3ed; --douce: #b9b3aa; --or: #ffcf87; --accent: #ffb779; }
 * { box-sizing: border-box; margin: 0; }
 body { width: 1920px; height: 1080px; overflow: hidden; background: var(--fond); color: var(--encre); font-family: Mona, sans-serif; -webkit-font-smoothing: antialiased; }
-#scene, #monde, #camera, #decor, #voile, #braises, #eclair, #noir { position: absolute; inset: 0; }
+#scene, #plateau, #camera, #decor, #voile, #braises, #eclair, #noir { position: absolute; inset: 0; }
 #scene { overflow: hidden; }
 #decor { background-size: cover; background-position: center; inset: -60px -90px; }
 #camera { transform-origin: 1390px 540px; }
@@ -47,6 +47,7 @@ body { width: 1920px; height: 1080px; overflow: hidden; background: var(--fond);
 #loupes { position: absolute; left: 0; width: 700px; display: flex; flex-direction: column; gap: 18px; }
 #loupes canvas { width: 100%; display: block; border-radius: 26px; border: 2px solid #ffffff3a; box-shadow: 0 24px 60px #000b; }
 #loupes canvas.vive { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent), 0 24px 60px #000b; }
+#penombre { position: absolute; inset: 0; background: #05070dc4; }
 #cadre { position: absolute; border-radius: 14px; border: 3px solid var(--accent); box-shadow: 0 0 22px var(--accent); }
 
 #ouverture { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }

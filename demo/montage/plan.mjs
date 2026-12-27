@@ -1,7 +1,9 @@
 // Le découpage. Tout se compte en mesures de musique : une mesure dure 1,5 s, soit 160 battements par minute.
 // Dans « rythme », « camera » et « textes », un instant est une seconde du rush, ou un repère posé au tournage
 // (« envoi », « scan+0.4 »…) : une scène retournée garde donc son montage.
+// « vertical » remplace, dans la version 1080 × 1920 seulement, les réglages du même nom.
 // Une loupe agrandit à côté du téléphone un morceau de l'écran : quand, jusqu'à quand, l'instant montré, le cadre.
+// « surPlace » n'ajoute que le cadre, quand l'écran montre déjà ce morceau en grand.
 export const MESURE = 1.5;
 export const OUVERTURE = 1;
 
@@ -39,6 +41,13 @@ export const CHAPITRES = [
           ['outil:chercherExercices', { outil: 'chercherExercices', rendu: 'Développé pectoraux à la machine' }],
           ['outil:enregistrerSalle', { outil: 'enregistrerSalle', rendu: 'Palestre du Lion, 16 exercices' }],
         ],
+        vertical: {
+          assistant: [
+            ['assistant-1.1', { dit: 'C’est quoi, cette machine ?', image: 'machine.jpg' }, 'apparue'],
+            ['outil:chercherExercices', { outil: 'chercherExercices', rendu: 'Développé pectoraux' }, 'apparue'],
+            ['outil:enregistrerSalle', { outil: 'enregistrerSalle', rendu: 'Palestre du Lion' }, 'apparue'],
+          ],
+        },
       },
     ],
   },
@@ -51,6 +60,13 @@ export const CHAPITRES = [
         rythme: [[0.3, 'dictee', 1.2], ['dictee', 'dictee+2.1', 0.85], ['dictee+2.1', 'correction', 0.5], ['correction', 'correction+1.4', 0.7], ['correction+1.4', 'correction+3.24', 0.58], ['correction+3.24', 'correction+5.15', 0.72]],
         camera: [[0, 1, 195, 400], ['dictee+0.3', 1.3, 195, 560], ['dictee+1.6', 1.4, 195, 340], ['correction+0.3', 1.3, 195, 560], ['correction+1.4', 1.4, 195, 340], ['correction+3.24', 1.36, 195, 520]],
         loupes: [['dictee+2.1', 'correction+3.24', 'dictee+2.8', [12, 242, 366, 54]], ['correction+1.85', 'correction+3.24', 'correction+2.4', [12, 242, 366, 54]]],
+        vertical: {
+          loupes: [
+            ['dictee+2.1', 'correction', 'dictee+2.8', [12, 242, 366, 54], 'surPlace'],
+            ['correction+0.2', 'correction+1.7', 'dictee+2.8', [12, 242, 366, 54]],
+            ['correction+1.85', 'correction+3.24', 'correction+2.4', [12, 242, 366, 54], 'surPlace'],
+          ],
+        },
       },
     ],
   },

@@ -39,6 +39,15 @@ node demo/montage/monter.mjs
 La vidéo sort dans `demo/travail/chiron-demo.mp4`. Pour juger un changement de découpage sans tout rendre :
 `node demo/montage/monter.mjs --apercu 12,30.5,64` écrit ces trois instants dans `demo/travail/apercus/`.
 
+## La version verticale
+
+`node demo/montage/monter.mjs --vertical` compose la même vidéo en 1080 × 1920, dans `demo/travail/chiron-demo-vertical.mp4`.
+Rien n'est recadré : `montage/vertical.css` repose la page (le titre en haut, le téléphone dessous) et les rushes sont
+les mêmes. Dans `plan.mjs`, un plan peut porter `vertical: { … }` pour remplacer ses réglages dans cette version seulement.
+Les réseaux posent leur légende et leurs boutons en bas de l'image : sous 1 560 px, le montage n'écrit que les
+mentions du carton de fin. Seul le bas du téléphone y descend.
+`--apercu` et `--morceaux` marchent aussi avec `--vertical`, et les aperçus vont dans `demo/travail/apercus-vertical/`.
+
 `--musique fichier.mp3` remplace la musique composée ici par la tienne.
 
 ## Ce qui est vrai à l'écran, ce qui est joué

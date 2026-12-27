@@ -5,7 +5,25 @@ const doux = (x) => { const t = borner(x); return t < 0.5 ? 4 * t ** 3 : 1 - (-2
 const sortie = (x) => 1 - (1 - borner(x)) ** 4;
 const mix = (a, b, part) => a + (b - a) * part;
 const IMAGES = '/depot/chiron-front/public/images';
-const TELEPHONE = { x: 1390, y: 540, ecranX: 1168, ecranY: 73, echelle: 444 / 390 };
+// Deux mises en page pour un même découpage. À l'horizontale, le texte est à gauche du téléphone ; à la verticale,
+// il est au-dessus. scene.css pose l'horizontale, vertical.css n'écrit que ce qui change.
+const VERTICAL = new URLSearchParams(location.search).get('format') === 'vertical';
+const PAGE = VERTICAL ? {
+  largeur: 1080, hauteur: 1920, decor: 'decor-tel',
+  telephone: { x: 540, y: 1231, ecranX: 249.5, ecranY: 620, echelle: 581 / 390 },
+  portail: { largeur: 1040, haut: 404, sousLeSocle: 84 },
+  arrivee: 1500, envolDeLEcu: { x: 0, y: -766, taille: 0.171 },
+} : {
+  largeur: 1920, hauteur: 1080, decor: 'decor',
+  telephone: { x: 1390, y: 540, ecranX: 1168, ecranY: 73, echelle: 444 / 390 },
+  portail: { largeur: 760, haut: -118, sousLeSocle: 46 },
+  arrivee: 1050, envolDeLEcu: { x: -770, y: -330, taille: 0.26 },
+};
+const TELEPHONE = PAGE.telephone;
+const OUTILS_A_LA_FOIS = 3;
+document.body.classList.toggle('vertical', VERTICAL);
+Object.assign($('#braises'), { width: PAGE.largeur, height: PAGE.hauteur });
+if (VERTICAL) $('#prologue .statue').src = '/depot/chiron-front/public/images/statue/buste.webp';
 
 const D = await (await fetch('/deroule.json')).json();
 const visuels = new Map();
@@ -57,17 +75,17 @@ const montrer = (element, visible) => { element.style.display = visible ? '' : '
 // Des braises qui montent, tirées une fois pour toutes.
 const BRAISES = Array.from({ length: 70 }, (_, n) => {
   const h = (k) => { const v = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
-  return { x: h(1) * 1920, phase: h(2), vitesse: 0.035 + h(3) * 0.06, taille: 1 + h(4) * 2.6, ecart: 20 + h(5) * 60, eclat: 0.25 + h(6) * 0.6 };
+  return { x: h(1) * PAGE.largeur, phase: h(2), vitesse: 0.035 + h(3) * 0.06, taille: 1 + h(4) * 2.6, ecart: 20 + h(5) * 60, eclat: 0.25 + h(6) * 0.6 };
 });
 function braises(t, couleur, force) {
   const dessin = $('#braises').getContext('2d');
-  dessin.clearRect(0, 0, 1920, 1080);
+  dessin.clearRect(0, 0, PAGE.largeur, PAGE.hauteur);
   dessin.fillStyle = couleur;
   for (const { x, phase, vitesse, taille, ecart, eclat } of BRAISES) {
     const vie = (phase + t * vitesse) % 1;
     dessin.globalAlpha = force * eclat * Math.sin(Math.PI * vie) * (0.7 + 0.3 * Math.sin(t * 9 + phase * 40));
     dessin.beginPath();
-    dessin.arc(x + Math.sin(t * 0.8 + phase * 20) * ecart, 1100 - vie * 1150, taille, 0, 7);
+    dessin.arc(x + Math.sin(t * 0.8 + phase * 20) * ecart, PAGE.hauteur + 20 - vie * (PAGE.hauteur + 70), taille, 0, 7);
     dessin.fill();
   }
 }
@@ -97,11 +115,10 @@ async function portail(chapitre) {
   portailPose = chapitre.monde;
   const base = `${IMAGES}/mondes/${chapitre.monde}`;
   const [fronton, , piedestal] = await Promise.all(['fronton', 'montant', 'piedestal'].map((nom) => charger(`${base}/${nom}.webp`)));
-  const largeur = 760;
-  const haut = -118;
+  const { largeur, haut, sousLeSocle } = PAGE.portail;
   const hFronton = (largeur * fronton.naturalHeight) / fronton.naturalWidth;
   const hSocle = (largeur * piedestal.naturalHeight) / piedestal.naturalWidth;
-  const socle = 1080 - hSocle + 46;
+  const socle = PAGE.hauteur - hSocle + sousLeSocle;
   const poserPiece = (nom, top, height) => { $(`#portail .${nom}`).style.cssText = `background-image:url(${base}/${nom}.webp);top:${top}px;height:${height}px`; };
   poserPiece('montant', haut + hFronton - 2, Math.max(0, socle - haut - hFronton + 4));
   poserPiece('fronton', haut, hFronton);
@@ -143,7 +160,7 @@ function chemin(plan, t) {
   if (rang < 0) return;
   const { etapes, t: depuis } = plan.chemins[rang];
   const avant = plan.chemins[rang - 1]?.etapes ?? [];
-  $('#chemin').style.fontSize = etapes.length > 3 ? '22px' : '';
+  $('#chemin').style.fontSize = etapes.length > 3 ? (VERTICAL ? '25px' : '22px') : '';
   $('#chemin').replaceChildren(...etapes.flatMap((etape, n) => {
     const nouvelle = avant[n] !== etape;
     const part = nouvelle ? sortie((t - depuis + 0.1) / 0.35) : 1;
@@ -164,7 +181,7 @@ async function assistant(plan, t, sousLeTitre) {
   const boite = $('#assistant');
   const lignes = plan.assistant.filter((ligne) => t >= ligne.t && t < ligne.fin);
   montrer(boite, lignes.length > 0);
-  boite.style.top = `${sousLeTitre}px`;
+  if (!VERTICAL) boite.style.top = `${sousLeTitre}px`;
   boite.replaceChildren(...await Promise.all(lignes.map(async (ligne) => {
     const part = sortie((t - ligne.t) / 0.45);
     const bloc = document.createElement('div');
@@ -181,16 +198,37 @@ async function assistant(plan, t, sousLeTitre) {
     }
     return bloc;
   })));
+  if (VERTICAL) empiler(boite, lignes, t);
+  montrer($('#penombre'), VERTICAL && lignes.some(({ dit }) => dit));
+  const [premiere] = lignes;
+  if (premiere) $('#penombre').style.opacity = Math.min(sortie((t - premiere.t) / 0.5), restant(premiere, t));
+}
+
+const restant = ({ fin }, t) => 1 - borner((t - fin + 0.3) / 0.3);
+
+// À la verticale, les lignes passent devant le téléphone : la dernière pousse les autres vers le haut, et au-delà
+// de trois outils la plus ancienne s'efface.
+function empiler(boite, lignes, t) {
+  let hauteur = 0;
+  let dessous = 0;
+  for (let rang = lignes.length - 1; rang >= 0; rang--) {
+    const bloc = boite.children[rang];
+    const part = sortie((t - lignes[rang].t) / 0.45);
+    bloc.style.cssText = `bottom:${hauteur}px;opacity:${part * restant(lignes[rang], t) * (1 - borner(dessous - OUTILS_A_LA_FOIS + 1))};transform:translateY(${(1 - part) * 30}px)`;
+    hauteur += (bloc.offsetHeight + 14) * part;
+    dessous += part;
+  }
 }
 
 // Un détail de l'écran agrandi sous le titre, tel que l'app l'affichait à cet instant. Le suivant éteint le précédent.
 async function loupes(plan, t, sousLeTitre) {
   const boite = $('#loupes');
-  const vues = plan.loupes.filter(({ t: debut, fin }) => t >= debut && t < fin);
+  const actives = plan.loupes.filter(({ t: debut, fin }) => t >= debut && t < fin);
+  const vues = actives.filter(({ surPlace }) => !surPlace);
   montrer(boite, vues.length > 0);
-  montrer($('#cadre'), vues.length > 0);
-  if (!vues.length) return;
-  boite.style.top = `${sousLeTitre + 14}px`;
+  montrer($('#cadre'), actives.length > 0 && (!VERTICAL || actives.at(-1).surPlace));
+  if (!actives.length) return;
+  if (!VERTICAL) boite.style.top = `${sousLeTitre + 14}px`;
   while (boite.children.length > vues.length) boite.lastChild.remove();
   while (boite.children.length < vues.length) boite.append(document.createElement('canvas'));
   for (const [rang, { t: debut, vu, cadre: [x, y, w, h] }] of vues.entries()) {
@@ -202,13 +240,16 @@ async function loupes(plan, t, sousLeTitre) {
     const part = sortie((t - debut) / 0.45);
     const eteint = vues[rang + 1] ? sortie((t - vues[rang + 1].t) / 0.4) : 0;
     toile.className = rang === vues.length - 1 ? 'vive' : '';
-    toile.style.opacity = part * mix(1, 0.42, eteint);
+    toile.style.opacity = part * mix(1, 0.42, eteint) * (VERTICAL ? restant(vues[rang], t) : 1);
     toile.style.transform = `translateX(${(1 - part) * 160}px) scale(${1 + 0.07 * Math.sin(Math.PI * borner((t - debut) / 0.5)) - 0.05 * eteint})`;
   }
-  const { t: debut, cadre: [x, y, w, h] } = vues.at(-1);
+  const { t: debut, cadre: [x, y, w, h] } = actives.at(-1);
   const { width, height } = plan.viewport;
   $('#cadre').style.cssText += `;left:${(x / width) * 100}%;top:${(y / height) * 100}%;width:${(w / width) * 100}%;height:${(h / height) * 100}%;opacity:${sortie((t - debut) / 0.3)}`;
 }
+
+const MILIEU_DU_TEXTE = 386;
+const tailleVerticale = ({ titre, sous }) => (titre.length < 13 ? '118px' : !sous && titre.length < 26 ? '104px' : titre.length > 32 ? '70px' : '77px');
 
 function accroche(plan, t, largeur) {
   const rang = plan.textes.findLastIndex((texte) => t >= texte.t);
@@ -221,7 +262,7 @@ function accroche(plan, t, largeur) {
   bloc.style.opacity = 1 - borner((t - suivant + 0.16) / 0.16);
   const titre = bloc.querySelector('h1');
   const long = largeur < 700 || texte.titre.length > 30;
-  titre.style.fontSize = plan.assistant.length ? '62px' : long ? '74px' : '88px';
+  titre.style.fontSize = VERTICAL ? tailleVerticale(texte) : plan.assistant.length ? '62px' : long ? '74px' : '88px';
   lever(titre, texte.titre, t - texte.t);
   const sous = bloc.querySelector('p');
   sous.textContent = texte.sous;
@@ -229,9 +270,19 @@ function accroche(plan, t, largeur) {
   const part = sortie((t - texte.t - 0.28) / 0.5);
   sous.style.opacity = part;
   sous.style.transform = `translateY(${(1 - part) * 18}px)`;
-  const haut = plan.assistant.length ? 262 : plan.loupes.length ? 300 : Math.round(520 - bloc.offsetHeight / 2);
+  const haut = VERTICAL ? Math.round(MILIEU_DU_TEXTE - bloc.offsetHeight / 2) : plan.assistant.length ? 262 : plan.loupes.length ? 300 : Math.round(520 - bloc.offsetHeight / 2);
   bloc.style.top = `${haut}px`;
   return haut + bloc.offsetHeight + 34;
+}
+
+// À la verticale, trois téléphones de front seraient illisibles : ils défilent, un par mesure.
+function defiler(figure, rang, t) {
+  const avance = [1, 2].reduce((somme, n) => somme + doux((t - n * D.mesure + 0.22) / 0.44), 0);
+  const ecart = rang - avance;
+  const loin = Math.min(1, Math.abs(ecart));
+  figure.style.transform = `translate(${ecart * 610}px, ${(1 - sortie(t / 0.55)) * 1400}px) scale(${mix(1, 0.88, loin)})`;
+  figure.style.filter = `brightness(${mix(1, 0.4, loin)})`;
+  figure.lastChild.style.opacity = 1 - loin;
 }
 
 async function dessinerPlan(chapitre, plan, t, arrivee) {
@@ -244,7 +295,7 @@ async function dessinerPlan(chapitre, plan, t, arrivee) {
     if (boite.children.length !== plan.triptyque.length) {
       boite.replaceChildren(...plan.triptyque.map(({ legende }, rang) => {
         const figure = document.createElement('figure');
-        figure.style.left = `${688 + rang * 398}px`;
+        if (!VERTICAL) figure.style.left = `${688 + rang * 398}px`;
         figure.innerHTML = '<canvas></canvas><figcaption></figcaption>';
         figure.lastChild.textContent = legende;
         return figure;
@@ -253,7 +304,8 @@ async function dessinerPlan(chapitre, plan, t, arrivee) {
     await Promise.all(plan.triptyque.map(async ({ scene, images }, rang) => {
       const figure = boite.children[rang];
       const part = sortie((t - rang * 0.12) / 0.55);
-      figure.style.transform = `translateY(${(1 - part) * 700}px)`;
+      if (VERTICAL) defiler(figure, rang, t);
+      else figure.style.transform = `translateY(${(1 - part) * 700}px)`;
       poser(figure.firstChild, await imageDuRush(scene, images, Math.min(images.at(-1).t, t * plan.vitesse)));
     }));
   } else {
@@ -269,9 +321,12 @@ async function dessinerPlan(chapitre, plan, t, arrivee) {
     const px = TELEPHONE.ecranX + x * TELEPHONE.echelle;
     const py = TELEPHONE.ecranY + y * TELEPHONE.echelle;
     const flotte = Math.sin(t * 0.7) * 3;
-    $('#camera').style.transform = `translate(${TELEPHONE.x - 1390}px, ${(1 - sortie(arrivee)) * 1050 + flotte}px) scale(${zoom}) translate(${(1390 - px) * borner((zoom - 1) * 6)}px, ${(540 - py) * borner((zoom - 1) * 6)}px)`;
+    const vise = borner((zoom - 1) * 6);
+    $('#camera').style.transform = `translate(0px, ${(1 - sortie(arrivee)) * PAGE.arrivee + flotte}px) scale(${zoom}) translate(${(TELEPHONE.x - px) * vise}px, ${(TELEPHONE.y - py) * vise}px)`;
+    // De près, le téléphone passerait sous le titre : il s'estompe avant de l'atteindre.
+    if (VERTICAL) $('#plateau').style.maskImage = `linear-gradient(rgb(0 0 0 / ${0.3 * (1 - vise)}) ${mix(480, 570, vise)}px, #000 ${mix(615, 665, vise)}px)`;
   }
-  const sous = accroche(plan, t, plan.triptyque ? 540 : 750);
+  const sous = accroche(plan, t, VERTICAL ? 980 : plan.triptyque ? 540 : 750);
   montrer($('#enseigne'), ordinateur);
   if (ordinateur) {
     montrer($('#texte'), false);
@@ -284,7 +339,7 @@ async function dessinerPlan(chapitre, plan, t, arrivee) {
 
 function decor(chapitre, t) {
   const fond = $('#decor');
-  const adresse = `url(${IMAGES}/mondes/${chapitre.monde}/decor.webp)`;
+  const adresse = `url(${IMAGES}/mondes/${chapitre.monde}/${PAGE.decor}.webp)`;
   if (fond.dataset.monde !== chapitre.monde) {
     fond.dataset.monde = chapitre.monde;
     fond.style.backgroundImage = adresse;
@@ -294,7 +349,7 @@ function decor(chapitre, t) {
   const ouvert = 1 - doux((t - chapitre.debut - chapitre.ouverture + 0.55) / 0.55);
   fond.style.transform = `scale(${1.16 - 0.1 * part + 0.1 * ouvert}) translateX(${mix(22, -22, part)}px)`;
   fond.style.filter = `brightness(${mix(0.86, 1, ouvert)}) saturate(1.12)`;
-  $('#voile').style.background = `linear-gradient(90deg, rgb(5 7 13 / ${mix(0.74, 0.08, ouvert)}) 0%, rgb(5 7 13 / ${mix(0.6, 0.08, ouvert)}) 40%, rgb(5 7 13 / .1) 66%, rgb(5 7 13 / .22) 100%), radial-gradient(ellipse at 50% 45%, transparent 45%, rgb(5 7 13 / .6) 100%)`;
+  $('#voile').style.background = `linear-gradient(${VERTICAL ? 180 : 90}deg, rgb(5 7 13 / ${mix(0.74, 0.08, ouvert)}) 0%, rgb(5 7 13 / ${mix(0.6, 0.08, ouvert)}) ${VERTICAL ? 28 : 40}%, rgb(5 7 13 / .1) ${VERTICAL ? 46 : 66}%, rgb(5 7 13 / .22) 100%), radial-gradient(ellipse at 50% 45%, transparent 45%, rgb(5 7 13 / .6) 100%)`;
 }
 
 async function ouverture(chapitre, t) {
@@ -306,7 +361,8 @@ async function ouverture(chapitre, t) {
   ecu.src = (await charger(`${IMAGES}/badges/${chapitre.ecu}.webp`)).src;
   const pose = sortie(age / 0.32);
   const depart = doux((age - chapitre.ouverture + 0.42) / 0.42);
-  ecu.style.transform = `translate(${depart * -770}px, ${depart * -330}px) scale(${mix(1.9, 1, pose) * mix(1, 0.26, depart)})`;
+  const { x, y, taille } = PAGE.envolDeLEcu;
+  ecu.style.transform = `translate(${depart * x}px, ${depart * y}px) scale(${mix(1.9, 1, pose) * mix(1, taille, depart)})`;
   ecu.style.opacity = borner(age / 0.08);
   const verbe = $('#ouverture h2');
   lever(verbe, chapitre.verbe, age - 0.18);
@@ -391,5 +447,5 @@ window.rendre = async (t) => {
 };
 await document.fonts.load('800 80px Mona', 'Aé’');
 await document.fonts.load('700 40px Grec', 'ΕΦΗΒΟΣ');
-for (const { monde } of D.chapitres) await charger(`${IMAGES}/mondes/${monde}/decor.webp`);
+for (const { monde } of D.chapitres) await charger(`${IMAGES}/mondes/${monde}/${PAGE.decor}.webp`);
 window.prete = true;

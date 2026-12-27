@@ -45,7 +45,7 @@ function planTourne({ scene, mesures, textes, rythme, camera = [], assistant = [
       .map(({ t, ...geste }) => ({ ...geste, t: auMontage(suite, t), ms: geste.ms && geste.ms / (suite.find(({ b }) => t <= b) ?? suite.at(-1)).vitesse })),
     chemins: [...prise.gestes.filter(({ nature }) => nature === 'chemin').map(({ t, etapes }) => ({ t: auMontage(suite, t), etapes })),
       ...chemins.map(([quand, ...etapes]) => ({ t: place(quand), etapes }))],
-    loupes: loupes.map(([quand, jusqua, vu, cadre]) => ({ t: place(quand), fin: place(jusqua), vu: instant(prise, vu), cadre })),
+    loupes: loupes.map(([quand, jusqua, vu, cadre, surPlace]) => ({ t: place(quand), fin: place(jusqua), vu: instant(prise, vu), cadre, surPlace: Boolean(surPlace) })),
     textes: textes.map(([quand, titre, sous]) => ({ t: place(quand), titre, sous })),
     camera: camera.map(([quand, zoom, x, y]) => ({ t: place(quand), zoom, x, y })),
     assistant: assistant.map(([quand, ligne, jusqua]) => ({ t: place(quand), fin: jusqua === undefined ? duree + 1 : place(jusqua), ...ligne })),
@@ -60,13 +60,14 @@ function planTriptyque({ triptyque, mesures, vitesse = 1, textes }) {
   };
 }
 
-export function derouler() {
+export function derouler(format) {
   let t = PROLOGUE.mesures * MESURE;
   const chapitres = CHAPITRES.map(({ plans, ...chapitre }) => {
     console.log(chapitre.nom);
     const debut = t;
     t += OUVERTURE * MESURE;
-    const suite = plans.map((plan) => {
+    const suite = plans.map(({ vertical, ...commun }) => {
+      const plan = format === 'vertical' ? { ...commun, ...vertical } : commun;
       const pret = plan.triptyque ? planTriptyque(plan) : planTourne(plan);
       const date = { ...pret, debut: t };
       t += pret.duree;
