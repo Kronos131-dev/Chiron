@@ -237,6 +237,34 @@ class AnalyseRepasServiceTest {
     }
 
     @Test
+    void observer_valuesOfTheWholePlate_asksAgainForAHundredGrams() {
+        Lu assiette = Lu.estime("Pâtes à la carbonara", "restaurant", 350, 650, 22, 65, 32);
+        Lu pour100g = Lu.estime("Pâtes à la carbonara", "restaurant", 350, 190, 7, 20, 9);
+        when(modele.demander(any(), eq(Reponse.class))).thenReturn(reponse(null, assiette), reponse(null, pour100g));
+
+        assertThat(service.observer("athlete", photo(null)).lignes()).singleElement()
+                .satisfies(l -> assertThat(l.estimation().kcal()).isEqualTo(190));
+    }
+
+    @Test
+    void observer_stillImpossibleAfterAskingAgain_failsInsteadOfShowingIt() {
+        repond(Lu.estime("Pâtes à la carbonara", "restaurant", 350, 650, 22, 65, 32));
+
+        assertThatThrownBy(() -> observer("des pâtes carbo")).hasMessageContaining("estimé");
+    }
+
+    @Test
+    void observer_knownFoodSavedWithImpossibleValues_isNotReused() {
+        when(recherche.chercher(eq("Carbonara"), eq(7L), any(), anyInt()))
+                .thenReturn(List.of(Aliment.builder().id(725L).nom("Carbonara").source(SourceAliment.ESTIMATION)
+                        .kcal(650).proteines(22).glucides(65).lipides(32).build()));
+        repond(Lu.estime("Carbonara", "restaurant", 350, 190, 7, 20, 9));
+
+        assertThat(observer("une carbonara").lignes()).singleElement()
+                .satisfies(l -> assertThat(l.aliment()).isNull());
+    }
+
+    @Test
     void observer_drinkWithoutCalories_isAcceptedAtZero() {
         repond(Lu.estime("Coca Zéro", "restaurant", 330, 0, 0, 0, 0).sansCalories());
 

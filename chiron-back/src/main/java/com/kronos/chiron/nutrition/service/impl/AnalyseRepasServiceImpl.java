@@ -95,7 +95,8 @@ public class AnalyseRepasServiceImpl implements AnalyseRepasService {
             - Un produit de marque emballé n'est pas décomposé : type "emballe", numero=0, nom avec sa marque.
             - Si une photo montre un tableau nutritionnel, recopie ses valeurs pour 100 g et mets lu=true. Le \
             poids mangé vient du texte, sinon de la portion indiquée, sinon du poids net.
-            - Quand numero=0, donne toujours tes meilleures valeurs pour 100 g, même approximatives. Seuls l'eau, \
+            - Quand numero=0, donne toujours tes meilleures valeurs pour 100 g, même approximatives, jamais celles \
+            de la portion entière : protéines, glucides et lipides font ensemble 100 g au plus. Seuls l'eau, \
             le café, le thé et les boissons sans sucre valent 0, avec sansCalories=true. Quand numero>0, mets 0 \
             aux valeurs : la table les fournit.
             - N'invente aucun aliment. Si rien n'a été mangé, renvoie une liste vide.
@@ -122,7 +123,8 @@ public class AnalyseRepasServiceImpl implements AnalyseRepasService {
             """;
     private static final String RAPPEL = """
 
-            Ta réponse précédente laissait des poids ou des calories à 0. Estime-les tous.""";
+            Ta réponse précédente laissait des poids ou des calories à 0, ou donnait les valeurs de la portion \
+            entière au lieu de 100 g. Estime tous les poids, et toutes les valeurs pour 100 g.""";
     private static final Pattern CHIFFRE = Pattern.compile("\\d");
     private static final Pattern RIEN_NE_CHANGE = Pattern.compile("^(non|sans|aucun|aucune|rien|no|none|without)\\b");
     private static final Map<String, Object> SCHEMA = schema();
@@ -162,9 +164,9 @@ public class AnalyseRepasServiceImpl implements AnalyseRepasService {
         DemandeStructuree question = DemandeStructuree.builder().usage(UsageIa.ORACLE).utilisateurId(utilisateurId)
                 .consigne(CONSIGNE + table.enListe()).texte(texte).photos(repas.photos()).schema(SCHEMA).build();
         Reponse lue = modele.demander(question, Reponse.class);
-        if (estComplete(lue, repas)) return lue;
+        if (estRecevable(lue, repas)) return lue;
         Reponse relue = modele.demander(question.toBuilder().texte(texte + RAPPEL).build(), Reponse.class);
-        if (estComplete(relue, repas)) return relue;
+        if (estRecevable(relue, repas)) return relue;
         throw serviceUnavailable("Ce repas n'a pas pu être estimé");
     }
 
@@ -188,9 +190,14 @@ public class AnalyseRepasServiceImpl implements AnalyseRepasService {
                 .append(repas.sansTexte() ? "Voici mon assiette." : repas.texte().strip()).toString();
     }
 
-    private boolean estComplete(Reponse lue, RepasDecrit repas) {
-        return lue.aliments().stream().allMatch(l -> l.grammes() > 0 && (l.kcal() > 0 || l.sansCalories()
-                || table.produit(l.numero()) != null || dejaNote(l, repas) != null));
+    private boolean estRecevable(Reponse lue, RepasDecrit repas) {
+        return lue.aliments().stream().allMatch(l -> l.grammes() > 0
+                && (table.produit(l.numero()) != null || dejaNote(l, repas) != null || estValorisee(l)));
+    }
+
+    private static boolean estValorisee(Observation lue) {
+        return (lue.kcal() > 0 || lue.sansCalories())
+                && MacrosDto.tiennentDans100g(lue.proteines(), lue.glucides(), lue.lipides());
     }
 
     private RepasAnalyseDto interpreter(Reponse lue, RepasDecrit repas, Long utilisateurId) {
@@ -254,6 +261,7 @@ public class AnalyseRepasServiceImpl implements AnalyseRepasService {
         return recherche.chercher(nom(lue), utilisateurId, Set.of(), RAPPROCHEMENTS).stream()
                 .filter(a -> a.getSource() != SourceAliment.CIQUAL)
                 .filter(a -> a.getKcal() > 0 || lue.sansCalories())
+                .filter(a -> MacrosDto.tiennentDans100g(a.getProteines(), a.getGlucides(), a.getLipides()))
                 .findFirst().orElse(null);
     }
 
