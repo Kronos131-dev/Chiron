@@ -4,6 +4,7 @@ import com.kronos.chiron.exercice.persistence.ExerciceDefinitionRepository;
 import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.model.Serie;
 import com.kronos.chiron.seance.service.EcritureSeance;
+import com.kronos.chiron.video.dto.EchecEnvoiVideoDto;
 import com.kronos.chiron.video.dto.FichierVideoDto;
 import com.kronos.chiron.video.dto.OuvertureVideoDto;
 import com.kronos.chiron.video.dto.PlancheDto;
@@ -20,6 +21,7 @@ import com.kronos.chiron.video.service.LienVideo;
 import com.kronos.chiron.video.service.PreparationVideo;
 import com.kronos.chiron.video.service.VideoSerieService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -44,6 +46,7 @@ import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class VideoSerieServiceImpl implements VideoSerieService {
 
@@ -101,6 +104,13 @@ public class VideoSerieServiceImpl implements VideoSerieService {
         }
         video.setConteneur(conteneur);
         videos.save(video);
+    }
+
+    @Override
+    public void signaler(Long utilisateurId, UUID cle, EchecEnvoiVideoDto echec) {
+        VideoSerie video = exiger(utilisateurId, cle);
+        log.warn("VIDEO_ENVOI_ECHEC numero={} debut={} statut={} erreur={} lecture={} essai={}", video.getId(),
+                echec.debut(), echec.statut(), echec.erreur(), echec.lecture(), echec.essai());
     }
 
     @Override

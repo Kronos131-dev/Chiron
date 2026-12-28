@@ -1,6 +1,7 @@
 package com.kronos.chiron.video.controller;
 
 import com.kronos.chiron.core.security.AuthenticatedUserService;
+import com.kronos.chiron.video.dto.EchecEnvoiVideoDto;
 import com.kronos.chiron.video.dto.FichierVideoDto;
 import com.kronos.chiron.video.dto.OuvertureVideoDto;
 import com.kronos.chiron.video.dto.VideoDto;
@@ -42,6 +43,12 @@ public class VideoController {
     @PutMapping(value = "/{cle}/morceaux", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public ResponseEntity<VideoDto> recevoir(@PathVariable UUID cle, @RequestParam long debut, InputStream morceau) {
         return ResponseEntity.ok(videos.recevoir(athlete(), cle, debut, morceau));
+    }
+
+    @PostMapping("/{cle}/echecs")
+    public ResponseEntity<Void> signaler(@PathVariable UUID cle, @Valid @RequestBody EchecEnvoiVideoDto echec) {
+        videos.signaler(athlete(), cle, echec);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{cle}")

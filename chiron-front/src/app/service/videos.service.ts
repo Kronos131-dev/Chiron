@@ -25,6 +25,7 @@ const MORCEAU_OCTETS = 5 * 1024 * 1024;
 const SILENCE_MAX_MS = 30_000;
 const PREPARATION_MS = 2000;
 const NOUVEL_ESSAI_MS = 30_000;
+const PREMIERE_ATTENTE_MS = 5000;
 const GARDEE_MS = 30 * 86_400_000;
 const REFUS = [400, 404, 413, 422];
 
@@ -42,6 +43,8 @@ interface Envoi extends VideoAEnvoyer {
   confieeLe: number;
 }
 
+class MorceauPerdu extends Error {}
+
 @Injectable({ providedIn: 'root' })
 export class VideosService {
   private readonly table = new TableLocale('chiron-videos', 'envois');
@@ -52,7 +55,10 @@ export class VideosService {
   private readonly oubliee$ = new Subject<string>();
   private readonly relue = this.relire();
   private rappel?: ReturnType<typeof setTimeout>;
+  private readonly enCopie = new Set<string>();
   private occupe = false;
+  private morceauxPerdus = 0;
+  private pasAvant = 0;
 
   constructor(
     private api: ChironApi,
@@ -61,7 +67,9 @@ export class VideosService {
     private notifications: NotificationService,
     private i18n: I18nService,
   ) {
-    reseau.quandIlRevient(() => void this.reprendre());
+    reseau.quandIlRevient(() => {
+      if (Date.now() >= this.pasAvant) void this.reprendre();
+    });
   }
 
   avanceeDe(cle: string | null): Avancee | null {
@@ -81,8 +89,7 @@ export class VideosService {
   confier(video: VideoAEnvoyer): void {
     const envoi = { ...video, athlete: this.auth.getUsername()!, confieeLe: Date.now() };
     this.file.update((file) => [...file, envoi]);
-    void this.table.dans('readwrite', (table) => table.put(envoi, envoi.cle));
-    void this.reprendre();
+    void this.mettreALAbri(envoi).then(() => this.reprendre());
   }
 
   oublier(cle: string): void {
@@ -105,8 +112,23 @@ export class VideosService {
     }
   }
 
+  // WHY: Android prête le fichier de la caméra, il peut le reprendre ou le modifier et chaque lecture
+  // échoue alors. La copie relue dans la base du téléphone appartient à l'application.
+  private async mettreALAbri(envoi: Envoi): Promise<void> {
+    const { cle, fichier } = envoi;
+    this.enCopie.add(cle);
+    await this.table.dans('readwrite', (table) => table.put(envoi, cle));
+    const copie: Envoi | null = await this.table.dans('readonly', (table) => table.get(cle));
+    if (copie?.fichier.size === fichier.size) {
+      this.file.update((file) => file.map((autre) => (autre === envoi ? copie : autre)));
+    }
+    this.enCopie.delete(cle);
+  }
+
   private prochain(): Envoi | undefined {
-    return this.file().find(({ athlete }) => athlete === this.auth.getUsername());
+    return this.file().find(
+      ({ athlete, cle }) => athlete === this.auth.getUsername() && !this.enCopie.has(cle),
+    );
   }
 
   private async expedier(envoi: Envoi): Promise<void> {
@@ -130,8 +152,25 @@ export class VideosService {
     this.lacher(cle);
   }
 
-  private async envoyerLaSuite({ cle, fichier }: Envoi, debut: number): Promise<VideoDto | null> {
-    const morceau = fichier.slice(debut, debut + MORCEAU_OCTETS);
+  private async envoyerLaSuite(envoi: Envoi, debut: number): Promise<VideoDto | null> {
+    const morceau = envoi.fichier.slice(debut, debut + MORCEAU_OCTETS);
+    try {
+      const video = await this.envoyerMorceau(envoi.cle, debut, morceau);
+      this.morceauxPerdus = 0;
+      return video;
+    } catch (erreur) {
+      if (this.estUnRefus(envoi, erreur)) throw erreur;
+      this.morceauxPerdus++;
+      void this.signaler(envoi.cle, debut, morceau, erreur);
+      throw new MorceauPerdu();
+    }
+  }
+
+  private async envoyerMorceau(
+    cle: string,
+    debut: number,
+    morceau: Blob,
+  ): Promise<VideoDto | null> {
     const envoi = this.api.envoyerMorceauDeVideo(cle, debut, morceau).pipe(
       tap((evenement) => {
         if (evenement.type === HttpEventType.UploadProgress) {
@@ -144,6 +183,15 @@ export class VideosService {
     const bloquee = video?.etat === 'RECEPTION' && video.recus <= debut;
     if (bloquee) throw new Error(`Le serveur n'a rien pris à partir de l'octet ${debut}.`);
     return video;
+  }
+
+  private async signaler(cle: string, debut: number, morceau: Blob, erreur: unknown) {
+    const essai = this.morceauxPerdus;
+    const statut = erreur instanceof HttpErrorResponse ? erreur.status : 0;
+    const lecture = await lectureDe(morceau);
+    this.api
+      .signalerEchecDeVideo(cle, { debut, statut, erreur: nomDe(erreur), lecture, essai })
+      .subscribe({ error: () => undefined });
   }
 
   private attendreLaPreparation(cle: string): Promise<VideoDto | null> {
@@ -180,7 +228,16 @@ export class VideosService {
   private patienter(erreur: unknown): void {
     this.enPause.set(true);
     if (estUnePanneDeReseau(erreur)) this.reseau.perdu();
-    this.rappel = setTimeout(() => void this.reprendre(), NOUVEL_ESSAI_MS);
+    const attente = erreur instanceof MorceauPerdu ? this.attenteApresPerte() : NOUVEL_ESSAI_MS;
+    this.rappel = setTimeout(() => void this.reprendre(), attente);
+  }
+
+  // WHY: un morceau perdu ne prouve pas que le réseau l'est. Se dire hors ligne ferait repartir l'envoi à
+  // la première autre requête réussie, donc aussitôt, et en boucle.
+  private attenteApresPerte(): number {
+    const attente = Math.min(NOUVEL_ESSAI_MS, PREMIERE_ATTENTE_MS * 2 ** (this.morceauxPerdus - 1));
+    this.pasAvant = Date.now() + attente;
+    return attente;
   }
 
   private noter(cle: string, octets: number): void {
@@ -200,6 +257,19 @@ export class VideosService {
       ...file,
     ]);
   }
+}
+
+async function lectureDe(morceau: Blob): Promise<string> {
+  try {
+    await morceau.arrayBuffer();
+    return 'lisible';
+  } catch (erreur) {
+    return nomDe(erreur);
+  }
+}
+
+function nomDe(erreur: unknown): string {
+  return (erreur as Error)?.name || 'inconnue';
 }
 
 function estPerimee({ confieeLe }: Envoi): boolean {

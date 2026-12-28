@@ -1,5 +1,6 @@
 package com.kronos.chiron.video.service;
 
+import com.kronos.chiron.video.dto.EchecEnvoiVideoDto;
 import com.kronos.chiron.video.dto.FichierVideoDto;
 import com.kronos.chiron.video.dto.OuvertureVideoDto;
 import com.kronos.chiron.video.dto.PlancheDto;
@@ -15,6 +16,8 @@ public interface VideoSerieService {
     VideoDto ouvrir(Long utilisateurId, OuvertureVideoDto ouverture);
 
     VideoDto recevoir(Long utilisateurId, UUID cle, long debut, InputStream morceau);
+
+    void signaler(Long utilisateurId, UUID cle, EchecEnvoiVideoDto echec);
 
     VideoDto lire(Long utilisateurId, UUID cle);
 

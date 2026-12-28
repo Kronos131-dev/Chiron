@@ -172,6 +172,14 @@ export interface VideoDto {
   lien: string | null;
 }
 
+export interface EchecEnvoiVideoDto {
+  debut: number;
+  statut: number;
+  erreur: string;
+  lecture: string;
+  essai: number;
+}
+
 export interface OuvertureVideoDto {
   cle: string;
   taille: number;
@@ -701,6 +709,10 @@ export class ChironApi {
 
   ouvrirVideo(ouverture: OuvertureVideoDto): Observable<VideoDto> {
     return this.http.post<VideoDto>(`${this.apiUrl}/videos`, ouverture, sansMemoire());
+  }
+
+  signalerEchecDeVideo(cle: string, echec: EchecEnvoiVideoDto): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/videos/${cle}/echecs`, echec, sansMemoire());
   }
 
   // WHY: à travers le service worker d'Angular, un envoi ne dit plus où il en est. ngsw-bypass le

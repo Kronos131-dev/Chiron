@@ -4,6 +4,7 @@ import com.kronos.chiron.core.security.AuthenticatedUserService;
 import com.kronos.chiron.security.JwtService;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.video.dto.FichierVideoDto;
+import com.kronos.chiron.video.dto.EchecEnvoiVideoDto;
 import com.kronos.chiron.video.dto.VideoDto;
 import com.kronos.chiron.video.model.EtatVideo;
 import com.kronos.chiron.video.service.VideoSerieService;
@@ -94,6 +95,22 @@ class VideoControllerTest {
         mockMvc.perform(put("/api/videos/" + CLE + "/morceaux").param("debut", "400")
                 .contentType(MediaType.APPLICATION_OCTET_STREAM).content(new byte[]{1, 2, 3}))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void signaler_phoneFailure_isLogged() throws Exception {
+        mockMvc.perform(post("/api/videos/" + CLE + "/echecs").contentType(MediaType.APPLICATION_JSON).content("""
+                {"debut": 0, "statut": 0, "erreur": "HttpErrorResponse", "lecture": "NotReadableError", "essai": 1}
+                """)).andExpect(status().isNoContent());
+
+        verify(videos).signaler(7L, CLE, new EchecEnvoiVideoDto(0, 0, "HttpErrorResponse", "NotReadableError", 1));
+    }
+
+    @Test
+    void signaler_textThatCouldForgeALogLine_isRefused() throws Exception {
+        mockMvc.perform(post("/api/videos/" + CLE + "/echecs").contentType(MediaType.APPLICATION_JSON).content("""
+                {"debut": 0, "statut": 0, "erreur": "a\\nWARN faux", "lecture": "lisible", "essai": 1}
+                """)).andExpect(status().isBadRequest());
     }
 
     @Test

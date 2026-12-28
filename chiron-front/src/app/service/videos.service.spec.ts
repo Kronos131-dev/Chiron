@@ -17,6 +17,7 @@ describe('VideosService', () => {
     ouvrirVideo: vi.fn(),
     envoyerMorceauDeVideo: vi.fn(),
     getVideo: vi.fn(),
+    signalerEchecDeVideo: vi.fn(() => of(undefined)),
   };
   const notifications = { succes: vi.fn(), erreur: vi.fn() };
   let athlete = 'alice';
@@ -85,12 +86,54 @@ describe('VideosService', () => {
     const videos = confier();
     await vi.advanceTimersByTimeAsync(0);
     expect(videos.avanceeDe('a')).toEqual({ part: 41, enPause: true });
+
+    await vi.advanceTimersByTimeAsync(7500);
+
+    expect(debuts()).toEqual([0, 5, 5, 10]);
+    expect(notifications.succes).toHaveBeenCalledOnce();
+  });
+
+  it('ne se croit pas hors ligne et ne repart pas en boucle quand un morceau se perd', async () => {
+    api.envoyerMorceauDeVideo.mockImplementation(() => panne(0));
+    confier();
+    await vi.advanceTimersByTimeAsync(0);
+    const reseau = TestBed.inject(ReseauService);
+    expect(reseau.horsLigne()).toBe(false);
+
+    for (let i = 0; i < 20; i++) {
+      reseau.perdu();
+      reseau.retrouve();
+    }
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(api.ouvrirVideo).toHaveBeenCalledOnce();
+
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(api.ouvrirVideo).toHaveBeenCalledTimes(4);
+  });
+
+  it('dit au serveur ce que le téléphone a vu échouer', async () => {
+    api.envoyerMorceauDeVideo.mockImplementationOnce(() => panne(0));
+    confier();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(api.signalerEchecDeVideo).toHaveBeenCalledExactlyOnceWith('a', {
+      debut: 0,
+      statut: 0,
+      erreur: 'HttpErrorResponse',
+      lecture: 'TypeError',
+      essai: 1,
+    });
+  });
+
+  it('repart dès que le réseau revient quand le serveur était injoignable', async () => {
+    api.ouvrirVideo.mockImplementationOnce(() => panne(0));
+    confier();
+    await vi.advanceTimersByTimeAsync(0);
     expect(TestBed.inject(ReseauService).horsLigne()).toBe(true);
 
     TestBed.inject(ReseauService).retrouve();
     await vi.advanceTimersByTimeAsync(2500);
 
-    expect(debuts()).toEqual([0, 5, 5, 10]);
     expect(notifications.succes).toHaveBeenCalledOnce();
   });
 
