@@ -893,6 +893,10 @@ export class ChironApi {
     return this.http.post<RepasNote>(`${this.nutrition}/oracle`, repas);
   }
 
+  repasDejaNote(cle: string): Observable<RepasNote | null> {
+    return this.http.get<RepasNote | null>(`${this.nutrition}/oracle/${cle}`, sansMemoire());
+  }
+
   comprendreLaCommande(demande: SeanceDictee): Observable<CommandeComprise> {
     return this.http.post<CommandeComprise>(`${this.apiUrl}/seances/commande`, demande);
   }

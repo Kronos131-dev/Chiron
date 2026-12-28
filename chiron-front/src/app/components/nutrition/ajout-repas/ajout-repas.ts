@@ -1,6 +1,6 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, Inject, OnInit, computed, signal } from '@angular/core';
-import { ChironApi } from '../../../service/chiron-api';
+import { EnvoiRepasService } from '../../../service/envoi-repas.service';
 import { I18nService } from '../../../service/i18n.service';
 import { JourneeOlympusService } from '../../../service/journee-olympus.service';
 import { NotificationService } from '../../../service/notification.service';
@@ -40,7 +40,7 @@ export class AjoutRepas implements OnInit {
 
   constructor(
     @Inject(DIALOG_DATA) private donnees: DonneesAjoutRepas,
-    private api: ChironApi,
+    private envoi: EnvoiRepasService,
     private i18n: I18nService,
     private journee: JourneeOlympusService,
     private notifications: NotificationService,
@@ -56,8 +56,8 @@ export class AjoutRepas implements OnInit {
   protected noter(description: Redige): void {
     this.lecture.set(description);
     this.probleme.set('');
-    this.api
-      .noterRepas({
+    this.envoi
+      .noter({
         ...description,
         cle: this.descriptions.pour(description),
         jour: this.donnees.jour,

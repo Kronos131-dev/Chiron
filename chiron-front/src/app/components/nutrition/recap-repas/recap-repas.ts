@@ -4,6 +4,7 @@ import { phosphorBarcode, phosphorMinus, phosphorPlus } from '@ng-icons/phosphor
 import { EMPTY, Observable, Subject, catchError, concatMap, defer, finalize, tap } from 'rxjs';
 import { ChironApi } from '../../../service/chiron-api';
 import { DialogueService } from '../../../service/dialogue.service';
+import { EnvoiRepasService } from '../../../service/envoi-repas.service';
 import { vibrerLegerement } from '../../../service/haptique';
 import { I18nService } from '../../../service/i18n.service';
 import { JourneeOlympusService } from '../../../service/journee-olympus.service';
@@ -86,6 +87,7 @@ export class RecapRepas {
   constructor(
     private api: ChironApi,
     private dialogue: DialogueService,
+    private envoi: EnvoiRepasService,
     private i18n: I18nService,
     private journee: JourneeOlympusService,
     destruction: DestroyRef,
@@ -132,8 +134,8 @@ export class RecapRepas {
     this.correction.set(true);
     this.executer(
       () =>
-        this.api
-          .noterRepas({
+        this.envoi
+          .noter({
             cle: this.corrections.pour({ texte, remplace }),
             jour: journee.jour,
             moment: moment ?? lignes[0].consommation.moment,

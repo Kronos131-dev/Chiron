@@ -69,6 +69,11 @@ public class OracleServiceImpl implements OracleService {
         return repas(note, lu);
     }
 
+    @Override
+    public Optional<RepasNoteDto> dejaNote(String username, String cle) {
+        return journal.dejaAjoute(username, cle).map(note -> dejaNote(note));
+    }
+
     private List<ConsommationDto> notes(String username, LocalDate jour, List<Long> ids) {
         if (ids.isEmpty()) return List.of();
         List<ConsommationDto> notes = journal.journee(username, jour).consommations().stream()

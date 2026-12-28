@@ -93,6 +93,18 @@ class OracleServiceTest {
     }
 
     @Test
+    void dejaNote_mealSavedAfterThePhoneGaveUp_isGivenBackWithoutAnalysing() {
+        AjoutDto deja = notees(new AjoutRepasRequest("cle", JEUDI, MomentRepas.DINER,
+                List.of(new LigneRequest(248L, 80.0, null, null)), null, null, null));
+        when(journal.dejaAjoute(MOI, "cle")).thenReturn(Optional.of(deja));
+        when(journal.dejaAjoute(MOI, "autre")).thenReturn(Optional.empty());
+
+        assertThat(oracle.dejaNote(MOI, "cle")).get().satisfies(n -> assertThat(n.lignes()).hasSize(1));
+        assertThat(oracle.dejaNote(MOI, "autre")).isEmpty();
+        verifyNoInteractions(analyse);
+    }
+
+    @Test
     void noter_momentAndDaySaidInTheSentence_winOverTheScreen() {
         lit(new RepasAnalyseDto(List.of(riz(80)), null));
 

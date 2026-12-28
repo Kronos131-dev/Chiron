@@ -21,6 +21,8 @@ public interface JournalAlimentaireService {
 
     Optional<AjoutDto> dejaAjoute(String username, LocalDate jour, String cle);
 
+    Optional<AjoutDto> dejaAjoute(String username, String cle);
+
     AjoutDto remplacer(String username, List<Long> ids, AjoutRepasRequest demande);
 
     AjoutDto copier(String username, CopieRequest demande);

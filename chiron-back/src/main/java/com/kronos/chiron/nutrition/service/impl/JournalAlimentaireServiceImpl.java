@@ -96,6 +96,14 @@ public class JournalAlimentaireServiceImpl implements JournalAlimentaireService 
         return deja.isEmpty() ? Optional.empty() : Optional.of(resultat(u, jour, deja));
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public Optional<AjoutDto> dejaAjoute(String username, String cle) {
+        Utilisateur u = utilisateur(username);
+        List<Consommation> deja = dejaAjoutees(u, cle);
+        return deja.isEmpty() ? Optional.empty() : Optional.of(resultat(u, deja.getFirst().getJour(), deja));
+    }
+
     @Transactional
     @Override
     public AjoutDto remplacer(String username, List<Long> ids, AjoutRepasRequest demande) {

@@ -36,6 +36,7 @@ import com.kronos.chiron.nutrition.service.RecetteService;
 import com.kronos.chiron.nutrition.service.SemaineTypeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -111,6 +112,13 @@ public class NutritionController {
     @PostMapping("/oracle")
     public RepasNoteDto oracle(@AuthenticationPrincipal UserDetails moi, @Valid @RequestBody OracleRequest demande) {
         return oracle.noter(moi.getUsername(), demande);
+    }
+
+    @GetMapping("/oracle/{cle}")
+    public ResponseEntity<RepasNoteDto> oracleDejaNote(@AuthenticationPrincipal UserDetails moi,
+            @PathVariable String cle) {
+        return oracle.dejaNote(moi.getUsername(), cle).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @GetMapping("/aliments")
