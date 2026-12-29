@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { Injectable, inject } from '@angular/core';
 import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
 import { filter } from 'rxjs';
@@ -7,6 +8,7 @@ import { NavigationService } from './navigation.service';
 import { NotificationService } from './notification.service';
 
 const HEURE_MS = 3_600_000;
+const CHOIX_DE_FICHIER = 'input[type=file]';
 
 @Injectable({ providedIn: 'root' })
 export class PwaUpdateService {
@@ -14,7 +16,9 @@ export class PwaUpdateService {
   private readonly navigation = inject(NavigationService);
   private readonly notifications = inject(NotificationService);
   private readonly i18n = inject(I18nService);
+  private readonly dialogues = inject(Dialog);
   private prete = false;
+  private choisitUnFichier = false;
 
   init(): void {
     if (!this.versions.isEnabled) return;
@@ -24,6 +28,7 @@ export class PwaUpdateService {
       .subscribe(() => this.proposer());
     this.versions.unrecoverable.subscribe(() => this.reparer());
 
+    this.suivreLesChoixDeFichier();
     this.verifier();
     setInterval(() => this.verifier(), HEURE_MS);
     document.addEventListener('visibilitychange', () => {
@@ -49,14 +54,34 @@ export class PwaUpdateService {
   // demande plus rien au cache une fois ouverte, la réparation peut attendre qu'elle se termine.
   private reparer(): void {
     this.prete = true;
-    if (!estImmersif(this.navigation.url())) this.recharger();
+    if (!this.occupe()) this.recharger();
   }
 
-  // WHY: recharger la page efface ce qui est en train d'être saisi. La nouvelle version attend donc
-  // que l'app passe à l'arrière-plan sans séance ni champ ouvert.
+  // WHY: recharger la page efface ce qui s'y prépare, un texte saisi comme un repas en cours d'analyse.
+  // La nouvelle version attend donc l'arrière-plan, sans séance, ni champ, ni feuille ouverte.
   private appliquerEnSilence(): void {
     const enSaisie = document.activeElement?.matches('input, textarea, [contenteditable]') ?? false;
-    if (this.prete && !enSaisie && !estImmersif(this.navigation.url())) this.recharger();
+    if (this.prete && !enSaisie && !this.occupe()) this.recharger();
+  }
+
+  private occupe(): boolean {
+    return (
+      this.choisitUnFichier ||
+      this.dialogues.openDialogs.length > 0 ||
+      estImmersif(this.navigation.url())
+    );
+  }
+
+  // WHY: l'appareil photo et la galerie recouvrent la page, qui se croit alors à l'arrière-plan.
+  // Recharger à ce moment jetait la photo avant même qu'elle n'arrive.
+  private suivreLesChoixDeFichier(): void {
+    const suivre = (type: string, ouvert: boolean) =>
+      document.addEventListener(type, ({ target }) => {
+        if ((target as Element).matches?.(CHOIX_DE_FICHIER)) this.choisitUnFichier = ouvert;
+      });
+    suivre('click', true);
+    suivre('change', false);
+    suivre('cancel', false);
   }
 
   private recharger(): void {
