@@ -10,10 +10,19 @@ interface ChironCoquillePlugin {
   oublierLArret(): Promise<void>;
 }
 
+const ECRAN_TACTILE = '(pointer: coarse)';
+
 export const ChironCoquille = registerPlugin<ChironCoquillePlugin>('ChironCoquille');
 
 export function estNatif(): boolean {
   return Capacitor.isNativePlatform();
+}
+
+// WHY: sur Android, un champ de fichier n'ouvre l'appareil photo que s'il est marqué capture, et il
+// perd alors la galerie. C'est vrai de la WebView comme de Chrome depuis Android 14 : un téléphone a
+// donc besoin de deux champs, sur le site aussi. Un ordinateur n'a qu'un explorateur de fichiers.
+export function aUnAppareilPhoto(): boolean {
+  return estNatif() || !!window.matchMedia?.(ECRAN_TACTILE).matches;
 }
 
 // WHY: dans la WebView, un window.location.href vers Fitbit remplace l'application

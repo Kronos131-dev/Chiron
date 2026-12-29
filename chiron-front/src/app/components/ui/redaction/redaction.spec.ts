@@ -161,6 +161,37 @@ describe('Redaction', () => {
     });
   });
 
+  describe('where photos come from', () => {
+    const champs = () => [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('input'),
+    ];
+    const ouvrirSur = (tactile: boolean) => {
+      vi.stubGlobal('matchMedia', () => ({ matches: tactile }));
+      fixture = TestBed.createComponent(Redaction);
+      fixture.componentRef.setInput('invite', 'Décris ton repas');
+      fixture.componentRef.setInput('enBoutons', true);
+      fixture.detectChanges();
+    };
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('opens the camera itself on a phone, with the gallery beside it', () => {
+      ouvrirSur(true);
+
+      expect(champs()[0].getAttribute('capture')).toBe('environment');
+      expect(champs()[1].hasAttribute('capture')).toBe(false);
+      expect(fixture.nativeElement.textContent).toContain('Galerie');
+    });
+
+    it('offers a single way to choose files on a computer', () => {
+      ouvrirSur(false);
+
+      expect(champs()[0].hasAttribute('capture')).toBe(false);
+      expect(champs()[0].multiple).toBe(true);
+      expect(fixture.nativeElement.textContent).not.toContain('Galerie');
+    });
+  });
+
   describe('as three buttons', () => {
     const grand = (nom: string) =>
       [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(

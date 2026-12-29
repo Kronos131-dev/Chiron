@@ -3,8 +3,8 @@
   type="file"
   accept="image/*"
   hidden
-  [multiple]="!natif"
-  [attr.capture]="natif ? 'environment' : null"
+  [multiple]="!appareilPhoto"
+  [attr.capture]="appareilPhoto ? 'environment' : null"
   (change)="prendrePhoto(appareil)"
 />
 <input #galerie type="file" accept="image/*" multiple hidden (change)="prendrePhoto(galerie)" />
@@ -18,7 +18,7 @@
       <ng-icon name="phosphorCamera" size="1.625rem" aria-hidden="true" />
       {{ 'redaction.photo' | t }}
     </button>
-    @if (natif) {
+    @if (appareilPhoto) {
       <button
         appBouton
         type="button"
@@ -70,7 +70,7 @@
         >
           <ng-icon name="phosphorCamera" size="1.5rem" />
         </button>
-        @if (natif) {
+        @if (appareilPhoto) {
           <button
             appBouton
             type="button"

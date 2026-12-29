@@ -24,7 +24,7 @@ import {
 import { I18nService } from '../../../service/i18n.service';
 import { NotificationService } from '../../../service/notification.service';
 import { preparerPhoto } from '../../../service/photo';
-import { estNatif } from '../../../service/plateforme';
+import { aUnAppareilPhoto } from '../../../service/plateforme';
 import { creerReconnaissance } from '../../../service/reconnaissance-vocale';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { corrigerVocabulaire } from '../../../util/vocabulaire-vocal';
@@ -58,9 +58,7 @@ const GRAND_BOUTON = 'min-h-20 min-w-0 flex-1 flex-col gap-1! px-1! text-[0.9375
   host: { class: 'block' },
 })
 export class Redaction implements OnDestroy {
-  // WHY: la WebView d'Android n'ouvre l'appareil photo que sur un champ marqué capture, et ce champ
-  // perd alors la galerie. Un navigateur propose les deux de lui-même.
-  protected readonly natif = estNatif();
+  protected readonly appareilPhoto = aUnAppareilPhoto();
   protected readonly GRAND_BOUTON = GRAND_BOUTON;
   readonly invite = input.required<string>();
   readonly exemple = input('');

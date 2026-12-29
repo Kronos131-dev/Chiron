@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { suivreLIcone } from './plateforme';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { aUnAppareilPhoto, suivreLIcone } from './plateforme';
 
 describe('suivreLIcone', () => {
   it('rend à l écran de connexion ce que Google a renvoyé', () => {
@@ -17,5 +17,20 @@ describe('suivreLIcone', () => {
     suivreLIcone('chiron://inconnu', ouvrir);
 
     expect(ouvrir).not.toHaveBeenCalled();
+  });
+});
+
+describe('aUnAppareilPhoto', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ['un téléphone sur le site', true],
+    ['un ordinateur', false],
+  ])('distingue %s', (_, tactile) => {
+    vi.stubGlobal('matchMedia', (requete: string) => ({
+      matches: requete === '(pointer: coarse)' && tactile,
+    }));
+
+    expect(aUnAppareilPhoto()).toBe(tactile);
   });
 });
