@@ -9,7 +9,11 @@ import {
 } from '../../../service/chiron-api';
 import { I18nService } from '../../../service/i18n.service';
 import { NotificationService } from '../../../service/notification.service';
-import { ReconnaissanceVocale, creerReconnaissance } from '../../../service/reconnaissance-vocale';
+import {
+  RIEN_ENTENDU,
+  ReconnaissanceVocale,
+  creerReconnaissance,
+} from '../../../service/reconnaissance-vocale';
 import {
   Changement,
   ExerciceConnu,
@@ -30,7 +34,6 @@ import { SeanceEnCours } from '../seance-en-cours';
 export type EtapeDeCommande = 'ecoute' | 'texte' | 'envoi' | 'proposition' | 'reponse' | 'applique';
 
 const SILENCE_MAX_MS = 12_000;
-const RIEN_ENTENDU = ['no-speech', 'aborted', 'erreur-6', 'erreur-7'];
 const MICRO_INTERDIT = ['not-allowed', 'permission', 'micro-refuse'];
 const RIEN_DIT: ActionSeance = {
   type: 'AJOUTER_SERIES',

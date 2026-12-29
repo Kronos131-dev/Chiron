@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nService } from '../../../service/i18n.service';
+import { NotificationService } from '../../../service/notification.service';
 import { EcouteurVocal } from '../../../service/reconnaissance-vocale';
 import { Redaction, Redige } from './redaction';
 
@@ -252,6 +253,16 @@ describe('Redaction', () => {
     await dicter();
 
     expect(micro.demarrer).not.toHaveBeenCalled();
+    expect(bouton('Dicter')).not.toBeNull();
+  });
+
+  it('says that nothing was heard, rather than blaming the microphone', async () => {
+    const informer = vi.spyOn(TestBed.inject(NotificationService), 'info');
+    await dicter();
+    ecouteur.erreur('no-speech');
+    fixture.detectChanges();
+
+    expect(informer).toHaveBeenCalledWith('Rien entendu. Appuie et parle plus près du micro.');
     expect(bouton('Dicter')).not.toBeNull();
   });
 

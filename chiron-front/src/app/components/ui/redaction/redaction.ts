@@ -25,7 +25,7 @@ import { I18nService } from '../../../service/i18n.service';
 import { NotificationService } from '../../../service/notification.service';
 import { preparerPhoto } from '../../../service/photo';
 import { aUnAppareilPhoto } from '../../../service/plateforme';
-import { creerReconnaissance } from '../../../service/reconnaissance-vocale';
+import { RIEN_ENTENDU, creerReconnaissance } from '../../../service/reconnaissance-vocale';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { corrigerVocabulaire } from '../../../util/vocabulaire-vocal';
 import { Bouton } from '../bouton/bouton';
@@ -150,7 +150,11 @@ export class Redaction implements OnDestroy {
       },
       erreur: (raison) => {
         this.ecoute.set(false);
-        this.notifications.info(this.i18n.t('chat.micError', { error: raison }));
+        this.notifications.info(
+          RIEN_ENTENDU.includes(raison)
+            ? this.i18n.t('session.voiceSilent')
+            : this.i18n.t('chat.micError', { error: raison }),
+        );
       },
     });
   }

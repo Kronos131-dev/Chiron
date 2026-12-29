@@ -34,10 +34,15 @@ interface ChironVoixPlugin {
   ): Promise<Abonnement>;
 }
 
+const SILENCE = 'no-speech';
+export const RIEN_ENTENDU = [SILENCE, 'aborted', 'erreur-6', 'erreur-7'];
+const SILENCE_MAX_MS = 12_000;
+
 const ChironVoix = registerPlugin<ChironVoixPlugin>('ChironVoix');
 
-class ReconnaissanceWeb implements ReconnaissanceVocale {
+export class ReconnaissanceWeb implements ReconnaissanceVocale {
   private moteur: any = null;
+  private silence?: ReturnType<typeof setTimeout>;
 
   async disponible(): Promise<boolean> {
     return this.constructeur() !== null;
@@ -63,32 +68,57 @@ class ReconnaissanceWeb implements ReconnaissanceVocale {
     moteur.interimResults = true;
     moteur.maxAlternatives = 3;
 
+    let entendu = '';
+    const finir = () => {
+      if (this.moteur !== moteur) return;
+      this.arreter();
+      if (entendu) ecouteur.final(entendu);
+      else ecouteur.erreur(SILENCE);
+    };
     moteur.onresult = (evenement: any) => {
+      if (this.moteur !== moteur) return;
       const resultat = evenement.results[evenement.results.length - 1];
-      const texte = String(resultat[0].transcript);
-      if (resultat.isFinal) ecouteur.final(texte);
-      else ecouteur.partiel?.(texte);
+      entendu = String(resultat[0].transcript);
+      if (resultat.isFinal) {
+        finir();
+        return;
+      }
+      this.guetterLeSilence(finir);
+      ecouteur.partiel?.(entendu);
     };
-    moteur.onerror = (evenement: any) => ecouteur.erreur(String(evenement?.error ?? 'erreur'));
-    moteur.onend = () => {
-      if (this.moteur === moteur) this.moteur = null;
+    moteur.onerror = (evenement: any) => {
+      if (this.moteur !== moteur) return;
+      this.arreter();
+      ecouteur.erreur(String(evenement?.error ?? 'erreur'));
     };
+    moteur.onend = finir;
 
     this.moteur = moteur;
+    this.guetterLeSilence(finir);
     try {
       moteur.start();
     } catch {
-      this.moteur = null;
+      this.arreter();
       ecouteur.erreur('demarrage');
     }
   }
 
+  // WHY: un micro qu'on arrête rend encore un dernier résultat un instant plus tard. Le repas déjà
+  // envoyé à la main partait alors une seconde fois : lâcher le moteur d'abord fait taire la suite.
   arreter(): void {
-    if (!this.moteur) return;
-    try {
-      this.moteur.stop();
-    } catch {}
+    clearTimeout(this.silence);
+    const moteur = this.moteur;
     this.moteur = null;
+    try {
+      moteur?.stop();
+    } catch {}
+  }
+
+  // WHY: depuis l'écran d'accueil d'un iPhone, le micro s'ouvre parfois sans jamais rien rendre, ni
+  // texte, ni erreur, ni fin.
+  private guetterLeSilence(finir: () => void): void {
+    clearTimeout(this.silence);
+    this.silence = setTimeout(finir, SILENCE_MAX_MS);
   }
 }
 
