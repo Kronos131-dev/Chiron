@@ -3,12 +3,13 @@ import { Fonderie } from '../../src/app/components/ui/achille/fonderie';
 import { MOUVEMENTS } from '../../src/app/components/ui/achille/mouvements';
 import { demonstrationDe } from '../../src/app/shared/gestes';
 import { ExerciceMontre, nomDeLaPose } from '../../src/app/shared/poses';
-import { chaleursDeLExercice } from '../../src/app/shared/statue';
+import { Statue, chaleursDeLExercice } from '../../src/app/shared/statue';
 
 const FINESSE = 2;
 const PALIERS_D_OPACITE = 15;
 
-const fonderie = await Fonderie.ouvrir();
+const statue = new URLSearchParams(location.search).get('statue') as Statue;
+const fonderie = await Fonderie.ouvrir(statue);
 const atelier = new Atelier(fonderie);
 
 // WHY: le format webp garde l'opacité sans perte. Le dégradé de l'ombre au sol pèse alors autant que

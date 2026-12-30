@@ -23,7 +23,7 @@ async function assembler(entree) {
   return outputFiles[0].contents;
 }
 
-export async function dresser(entree) {
+export async function dresser(entree, statue = 'achille') {
   const studio = await assembler(entree);
   const serveur = createServer(({ url }, reponse) => {
     const chemin = decodeURIComponent(new URL(url, 'http://poses').pathname);
@@ -46,7 +46,7 @@ export async function dresser(entree) {
       args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
     const page = await navigateur.newPage();
-    await page.goto(`http://localhost:${serveur.address().port}`);
+    await page.goto(`http://localhost:${serveur.address().port}/?statue=${statue}`);
     await page.waitForFunction(() => window.photographier, null, { timeout: 120_000 });
     return page;
   };

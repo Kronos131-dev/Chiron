@@ -8,11 +8,16 @@ const QUALITE = 0.52;
 const BUDGET_MO = 12;
 const OUVRIERS = 4;
 
-const sortie = join(publics, 'images/poses');
+const STATUES = { achille: 'images/poses', atalante: 'images/poses-atalante' };
+const CHOIX = '--statue=';
+const statue =
+  process.argv.find((parametre) => parametre.startsWith(CHOIX))?.slice(CHOIX.length) ?? 'achille';
+if (!STATUES[statue]) throw new Error(`Statue inconnue : ${statue}`);
+const sortie = join(publics, STATUES[statue]);
 const tout = process.argv.includes('--tout');
 
 const catalogue = JSON.parse(await readFile(join(import.meta.dirname, 'catalogue.json'), 'utf8'));
-const { ouvrir, fermer } = await dresser('studio.ts');
+const { ouvrir, fermer } = await dresser('studio.ts', statue);
 
 await mkdir(sortie, { recursive: true });
 const premier = await ouvrir();
