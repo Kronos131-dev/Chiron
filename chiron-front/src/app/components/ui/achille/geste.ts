@@ -1,6 +1,6 @@
 import type { Jalon } from './contours';
 import { Chaleurs } from '../../../shared/statue';
-import { Pose, Triplet } from './pose';
+import { Cote, Pose, Triplet } from './pose';
 
 export type Charge =
   | 'barre'
@@ -129,6 +129,14 @@ export interface Leviers {
 
 export type Amplitude = [tendu: number, plie: number];
 
+export interface Souplesse {
+  tourne?: number;
+  penche?: number;
+  contrepoids?: number;
+  ouvre?: number;
+  redresse?: number;
+}
+
 export interface Geste {
   cles: Cle[];
   continu?: boolean;
@@ -136,6 +144,8 @@ export interface Geste {
   contact?: Contact;
   exigence?: Exigence;
   coudesFixes?: Amplitude;
+  coudesSurLaCuisse?: Cote[];
+  souplesse?: Souplesse;
   ancre?: Triplet;
   ancreUnique?: boolean;
   sansColonne?: boolean;

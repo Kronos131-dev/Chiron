@@ -55,6 +55,9 @@ function porterALAmplitude(mesures: Mesure[], [tendu, plie]: Amplitude): Mesure[
   }));
 }
 
+const avantBrasEtPrise = (squelette: Squelette) =>
+  squelette.longueur('coude', 'poignet') + DU_POIGNET_A_LA_PRISE;
+
 const etendue = (valeurs: number[]) => Math.max(...valeurs) - Math.min(...valeurs);
 
 // WHY: deux mains serrées sur une barre gardent leur écart. L'avant-bras tourne alors autour du coude
@@ -78,6 +81,18 @@ function alignerLeBras({ epaule, bras, avant, main }: Mesure, squelette: Squelet
     const reste = Math.sqrt(1 - deport ** 2) / Math.hypot(axe.y, axe.z);
     axe.set(deport, axe.y * reste, axe.z * reste);
   }
+}
+
+function appuyerLeBras(
+  { epaule, bras, avant, main }: Mesure,
+  appui: Vector3,
+  surUneBarre: boolean,
+  squelette: Squelette,
+): void {
+  bras.copy(appui);
+  if (!surUneBarre) return;
+  const coude = epaule.x + appui.x * squelette.longueur('epaule', 'coude');
+  avant.setX((main.x - coude) / avantBrasEtPrise(squelette));
 }
 
 // WHY: écarter les coudes d'une barre changerait l'écart des mains ou empêcherait les bras de se tendre.
@@ -112,10 +127,7 @@ function laisserPasserLAutreMain(
   ecrite: number,
   squelette: Squelette,
 ): Vector3 {
-  const [bras, avantBras] = [
-    squelette.longueur('epaule', 'coude'),
-    squelette.longueur('coude', 'poignet') + DU_POIGNET_A_LA_PRISE,
-  ];
+  const [bras, avantBras] = [squelette.longueur('epaule', 'coude'), avantBrasEtPrise(squelette)];
   const place = Math.min(ecrite, PLACE_D_UNE_MAIN);
   const deport = (place - epaule.x - haut.x * bras) / avantBras;
   if (avant.x >= deport) return avant;
@@ -194,10 +206,7 @@ function ecrireEnAngles(
 }
 
 function porteeDuBras(squelette: Squelette, flexion: number): number {
-  const [haut, bas] = [
-    squelette.longueur('epaule', 'coude'),
-    squelette.longueur('coude', 'poignet') + DU_POIGNET_A_LA_PRISE,
-  ];
+  const [haut, bas] = [squelette.longueur('epaule', 'coude'), avantBrasEtPrise(squelette)];
   return Math.sqrt(haut ** 2 + bas ** 2 + 2 * haut * bas * Math.cos(flexion));
 }
 
@@ -232,6 +241,7 @@ function fixer(
   cote: Cote,
   squelette: Squelette,
   modele: Squelette,
+  appui?: Vector3,
 ): Bras[] {
   const ecrits = poses.map((pose) => brasDe(pose, cote));
   const relevees = ecrites.map((pose) => mesurerLeBras(modele.poser(pose), cote));
@@ -252,7 +262,8 @@ function fixer(
         modele,
       )
     : mesures[leplusTendu];
-  if (surUneBarre && amplitude[0] <= BRAS_TENDU) alignerLeBras(reference, squelette);
+  if (appui) appuyerLeBras(reference, appui, surUneBarre, squelette);
+  else if (surUneBarre && amplitude[0] <= BRAS_TENDU) alignerLeBras(reference, squelette);
   const plan = planDuCoude(mesures);
   const posees = poses.map((pose) => squelette.poser(pose));
   let haut = reference.bras.clone();
@@ -310,10 +321,11 @@ export function garderLesCoudesFixes(
   ecrites: Pose[],
   amplitude: Amplitude,
   squelette: Squelette,
+  appuis: Partial<Record<Cote, Vector3>> = {},
 ): Pose[] {
   const modele = squelette.modele ?? squelette;
   const [gauches, droites] = COTES.map((cote) =>
-    fixer(poses, ecrites, amplitude, cote, squelette, modele),
+    fixer(poses, ecrites, amplitude, cote, squelette, modele, appuis[cote]),
   );
   return poses.map((pose, rang) => ({
     ...pose,

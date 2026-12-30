@@ -1,5 +1,6 @@
 import type { Contact, Exigence, Geste } from '../geste';
 import { COUDES_FIXES } from './coudes-fixes';
+import { SOUPLESSES } from './souplesse';
 
 // WHY: ce sont les répétitions qu'un juge ou un entraîneur refuserait si la barre s'arrêtait avant de
 // toucher. Tout geste absent de la liste garde simplement sa distance au corps, quelle que soit la statue.
@@ -112,14 +113,16 @@ export function exigerLesContacts<Nom extends string>(
     const exigence = (EXIGENCES as Partial<Record<string, Exigence>>)[nom];
     let geste: Geste | undefined;
     const coudesFixes = COUDES_FIXES[nom];
+    const souplesse = SOUPLESSES[nom];
     const lire = () =>
       (geste ??=
-        contact || exigence || coudesFixes
+        contact || exigence || coudesFixes || souplesse
           ? {
               ...mouvements[nom],
               ...(contact && { contact }),
               ...(exigence && { exigence }),
               ...(coudesFixes && { coudesFixes }),
+              ...(souplesse && { souplesse }),
             }
           : mouvements[nom]);
     Object.defineProperty(exigeants, nom, { enumerable: true, get: lire });

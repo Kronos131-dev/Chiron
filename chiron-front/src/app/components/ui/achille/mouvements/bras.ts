@@ -161,14 +161,23 @@ export const AU_PUPITRE: Appui = {
 };
 export const SUR_LE_PUPITRE: Triplet = [-0.04, -0.55, 0.83];
 
+export const BANC_BAS: Decor = { type: 'banc', de: [0, 0.37, 0.2], a: [0, 0.37, -0.5] };
 export const COUDE_SUR_LA_CUISSE: Appui = {
-  ...assis(),
-  penche: 40,
-  dos: 10,
-  tete: -6,
-  torsion: 8,
-  jambe: { pied: [0.36, 0, 0.32], ouverture: 30, genou: [0.9, 0.6, 0.6] },
+  ...assis({ bassin: [0, 0.488, 0] }),
+  penche: 34,
+  dos: 36,
+  flanc: -18,
+  torsion: -10,
+  tete: -8,
+  regard: 12,
+  oreille: 8,
+  jambe: { pied: [0.26, 0, 0.42], ouverture: 22, genou: [0.7, 0.6, 0.7] },
 };
+const LE_LONG_DU_MOLLET: Prises = (part) => [
+  selon(part, 0.45, 0.95, 1, 1),
+  0,
+  selon(part, 0.9, 0.3, 0, 0),
+];
 export const MAIN_SUR_LA_CUISSE: Bras = {
   main: [0.29, 0.64, 0.29],
   coude: [1, 0.3, 0],
@@ -391,10 +400,11 @@ export const BRAS = differer({
   curlConcentration: () => ({
     porte: 'mains',
     azimut: 30,
-    decor: [{ type: 'banc', de: [0, 0.4, 0.2], a: [0, 0.4, -0.5] }],
+    coudesSurLaCuisse: ['G'],
+    decor: [BANC_BAS],
     cles: flechirLibre(
       COUDE_SUR_LA_CUISSE,
-      EN_SUPINATION,
+      LE_LONG_DU_MOLLET,
       () => [0.02, -1, 0.2],
       MAIN_SUR_LA_CUISSE,
     ),

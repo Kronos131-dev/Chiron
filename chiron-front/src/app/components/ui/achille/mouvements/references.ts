@@ -531,7 +531,7 @@ export const REFERENCES = {
     prise: 'Demi-pronation, pouces vers le haut.',
     erreur: 'Pousser avec les épaules.',
     immobile: TOUT_LE_CORPS,
-    amplitude: { coude: [5, 104], bras: [30, 30] },
+    amplitude: { coude: [5, 101], bras: [30, 30] },
     sources: [BARBEND_TRICEPS],
     choix:
       'Le V s’arrête sous la poitrine : plus haut, l’avant-bras de la statue buterait contre elle.',

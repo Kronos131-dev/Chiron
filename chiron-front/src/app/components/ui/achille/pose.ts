@@ -415,6 +415,10 @@ export class Squelette {
       .add(new Vector3(0, haut, devant));
   }
 
+  get volumes(): readonly Volume[] {
+    return this.repos.volumes ?? [];
+  }
+
   get contours(): Contours | undefined {
     return this.repos.contours;
   }
@@ -626,7 +630,7 @@ export class Squelette {
   }
 
   private corpsDe(os: CorpsPose['os']): Obstacle[] {
-    return dresserLesVolumes(this.repos.volumes ?? [], os, (nom) => this.pivot(nom));
+    return dresserLesVolumes(this.volumes, os, (nom) => this.pivot(nom));
   }
 
   // WHY: une barre se saisit par un côté ou par l'autre, mais l'avant-bras n'en permet souvent qu'un seul.

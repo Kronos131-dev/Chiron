@@ -6,6 +6,7 @@ import { AU_SOL, DECLINE, PETITS_DISQUES, PLAT, dessiner, installer } from './ba
 import {
   AU_PUPITRE,
   BRAS,
+  BANC_BAS,
   COUDE_SUR_LA_CUISSE,
   EN_ARRIERE,
   EN_PRONATION,
@@ -851,9 +852,10 @@ export const BRAS_VARIANTES = differer({
     porte: 'mains',
     azimut: 40,
     disques: 0.13,
-    decor: [TABOURET],
+    coudesSurLaCuisse: ['G', 'D'],
+    decor: [BANC_BAS],
     cles: tenirUneBarre(
-      { ...COUDE_SUR_LA_CUISSE, torsion: 0, penche: 44 },
+      { ...COUDE_SUR_LA_CUISSE, flanc: 0, torsion: 0, regard: 0, oreille: 0 },
       0.13,
       EN_SUPINATION,
       { bras: [0.02, -1, 0.22] },

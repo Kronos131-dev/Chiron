@@ -48,7 +48,7 @@ export const COUDES_FIXES: Readonly<Record<string, Amplitude>> = {
   curlCoucheHaut: [8, 118],
   extensionPoulie: [5, 112],
   extensionPoulieCorde: [5, 112],
-  extensionPoulieEtrier: [5, 104],
+  extensionPoulieEtrier: [5, 101],
   extensionPoulieInversee: [5, 112],
   extensionPoulieUnBras: [5, 112],
   extensionMachine: [5, 112],

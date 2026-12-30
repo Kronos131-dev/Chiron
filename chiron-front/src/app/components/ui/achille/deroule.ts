@@ -1,6 +1,8 @@
 import { Chaleurs } from '../../../shared/statue';
+import { assouplirLaColonne, contrebalancer } from './colonne';
 import { mettreAuContact } from './contact';
 import { garderLesCoudesFixes } from './coudes';
+import { seCalerSurLesCuisses } from './cuisse';
 import { mettreALaCarrure, mettreALaPortee, poserLaBarreSurLeCorps } from './envergure';
 import { satisfaireLExigence } from './exigences';
 import { tendreCommeLeModele } from './extension';
@@ -133,17 +135,28 @@ function tournerAutourDesCoudes(ecrit: Geste, geste: Geste, squelette: Squelette
   const [poses, ecrites] = [geste, ecrit].map((source) =>
     squelette.harmoniser(toutesLesPoses(source)),
   );
-  return avecLesPoses(
-    geste,
-    leverDuSol(garderLesCoudesFixes(poses, ecrites, geste.coudesFixes!, squelette), squelette),
+  const { coudesFixes, coudesSurLaCuisse, souplesse } = geste;
+  const calage = coudesSurLaCuisse && seCalerSurLesCuisses(poses, coudesSurLaCuisse, squelette);
+  const fixees = garderLesCoudesFixes(
+    calage?.poses ?? contrebalancer(poses, souplesse, squelette),
+    ecrites,
+    coudesFixes!,
+    squelette,
+    calage?.bras,
   );
+  return avecLesPoses(geste, leverDuSol(fixees, squelette));
 }
 
 export function harmoniserLeGeste(ecrit: Geste, squelette: Squelette): Geste {
   const aLaCarrure = mettreALaCarrure(ecrit, squelette);
   if (ecrit.coudesFixes) return tournerAutourDesCoudes(ecrit, aLaCarrure, squelette);
   const geste = poserLaBarreSurLeCorps(aLaCarrure, squelette);
-  const harmonieuses = leverDuSol(squelette.harmoniser(toutesLesPoses(geste)), squelette);
+  const souples = assouplirLaColonne(
+    squelette.harmoniser(toutesLesPoses(geste)),
+    geste.souplesse,
+    squelette,
+  );
+  const harmonieuses = leverDuSol(souples, squelette);
   const auContact = mettreAuContact(harmonieuses, geste, squelette);
   const tendues = tendreCommeLeModele(auContact, toutesLesPoses(ecrit), geste, squelette);
   const exactes = satisfaireLExigence(tendues, geste, squelette);

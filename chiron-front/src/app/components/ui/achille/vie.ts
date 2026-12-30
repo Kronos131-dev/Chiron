@@ -10,6 +10,8 @@ const UN_SOUFFLE_AU_REPOS = 4.2;
 const TENUE_QUI_LAISSE_RESPIRER = 4.5;
 const LISSAGE_DU_SOUFFLE = 0.16;
 const BALANCEMENT = { deCote: 0.0032, devant: 0.0042 };
+const ONDULATION = { torsion: 0.8, flanc: 0.6, souffle: 0.9 };
+const BUSTE_COUCHE = 45;
 const DEBOUT_AU_DESSUS_DE = 0.7;
 const RETARD_DE_LA_TETE = 0.07;
 const RETARD_DES_BRAS_LIBRES = 0.045;
@@ -98,6 +100,7 @@ export class Vie {
     const [x, y, z] = pose.bassin;
     return this.marquerLesHanches({
       ...pose,
+      ...this.onduler(pose, instant, souffle),
       bassin: [x + deCote, y, z + devant],
       haussement: (pose.haussement ?? 0) + 0.9 * souffle,
       ...this.porterLaTete(pose, instant, souffle),
@@ -132,6 +135,23 @@ export class Vie {
       devant:
         BALANCEMENT.devant *
         (0.7 * Math.sin(TOUR * 0.27 * instant) + 0.3 * Math.sin(TOUR * 0.61 * instant + 1.3)),
+    };
+  }
+
+  // WHY: une colonne vivante ne se tient jamais raide. Elle se redresse un peu à chaque inspiration et
+  // revient sans cesse chercher son équilibre, d'un degré à peine, à gauche puis à droite. Couché ou
+  // penché sous une charge, le tronc est bloqué exprès : il ne bouge plus.
+  private onduler(
+    pose: Pose,
+    instant: number,
+    souffle: number,
+  ): Partial<Pick<Pose, 'dos' | 'flanc' | 'torsion'>> {
+    if (Math.abs(inclinaison(pose)) > BUSTE_COUCHE) return {};
+    const debout = estPlante(pose) ? 1 : 0;
+    return {
+      dos: (pose.dos ?? 0) - ONDULATION.souffle * souffle,
+      flanc: (pose.flanc ?? 0) + debout * ONDULATION.flanc * Math.sin(TOUR * 0.21 * instant),
+      torsion: (pose.torsion ?? 0) + debout * ONDULATION.torsion * Math.sin(TOUR * 0.13 * instant),
     };
   }
 
