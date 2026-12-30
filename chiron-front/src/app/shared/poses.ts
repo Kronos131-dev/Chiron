@@ -1,5 +1,5 @@
 import { ExerciceDemontrable, demonstrationDe } from './gestes';
-import type { MusclesVises } from './statue';
+import type { MusclesVises, Statue } from './statue';
 
 export type ExerciceMontre = ExerciceDemontrable & MusclesVises;
 
@@ -10,7 +10,12 @@ export function nomDeLaPose(exercice: ExerciceMontre): string | null {
   return `${geste}-${charge}-${exercice.musclePrincipal?.toLowerCase() ?? 'corps'}`;
 }
 
-export function imageDeLaPose(exercice: ExerciceMontre): string | null {
+const DOSSIERS_DES_POSES: Record<Statue, string> = {
+  achille: '/images/poses',
+  atalante: '/images/poses-atalante',
+};
+
+export function imageDeLaPose(exercice: ExerciceMontre, statue: Statue): string | null {
   const nom = nomDeLaPose(exercice);
-  return nom && `/images/poses/${nom}.webp`;
+  return nom && `${DOSSIERS_DES_POSES[statue]}/${nom}.webp`;
 }

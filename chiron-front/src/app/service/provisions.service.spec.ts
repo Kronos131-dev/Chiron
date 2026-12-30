@@ -10,6 +10,7 @@ import { MemoireReponses, ReponseGardee } from './memoire-reponses';
 import { NavigationService } from './navigation.service';
 import { ProvisionsService } from './provisions.service';
 import { ReseauService } from './reseau.service';
+import { StatueAffichee } from './statue-affichee';
 
 const HEURE_MS = 3_600_000;
 
@@ -42,6 +43,7 @@ describe('ProvisionsService', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    localStorage.clear();
     gardees.clear();
     memoire.seancesChangeesLe.set(0);
     navigation.url = () => '/';
@@ -174,6 +176,23 @@ describe('ProvisionsService', () => {
 
     const images = lire.mock.calls.map(([adresse]) => adresse).filter((a) => a.includes('/poses/'));
     expect(images).toEqual(['/images/poses/squat-barre-quadriceps.webp']);
+    vi.unstubAllGlobals();
+  });
+
+  it('redescend tout pour la statue que l’athlète vient de choisir', async () => {
+    const match = vi.fn(async (fichier: string) =>
+      fichier.includes('atalante') ? undefined : new Response(),
+    );
+    vi.stubGlobal('caches', { match });
+    vi.stubGlobal('requestIdleCallback', (agir: () => void) => agir());
+    await provisions.completer();
+    expect(provisions.modele()).toBe(true);
+
+    TestBed.inject(StatueAffichee).montrer('atalante');
+    TestBed.tick();
+    await vi.waitFor(() => expect(provisions.modele()).toBe(false));
+
+    expect(match).toHaveBeenLastCalledWith('/images/achille/atalante-v1.bin');
     vi.unstubAllGlobals();
   });
 

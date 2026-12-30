@@ -48,7 +48,7 @@ describe('HorsConnexion', () => {
         .lignes()
         .map((ligne) => ligne.replaceAll(/\s/g, ' ')),
     ).toEqual([
-      'Achille et ses mouvements : Pas encore',
+      'La statue et ses mouvements : Pas encore',
       'Tes séances et tes dernières charges : 1 séance',
       "Les fiches d'exercices : 1 179 fiches",
     ]);

@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { ChironApi } from './chiron-api';
+import { sansMemoire } from './memoire.interceptor';
 import { environment } from '../../environments/environment';
 
 describe('ChironApi', () => {
@@ -187,6 +188,21 @@ describe('ChironApi', () => {
     expect(repere.request.body).toEqual({ repere: 'siège 4' });
     expect(situee.request.body).toEqual({ salleId: null });
     [repere, situee, rattachees].forEach((requete) => requete.flush(null));
+  });
+
+  it('traduit la statue du compte dans les deux sens', () => {
+    const recues: string[] = [];
+    service.getStatue().subscribe((statue) => recues.push(statue));
+    const lecture = httpMock.expectOne((r) => r.url.endsWith('/settings/statue'));
+    expect([...lecture.request.context.keys()]).toEqual([...sansMemoire().context.keys()]);
+    lecture.flush({ statue: 'ATALANTE' });
+    service.updateStatue('achille').subscribe((statue) => recues.push(statue));
+
+    const choix = httpMock.expectOne((r) => r.url.endsWith('/settings/statue'));
+    expect(choix.request.method).toBe('PUT');
+    expect(choix.request.body).toEqual({ statue: 'ACHILLE' });
+    choix.flush({ statue: 'ACHILLE' });
+    expect(recues).toEqual(['atalante', 'achille']);
   });
 
   it('envoie la phrase dictée et la séance affichée, sans rien enregistrer', () => {

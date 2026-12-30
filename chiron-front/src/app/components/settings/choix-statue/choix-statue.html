@@ -1,0 +1,44 @@
+<section class="rounded-2xl bg-surface p-5" aria-labelledby="choix-statue">
+  <h2 id="choix-statue" class="flex items-center gap-3 font-bold">
+    <ng-icon
+      name="phosphorPersonArmsSpread"
+      size="1.5rem"
+      color="var(--color-action)"
+      aria-hidden="true"
+    />
+    {{ 'settings.statue.titre' | t }}
+  </h2>
+  <p class="mt-2 text-[0.9375rem] text-encre-douce">{{ 'settings.statue.aide' | t }}</p>
+
+  <div class="mt-4 grid grid-cols-2 gap-3">
+    @for (choisie of statues; track choisie.statue) {
+      <button
+        type="button"
+        class="overflow-hidden rounded-xl border-2 bg-fond text-left transition-colors"
+        [class.border-action]="affichee.statue() === choisie.statue"
+        [class.border-trait]="affichee.statue() !== choisie.statue"
+        [attr.aria-pressed]="affichee.statue() === choisie.statue"
+        (click)="choix.choisir(choisie.statue)"
+      >
+        <img
+          class="aspect-3/4 w-full object-cover"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          [src]="choisie.portrait"
+        />
+        <span class="flex min-h-12 items-center justify-between gap-2 px-3 font-semibold">
+          {{ 'statue.' + choisie.statue | t }}
+          @if (affichee.statue() === choisie.statue) {
+            <ng-icon
+              name="phosphorCheckCircleFill"
+              size="1.375rem"
+              color="var(--color-action)"
+              aria-hidden="true"
+            />
+          }
+        </span>
+      </button>
+    }
+  </div>
+</section>

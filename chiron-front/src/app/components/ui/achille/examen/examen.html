@@ -11,7 +11,7 @@
     [disques]="disques()"
     [marges]="marges()"
     [enMouvement]="enMouvement()"
-    [libelle]="'achille.libelle' | t"
+    [libelle]="'achille.libelle' | t: { nom: (nom() | t) }"
     (prete)="prete.set(true)"
     (assoupie)="enMouvement.set(false)"
     (compte)="compte.set($event)"
@@ -24,7 +24,7 @@
     class="titre pointer-events-none absolute inset-0 flex animate-pouls items-center justify-center px-10 text-center text-2xl text-encre-douce"
     role="status"
   >
-    {{ 'achille.arrive' | t }}
+    {{ 'achille.arrive' | t: { nom: (nom() | t) } }}
   </p>
 }
 

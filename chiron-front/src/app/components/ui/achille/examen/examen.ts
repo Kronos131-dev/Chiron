@@ -14,6 +14,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorCaretLeft, phosphorCaretRight, phosphorX } from '@ng-icons/phosphor-icons/regular';
 import { phosphorPauseFill, phosphorPlayFill } from '@ng-icons/phosphor-icons/fill';
 import { ExerciceCatalogue } from '../../../../service/chiron-api';
+import { StatueAffichee } from '../../../../service/statue-affichee';
 import { LocalizePipe, TranslatePipe } from '../../../../service/translate.pipe';
 import { demonstrationDe } from '../../../../shared/gestes';
 import { chaleursDeLExercice } from '../../../../shared/statue';
@@ -58,6 +59,8 @@ export interface Examen {
 })
 export class ExamenAchille {
   protected readonly donnees = inject<Examen>(DIALOG_DATA);
+  private readonly affichee = inject(StatueAffichee);
+  protected readonly nom = computed(() => `statue.${this.affichee.statue()}`);
   protected readonly rang = signal(this.donnees.rang);
   protected readonly exercice = computed(() => this.donnees.exercices[this.rang()]);
   protected readonly geste = computed(() => demonstrationDe(this.exercice())!);

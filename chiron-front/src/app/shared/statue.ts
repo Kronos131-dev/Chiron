@@ -80,6 +80,17 @@ export const CADRES = {
 } satisfies Record<string, CadreDeStatue>;
 
 export type Cadre = keyof typeof CADRES;
+export type Tirage = 'lumiere' | 'contre' | 'chaleur';
+
+const DOSSIERS_DES_PORTRAITS: Record<Statue, string> = {
+  achille: '/images/statue',
+  atalante: '/images/statue-atalante',
+};
+
+export function portraitDe(statue: Statue, cadre: Cadre, tirage: Tirage = 'lumiere'): string {
+  const suffixe = tirage === 'lumiere' ? '' : `-${tirage}`;
+  return `${DOSSIERS_DES_PORTRAITS[statue]}/${cadre}${suffixe}.webp`;
+}
 export type Pose = 'buste' | 'dos' | 'jambes' | 'pied';
 
 const EFFORT_CARDIO: Chaleurs = {

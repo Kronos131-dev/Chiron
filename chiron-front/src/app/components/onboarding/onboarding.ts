@@ -14,6 +14,7 @@ import {
 } from '../../service/chiron-api';
 import { I18nService } from '../../service/i18n.service';
 import { NavigationService } from '../../service/navigation.service';
+import { StatueService } from '../../service/statue.service';
 import { TranslatePipe } from '../../service/translate.pipe';
 import { SceneConnexion } from '../shared/scene-connexion/scene-connexion';
 import { Bouton } from '../ui/bouton/bouton';
@@ -143,6 +144,7 @@ export class OnboardingComponent implements OnInit {
     private chironApi: ChironApi,
     private i18n: I18nService,
     private navigation: NavigationService,
+    private statue: StatueService,
   ) {}
 
   ngOnInit(): void {
@@ -190,7 +192,10 @@ export class OnboardingComponent implements OnInit {
       .saveProfileSetup(profil)
       .pipe(finalize(() => this.enCours.set(false)))
       .subscribe({
-        next: () => this.router.navigate(['/']),
+        next: () => {
+          this.statue.charger();
+          void this.router.navigate(['/']);
+        },
         error: () => this.erreur.set(this.i18n.t('onboarding.saveError')),
       });
   }

@@ -1,4 +1,4 @@
-import { CADRES, Cadre } from '../../../shared/statue';
+import { CADRES, Cadre, Statue, portraitDe } from '../../../shared/statue';
 import { horsDefilement } from '../../../util/defilement';
 import { NIVEAUX_DE_CHALEUR, paletteDuMetal } from '../../../util/incandescence';
 import { FAIRE_ROUGEOYER, FONDRE_LES_MUSCLES, PLEIN_CADRE } from './nuanceurs';
@@ -15,8 +15,8 @@ const PATIENCE_MS = 10;
 
 // WHY: découper une balise <img> la décode en entier à chaque morceau, sur le fil principal : une planche
 // de quatorze muscles figeait un téléphone deux secondes. Lue en fichier, elle se décode une fois, à part.
-async function lireLaPlanche(cadre: Cadre): Promise<ImageBitmap | null> {
-  const reponse = await fetch(`/images/statue/${cadre}-chaleur.webp`);
+async function lireLaPlanche(statue: Statue, cadre: Cadre): Promise<ImageBitmap | null> {
+  const reponse = await fetch(portraitDe(statue, cadre, 'chaleur'));
   return reponse.ok ? createImageBitmap(await reponse.blob()) : null;
 }
 
@@ -98,12 +98,16 @@ export class Forge {
     this.creuset = this.creerLeCreuset();
   }
 
-  static async allumer(toile: HTMLCanvasElement, cadre: Cadre): Promise<Forge | null> {
+  static async allumer(
+    toile: HTMLCanvasElement,
+    statue: Statue,
+    cadre: Cadre,
+  ): Promise<Forge | null> {
     const gl = toile.getContext('webgl2', { antialias: false, powerPreference: 'low-power' });
     if (!gl) return null;
     const [nuanceurs, planche] = await Promise.all([
       compiler(gl),
-      lireLaPlanche(cadre).catch(() => null),
+      lireLaPlanche(statue, cadre).catch(() => null),
     ]);
     await horsDefilement();
     if (!planche || gl.isContextLost()) return null;

@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChironApi, UserProfileSetup } from '../../service/chiron-api';
 import { NavigationService } from '../../service/navigation.service';
+import { StatueService } from '../../service/statue.service';
 import { OnboardingComponent } from './onboarding';
 
 function profil(surcharge: Partial<UserProfileSetup> = {}): UserProfileSetup {
@@ -39,11 +40,13 @@ describe('OnboardingComponent', () => {
   let fixture: ComponentFixture<OnboardingComponent>;
   const chironApi = { getProfileSetup: vi.fn(), saveProfileSetup: vi.fn() };
   const router = { navigate: vi.fn() };
+  const statue = { charger: vi.fn() };
 
   beforeEach(() => {
     localStorage.setItem('chiron_lang', 'fr');
     vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     router.navigate.mockReset();
+    statue.charger.mockReset();
     chironApi.saveProfileSetup.mockReset().mockReturnValue(of({}));
     TestBed.configureTestingModule({
       imports: [OnboardingComponent],
@@ -51,6 +54,7 @@ describe('OnboardingComponent', () => {
         { provide: ChironApi, useValue: chironApi },
         { provide: Router, useValue: router },
         { provide: NavigationService, useValue: { revenir: vi.fn() } },
+        { provide: StatueService, useValue: statue },
       ],
     });
   });
@@ -128,6 +132,7 @@ describe('OnboardingComponent', () => {
     [1, 2, 3, 4].forEach(() => valider(element));
 
     expect(chironApi.saveProfileSetup).toHaveBeenCalledWith(COMPLET);
+    expect(statue.charger).toHaveBeenCalledOnce();
     expect(router.navigate).toHaveBeenCalledWith(['/']);
   });
 

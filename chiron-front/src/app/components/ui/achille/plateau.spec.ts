@@ -1,9 +1,10 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Atelier } from './atelier';
 import type { Fonderie } from './fonderie';
 import { libererLaMemoireGraphique } from '../../../util/memoire-graphique';
+import { StatueAffichee } from '../../../service/statue-affichee';
 import { Equipement, Locataire, Plateau } from './plateau';
 
 const SURSIS_MS = 20_000;
@@ -11,12 +12,14 @@ const SURSIS_MS = 20_000;
 @Injectable()
 class PlateauDEssai extends Plateau {
   readonly montes: Equipement[] = [];
+  private readonly choix = inject(StatueAffichee);
   enPanne = false;
 
   protected override async construire(): Promise<Equipement> {
     if (this.enPanne) throw new Error('Pas de carte graphique');
     const atelier = { fermer: vi.fn() } as unknown as Atelier;
     const fonderie = {
+      statue: this.choix.statue(),
       toile: document.createElement('canvas'),
       fermer: vi.fn(),
     } as unknown as Fonderie;
@@ -46,6 +49,7 @@ describe('Plateau', () => {
   const perdreLaCarte = () => toile().dispatchEvent(new Event('webglcontextlost'));
 
   beforeEach(() => {
+    localStorage.clear();
     vi.useFakeTimers();
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
     TestBed.configureTestingModule({ providers: [PlateauDEssai] });
@@ -153,6 +157,29 @@ describe('Plateau', () => {
 
     expect(plateau.montes).toHaveLength(3);
     expect(seance.renoncer).toHaveBeenCalledOnce();
+  });
+
+  it('remonte la scène avec la statue que l’athlète vient de choisir', async () => {
+    const seance = ecran();
+    await plateau.louer(seance);
+
+    TestBed.inject(StatueAffichee).montrer('atalante');
+    TestBed.tick();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(plateau.montes.map(({ fonderie }) => fonderie.statue)).toEqual(['achille', 'atalante']);
+    expect(plateau.montes[0].fonderie.fermer).toHaveBeenCalledOnce();
+    expect(seance.hote.contains(toile())).toBe(true);
+  });
+
+  it('garde la scène montée quand la statue choisie est déjà là', async () => {
+    await plateau.louer(ecran());
+
+    TestBed.inject(StatueAffichee).montrer('achille');
+    TestBed.tick();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(plateau.montes).toHaveLength(1);
   });
 
   it('prévient l’écran quand la scène ne peut pas se monter', async () => {

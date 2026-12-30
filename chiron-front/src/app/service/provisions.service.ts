@@ -12,7 +12,7 @@ import {
   mergeMap,
   of,
 } from 'rxjs';
-import { FICHIERS_DES_CORPS, FICHIER_DU_RELIEF } from '../components/ui/achille/fichiers';
+import { fichiersDuModele } from '../components/ui/achille/fichiers';
 import { estImmersif } from '../shared/navigation';
 import { imageDeLaPose } from '../shared/poses';
 import { auCalme } from '../util/au-calme';
@@ -24,6 +24,7 @@ import { cleDeMemoire } from './memoire.interceptor';
 import { NavigationService } from './navigation.service';
 import { estNatif } from './plateforme';
 import { ReseauService } from './reseau.service';
+import { StatueAffichee } from './statue-affichee';
 
 const HEURE_MS = 3_600_000;
 const ENTRE_DEUX_TOURNEES_MS = HEURE_MS;
@@ -32,7 +33,6 @@ const FICHES_FRAICHES_MS = 7 * 24 * HEURE_MS;
 const SEANCES_GARDEES = 20;
 const LECTURES_DE_FRONT = 3;
 const PATIENCE_DU_GARDIEN_MS = 45_000;
-const MODELE = [...Object.values(FICHIERS_DES_CORPS), FICHIER_DU_RELIEF];
 
 export interface Carnet {
   seances: number;
@@ -76,12 +76,21 @@ export class ProvisionsService {
     private navigation: NavigationService,
     private reseau: ReseauService,
     private versions: SwUpdate,
+    private affichee: StatueAffichee,
   ) {
     reseau.quandIlRevient(() => void this.completer());
     effect(() => {
       navigation.url();
       const changees = memoire.seancesChangeesLe() > untracked(this.carnet).seancesLe;
       if (changees) auCalme(() => void this.completer());
+    });
+    let gardee = untracked(affichee.statue);
+    effect(() => {
+      const statue = affichee.statue();
+      if (statue === gardee) return;
+      gardee = statue;
+      this.derniereTournee = 0;
+      auCalme(() => void this.completer());
     });
   }
 
@@ -178,7 +187,7 @@ export class ProvisionsService {
   private async garderLeModele(toutDeSuite: boolean): Promise<void> {
     if (this.modele() || (!toutDeSuite && connexionComptee())) return;
     if (!(await this.gardienEnPlace())) return;
-    await Promise.all(MODELE.map(async (fichier) => (await fetch(fichier)).blob()));
+    await Promise.all(this.modeleAGarder().map(async (fichier) => (await fetch(fichier)).blob()));
     await this.demanderDeLaPlaceDurable(toutDeSuite);
     this.modele.set(await this.modeleGarde());
   }
@@ -190,17 +199,28 @@ export class ProvisionsService {
     if (estNatif() || (!toutDeSuite && connexionComptee())) return;
     if (!(await this.gardienEnPlace())) return;
     const catalogue = await lastValueFrom(this.api.getCatalogue());
-    const images = new Set(catalogue.filter(({ id }) => exercices.has(id)).map(imageDeLaPose));
+    const statue = this.affichee.statue();
+    const images = new Set(
+      catalogue
+        .filter(({ id }) => exercices.has(id))
+        .map((exercice) => imageDeLaPose(exercice, statue)),
+    );
     await this.toutLire(
       [...images].filter((image) => image !== null).map((image) => defer(() => fetch(image))),
     );
+  }
+
+  private modeleAGarder(): string[] {
+    return fichiersDuModele(this.affichee.statue());
   }
 
   private async modeleGarde(): Promise<boolean> {
     if (estNatif()) return true;
     if (!('caches' in window)) return false;
     try {
-      const gardes = await Promise.all(MODELE.map((fichier) => caches.match(fichier)));
+      const gardes = await Promise.all(
+        this.modeleAGarder().map((fichier) => caches.match(fichier)),
+      );
       return gardes.every(Boolean);
     } catch {
       return false;

@@ -13,7 +13,8 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
-import { CADRES, Cadre, Chaleurs } from '../../../shared/statue';
+import { StatueAffichee } from '../../../service/statue-affichee';
+import { CADRES, Cadre, Chaleurs, portraitDe } from '../../../shared/statue';
 import { enDefilement, horsDefilement } from '../../../util/defilement';
 import { Braise, Forge } from './forge';
 
@@ -64,8 +65,12 @@ export class Statue implements OnDestroy {
   });
   private readonly naissance = performance.now();
   protected readonly enMemoire = signal(false);
-  protected readonly silhouettePrete = signal<Cadre | null>(null);
-  protected readonly bronzePret = signal<Cadre | null>(null);
+  protected readonly silhouette = computed(() =>
+    portraitDe(this.affichee.statue(), this.cadrage(), 'contre'),
+  );
+  protected readonly portrait = computed(() => portraitDe(this.affichee.statue(), this.cadrage()));
+  protected readonly silhouettePrete = signal<string | null>(null);
+  protected readonly portraitPret = signal<string | null>(null);
 
   private readonly ecranLarge: Signal<boolean>;
   private readonly toile = viewChild<ElementRef<HTMLCanvasElement>>('feu');
@@ -79,7 +84,10 @@ export class Statue implements OnDestroy {
   private continuer: FrameRequestCallback | null = null;
   private guetteur: IntersectionObserver | null = null;
 
-  constructor(ecrans: BreakpointObserver) {
+  constructor(
+    ecrans: BreakpointObserver,
+    private readonly affichee: StatueAffichee,
+  ) {
     this.ecranLarge = toSignal(ecrans.observe(ECRAN_LARGE).pipe(map(({ matches }) => matches)), {
       initialValue: ecrans.isMatched(ECRAN_LARGE),
     });
@@ -89,7 +97,8 @@ export class Statue implements OnDestroy {
       const chaleurs = this.chaleurs();
       const toile = this.toile()?.nativeElement;
       const allumee = this.foyer?.toile === toile;
-      if (!toile || this.bronzePret() !== cadre || (!allumee && !estTiede(chaleurs))) return;
+      if (!toile || this.portraitPret() !== this.portrait() || (!allumee && !estTiede(chaleurs)))
+        return;
       void this.chauffer(toile, cadre, chaleurs);
     });
   }
@@ -101,7 +110,7 @@ export class Statue implements OnDestroy {
 
   protected montrerLaSilhouette(): void {
     this.enMemoire.set(performance.now() - this.naissance < DEJA_EN_MEMOIRE_MS);
-    this.silhouettePrete.set(this.cadrage());
+    this.silhouettePrete.set(this.silhouette());
   }
 
   protected rallumer(): void {
@@ -132,7 +141,7 @@ export class Statue implements OnDestroy {
     await new Promise((suite) => setTimeout(suite, APRES_LE_PASSAGE_MS));
     await this.approche(toile);
     await horsDefilement();
-    return toile.isConnected ? Forge.allumer(toile, cadre) : null;
+    return toile.isConnected ? Forge.allumer(toile, this.affichee.statue(), cadre) : null;
   }
 
   private approche(toile: HTMLCanvasElement): Promise<void> {

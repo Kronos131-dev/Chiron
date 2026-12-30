@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { StatueAffichee } from '../../../../service/statue-affichee';
 import type { ExerciceMontre } from '../../../../shared/poses';
 import { PhotoAchille } from './photo';
 
@@ -21,6 +22,8 @@ class Hote {
 }
 
 describe('PhotoAchille', () => {
+  beforeEach(() => localStorage.clear());
+
   function monter() {
     const fixture = TestBed.createComponent(Hote);
     fixture.detectChanges();
@@ -35,6 +38,15 @@ describe('PhotoAchille', () => {
     expect(image()).toBe('/images/poses/squat-barre-quadriceps.webp');
     expect(element.querySelector('img')!.getAttribute('loading')).toBe('lazy');
     expect(element.textContent).not.toContain('secours');
+  });
+
+  it('change d’image avec la statue choisie', () => {
+    const { fixture, image } = monter();
+
+    TestBed.inject(StatueAffichee).montrer('atalante');
+    fixture.detectChanges();
+
+    expect(image()).toBe('/images/poses-atalante/squat-barre-quadriceps.webp');
   });
 
   it('passe à l’image de secours quand aucune n’existe, puis reprend à l’exercice suivant', () => {

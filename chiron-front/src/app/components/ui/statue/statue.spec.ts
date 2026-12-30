@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { StatueAffichee } from '../../../service/statue-affichee';
 import { Forge } from './forge';
 import { Statue } from './statue';
 
@@ -22,6 +23,7 @@ describe('Statue', () => {
   const forge = { chauffer: vi.fn(), peindre: vi.fn(), eteindre: vi.fn() };
 
   beforeEach(() => {
+    localStorage.clear();
     vi.useFakeTimers();
     vi.stubGlobal('IntersectionObserver', GuetteurFactice);
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
@@ -41,10 +43,15 @@ describe('Statue', () => {
     fixture.componentRef.setInput('chaleurs', { PECTORAUX: 1 });
     document.body.append(fixture.nativeElement);
     fixture.detectChanges();
-    const [, bronze] = fixture.nativeElement.querySelectorAll('img');
-    bronze.dispatchEvent(new Event('load'));
+    await recevoirLePortrait();
+  }
+
+  async function recevoirLePortrait(): Promise<string> {
+    const [, portrait] = fixture.nativeElement.querySelectorAll('img');
+    portrait.dispatchEvent(new Event('load'));
     fixture.detectChanges();
     await vi.advanceTimersByTimeAsync(ALLUMAGE_MS);
+    return portrait.getAttribute('src');
   }
 
   async function dessinsPendant(ms: number): Promise<number> {
@@ -61,6 +68,18 @@ describe('Statue', () => {
     window.dispatchEvent(new Event('pointerdown'));
 
     expect(await dessinsPendant(10 * UNE_SECONDE)).toBe(0);
+  });
+
+  it('refait portrait et chauffe avec la statue que l’athlète vient de choisir', async () => {
+    await monter();
+
+    TestBed.inject(StatueAffichee).montrer('atalante');
+    fixture.detectChanges();
+    const portrait = await recevoirLePortrait();
+
+    expect(portrait).toBe('/images/statue-atalante/buste.webp');
+    expect(forge.eteindre).toHaveBeenCalledOnce();
+    expect(Forge.allumer).toHaveBeenLastCalledWith(expect.anything(), 'atalante', 'buste');
   });
 
   it('suspend sa chauffe hors de l’écran et la termine à son retour', async () => {

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpEvent, HttpEventType, HttpHeaders } from '@angular/common/http';
-import { Observable, mergeMap } from 'rxjs';
+import { Observable, map, mergeMap } from 'rxjs';
 import { ComparaisonHebdo } from '../shared/bilan-hebdo';
 import { ActionCoach, DemandeAuCoach, EvenementCoach, LecteurDeFlux } from '../shared/discussion';
 import {
@@ -28,8 +28,16 @@ import {
   RepasPrevuSaisi,
 } from '../shared/nutrition';
 import { ReposPrefs } from '../shared/repos';
+import type { Statue } from '../shared/statue';
 import { environment } from '../../environments/environment';
 import { deMemoireDabord, memoireSiCaTraine, sansMemoire } from './memoire.interceptor';
+
+interface StatueDto {
+  statue: 'ACHILLE' | 'ATALANTE';
+}
+
+const enStatue = ({ statue }: StatueDto): Statue =>
+  statue === 'ATALANTE' ? 'atalante' : 'achille';
 
 export interface CoursePointDto {
   lat: number;
@@ -854,6 +862,19 @@ export class ChironApi {
 
   updateReposPrefs(prefs: ReposPrefs): Observable<ReposPrefs> {
     return this.http.put<ReposPrefs>(`${this.apiUrl}/settings/repos`, prefs);
+  }
+
+  // WHY: hors réseau, une réponse gardée rendrait la statue d'avant le dernier choix. StatueAffichee
+  // retient déjà la dernière montrée.
+  getStatue(): Observable<Statue> {
+    return this.http
+      .get<StatueDto>(`${this.apiUrl}/settings/statue`, sansMemoire())
+      .pipe(map(enStatue));
+  }
+
+  updateStatue(statue: Statue): Observable<Statue> {
+    const choix: StatueDto = { statue: statue === 'atalante' ? 'ATALANTE' : 'ACHILLE' };
+    return this.http.put<StatueDto>(`${this.apiUrl}/settings/statue`, choix).pipe(map(enStatue));
   }
 
   getAssistantsConnectes(): Observable<AccesAssistant[]> {

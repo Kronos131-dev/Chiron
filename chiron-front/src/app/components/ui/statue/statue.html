@@ -2,19 +2,19 @@
   class="couche"
   alt=""
   decoding="async"
-  [src]="'/images/statue/' + cadrage() + '-contre.webp'"
-  [class.visible]="silhouettePrete() === cadrage()"
+  [src]="silhouette()"
+  [class.visible]="silhouettePrete() === silhouette()"
   (load)="montrerLaSilhouette()"
 />
 <img
   class="couche bronze"
   alt=""
   decoding="async"
-  [src]="'/images/statue/' + cadrage() + '.webp'"
-  [class.visible]="bronzePret() === cadrage()"
-  (load)="bronzePret.set(cadrage())"
+  [src]="portrait()"
+  [class.visible]="portraitPret() === portrait()"
+  (load)="portraitPret.set(portrait())"
 />
-@for (cadre of [cadrage()]; track cadre) {
+@for (image of [portrait()]; track image) {
   <canvas
     #feu
     class="couche"

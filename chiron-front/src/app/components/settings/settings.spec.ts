@@ -8,6 +8,7 @@ import { ChironApi } from '../../service/chiron-api';
 import { DialogueService } from '../../service/dialogue.service';
 import { I18nService } from '../../service/i18n.service';
 import { ProvisionsService } from '../../service/provisions.service';
+import { StatueService } from '../../service/statue.service';
 import { AccordSante } from '../shared/accord-sante/accord-sante';
 import { DeconnexionSante } from '../shared/deconnexion-sante/deconnexion-sante';
 import { Settings } from './settings';
@@ -38,6 +39,7 @@ describe('Settings, données de santé', () => {
         { provide: AuthService, useValue: { getUsername: () => 'danae' } },
         { provide: DialogueService, useValue: { ouvrirFeuille } },
         { provide: ProvisionsService, useValue: provisions },
+        { provide: StatueService, useValue: { choisir: vi.fn() } },
       ],
     });
     TestBed.inject(I18nService).setLang('fr');

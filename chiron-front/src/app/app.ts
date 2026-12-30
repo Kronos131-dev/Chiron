@@ -9,6 +9,7 @@ import { MajApkService } from './service/maj-apk.service';
 import { EnvoisService } from './service/envois.service';
 import { leverLeRideau, preparerCoquilleNative, quitterApplication } from './service/plateforme';
 import { PwaUpdateService } from './service/pwa-update.service';
+import { StatueService } from './service/statue.service';
 import { SuiviSeanceService } from './service/suivi-seance.service';
 import { TranslatePipe } from './service/translate.pipe';
 import { VideosService } from './service/videos.service';
@@ -33,6 +34,7 @@ export class App implements OnDestroy {
     inject(PwaUpdateService).init();
     inject(MajApkService).init();
     inject(SuiviSeanceService).init();
+    inject(StatueService);
     inject(EnvoisService).reprendre();
     void inject(VideosService).reprendre();
     void oublierLesAnciennesVignettes();

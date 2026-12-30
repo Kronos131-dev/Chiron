@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, effect, inject, untracked } from '@angular/core';
+import { StatueAffichee } from '../../../service/statue-affichee';
 import { horsDefilement } from '../../../util/defilement';
 import { quandLaMemoirePresse } from '../../../util/memoire-graphique';
 import { Atelier } from './atelier';
@@ -24,6 +25,7 @@ export interface Equipement {
 // le dernier arrivé la prend, celui d'avant la retrouve quand il s'en va.
 @Injectable({ providedIn: 'root' })
 export class Plateau {
+  private readonly affichee = inject(StatueAffichee);
   private readonly locataires: Locataire[] = [];
   private equipement: Promise<Equipement> | null = null;
   private monte: Equipement | null = null;
@@ -36,6 +38,10 @@ export class Plateau {
       if (document.visibilityState === 'visible' && !this.equipement) void this.installer();
     });
     quandLaMemoirePresse(() => void this.demonter());
+    effect(() => {
+      this.affichee.statue();
+      untracked(() => void this.changerDeStatue());
+    });
   }
 
   louer(locataire: Locataire): Promise<void> {
@@ -90,12 +96,20 @@ export class Plateau {
   }
 
   protected async construire(): Promise<Equipement> {
-    const fonderie = await Fonderie.ouvrir();
+    const fonderie = await Fonderie.ouvrir(this.affichee.statue());
     fonderie.toile.className = 'block size-full';
     await horsDefilement();
     const atelier = new Atelier(fonderie);
     await horsDefilement();
     return { fonderie, atelier };
+  }
+
+  private async changerDeStatue(): Promise<void> {
+    await this.equipement?.catch(() => null);
+    if (!this.monte || this.monte.fonderie.statue === this.affichee.statue()) return;
+    this.liquider(this.monte);
+    this.occupant?.ceder();
+    if (this.occupant) void this.installer();
   }
 
   private get utile(): boolean {
