@@ -1968,6 +1968,9 @@ export const en: Record<string, string> = {
   'nouveautes.titre': "What's new",
   'nouveautes.version': 'Version {{version}}',
   'nouveautes.depuis': '· everything new since {{version}}',
+  'nouveautes.gesteJuste.titre': 'Achilles moves more precisely',
+  'nouveautes.gesteJuste.aide':
+    'Open an exercise: the bar rests on his body, through the full range.',
   'nouveautes.bandeauAppli.titre': 'Install the Chiron app',
   'nouveautes.bandeauAppli.aide':
     'On the website, tap the banner at the top of your phone home page.',

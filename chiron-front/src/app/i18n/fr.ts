@@ -1985,6 +1985,9 @@ export const fr: Record<string, string> = {
   'nouveautes.titre': 'Quoi de neuf',
   'nouveautes.version': 'Version {{version}}',
   'nouveautes.depuis': '· tout ce qui a changé depuis la {{version}}',
+  'nouveautes.gesteJuste.titre': 'Achille bouge plus juste',
+  'nouveautes.gesteJuste.aide':
+    "Ouvre un exercice : la barre se pose sur lui, l'amplitude est complète.",
   'nouveautes.bandeauAppli.titre': "Installe l'appli Chiron",
   'nouveautes.bandeauAppli.aide':
     "Sur le site, touche le bandeau en haut de l'accueil de ton téléphone.",
