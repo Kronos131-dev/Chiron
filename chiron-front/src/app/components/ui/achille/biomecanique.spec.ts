@@ -11,7 +11,6 @@ import { CorpsPose, Cote, Pose, Squelette } from './pose';
 const COTES: Cote[] = ['G', 'D'];
 const IMAGES = 24;
 const IMAGES_PAR_SECONDE = 4;
-const TOUT_LE_CATALOGUE_MS = 20_000;
 const CENTIMETRE = 0.01;
 const LONGUEUR_DES_ORTEILS = 0.078;
 const EPAISSEUR_DE_LA_CUISSE = 0.165;
@@ -283,11 +282,18 @@ describe('la justesse des gestes', () => {
     });
   });
 
-  it(
-    'pose les mains là où chaque geste les demande',
-    () => {
-      for (const nom of Object.keys(MOUVEMENTS) as NomDeGeste[]) {
-        for (const { brute, posee } of rejouer(nom)) {
+  describe('dans tout le catalogue', () => {
+    let images: Image[];
+
+    // WHY: rejouer le catalogue coûte une quinzaine de secondes sur la machine d'intégration. Chaque
+    // geste n'est donc rejoué qu'une fois, pour toutes les vérifications qui le regardent.
+    describe.each(Object.keys(MOUVEMENTS) as NomDeGeste[])('%s', (nom) => {
+      beforeAll(() => {
+        images = rejouer(nom);
+      });
+
+      it('pose les mains là où le geste les demande', () => {
+        for (const { brute, posee } of images) {
           for (const cote of COTES) {
             const bras = cote === 'G' ? brute.bras : (brute.brasDroit ?? brute.bras);
             if (!bras.main || bras.avecLeBuste || bras.poignet) continue;
@@ -295,37 +301,25 @@ describe('la justesse des gestes', () => {
             const { prise, poignet } = posee.mains[cote];
             const tenue = bras.auPoignet ? poignet : prise;
             const manque = tenue.distanceTo(new Vector3(cote === 'G' ? x : -x, y, z));
-            expect(manque, `${nom} ${cote}`).toBeLessThan(4 * CENTIMETRE);
+            expect(manque, cote).toBeLessThan(4 * CENTIMETRE);
           }
         }
-      }
-    },
-    TOUT_LE_CATALOGUE_MS,
-  );
+      });
 
-  it(
-    'prend appui au sol sur la paume, jamais sur le dos de la main',
-    () => {
-      const retournees = (Object.keys(MOUVEMENTS) as NomDeGeste[]).filter((nom) =>
-        rejouer(nom).some((image) =>
+      it('prend appui au sol sur la paume, jamais sur le dos de la main', () => {
+        const surLeDosDeLaMain = images.some((image) =>
           COTES.some((cote) => {
             const { poignet, orientation, aPlat } = image.posee.mains[cote];
             const enAppui = poignet.y < 0.06 && os(image, `brasHaut${cote}`).y > 0.3;
             const dosDeLaMain = new Vector3(0, 0, 1).applyQuaternion(orientation);
             return aPlat && enAppui && dosDeLaMain.y < -0.3;
           }),
-        ),
-      );
-      expect(retournees).toEqual([]);
-    },
-    TOUT_LE_CATALOGUE_MS,
-  );
+        );
+        expect(surLeDosDeLaMain).toBe(false);
+      });
 
-  it(
-    'ne traverse jamais le sol',
-    () => {
-      for (const nom of Object.keys(MOUVEMENTS) as NomDeGeste[]) {
-        for (const image of rejouer(nom)) {
+      it('ne traverse jamais le sol', () => {
+        for (const image of images) {
           for (const cote of COTES) {
             const plancher = Math.min(
               os(image, `jambe${cote}`).y,
@@ -334,11 +328,10 @@ describe('la justesse des gestes', () => {
               os(image, `avantHaut${cote}`).y,
               image.posee.mains[cote].prise.y,
             );
-            expect(plancher, `${nom} ${cote}`).toBeGreaterThan(-3 * CENTIMETRE);
+            expect(plancher, cote).toBeGreaterThan(-3 * CENTIMETRE);
           }
         }
-      }
-    },
-    TOUT_LE_CATALOGUE_MS,
-  );
+      });
+    });
+  });
 });

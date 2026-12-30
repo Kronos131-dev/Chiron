@@ -72,21 +72,22 @@ describe("le corps d'Achille", () => {
     expect(corps.muscles.every((muscle) => MUSCLES.includes(muscle))).toBe(true);
   });
 
-  it('prend chaque pose de chaque geste sans valeur aberrante', () => {
-    for (const nom of Object.keys(MOUVEMENTS) as NomDeGeste[]) {
+  it.each(Object.keys(MOUVEMENTS) as NomDeGeste[])(
+    'prend chaque pose de %s sans valeur aberrante',
+    (nom) => {
       const poses = squelette.harmoniser(MOUVEMENTS[nom].cles.map(({ pose }) => pose));
       for (const pose of poses.map((brute) => squelette.poser(brute))) {
         const valeurs = [...pose.os.values()].flatMap(({ position, rotation }) => [
           ...position.toArray(),
           ...rotation.toArray(),
         ]);
-        expect(valeurs.every(Number.isFinite), nom).toBe(true);
+        expect(valeurs.every(Number.isFinite)).toBe(true);
         const correctifs = new Array<number>(corps.chair.composantes * 4).fill(NaN);
         calculerLesCoefficients(corps.chair, pose, correctifs);
-        expect(correctifs.every(Number.isFinite), nom).toBe(true);
+        expect(correctifs.every(Number.isFinite)).toBe(true);
       }
-    }
-  });
+    },
+  );
 
   it.each([
     ['curl', 'BICEPS'],
