@@ -185,6 +185,14 @@ describe('ConnexionGoogle', () => {
     expect(chironApi.ouvrirSessionGoogle).not.toHaveBeenCalled();
   });
 
+  it.each([0, 504])('reconnaît une coupure du réseau (%i)', (statut) => {
+    demander('connexion');
+    chironApi.ouvrirSessionGoogle.mockReturnValue(refus(statut));
+    ouvrir();
+
+    expect(texte()).toContain('Le serveur est injoignable');
+  });
+
   it('explique un refus et ramène à la connexion', () => {
     demander('connexion');
     ouvrir({ erreur: 'refus' });

@@ -8,9 +8,13 @@ const PASSERELLE_MUETTE = 504;
 // l'application Android, sans service worker, la même panne arrive avec un statut 0. Pendant une
 // mise en ligne, le relais placé devant Chiron répond 502 tant que le serveur n'a pas redémarré ;
 // Chiron lui-même ne répond jamais 502. Un 503 vient en revanche de lui, quand l'IA est absente.
+export function estHorsLigne(statut: number): boolean {
+  return statut === SANS_REPONSE || statut === PASSERELLE_MUETTE;
+}
+
 export function estUnePanneDeReseau(erreur: unknown): boolean {
   return (
     erreur instanceof HttpErrorResponse &&
-    [SANS_REPONSE, SERVEUR_QUI_REDEMARRE, PASSERELLE_MUETTE].includes(erreur.status)
+    (estHorsLigne(erreur.status) || erreur.status === SERVEUR_QUI_REDEMARRE)
   );
 }

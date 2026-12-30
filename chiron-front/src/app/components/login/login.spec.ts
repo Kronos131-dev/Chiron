@@ -98,6 +98,7 @@ describe('Login', () => {
   it.each([
     [401, 'Identifiant ou mot de passe incorrect.'],
     [0, 'Le serveur est injoignable. Vérifie ta connexion, puis réessaie.'],
+    [504, 'Le serveur est injoignable. Vérifie ta connexion, puis réessaie.'],
     [500, 'Le serveur a répondu 500. Réessaie dans un instant.'],
   ])('explique un refus %i', (status, message) => {
     authService.login.mockReturnValue(throwError(() => new HttpErrorResponse({ status })));

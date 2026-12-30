@@ -630,6 +630,18 @@ describe('Session', () => {
       expect(feuille()!.textContent).not.toContain('*');
     });
 
+    it.each([0, 504])(
+      'dit que le réseau manque quand la demande est coupée (%i)',
+      async (status) => {
+        api.comprendreLaCommande.mockReturnValue(throwError(() => ({ status })));
+        await troisSeriesALaMain();
+
+        await dicter('ajoute un pushdown');
+
+        expect(feuille()!.textContent).toContain('Pas de réseau');
+      },
+    );
+
     it('montre, applique, puis annule sans rien perdre', async () => {
       api.comprendreLaCommande.mockImplementation(() =>
         comprise(

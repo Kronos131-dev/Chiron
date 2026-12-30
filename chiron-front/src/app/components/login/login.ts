@@ -15,6 +15,7 @@ import { AuthService } from '../../service/auth.service';
 import { ChironApi } from '../../service/chiron-api';
 import { I18nService } from '../../service/i18n.service';
 import { TranslatePipe } from '../../service/translate.pipe';
+import { estUnePanneDeReseau } from '../../util/panne-reseau';
 import { ressembleAUnEmail } from '../../util/pseudo';
 import { BoutonGoogle } from '../shared/bouton-google/bouton-google';
 import { LiensLegaux } from '../shared/liens-legaux/liens-legaux';
@@ -187,8 +188,9 @@ export class Login implements OnInit {
   }
 
   private messageDErreur(erreur: unknown): string {
-    if (!(erreur instanceof HttpErrorResponse)) return this.i18n.t('login.networkError');
-    if (erreur.status === 0) return this.i18n.t('login.networkError');
+    if (!(erreur instanceof HttpErrorResponse) || estUnePanneDeReseau(erreur)) {
+      return this.i18n.t('login.networkError');
+    }
     if (this.mode() === 'inscription' && erreur.status === 409) {
       return this.i18n.t('google.erreur.pseudoPris');
     }

@@ -27,6 +27,7 @@ import { passageEnSalle } from '../../../shared/passage-en-salle';
 import { decrireLaSeance } from '../../../shared/seance-active';
 import { cleUnitePoids } from '../../../shared/soulevement';
 import { CommandeLocale, lireCommande } from '../../../util/commande-serie';
+import { estHorsLigne } from '../../../util/panne-reseau';
 import { Phrases, aVoixHaute } from '../../../util/phrases';
 import { Voix, creerVoix } from '../../../util/voix';
 import { SeanceEnCours } from '../seance-en-cours';
@@ -400,7 +401,7 @@ export class CommandeSeance {
   }
 
   private phraseDErreur(statut: number): string {
-    if (statut === 0) return this.i18n.t('session.coachOffline');
+    if (estHorsLigne(statut)) return this.i18n.t('session.coachOffline');
     if (statut === 503) return this.i18n.t('session.coachUnavailable');
     if (statut === 401 || statut === 403) return this.i18n.t('session.coachExpired');
     return this.i18n.t('session.coachError', { statut });

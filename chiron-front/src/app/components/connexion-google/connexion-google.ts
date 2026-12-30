@@ -9,6 +9,7 @@ import { ConnexionGoogleService, DemandeGoogle } from '../../service/connexion-g
 import { I18nService } from '../../service/i18n.service';
 import { NotificationService } from '../../service/notification.service';
 import { TranslatePipe } from '../../service/translate.pipe';
+import { estUnePanneDeReseau } from '../../util/panne-reseau';
 import { ressembleAUnEmail } from '../../util/pseudo';
 import { LiensLegaux } from '../shared/liens-legaux/liens-legaux';
 import { SceneConnexion } from '../shared/scene-connexion/scene-connexion';
@@ -196,7 +197,9 @@ export class ConnexionGoogle implements OnInit {
   }
 
   private cleDErreur(erreur: unknown): string {
-    if (!(erreur instanceof HttpErrorResponse) || erreur.status === 0) return 'login.networkError';
+    if (!(erreur instanceof HttpErrorResponse) || estUnePanneDeReseau(erreur)) {
+      return 'login.networkError';
+    }
     if (erreur.status === 400) return 'google.erreur.expiree';
     if (erreur.status === 401 || erreur.status === 403) {
       return this.demande?.intention === 'liaison' ? 'google.erreur.deconnecte' : 'login.badCreds';

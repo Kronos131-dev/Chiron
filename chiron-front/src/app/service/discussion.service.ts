@@ -12,6 +12,7 @@ import {
 } from '../shared/discussion';
 import { cleUnique } from '../shared/nutrition';
 import { decrireLaSeance } from '../shared/seance-active';
+import { estHorsLigne } from '../util/panne-reseau';
 import { ActiveSessionService } from './active-session.service';
 import { AuthService } from './auth.service';
 import { ChironApi, ConversationSummary } from './chiron-api';
@@ -203,6 +204,6 @@ export class DiscussionService {
 }
 
 function raisonDe(statut: number): EchecDuCoach['raison'] {
-  if (statut === HORS_LIGNE) return 'chat.horsLigne';
+  if (estHorsLigne(statut)) return 'chat.horsLigne';
   return statut === TROP_DE_DEMANDES ? 'chat.quota' : 'chat.error';
 }

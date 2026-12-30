@@ -1,6 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { describe, expect, it } from 'vitest';
-import { estUnePanneDeReseau } from './panne-reseau';
+import { estHorsLigne, estUnePanneDeReseau } from './panne-reseau';
+
+describe('estHorsLigne', () => {
+  it.each([
+    [0, true],
+    [504, true],
+    [502, false],
+    [503, false],
+  ])('sépare le réseau coupé du serveur en panne (%i)', (statut, attendu) => {
+    expect(estHorsLigne(statut)).toBe(attendu);
+  });
+});
 
 describe('estUnePanneDeReseau', () => {
   it.each([0, 502, 504])('reconnaît un serveur injoignable (%i)', (status) => {

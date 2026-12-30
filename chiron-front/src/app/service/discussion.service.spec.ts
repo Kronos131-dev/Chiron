@@ -117,6 +117,13 @@ describe('DiscussionService', () => {
     expect(discussion.echec()).toBeNull();
   });
 
+  it('names the missing network when the service worker answers for it', () => {
+    discussion.envoyer('8 à 80');
+    flux[0].error(new HttpErrorResponse({ status: 504 }));
+
+    expect(discussion.echec()?.raison).toBe('chat.horsLigne');
+  });
+
   it.each([
     ['an error', (f: Subject<EvenementCoach>) => f.error(COUPURE)],
     ['a silent end', (f: Subject<EvenementCoach>) => f.complete()],
