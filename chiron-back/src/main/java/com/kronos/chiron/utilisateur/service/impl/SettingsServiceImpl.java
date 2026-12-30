@@ -14,6 +14,7 @@ import com.kronos.chiron.auth.service.EmailService;
 
 import com.kronos.chiron.auth.model.PasswordResetToken;
 import com.kronos.chiron.utilisateur.dto.ReposPrefsDto;
+import com.kronos.chiron.utilisateur.dto.StatueDto;
 import com.kronos.chiron.utilisateur.model.Pseudo;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.auth.persistence.PasswordResetTokenRepository;
@@ -68,6 +69,24 @@ public class SettingsServiceImpl implements SettingsService {
         user.setReposFinSecondes(prefs.fin());
         utilisateurRepository.save(user);
         return prefs;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public StatueDto getStatue(String username) {
+        Utilisateur user = utilisateurRepository.findByUsername(username)
+                .orElseThrow(() -> notFound("Utilisateur introuvable"));
+        return new StatueDto(user.statueAffichee());
+    }
+
+    @Transactional
+    @Override
+    public StatueDto updateStatue(String username, StatueDto choix) {
+        Utilisateur user = utilisateurRepository.findByUsername(username)
+                .orElseThrow(() -> notFound("Utilisateur introuvable"));
+        user.setStatue(choix.statue());
+        utilisateurRepository.save(user);
+        return choix;
     }
 
     @Transactional

@@ -84,6 +84,10 @@ public class Utilisateur implements UserDetails {
     @Column(name = "sexe", length = 16)
     private Sexe sexe;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "statue", length = 16)
+    private Statue statue;
+
     @Column(name = "taille_cm")
     private Double tailleCm;
 
@@ -239,5 +243,9 @@ public class Utilisateur implements UserDetails {
     public void removeCoach(Utilisateur coach) {
         this.coaches.remove(coach);
         coach.getCoachedUsers().remove(this);
+    }
+
+    public Statue statueAffichee() {
+        return statue == null ? Statue.parDefaut(sexe) : statue;
     }
 }

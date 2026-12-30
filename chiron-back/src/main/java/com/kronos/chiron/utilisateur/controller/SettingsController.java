@@ -6,6 +6,7 @@ import com.kronos.chiron.utilisateur.dto.ChangeIdentityRequest;
 import com.kronos.chiron.utilisateur.dto.ChangePasswordRequest;
 import com.kronos.chiron.utilisateur.dto.ChangeUsernameRequest;
 import com.kronos.chiron.utilisateur.dto.ReposPrefsDto;
+import com.kronos.chiron.utilisateur.dto.StatueDto;
 import com.kronos.chiron.utilisateur.dto.UserInfoResponse;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.utilisateur.service.SettingsService;
@@ -74,5 +75,16 @@ public class SettingsController {
     public ReposPrefsDto updateReposPrefs(@AuthenticationPrincipal UserDetails userDetails,
             @Valid @RequestBody ReposPrefsDto request) {
         return settingsService.updateReposPrefs(userDetails.getUsername(), request);
+    }
+
+    @GetMapping("/statue")
+    public StatueDto getStatue(@AuthenticationPrincipal UserDetails userDetails) {
+        return settingsService.getStatue(userDetails.getUsername());
+    }
+
+    @PutMapping("/statue")
+    public StatueDto updateStatue(@AuthenticationPrincipal UserDetails userDetails,
+            @Valid @RequestBody StatueDto choix) {
+        return settingsService.updateStatue(userDetails.getUsername(), choix);
     }
 }

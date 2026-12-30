@@ -14,6 +14,9 @@ import java.time.Clock;
 import com.kronos.chiron.auth.service.EmailService;
 
 import com.kronos.chiron.auth.model.PasswordResetToken;
+import com.kronos.chiron.utilisateur.dto.StatueDto;
+import com.kronos.chiron.utilisateur.model.Sexe;
+import com.kronos.chiron.utilisateur.model.Statue;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.auth.persistence.PasswordResetTokenRepository;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
@@ -376,5 +379,32 @@ class SettingsServiceTest {
                 .isInstanceOfSatisfying(ErrorResponseException.class,
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
         verify(utilisateurRepository, never()).save(any());
+    }
+
+    @Test
+    void getStatue_womanWhoNeverChose_returnsAtalante() {
+        givenUserExists();
+        user.setSexe(Sexe.FEMME);
+
+        assertThat(settingsService.getStatue(USERNAME).statue()).isEqualTo(Statue.ATALANTE);
+    }
+
+    @Test
+    void updateStatue_anyChoice_isStoredAndServedBack() {
+        givenUserExists();
+
+        settingsService.updateStatue(USERNAME, new StatueDto(Statue.ATALANTE));
+
+        verify(utilisateurRepository).save(user);
+        assertThat(settingsService.getStatue(USERNAME).statue()).isEqualTo(Statue.ATALANTE);
+    }
+
+    @Test
+    void getStatue_unknownUser_isNotFound() {
+        givenUserMissing();
+
+        assertThatThrownBy(() -> settingsService.getStatue(USERNAME))
+                .isInstanceOfSatisfying(ErrorResponseException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
     }
 }

@@ -1,6 +1,7 @@
 package com.kronos.chiron.utilisateur.service;
 
 import com.kronos.chiron.utilisateur.dto.ReposPrefsDto;
+import com.kronos.chiron.utilisateur.dto.StatueDto;
 
 public interface SettingsService {
 
@@ -19,4 +20,8 @@ public interface SettingsService {
     ReposPrefsDto getReposPrefs(String username);
 
     ReposPrefsDto updateReposPrefs(String username, ReposPrefsDto prefs);
+
+    StatueDto getStatue(String username);
+
+    StatueDto updateStatue(String username, StatueDto choix);
 }

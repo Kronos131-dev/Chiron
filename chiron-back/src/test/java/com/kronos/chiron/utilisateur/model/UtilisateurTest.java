@@ -81,4 +81,23 @@ class UtilisateurTest {
 
         assertThat(user.getCoaches()).containsExactlyInAnyOrder(coach1, coach2);
     }
+
+    @Test
+    void statueAffichee_newAccountOfAWoman_isAtalante() {
+        Utilisateur user = Utilisateur.builder().username("athlete").sexe(Sexe.FEMME).build();
+        assertThat(user.statueAffichee()).isEqualTo(Statue.ATALANTE);
+    }
+
+    @Test
+    void statueAffichee_newAccountOfAnyoneElse_isAchille() {
+        assertThat(Utilisateur.builder().sexe(Sexe.HOMME).build().statueAffichee()).isEqualTo(Statue.ACHILLE);
+        assertThat(Utilisateur.builder().sexe(Sexe.AUTRE).build().statueAffichee()).isEqualTo(Statue.ACHILLE);
+        assertThat(Utilisateur.builder().build().statueAffichee()).isEqualTo(Statue.ACHILLE);
+    }
+
+    @Test
+    void statueAffichee_afterAChoice_ignoresTheSexe() {
+        Utilisateur user = Utilisateur.builder().sexe(Sexe.FEMME).statue(Statue.ACHILLE).build();
+        assertThat(user.statueAffichee()).isEqualTo(Statue.ACHILLE);
+    }
 }
