@@ -63,6 +63,7 @@ describe('Session', () => {
     sauvegarderProgramme: vi.fn(),
     getPassagePrecedent: passagePrecedent,
     getPassageAAfficher: passagePrecedent,
+    getSexe: () => of(null),
     getCatalogue: vi.fn(),
     getProfile: () => EMPTY,
     getReposPrefs: () => EMPTY,

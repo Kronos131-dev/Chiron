@@ -1179,6 +1179,12 @@ export class ChironApi {
     return this.http.get<UserProfileSetup>(`${this.apiUrl}/profile-setup`);
   }
 
+  getSexe(): Observable<Sexe | null> {
+    return this.http
+      .get<UserProfileSetup>(`${this.apiUrl}/profile-setup`, deMemoireDabord())
+      .pipe(map(({ sexe }) => sexe));
+  }
+
   saveProfileSetup(setup: UserProfileSetup): Observable<UserProfileSetup> {
     return this.http.put<UserProfileSetup>(`${this.apiUrl}/profile-setup`, setup);
   }

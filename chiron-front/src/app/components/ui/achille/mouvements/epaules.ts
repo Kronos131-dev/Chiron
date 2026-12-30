@@ -378,7 +378,10 @@ export const EPAULES = differer({
     azimut: 140,
     pivot: [0.3, 1.9, 0.1],
     leviers: { forme: 'potence', colonne: 0.75 },
-    decor: [TABOURET, { type: 'banc', de: [0, 0.78, 0.24], a: [0, 1.2, 0.24], dossier: true }],
+    decor: [
+      TABOURET,
+      { type: 'banc', de: [0, 0.78, 0.24], a: [0, 1.12, 0.24], dossier: true, contre: 'poitrine' },
+    ],
     cles: repeter(
       (part) => ({
         ...assis(),

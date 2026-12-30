@@ -29,6 +29,7 @@ import { BRONZE } from './bronze';
 import { calculerLesCoefficients, nuanceurDeLaChair } from './chair';
 import { Contraction } from './contraction';
 import type { Corps, Etoffe } from './corps';
+import { reglerLesCoussins } from './coussin';
 import { Deroule, Moment, harmoniserLeGeste } from './deroule';
 import type { Fonderie } from './fonderie';
 import { Charge, Geste } from './geste';
@@ -343,13 +344,18 @@ export class Atelier {
     this.enBarre = !!geste.porte && (charge === 'barre' || charge === 'guidee');
     this.enHalteres = charge === 'haltere' || charge === 'halteres';
     this.enBalancier = charge === 'kettlebell' || charge === 'kettlebells';
-    const deroule = new Deroule(harmoniserLeGeste(geste, this.squelette));
+    const harmonieux = harmoniserLeGeste(geste, this.squelette);
+    const deroule = new Deroule(harmonieux);
     this.deroule = deroule;
     this.vie = new Vie(deroule, MANIERES[this.fonderie.statue]);
     this.allerA(0);
     const poses = this.posesDuGeste(deroule);
     const auPlusBas = Math.min(...poses.map(({ mains }) => mains.G.prise.y));
-    this.joue = { geste, charge, auPlusBas };
+    this.joue = {
+      geste: reglerLesCoussins(harmonieux, poses, this.squelette),
+      charge,
+      auPlusBas,
+    };
     this.equiper(this.joue);
     this.momentFort = (this.rangLePlusParlant(poses) * deroule.duree) / ECHANTILLONS_DU_GESTE;
     this.contraction.mesurer(poses);

@@ -1,4 +1,4 @@
-import type { Jalon } from './contours';
+import type { FaceDuBuste, Jalon } from './contours';
 import { Chaleurs } from '../../../shared/statue';
 import { Cote, Pose, Triplet } from './pose';
 
@@ -65,6 +65,7 @@ export type Decor =
       largeur?: number;
       dossier?: boolean;
       pourLesBras?: boolean;
+      contre?: FaceDuBuste;
     }
   | { type: 'barreFixe'; hauteur: number; z: number; largeur?: number; poignees?: number }
   | { type: 'paralleles'; hauteur: number; z: number; ecart: number }

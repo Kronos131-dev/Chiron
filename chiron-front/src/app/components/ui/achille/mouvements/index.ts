@@ -30,6 +30,7 @@ import { ISOLATIONS } from './isolations';
 import { JAMBES } from './jambes';
 import { JAMBES_VARIANTES } from './jambes-variantes';
 import { LANCERS } from './lancers';
+import { MACHINES_DE_DOS } from './machines-de-dos';
 import { MOBILITE_DEBOUT } from './mobilite-debout';
 import { ROULEAU } from './mobilite-rouleau';
 import { MOBILITE_SOL } from './mobilite-sol';
@@ -77,6 +78,7 @@ const DECRITS = reunir(
   ISOLATIONS,
   JAMBES_VARIANTES,
   TIRAGES_VARIANTES,
+  MACHINES_DE_DOS,
   CHARGES_LOURDES,
   TRONC_VARIANTES,
   EXPLOSIFS,

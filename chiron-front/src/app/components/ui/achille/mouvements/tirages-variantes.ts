@@ -1118,9 +1118,10 @@ export const TIRAGES_VARIANTES = differer({
     porte: 'mains',
     azimut: 66,
     pivot: PIVOT_DU_PULLOVER,
+    leviers: { forme: 'sagittal' },
     decor: [
       TABOURET,
-      { type: 'banc', de: [0, 0.52, -0.24], a: [0, 1.18, -0.33], dossier: true },
+      { type: 'banc', de: [0, 0.68, -0.265], a: [0, 1.08, -0.32], dossier: true, contre: 'dos' },
       ...COUSSINS_SOUS_LES_COUDES,
     ],
     cles: repeter(pousserAvecLesCoudes, TIRER),

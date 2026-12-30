@@ -27,11 +27,11 @@ import { CatalogueService } from '../../../service/catalogue.service';
 import { ExerciceCatalogue, Salle } from '../../../service/chiron-api';
 import { DialogueService } from '../../../service/dialogue.service';
 import { ExamenService } from '../../../service/examen.service';
+import { OrdreMuscles } from '../../../service/ordre-muscles.service';
 import { LocalizePipe, TranslatePipe } from '../../../service/translate.pipe';
 import {
   AUCUN_FILTRE,
   Filtres,
-  GROUPES,
   basculer,
   estVide,
   filtrer,
@@ -82,7 +82,6 @@ export class Catalogue implements OnInit {
   readonly choisir = output<ExerciceCatalogue>();
 
   protected readonly filtres = signal<Filtres>(AUCUN_FILTRE);
-  protected readonly groupes = GROUPES;
   protected readonly imageDuMuscle = imageDuMuscle;
 
   protected readonly dansLaSalle = signal(false);
@@ -108,6 +107,7 @@ export class Catalogue implements OnInit {
 
   constructor(
     protected readonly catalogue: CatalogueService,
+    protected readonly ordre: OrdreMuscles,
     private dialogue: DialogueService,
     private examen: ExamenService,
   ) {
@@ -127,6 +127,7 @@ export class Catalogue implements OnInit {
 
   ngOnInit(): void {
     this.catalogue.charger();
+    this.ordre.charger();
   }
 
   protected ecrire(texte: string): void {

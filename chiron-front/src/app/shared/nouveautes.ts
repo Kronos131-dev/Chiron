@@ -1,11 +1,14 @@
 import {
   phosphorArrowUUpLeft,
+  phosphorBarbell,
   phosphorBellRinging,
   phosphorCamera,
   phosphorChatCircleText,
   phosphorDeviceMobile,
+  phosphorMagnifyingGlass,
   phosphorPersonArmsSpread,
   phosphorPlay,
+  phosphorTag,
   phosphorUserSwitch,
   phosphorVideoCamera,
 } from '@ng-icons/phosphor-icons/regular';
@@ -25,6 +28,21 @@ export interface NouveautesManquees extends Nouveautes {
 }
 
 export const NOUVEAUTES: Nouveautes[] = [
+  {
+    version: '2.9.0',
+    points: [
+      { cle: 'machinesDeDos', icone: phosphorBarbell },
+      { cle: 'nomDeLaMachine', icone: phosphorTag },
+    ],
+  },
+  {
+    version: '2.8.0',
+    points: [{ cle: 'basDuCorps', icone: phosphorMagnifyingGlass }],
+  },
+  {
+    version: '2.7.0',
+    points: [{ cle: 'seanceEssai', icone: phosphorBarbell }],
+  },
   {
     version: '2.6.0',
     points: [

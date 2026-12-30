@@ -6,6 +6,7 @@ import com.kronos.chiron.auth.dto.RegisterRequest;
 import com.kronos.chiron.utilisateur.model.Role;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
+import com.kronos.chiron.programme.service.SeanceDEssaiService;
 import com.kronos.chiron.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +46,8 @@ class AuthenticationServiceTest {
     private JwtService jwtService;
     @Mock
     private AuthenticationManager authenticationManager;
+    @Mock
+    private SeanceDEssaiService seanceDEssai;
 
     @InjectMocks
     private AuthenticationServiceImpl authenticationService;
@@ -62,6 +65,7 @@ class AuthenticationServiceTest {
         authenticationService.register(request);
 
         verify(repository).save(argThat(user -> user.getRole() == Role.USER && user.getUsername().equals("alice")));
+        verify(seanceDEssai).offrir(argThat(user -> user.getUsername().equals("alice")));
     }
 
     @ParameterizedTest
