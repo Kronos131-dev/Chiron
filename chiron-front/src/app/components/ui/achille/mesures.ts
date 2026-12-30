@@ -1,6 +1,7 @@
 import { BufferGeometry, Mesh, Quaternion, Vector3 } from 'three';
 import { Agres, MatieresDesAgres } from './agres';
 import { Corps } from './corps';
+import { reglerLesCoussins } from './coussin';
 import { Deroule, harmoniserLeGeste } from './deroule';
 import { Charge, Geste } from './geste';
 import { silhouetteDeLaMain } from './mains';
@@ -197,7 +198,9 @@ export class BancDeMesure {
   }
 
   contacts(geste: Geste, charge: Charge, images: Image[]): Contact[] {
-    const agres = new Agres(geste, charge, this.matieres, this.squelette);
+    const posees = images.map(({ posee }) => posee);
+    const regle = reglerLesCoussins(geste, posees, this.squelette);
+    const agres = new Agres(regle, charge, this.matieres, this.squelette);
     const pires = new Map<string, Contact>();
     for (const { posee, instant } of images) {
       agres.suivre(posee);

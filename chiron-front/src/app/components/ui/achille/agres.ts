@@ -19,6 +19,7 @@ import {
   Vector3,
 } from 'three';
 import { Appui, estUnAppui, RAYON_DE_LA_BARRE } from './contours';
+import { HAUTEUR_DE_LA_SELLERIE } from './coussin';
 import { Attache, Attelage, Charge, Decor, Geste, Leviers, Lieu, Porte } from './geste';
 import { Cote, CorpsPose, Squelette, Triplet } from './pose';
 
@@ -28,7 +29,6 @@ const BAS = new Vector3(0, -1, 0);
 const DROITE = new Vector3(1, 0, 0);
 const COTES: readonly Cote[] = ['G', 'D'];
 const RAYON_DE_LA_POIGNEE = 0.0145;
-const HAUTEUR_DE_LA_SELLERIE = 0.07;
 const DISQUES_DE_COMPETITION = 0.225;
 const DISQUE_OLYMPIQUE_LE_PLUS_LEGER = 10;
 const PETITS_DISQUES: Record<number, number> = { 5: 0.6, 2.5: 0.5, 1.25: 0.42 };

@@ -205,7 +205,7 @@ const MAIN_SUR_LE_GENOU: Bras = {
 
 export const POITRINE_CALEE: Decor[] = [
   TABOURET,
-  { type: 'banc', de: [0, 0.76, 0.24], a: [0, 1.12, 0.24], dossier: true },
+  { type: 'banc', de: [0, 0.76, 0.24], a: [0, 1.12, 0.24], dossier: true, contre: 'poitrine' },
 ];
 const LEVIERS: Triplet = [0.28, 1.02, 1.6];
 export const caleContreLeCoussin = (): Appui => ({ ...assis(), penche: 1, dos: -3 });

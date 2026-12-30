@@ -380,7 +380,10 @@ export const TIRAGE = differer({
     azimut: 140,
     pivot: [0.52, 2.15, 0.85],
     leviers: { forme: 'sagittal', colonne: 1.1 },
-    decor: [TABOURET, { type: 'banc', de: [0, 0.76, 0.24], a: [0, 1.06, 0.24], dossier: true }],
+    decor: [
+      TABOURET,
+      { type: 'banc', de: [0, 0.76, 0.24], a: [0, 1.06, 0.24], dossier: true, contre: 'poitrine' },
+    ],
     cles: repeter(
       tirerVers({
         tronc: (part) => ({ ...assis(), penche: 1, dos: melanger(-1, -4, part), tete: -4 }),

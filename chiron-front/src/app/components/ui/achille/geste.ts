@@ -1,4 +1,4 @@
-import type { Jalon } from './contours';
+import type { FaceDuBuste, Jalon } from './contours';
 import { Chaleurs } from '../../../shared/statue';
 import { Cote, Pose, Triplet } from './pose';
 
@@ -58,7 +58,14 @@ export type Lieu = Triplet | Attache;
 export type Matiere = 'acier' | 'fonte' | 'cuir' | 'caoutchouc' | 'toile' | 'bois' | 'pierre';
 
 export type Decor =
-  | { type: 'banc'; de: Triplet; a: Triplet; largeur?: number; dossier?: boolean }
+  | {
+      type: 'banc';
+      de: Triplet;
+      a: Triplet;
+      largeur?: number;
+      dossier?: boolean;
+      contre?: FaceDuBuste;
+    }
   | { type: 'barreFixe'; hauteur: number; z: number; largeur?: number; poignees?: number }
   | { type: 'paralleles'; hauteur: number; z: number; ecart: number }
   | {
