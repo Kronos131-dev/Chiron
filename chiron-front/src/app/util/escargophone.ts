@@ -6,6 +6,12 @@ const TREMOLO_HZ = 18;
 const BURST_MS = 500;
 const GAP_MS = 200;
 
+const REPRISE_HZ = [660, 660, 990];
+const REPRISE_ECART_S = 0.22;
+const REPRISE_NOTE_S = 0.16;
+const REPRISE_VOLUME = 0.3;
+const SILENCE = 0.0001;
+
 export const VIBRATION_ALARME = [500, 200, 500, 200, 500, 200, 500];
 
 let context: AudioContext | null = null;
@@ -25,6 +31,24 @@ export function unlockAudio(): void {
   const ctx = audioContext();
   if (!ctx) return;
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+}
+
+export function sonnerLaReprise(): void {
+  const ctx = audioContext();
+  if (!ctx) return;
+  unlockAudio();
+  REPRISE_HZ.forEach((hertz, rang) => {
+    const debut = ctx.currentTime + rang * REPRISE_ECART_S;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(REPRISE_VOLUME, debut);
+    gain.gain.exponentialRampToValueAtTime(SILENCE, debut + REPRISE_NOTE_S);
+    gain.connect(ctx.destination);
+    const oscillateur = ctx.createOscillator();
+    oscillateur.frequency.value = hertz;
+    oscillateur.connect(gain);
+    oscillateur.start(debut);
+    oscillateur.stop(debut + REPRISE_NOTE_S);
+  });
 }
 
 function sonnerieSynthetisee(): () => void {

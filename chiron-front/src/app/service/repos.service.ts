@@ -1,8 +1,10 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { PAS_DE_REPOS, REPOS_PAR_DEFAUT, ReposPrefs } from '../shared/repos';
+import { sonnerLaReprise, unlockAudio } from '../util/escargophone';
 import { ChironApi } from './chiron-api';
 import { vibrerFort } from './haptique';
 import { I18nService } from './i18n.service';
+import { estNatif } from './plateforme';
 import { EtatRepos, confierLeRepos, annulerLeRepos, suivreLeReposNatif } from './repos-natif';
 
 const CADENCE_MS = 250;
@@ -46,6 +48,7 @@ export class ReposService {
 
   demarrer(duree: number, suite?: string): void {
     this.suite = suite ?? '';
+    if (!estNatif()) unlockAudio();
     this.suivre({ fin: Date.now() + duree * SECONDE_MS, duree });
     this.confier();
   }
@@ -102,7 +105,14 @@ export class ReposService {
     }
     this.eteindre();
     this.retenir(null);
-    if (document.visibilityState === 'visible' && -restant < RETARD_ACCEPTE_S) vibrerFort();
+    if (-restant < RETARD_ACCEPTE_S) this.annoncerLaReprise();
+  }
+
+  // WHY: aucun navigateur d'iPhone ne sait vibrer. Sur le site, la reprise se signale donc aussi par
+  // un son.
+  private annoncerLaReprise(): void {
+    if (document.visibilityState === 'visible') vibrerFort();
+    if (!estNatif()) sonnerLaReprise();
   }
 
   private garder(prefs: ReposPrefs): void {
