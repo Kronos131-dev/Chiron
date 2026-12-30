@@ -14,6 +14,7 @@ import { Bouton } from '../ui/bouton/bouton';
 import { Statue } from '../ui/statue/statue';
 import { ExerciceForm } from '../../shared/exercise-forms';
 import { WodSpec, wodSpec } from '../../shared/wod-specs';
+import { garderLEcranAllume } from '../../util/ecran-allume';
 import {
   VIBRATION_ALARME,
   playAnnonce,
@@ -61,7 +62,7 @@ export class Wod implements OnInit, OnDestroy {
   private ticker: ReturnType<typeof setInterval> | null = null;
   private arreterSonnerie: (() => void) | null = null;
   private finDeSonnerie: ReturnType<typeof setTimeout> | null = null;
-  private wakeLock: any = null;
+  private rendreLEcran: (() => void) | null = null;
   private dureeMs = 0;
   private readonly annoncesPassees = new Set<number>();
 
@@ -129,7 +130,7 @@ export class Wod implements OnInit, OnDestroy {
   ngOnDestroy() {
     if (this.ticker) clearInterval(this.ticker);
     this.couperAlarme();
-    this.relacherWakeLock();
+    this.relacherLEcran();
   }
 
   // WHY: un setInterval est bridé quand l'app passe en arrière-plan, et un setTimeout de vingt
@@ -163,7 +164,7 @@ export class Wod implements OnInit, OnDestroy {
   demarrer() {
     if (this.startedAt() !== null) return;
     unlockAudio();
-    this.demanderWakeLock();
+    this.rendreLEcran = garderLEcranAllume();
     this.startedAt.set(Date.now());
     this.now.set(Date.now());
     vibrer(30);
@@ -206,7 +207,7 @@ export class Wod implements OnInit, OnDestroy {
     this.alarmeEnCours.set(true);
     this.arreterSonnerie = playEscargophone();
     vibrer(VIBRATION_ALARME);
-    this.relacherWakeLock();
+    this.relacherLEcran();
     this.finDeSonnerie = setTimeout(() => this.couperAlarme(), DUREE_ALARME_MS);
   }
 
@@ -293,20 +294,8 @@ export class Wod implements OnInit, OnDestroy {
     } catch {}
   }
 
-  private demanderWakeLock() {
-    const nav = navigator as any;
-    if (!nav.wakeLock?.request) return;
-    nav.wakeLock
-      .request('screen')
-      .then((lock: any) => (this.wakeLock = lock))
-      .catch(() => {});
-  }
-
-  private relacherWakeLock() {
-    if (!this.wakeLock) return;
-    try {
-      this.wakeLock.release();
-    } catch {}
-    this.wakeLock = null;
+  private relacherLEcran() {
+    this.rendreLEcran?.();
+    this.rendreLEcran = null;
   }
 }
