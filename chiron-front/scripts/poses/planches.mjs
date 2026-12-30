@@ -5,17 +5,14 @@ import { dresser, repartir } from './serveur.mjs';
 const COTE = 300;
 const OUVRIERS = 4;
 
-const INSTANTS = '--instants=';
 const parametres = process.argv.slice(2);
-const instants = parametres
-  .find((parametre) => parametre.startsWith(INSTANTS))
-  ?.slice(INSTANTS.length)
-  .split(',')
-  .map(Number);
-const [dossier, ...demandes] = parametres.filter((parametre) => !parametre.startsWith(INSTANTS));
+const reglage = (nom) =>
+  parametres.find((parametre) => parametre.startsWith(`--${nom}=`))?.slice(nom.length + 3);
+const instants = reglage('instants')?.split(',').map(Number);
+const [dossier, ...demandes] = parametres.filter((parametre) => !parametre.startsWith('--'));
 if (!dossier || !demandes.length) {
   console.error(
-    'node scripts/poses/planches.mjs [--instants=0,1.5,…] <dossier> "<exercice en anglais>" …',
+    'node scripts/poses/planches.mjs [--statue=atalante] [--instants=0,1.5,…] <dossier> "<exercice en anglais>" …',
   );
   process.exit(1);
 }
@@ -29,7 +26,7 @@ const file = demandes.map((nom) => {
 
 const sortie = resolve(dossier);
 await mkdir(sortie, { recursive: true });
-const { ouvrir, fermer } = await dresser('planches.ts');
+const { ouvrir, fermer } = await dresser('planches.ts', reglage('statue'));
 await repartir(file, await ouvrir(), ouvrir, OUVRIERS, async (page, exercice) => {
   const adresse = await page.evaluate(
     ([modele, cote, moments]) => window.photographier(modele, cote, moments),

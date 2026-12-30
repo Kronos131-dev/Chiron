@@ -5,14 +5,15 @@ import { Fonderie } from '../../src/app/components/ui/achille/fonderie';
 import { MOUVEMENTS } from '../../src/app/components/ui/achille/mouvements';
 import { demonstrationDe } from '../../src/app/shared/gestes';
 import { ExerciceMontre, nomDeLaPose } from '../../src/app/shared/poses';
-import { chaleursDeLExercice } from '../../src/app/shared/statue';
+import { Statue, chaleursDeLExercice } from '../../src/app/shared/statue';
 
 const VUES = [0, 90, 215];
 const PHASES = 6;
 const FINESSE = 1.5;
 const FOND = '#2a2f3a';
 
-const fonderie = await Fonderie.ouvrir();
+const statue = new URLSearchParams(location.search).get('statue') as Statue;
+const fonderie = await Fonderie.ouvrir(statue);
 const atelier = new Atelier(fonderie);
 
 function instants(deroule: Deroule): number[] {
