@@ -24,6 +24,7 @@
                 "glob": "**/*",
                 "input": "public",
                 "ignore": [
+                  "images/achille/achille-v1.bin",
                   "images/badges/*.png",
                   "images/badges/{ephebe,hoplite,myrmidon,heros,olympien}.webp",
                   "images/themes/*.png",
