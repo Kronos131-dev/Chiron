@@ -1938,6 +1938,17 @@ export const en: Record<string, string> = {
 
   'maj.prete': 'A new version is ready.',
   'maj.appliquer': 'Reload',
+  'nouveautes.titre': "What's new",
+  'nouveautes.version': 'Version {{version}}',
+  'nouveautes.photoRepas.titre': 'Reliable meal photos',
+  'nouveautes.photoRepas.aide':
+    'On the website, your photo no longer gets lost before the analysis.',
+  'nouveautes.filmer.titre': 'Film your sets',
+  'nouveautes.filmer.aide': "On the website too: open a set's video, then tap “Film”.",
+  'nouveautes.finDuRepos.titre': 'A sound when rest ends',
+  'nouveautes.finDuRepos.aide': 'On the website, turn the volume up and keep the screen on.',
+  'nouveautes.retour.titre': 'Go back, lose nothing',
+  'nouveautes.retour.aide': 'On the website, it closes the open window and keeps you on the page.',
   'maj.titre': 'New version available',
   'maj.message':
     'Install it now: you keep your account and your sessions. Your phone will ask you to confirm.',

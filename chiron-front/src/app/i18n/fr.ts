@@ -1954,6 +1954,17 @@ export const fr: Record<string, string> = {
 
   'maj.prete': 'Une nouvelle version est prête.',
   'maj.appliquer': 'Recharger',
+  'nouveautes.titre': 'Quoi de neuf',
+  'nouveautes.version': 'Version {{version}}',
+  'nouveautes.photoRepas.titre': 'Photo de repas fiable',
+  'nouveautes.photoRepas.aide': "Sur le site, ta photo ne se perd plus avant l'analyse.",
+  'nouveautes.filmer.titre': 'Filme tes séries',
+  'nouveautes.filmer.aide':
+    "Sur le site aussi : ouvre la vidéo d'une série, touche «\u00a0Filmer\u00a0».",
+  'nouveautes.finDuRepos.titre': 'Un son à la fin du repos',
+  'nouveautes.finDuRepos.aide': "Sur le site, monte le volume et garde l'écran allumé.",
+  'nouveautes.retour.titre': 'Retour sans rien perdre',
+  'nouveautes.retour.aide': 'Sur le site, il ferme la fenêtre ouverte et te laisse sur la page.',
   'maj.titre': 'Nouvelle version disponible',
   'maj.message':
     'Installe-la maintenant : tu gardes ton compte et tes séances. Ton téléphone te demandera de confirmer.',

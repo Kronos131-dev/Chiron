@@ -1,0 +1,21 @@
+<app-feuille [titre]="'nouveautes.titre' | t">
+  <p class="text-encre-douce">{{ 'nouveautes.version' | t: { version: nouveautes.version } }}</p>
+  <ul class="mt-4 space-y-2">
+    @for (point of nouveautes.points; track point.cle) {
+      <li class="flex items-center gap-4 rounded-champ bg-surface-haute px-4 py-3">
+        <span
+          class="grid size-11 shrink-0 place-items-center rounded-champ bg-action/15 text-action"
+          aria-hidden="true"
+        >
+          <ng-icon [svg]="point.icone" size="1.5rem" />
+        </span>
+        <span class="min-w-0 leading-snug">
+          <span class="block font-semibold">{{ 'nouveautes.' + point.cle + '.titre' | t }}</span>
+          <span class="mt-0.5 block text-[0.9375rem] text-pretty text-encre-douce">
+            {{ 'nouveautes.' + point.cle + '.aide' | t }}
+          </span>
+        </span>
+      </li>
+    }
+  </ul>
+</app-feuille>
