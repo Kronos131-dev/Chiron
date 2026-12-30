@@ -65,6 +65,37 @@ describe.each(['achille-v3', 'atalante-v1'])('la jupe de %s', (statue) => {
     expect(basDuShort() - basDeLaJupe).toBeGreaterThan(2 * CENTIMETRE);
   });
 
+  it.each<[NomDeGeste, number]>([
+    ['souleveRoumain', 12],
+    ['rowingBarre', 8],
+    ['oiseau', 12],
+    ['swingUnBras', 32],
+    ['squat', 40],
+  ])(
+    'retombe derrière au lieu de se dresser, buste penché, dans %s',
+    (nom, ecartAuPlus) => {
+      const { z: milieu } = squelette.pivot('bassin');
+      const derriere = nomsDesPans.filter((pan) => {
+        const [[x, , z]] = jupe.chaines[pan];
+        return z < milieu && Math.abs(x) < LARGEUR_DU_DEVANT / 2;
+      });
+      expect(derriere.length).toBeGreaterThan(1);
+      const images = jouer(nom);
+      const inclinaison = ({ pose }: (typeof images)[number]) =>
+        new Vector3(0, -1, 0).applyQuaternion(pose.os.get('bassin')!.rotation).angleTo(VERS_LE_BAS);
+      const { pans } = images.reduce((a, b) => (inclinaison(b) > inclinaison(a) ? b : a));
+      for (const pan of derriere) {
+        const [attache, ourlet] = jupe.chaines[pan].slice(-2).map((point) => new Vector3(...point));
+        const tombee = ourlet
+          .sub(attache)
+          .transformDirection(pans[jupe.os.indexOf(`${pan}3`)])
+          .angleTo(VERS_LE_BAS);
+        expect(MathUtils.radToDeg(tombee)).toBeLessThan(ecartAuPlus);
+      }
+    },
+    TOUT_UN_GESTE_MS,
+  );
+
   it(
     'ne se retourne jamais, même la tête en bas',
     () => {

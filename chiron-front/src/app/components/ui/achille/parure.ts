@@ -86,7 +86,9 @@ interface Chaine {
   os: Bone[];
   versLeDehors: Vector3;
   parts: Record<Cote, number>;
+  derriere: number;
   pendLibre: number;
+  etirement: number;
   jeux: number[][];
   serrage: number;
 }
@@ -109,8 +111,13 @@ const COTES: Cote[] = ['G', 'D'];
 const NEGLIGEABLE = 1e-6;
 const ENTRE_LES_CUISSES = 0.35;
 const SUIVI = { fuite: 0.12, premierMaillon: 0.65, tendu: 0.85, relache: 0.64 };
+const DRAPE = { retombe: [0.1, 0.65], etirement: 0.42, renfort: 0.75, auPlus: 1.9 };
+const TETE_EN_BAS: Etendue = [-0.6, 0];
+const POIDS_TETE_EN_BAS = 0.12;
+const DERRIERE: Etendue = [-0.15, 0.45];
 const penchee = new Quaternion();
 const vue = new Vector3();
+const LATERAL = new Vector3(1, 0, 0);
 const avantContact = new Vector3();
 
 function retenir(point: Vector3, { point: barre, versLeDehors }: Barriere): void {
@@ -154,6 +161,19 @@ function suiviDeLaCuisse(cuisse: Quaternion, bassin: Quaternion, versLeDehors: V
     .normalize();
   const rencontre = MathUtils.smoothstep(vue.dot(versLeDehors), -0.45, 0.35);
   return MathUtils.lerp(SUIVI.fuite, 1, rencontre);
+}
+
+// WHY: buste penché, la jupe suivrait le bassin et se dresserait derrière. Une vraie étoffe épouse les
+// fesses puis retombe : son pan tourne avec la cuisse, sans jamais dépasser l'aplomb. Couché sur le dos ou
+// hanches tendues, il n'y a rien à draper.
+function drape(cuisse: Quaternion, bassin: Quaternion): number {
+  const versLAvant = (direction: Vector3) => {
+    const { y, z } = direction.applyQuaternion(penchee.copy(bassin).invert());
+    return Math.atan2(z, -y);
+  };
+  const flexion = versLAvant(vue.set(0, -1, 0).applyQuaternion(cuisse));
+  const aplomb = versLAvant(vue.set(0, -1, 0));
+  return MathUtils.clamp(Math.min(flexion, aplomb), 0, DRAPE.auPlus);
 }
 
 // WHY: des cheveux et une jupe qui tournent d'un bloc avec le corps trahissent la statue au premier saut.
@@ -200,7 +220,13 @@ export class Parure {
         os: repos.slice(1).map((_, i) => this.os[os.indexOf(`${nom}${i}`)]),
         versLeDehors: repos[0].clone().sub(this.pivot).setY(0).normalize(),
         parts: this.partager(repos[0].x / carrure),
+        derriere: MathUtils.smoothstep(
+          this.pivot.z - repos[0].z,
+          DERRIERE[0] * carrure,
+          DERRIERE[1] * carrure,
+        ),
         pendLibre: 0,
+        etirement: 1,
         jeux: repos.map(() => []),
         serrage: 0,
       };
@@ -301,11 +327,11 @@ export class Parure {
   }
 
   private orienter(
-    { repos, souplesse, versLeDehors, parts }: Chaine,
+    { repos, souplesse, versLeDehors, parts, derriere }: Chaine,
     corps: Porteur,
-  ): { orientations: Quaternion[]; pendLibre: number } {
+  ): { orientations: Quaternion[]; pendLibre: number; etirement: number } {
     if (!souplesse.suitLesCuisses) {
-      return { orientations: repos.map(() => corps.rotation), pendLibre: 1 };
+      return { orientations: repos.map(() => corps.rotation), pendLibre: 1, etirement: 1 };
     }
     const { ouverture, relache } = this.ouvrir(corps);
     const auMilieu = 4 * parts.G * parts.D;
@@ -326,7 +352,36 @@ export class Parure {
       );
       return gauche.slerp(droite, parts.D);
     });
-    return { orientations, pendLibre };
+    const [gauche, droite] = COTES.map((cote) => drape(corps.cuisses[cote], corps.rotation));
+    const retombee = MathUtils.lerp(gauche, droite, parts.D);
+    orientations.forEach((orientation, i) => {
+      const part = MathUtils.smoothstep(i / (repos.length - 1), DRAPE.retombe[0], DRAPE.retombe[1]);
+      const bascule = penchee.setFromAxisAngle(LATERAL, -retombee * part);
+      orientation.slerp(bascule.premultiply(corps.rotation), derriere * Math.min(1, retombee * 4));
+    });
+    return { orientations, pendLibre, etirement: 1 + derriere * this.detendre(corps, retombee) };
+  }
+
+  // WHY: hanches pliées ou corps à plat ventre, l'étoffe fait le tour des fesses et ce détour lui prend de la
+  // longueur : l'ourlet remonterait et découvrirait le short. Ses plis se déplient d'autant.
+  private detendre({ rotation }: Porteur, retombee: number): number {
+    const dosAuCiel = vue.set(0, 0, -1).applyQuaternion(rotation).y;
+    const pliee = MathUtils.smoothstep(retombee, 0.2, 0.9);
+    const repliee = MathUtils.smoothstep(retombee, 0.8, 1.5);
+    return (
+      DRAPE.etirement * Math.max(pliee, MathUtils.smoothstep(dosAuCiel, 0.3, 0.9)) +
+      DRAPE.renfort * repliee
+    );
+  }
+
+  // WHY: tête en bas, une jupe retomberait sur le ventre. Elle garde sa place, comme cousue au short.
+  private peser({ suitLesCuisses }: Souplesse, { rotation }: Repere): number {
+    if (!suitLesCuisses) return PESANTEUR;
+    const debout = MathUtils.smoothstep(
+      vue.set(0, 1, 0).applyQuaternion(rotation).y,
+      ...TETE_EN_BAS,
+    );
+    return PESANTEUR * MathUtils.lerp(POIDS_TETE_EN_BAS, 1, debout);
   }
 
   // WHY: jambes ouvertes, le pan du milieu n'a plus de cuisse sous lui. Au squat les genoux passent plus haut
@@ -354,8 +409,10 @@ export class Parure {
       const { souplesse, repos, lieux, anciens, tenues, pendantes } = chaine;
       const { sorties, versLeDehors } = chaine;
       const { raideurs, frottement } = souplesse;
-      const { orientations, pendLibre } = this.orienter(chaine, corps);
+      const pesanteur = this.peser(souplesse, corps);
+      const { orientations, pendLibre, etirement } = this.orienter(chaine, corps);
       chaine.pendLibre = pendLibre;
+      chaine.etirement = etirement;
       chaine.serrage = this.serrer(chaine, corps);
       this.suivreLeCorps(repos[0], corps, lieux[0]);
       for (let i = 1; i < lieux.length; i++) {
@@ -367,25 +424,27 @@ export class Parure {
         tenues[i]
           .copy(repos[i])
           .sub(repos[i - 1])
+          .multiplyScalar(etirement)
           .applyQuaternion(orientations[i]);
         sorties[i].copy(versLeDehors).applyQuaternion(orientations[i]);
         voulu.copy(tenues[i]).add(lieux[i - 1]);
         const raideur = raideurs[Math.min(i, raideurs.length) - 1];
         pendantes[i].copy(tenues[i]);
-        pendantes[i].y -= PESANTEUR / raideur;
+        pendantes[i].y -= pesanteur / raideur;
         lieux[i].lerp(voulu, Math.min(1, raideur * PAS * PAS)).add(vitesse);
-        lieux[i].y -= PESANTEUR * PAS * PAS;
+        lieux[i].y -= pesanteur * PAS * PAS;
       }
     }
     for (let reprise = 0; reprise < REPRISES; reprise++) {
       this.garderLesPansVoisins(reprise % 2 ? -1 : 1);
       for (const chaine of this.chaines) {
         const { souplesse, lieux, longueurs, tenues, pendantes } = chaine;
-        const { anciens, sorties, pendLibre, jeux, serrage } = chaine;
+        const { anciens, sorties, pendLibre, etirement, jeux, serrage } = chaine;
         const { plis, debattement, balancement, adherence, surLaNuque } = souplesse;
         for (let i = 1; i < lieux.length; i++) {
           const epaisseur = epaisseurAuMaillon(souplesse, i / (lieux.length - 1));
-          lieux[i].sub(lieux[i - 1]).clampLength(longueurs[i - 1] * plis, longueurs[i - 1]);
+          const longueur = longueurs[i - 1] * etirement;
+          lieux[i].sub(lieux[i - 1]).clampLength(longueur * plis, longueur);
           if (debattement) brider(lieux[i], tenues[i], debattement);
           if (balancement) {
             const [racine, pointe] = balancement;
