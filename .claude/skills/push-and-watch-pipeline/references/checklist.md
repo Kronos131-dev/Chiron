@@ -2,6 +2,8 @@
 
 ## Before pushing to `main`
 * [ ] `git log --oneline @{u}..HEAD` was read and reported to the user.
+* [ ] `chiron-front/src/app/shared/nouveautes.ts` carries this update's release message, under the
+      version `.github/scripts/version-suivante.py` will compute from the commits leaving.
 * [ ] New Flyway migrations in the range were listed by name.
 * [ ] Any new environment variable exists in the GitHub repository secrets **and** in the `printf`
       block of `.github/workflows/deploy.yml`.

@@ -75,6 +75,9 @@ the trailers. This overrides any global default that would append such a trailer
 - **Le préfixe décide de la version publiée**, `2.y.z`, un cran par mise à jour : `feat` avance y, `!`
   (`feat!:`, toute l'app change) avance x, tout le reste avance z. Calculée par
   `.github/scripts/version-suivante.py`, jamais écrite à la main.
+- **Chaque mise à jour livre son message de nouveautés** : `chiron-front/src/app/shared/nouveautes.ts`
+  porte la version à venir et ses points. L'accueil le montre une fois par compte. La procédure est le skill
+  `write-release-message`.
 - One logical change per commit; stage only the files that belong to it.
 
 Enforced by `.claude/hooks/check-commit-message.py`. The procedure is the `commit-changes` skill.
@@ -115,7 +118,7 @@ state what would need to happen and hand it back to the user.
 
 ## Skills
 
-Twenty-one procedures under `.claude/skills/<name>/SKILL.md`. Each carries numbered steps, copyable
+Twenty-two procedures under `.claude/skills/<name>/SKILL.md`. Each carries numbered steps, copyable
 templates in `assets/`, just-in-time context in `references/`, and an audit checklist. Read the
 matching skill **before** starting.
 
@@ -136,6 +139,7 @@ matching skill **before** starting.
 | Check frontend work before committing | `verify-frontend-change` |
 | Self-review before committing | `review-changes` |
 | Hand the finished work over to be tried by hand | `run-for-testing` |
+| Write the message shown after an update | `write-release-message` |
 | Commit the work | `commit-changes` |
 | Ship it and follow the deploy | `push-and-watch-pipeline` |
 | A GitHub Actions run is red | `diagnose-ci-failure` |
