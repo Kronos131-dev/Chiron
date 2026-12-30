@@ -3,6 +3,7 @@ import type { Muscle, Statue } from '../../../shared/statue';
 import type { Chair } from './chair';
 import { CorpsDecode, EtoffeDecodee, Forme, decoderLeFichier } from './decodage';
 import { FICHIERS_DES_CORPS } from './fichiers';
+import { eclairerLaJupe, eclairerLeBandeau } from './lueur';
 import type { Triplet } from './pose';
 import type { Contours } from './contours';
 import type { Volume } from './volumes';
@@ -41,12 +42,17 @@ function geometrie({ attributs, variantes, faces }: Forme): BufferGeometry {
 }
 
 function incarner({ peau, main, parures, ...reste }: CorpsDecode): Corps {
-  return {
+  const corps = {
     ...reste,
     peau: geometrie(peau),
     main: geometrie(main),
     parures: parures.map(({ forme, ...etoffe }) => ({ ...etoffe, geometrie: geometrie(forme) })),
   };
+  eclairerLeBandeau(corps.peau, corps.muscles);
+  corps.parures
+    .filter(({ ancre }) => ancre === 'bassin')
+    .forEach((jupe) => eclairerLaJupe(jupe.geometrie, corps.muscles));
+  return corps;
 }
 
 export function decoder(fichier: ArrayBuffer): Corps {
