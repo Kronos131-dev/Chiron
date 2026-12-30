@@ -1990,6 +1990,8 @@ export const fr: Record<string, string> = {
   'nouveautes.titre': 'Quoi de neuf',
   'nouveautes.version': 'Version {{version}}',
   'nouveautes.depuis': '· tout ce qui a changé depuis la {{version}}',
+  'nouveautes.seanceEssai.titre': 'Une séance pour commencer',
+  'nouveautes.seanceEssai.aide': "Journal vide ? « Full body test » t'attend dans Programmes.",
   'nouveautes.choixStatue.titre': 'Atalante entre en scène',
   'nouveautes.choixStatue.aide': 'Choisis Achille ou Atalante dans Réglages, carte « Ta statue ».',
   'nouveautes.dosSouple.titre': 'Des mouvements plus justes',

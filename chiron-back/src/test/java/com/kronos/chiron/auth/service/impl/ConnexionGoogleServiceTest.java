@@ -14,6 +14,7 @@ import com.kronos.chiron.auth.service.AuthenticationService;
 import com.kronos.chiron.auth.service.RegistreGoogle;
 import com.kronos.chiron.auth.service.SecretUrl;
 import com.kronos.chiron.core.exceptions.ErrorFactory;
+import com.kronos.chiron.programme.service.SeanceDEssaiService;
 import com.kronos.chiron.security.JwtService;
 import com.kronos.chiron.utilisateur.model.Role;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
@@ -69,6 +70,8 @@ class ConnexionGoogleServiceTest {
     @Mock
     private JwtService jwtService;
     @Mock
+    private SeanceDEssaiService seanceDEssai;
+    @Mock
     private Clock clock;
 
     private ConnexionGoogleServiceImpl service;
@@ -82,7 +85,7 @@ class ConnexionGoogleServiceTest {
         when(authentification.pseudoDe(anyString())).thenAnswer(appel -> appel.getArgument(0));
         when(utilisateurs.save(any())).thenAnswer(appel -> appel.getArgument(0));
         service = new ConnexionGoogleServiceImpl(google, new RegistreGoogle(clock), utilisateurs, authentification,
-                jwtService);
+                jwtService, seanceDEssai);
         ReflectionTestUtils.setField(service, "frontendUrl", "https://chiron.test");
     }
 
@@ -225,6 +228,7 @@ class ConnexionGoogleServiceTest {
 
         ArgumentCaptor<Utilisateur> cree = ArgumentCaptor.forClass(Utilisateur.class);
         verify(utilisateurs).save(cree.capture());
+        verify(seanceDEssai).offrir(cree.getValue());
         assertThat(cree.getValue().getUsername()).isEqualTo("Zoé");
         assertThat(cree.getValue().getGoogleId()).isEqualTo("42");
         assertThat(cree.getValue().getPassword()).isNull();

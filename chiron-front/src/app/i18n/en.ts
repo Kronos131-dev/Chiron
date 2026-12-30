@@ -1973,6 +1973,8 @@ export const en: Record<string, string> = {
   'nouveautes.titre': "What's new",
   'nouveautes.version': 'Version {{version}}',
   'nouveautes.depuis': '· everything new since {{version}}',
+  'nouveautes.seanceEssai.titre': 'A session to get started',
+  'nouveautes.seanceEssai.aide': 'Empty journal? “Full body test” is waiting in Programmes.',
   'nouveautes.choixStatue.titre': 'Atalanta steps in',
   'nouveautes.choixStatue.aide': 'Pick Achilles or Atalanta in Settings, card “Your statue”.',
   'nouveautes.dosSouple.titre': 'More accurate movements',

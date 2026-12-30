@@ -10,6 +10,7 @@ import com.kronos.chiron.auth.dto.AuthenticationRequest;
 import com.kronos.chiron.auth.dto.AuthenticationResponse;
 import com.kronos.chiron.auth.dto.RegisterRequest;
 
+import com.kronos.chiron.programme.service.SeanceDEssaiService;
 import com.kronos.chiron.utilisateur.model.Pseudo;
 import com.kronos.chiron.utilisateur.model.Role;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
@@ -20,6 +21,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -32,7 +34,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final SeanceDEssaiService seanceDEssai;
 
+    @Transactional
     @Override
     public AuthenticationResponse register(RegisterRequest request) {
         String pseudo = Pseudo.exiger(request.username());
@@ -59,6 +63,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 .build();
 
         repository.save(user);
+        seanceDEssai.offrir(user);
         var jwtToken = jwtService.generateToken(user);
         return new AuthenticationResponse(jwtToken);
     }

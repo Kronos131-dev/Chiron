@@ -22,6 +22,7 @@ import com.kronos.chiron.auth.service.RegistreGoogle;
 import com.kronos.chiron.auth.service.SecretUrl;
 import com.kronos.chiron.core.configuration.AdresseSite;
 import com.kronos.chiron.core.security.AdminRule;
+import com.kronos.chiron.programme.service.SeanceDEssaiService;
 import com.kronos.chiron.security.JwtService;
 import com.kronos.chiron.utilisateur.model.Pseudo;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
@@ -52,6 +53,7 @@ public class ConnexionGoogleServiceImpl implements ConnexionGoogleService {
     private final UtilisateurRepository utilisateurs;
     private final AuthenticationService authentification;
     private final JwtService jwtService;
+    private final SeanceDEssaiService seanceDEssai;
     @Value("${chiron.frontend-url}")
     private String frontendUrl;
 
@@ -123,6 +125,7 @@ public class ConnexionGoogleServiceImpl implements ConnexionGoogleService {
                 .googleId(identite.id())
                 .googleEmail(identite.email())
                 .build());
+        seanceDEssai.offrir(nouveau);
         registre.fermer(demande.preuve().code());
         return new AuthenticationResponse(jwtService.generateToken(nouveau));
     }
