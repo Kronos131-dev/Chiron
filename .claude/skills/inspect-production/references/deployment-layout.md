@@ -15,7 +15,8 @@ derived from `.github/workflows/deploy.yml`, `docker-compose.yml` and `nginx.con
 
 They share the `chiron-olympus` docker network, created by the `deploy` job if it does not exist.
 Chiron reads the Olympus database directly through a second JDBC pool, so a stopped `olympus-db`
-surfaces as a nutrition failure inside Chiron.
+only breaks the import of old Olympus accounts. The pipeline no longer builds or deploys Olympus:
+these three containers run whatever was last shipped to them.
 
 ## Directories
 
