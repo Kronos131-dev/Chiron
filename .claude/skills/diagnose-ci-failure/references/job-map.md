@@ -7,30 +7,19 @@
 build-backend ─┐
 build-frontend ┴─> test-unit ────────┐
 build-android      (isolé)
-                   test-integration ─┴─> deploy ─┐
-                                                 │
-build-olympus-backend ─┐                         │
-build-olympus-frontend ┴─> test-olympus ─────────┴─> deploy-olympus
+                   test-integration ─┴─> deploy
 ```
 
-## Which repository each job builds
+## Reproducing each job
 
-| Job | Repository | Reproduce locally |
-|-----|-----------|-------------------|
-| `build-backend` | **this one** | `cd chiron-back && mvn package -DskipTests --no-transfer-progress` |
-| `build-frontend` | **this one** | `cd chiron-front && npm ci && npm test && npm run build -- --configuration production` |
-| `build-android` | **this one** | `cd chiron-front && npm test && npm run build && npx cap sync android && cd android && ./gradlew testDebugUnitTest assembleRelease` (JDK 21, pas 25) |
-| `test-unit` | **this one** | `cd chiron-back && mvn test --no-transfer-progress` |
-| `test-integration` | **this one** | `cd chiron-back && mvn verify -DskipUTs=true --no-transfer-progress` (Docker required) |
-| `deploy` | **this one** | not reproducible locally — it is an SSH deploy |
-| `build-olympus-backend` | `Kronos131-dev/olympus`, same JDK as Chiron | not in this working tree |
-| `build-olympus-frontend` | `Kronos131-dev/olympus` | not in this working tree |
-| `test-olympus` | `Kronos131-dev/olympus`, against a `postgres:16-alpine` service | not in this working tree |
-| `deploy-olympus` | `Kronos131-dev/olympus` | not in this working tree |
-
-The Olympus jobs are checked out from a separate repository inside the same workflow. A stack trace
-from them refers to files this working tree does not contain. `deploy-olympus` needs `deploy`, so
-Chiron deploying successfully while Olympus fails is normal and leaves Chiron live.
+| Job | Reproduce locally |
+|-----|-------------------|
+| `build-backend` | `cd chiron-back && mvn package -DskipTests --no-transfer-progress` |
+| `build-frontend` | `cd chiron-front && npm ci && npm test && npm run build -- --configuration production` |
+| `build-android` | `cd chiron-front && npm test && npm run build && npx cap sync android && cd android && ./gradlew testDebugUnitTest assembleRelease` (JDK 21, pas 25) |
+| `test-unit` | `cd chiron-back && mvn test --no-transfer-progress` |
+| `test-integration` | `cd chiron-back && mvn verify -DskipUTs=true --no-transfer-progress` (Docker required) |
+| `deploy` | not reproducible locally — it is an SSH deploy |
 
 ## What a failure means for production
 
@@ -39,8 +28,6 @@ Chiron deploying successfully while Olympus fails is normal and leaves Chiron li
 | `build-backend`, `build-frontend`, `build-android` | No |
 | `test-unit`, `test-integration` | No — `deploy` needs both |
 | `deploy` | **Possibly**: artefacts were uploaded and containers recreated before the gate failed |
-| `test-olympus`, `build-olympus-*` | No, for either app |
-| `deploy-olympus` | Chiron is live; Olympus may be half-updated |
 
 Always say which of these applies. "The pipeline is red" and "production is broken" are different
 statements.

@@ -5,8 +5,10 @@ import {
   OnDestroy,
   OnInit,
   computed,
+  effect,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
@@ -15,8 +17,8 @@ import {
   phosphorArrowLeft,
   phosphorListChecks,
   phosphorMapPin,
-  phosphorMicrophone,
   phosphorPlay,
+  phosphorPlus,
   phosphorX,
 } from '@ng-icons/phosphor-icons/regular';
 import { CarteSeance } from '../../partage/carte';
@@ -30,6 +32,7 @@ import { NavigationService } from '../../service/navigation.service';
 import { NotificationService } from '../../service/notification.service';
 import { PartageSeance } from '../../service/partage-seance';
 import { ReposService } from '../../service/repos.service';
+import { SuiviSeanceService } from '../../service/suivi-seance.service';
 import { TranslatePipe } from '../../service/translate.pipe';
 import { ExerciceForm } from '../../shared/exercise-forms';
 import { estFini, seriesFaites } from '../../shared/seance-active';
@@ -45,6 +48,9 @@ import { CommandeSeance } from './commande-vocale/commande-seance';
 import { AutreExercice, CommandeVocale } from './commande-vocale/commande-vocale';
 import { ExerciceActif } from './exercice-actif/exercice-actif';
 import { FinSeance } from './fin-seance/fin-seance';
+import { FeuilleAjout } from './ajout/feuille-ajout';
+import { ChoixDAjout, MoyensDAjout } from './ajout/moyens-d-ajout';
+import { ChoixMachine, MachineAReconnaitre, PhotoMachine } from './photo-machine/photo-machine';
 import { ChoixDuPlan, FeuillePlan } from './plan-seance/feuille-plan';
 import { PlanSeance } from './plan-seance/plan-seance';
 import { SeanceConsultee } from './seance-consultee/seance-consultee';
@@ -61,6 +67,7 @@ const CHALEUR_DU_REPOS = 0.82;
     ExerciceActif,
     ExercisePickerComponent,
     FinSeance,
+    MoyensDAjout,
     NgIcon,
     PartageCarte,
     PlanSeance,
@@ -74,8 +81,8 @@ const CHALEUR_DU_REPOS = 0.82;
       phosphorArrowLeft,
       phosphorListChecks,
       phosphorMapPin,
-      phosphorMicrophone,
       phosphorPlay,
+      phosphorPlus,
       phosphorX,
     }),
   ],
@@ -99,7 +106,9 @@ export class Session implements OnInit, OnDestroy, GardeUnBrouillon {
   protected readonly dicteARemplacer = signal<AutreExercice | null>(null);
   protected readonly carteAPartager = signal<CarteSeance | null>(null);
 
+  private readonly dicteeOuverte = signal(false);
   private laisserSEteindre?: () => void;
+  private cesserLeSuivi?: () => void;
   private readonly maintenant = signal(Date.now());
   private readonly minuterie = setInterval(() => this.maintenant.set(Date.now()), SECONDE_MS);
 
@@ -140,7 +149,15 @@ export class Session implements OnInit, OnDestroy, GardeUnBrouillon {
     private partage: PartageSeance,
     private i18n: I18nService,
     private ecran: EcranAllumeService,
-  ) {}
+    private suivi: SuiviSeanceService,
+  ) {
+    effect(() => {
+      if (this.consultee()) return;
+      this.suivi.affiche.set(this.seance.rang() < 0 ? null : this.seance.rang() + 1);
+      this.suivi.salleId.set(this.seance.salleId());
+    });
+    effect(() => this.suivreLesOrdres());
+  }
 
   ngOnInit(): void {
     if (this.consultee()) return;
@@ -151,6 +168,7 @@ export class Session implements OnInit, OnDestroy, GardeUnBrouillon {
   ngOnDestroy(): void {
     clearInterval(this.minuterie);
     this.laisserSEteindre?.();
+    this.cesserLeSuivi?.();
     this.commande.suspendre();
     this.garder();
   }
@@ -168,7 +186,10 @@ export class Session implements OnInit, OnDestroy, GardeUnBrouillon {
   protected ouvrir(): void {
     this.etat.set('attente');
     this.seance.ouvrir(this.id() ?? null, this.demandeInteractive() === 'true').subscribe({
-      next: () => this.etat.set('pret'),
+      next: () => {
+        this.etat.set('pret');
+        this.cesserLeSuivi ??= this.suivi.suivre();
+      },
       error: () => this.etat.set('echec'),
     });
   }
@@ -232,18 +253,49 @@ export class Session implements OnInit, OnDestroy, GardeUnBrouillon {
     this.selecteurOuvert.set(true);
   }
 
+  protected ouvrirLAjout(): void {
+    this.dialogue.ouvrirFeuille<ChoixDAjout>(FeuilleAjout).closed.subscribe((choix) => {
+      if (choix) this.ajouterPar(choix);
+    });
+  }
+
+  protected ajouterPar(choix: ChoixDAjout): void {
+    if (choix.type === 'voix') this.dicter();
+    if (choix.type === 'liste') this.ouvrirLeSelecteur();
+    if (choix.type === 'photo') this.reconnaitreLaMachine(choix.fichier);
+  }
+
+  private reconnaitreLaMachine(fichier: File): void {
+    const machine: MachineAReconnaitre = { fichier, salleId: this.seance.salleId() };
+    this.dialogue.ouvrirFeuille<ChoixMachine>(PhotoMachine, machine).closed.subscribe((choix) => {
+      if (choix?.type === 'exercice') this.commande.ajouterEnProchain(choix.id);
+      if (choix?.type === 'liste') this.ouvrirLeSelecteur();
+    });
+  }
+
+  // WHY: une proposition dictée affiche des numéros d'exercice. Un ordre appliqué dessous les décalerait :
+  // il attend que la feuille se ferme.
+  private suivreLesOrdres(): void {
+    const [ordre] = this.suivi.ordres();
+    const occupee = this.dicteeOuverte() || !!this.dicteARemplacer() || this.enFin();
+    if (!ordre || occupee || this.etat() !== 'pret' || !this.commande.catalogueLu()) return;
+    untracked(() => this.commande.suivreLOrdre(ordre));
+  }
+
   protected dicter(): void {
     void this.commande.ecouter();
     this.ouvrirLaDictee();
   }
 
   private ouvrirLaDictee(): void {
+    this.dicteeOuverte.set(true);
     this.dialogue
       .ouvrirFeuille<AutreExercice>(CommandeVocale, this.commande)
       .closed.subscribe((autre) => {
         this.commande.suspendre();
+        if (autre) this.dicteARemplacer.set(autre);
+        this.dicteeOuverte.set(false);
         if (!autre) return;
-        this.dicteARemplacer.set(autre);
         this.selecteurOuvert.set(true);
       });
   }

@@ -25,7 +25,8 @@ import java.util.List;
         @JsonSubTypes.Type(value = Retour.NoteOubliee.class, name = "NOTE_OUBLIEE"),
         @JsonSubTypes.Type(value = Retour.ProgrammeCree.class, name = "PROGRAMME_CREE"),
         @JsonSubTypes.Type(value = Retour.ProgrammeModifie.class, name = "PROGRAMME_MODIFIE"),
-        @JsonSubTypes.Type(value = Retour.SalleEnregistree.class, name = "SALLE_ENREGISTREE")})
+        @JsonSubTypes.Type(value = Retour.SalleEnregistree.class, name = "SALLE_ENREGISTREE"),
+        @JsonSubTypes.Type(value = Retour.OrdreEnvoye.class, name = "ORDRE_ENVOYE")})
 public sealed interface Retour {
 
     record SeanceDemarree(Long seanceId) implements Retour {
@@ -64,6 +65,9 @@ public sealed interface Retour {
 
     record SalleEnregistree(Long salleId, boolean creee, List<SalleExerciceDto> avant,
             List<SalleExerciceDto> apres) implements Retour {
+    }
+
+    record OrdreEnvoye(Long ordreId) implements Retour {
     }
 
     record SerieNotee(Long id, double poids, int reps) {

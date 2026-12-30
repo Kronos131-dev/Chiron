@@ -17,6 +17,7 @@ import { I18nService } from '../../service/i18n.service';
 import { TranslatePipe } from '../../service/translate.pipe';
 import { estUnePanneDeReseau } from '../../util/panne-reseau';
 import { ressembleAUnEmail } from '../../util/pseudo';
+import { BandeauAppli } from '../shared/bandeau-appli/bandeau-appli';
 import { BoutonGoogle } from '../shared/bouton-google/bouton-google';
 import { LiensLegaux } from '../shared/liens-legaux/liens-legaux';
 import { SceneConnexion } from '../shared/scene-connexion/scene-connexion';
@@ -33,6 +34,7 @@ const ARDEUR_PRETE = 0.8;
 @Component({
   selector: 'app-login',
   imports: [
+    BandeauAppli,
     Bouton,
     BoutonGoogle,
     Champ,

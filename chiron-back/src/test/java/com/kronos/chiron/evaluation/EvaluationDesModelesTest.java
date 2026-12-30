@@ -19,6 +19,7 @@ import com.kronos.chiron.nutrition.service.AnalyseRepasService;
 import com.kronos.chiron.seance.dto.ActionSeanceDto;
 import com.kronos.chiron.seance.dto.CommandeSeanceDto;
 import com.kronos.chiron.seance.dto.CommandeSeanceRequest;
+import com.kronos.chiron.seance.service.SeanceTelephoneService;
 import com.kronos.chiron.seance.service.CommandeSeanceService;
 import com.kronos.chiron.utilisateur.model.Role;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
@@ -108,6 +109,8 @@ class EvaluationDesModelesTest {
     private JavaMailSender courrier;
 
     @Autowired
+    private SeanceTelephoneService telephone;
+    @Autowired
     private DiscussionService discussions;
     @Autowired
     private CommandeSeanceService commandes;
@@ -164,6 +167,7 @@ class EvaluationDesModelesTest {
         Utilisateur athlete = athlete();
         cas.avant().forEach(prepare -> assertThat(catalogue.executer(prepare.outil(), prepare.enJson(),
                 Tour.duCoach(athlete.getId(), null, UUID.randomUUID().toString(), false)).erreur()).isFalse());
+        if (cas.surTelephone() != null) telephone.suivre(athlete.getUsername(), cas.surTelephone());
         Releve releve = new Releve();
         ChatResponse reponse = discussions.repondre(athlete.getUsername(),
                 new ChatRequest(cas.demande(), null, cas.langue(), null, null), releve);

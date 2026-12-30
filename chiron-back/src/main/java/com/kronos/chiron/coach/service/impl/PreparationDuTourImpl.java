@@ -73,7 +73,8 @@ public class PreparationDuTourImpl implements PreparationDuTour {
         String faites = actionsRecentes(utilisateurId, passes);
         if (!faites.isEmpty()) parties.add("Écrit dans le carnet pendant cette conversation :\n" + faites);
         if (demande.seance() != null) {
-            parties.add("Séance ouverte sur son téléphone, que tu ne peux pas modifier : " + abrege(demande.seance())
+            parties.add("Séance ouverte dans l'application, à modifier avec modifierSeanceEnCours : "
+                    + abrege(demande.seance())
                     + "\nTa réponse est lue à voix haute : une ou deux phrases, sans mise en forme.");
         }
         return String.join("\n", parties);

@@ -1,0 +1,29 @@
+<input
+  #appareil
+  type="file"
+  accept="image/*"
+  hidden
+  [attr.capture]="appareilPhoto ? 'environment' : null"
+  (change)="photographier(appareil)"
+/>
+<ul class="flex flex-col gap-2.5">
+  @for (moyen of moyens; track moyen.type) {
+    <li>
+      <button
+        type="button"
+        class="flex w-full items-center gap-4 rounded-2xl bg-surface-haute p-4 text-left hover:bg-white/12"
+        (click)="choisir(moyen.type, appareil)"
+      >
+        <ng-icon [name]="moyen.icone" size="1.75rem" class="shrink-0" aria-hidden="true" />
+        <span class="min-w-0">
+          <span class="block text-lg leading-snug font-bold">
+            {{ 'ajout.' + moyen.type | t }}
+          </span>
+          <span class="block leading-snug text-encre-douce">
+            {{ 'ajout.' + moyen.type + 'Aide' | t }}
+          </span>
+        </span>
+      </button>
+    </li>
+  }
+</ul>

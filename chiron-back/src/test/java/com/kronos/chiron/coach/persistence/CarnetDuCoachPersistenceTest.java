@@ -3,6 +3,14 @@ package com.kronos.chiron.coach.persistence;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.programme.service.ProgrammeService;
+import com.kronos.chiron.seance.dto.ActionSeanceDto;
+import com.kronos.chiron.seance.dto.ExerciceTelephoneDto;
+import com.kronos.chiron.seance.dto.OrdreSeanceDto;
+import com.kronos.chiron.seance.dto.RepereExerciceDto;
+import com.kronos.chiron.seance.dto.SeanceTelephoneDto;
+import com.kronos.chiron.seance.dto.SerieTelephoneDto;
+import com.kronos.chiron.seance.model.TypeActionSeance;
+import com.kronos.chiron.seance.service.SeanceTelephoneService;
 import com.kronos.chiron.programme.dto.PropositionSeanceDto;
 import com.kronos.chiron.coach.service.ActionCoachService;
 import com.kronos.chiron.coach.service.ContexteAthleteService;
@@ -94,6 +102,8 @@ class CarnetDuCoachPersistenceTest {
     private UtilisateurRepository utilisateurs;
     @Autowired
     private ProgrammeService programmes;
+    @Autowired
+    private SeanceTelephoneService telephone;
     @Autowired
     private JdbcTemplate jdbc;
 
@@ -514,6 +524,96 @@ class CarnetDuCoachPersistenceTest {
     }
 
     @Test
+    void lireSeanceEnCours_sessionOpenInTheApp_showsEverySetAndTheDisplayedExercise() {
+        ouvrirSurLeTelephone();
+
+        assertThat(reussir("lireSeanceEnCours", "{}").texte()).contains("« Push »", "À l'écran en ce moment",
+                "1. Développé couché", "série 1 8 à 80 kg faite, série 2 8 à 80 kg à faire", "2. Dips", "← affiché");
+        assertThat(contexte.decrire(athlete)).contains("Développé couché 1/2 séries", "modifierSeanceEnCours");
+    }
+
+    @Test
+    void modifierSeanceEnCours_reachesThePhoneWithItsLandmarksThenIsReportedApplied() {
+        ouvrirSurLeTelephone();
+
+        Issue issue = reussir("modifierSeanceEnCours", """
+                {"changements": [
+                  {"action": "CORRIGER_SERIE", "position": 1, "nomActuel": "developpe couche", "serie": 2, "poids": 85},
+                  {"action": "REMPLACER", "position": 2, "nomActuel": "Dips", "exercice": "%s", "nombre": 3, "reps": 5},
+                  {"action": "AJOUTER_SERIES", "position": 3, "reps": 5, "poids": 100, "faite": true}]}
+                """.formatted(SQUAT));
+
+        OrdreSeanceDto ordre = attendus().getFirst();
+        assertThat(ordre.actions()).extracting(ActionSeanceDto::type).containsExactly(TypeActionSeance.CORRIGER_SERIE,
+                TypeActionSeance.RETIRER_EXERCICE, TypeActionSeance.AJOUTER_EXERCICE, TypeActionSeance.AJOUTER_SERIES);
+        assertThat(ordre.reperes()).containsExactly(new RepereExerciceDto("a", List.of("a1", "a2")),
+                new RepereExerciceDto("b", List.of("b1")));
+        assertThat(issue.action().lignes()).contains("Dips remplacé par " + SQUAT + " : 3 × 5 reps");
+        assertThat(reussir("lireSeanceEnCours", "{}").texte()).contains("pas encore appliqué");
+
+        telephone.conclure(pseudo(), ordre.id(), true);
+
+        assertThat(attendus()).isEmpty();
+        assertThat(reussir("lireSeanceEnCours", "{}").texte()).contains(": appliqué");
+        assertThatThrownBy(() -> actions.annuler(athlete, issue.action().id())).hasMessageContaining("déjà passé");
+    }
+
+    @Test
+    void modifierSeanceEnCours_undoneBeforeThePhoneFetchesIt_neverReachesIt() {
+        ouvrirSurLeTelephone();
+        Issue issue = reussir("modifierSeanceEnCours", retirer(2, "Dips"));
+
+        assertThat(actions.annuler(athlete, issue.action().id()).annulee()).isTrue();
+
+        assertThat(attendus()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"1 | Dips | est « Développé couché »",
+            "7 | Dips | Aucun exercice à la position 7",
+            "2 | '' | nomActuel"})
+    void modifierSeanceEnCours_wrongTarget_sendsNothing(int position, String nomActuel, String message) {
+        ouvrirSurLeTelephone();
+
+        Issue issue = faire("modifierSeanceEnCours", retirer(position, nomActuel));
+
+        assertThat(issue.erreur()).isTrue();
+        assertThat(issue.texte()).contains(message);
+        assertThat(attendus()).isEmpty();
+    }
+
+    @Test
+    void modifierSeanceEnCours_withoutOpenSession_saysSo() {
+        assertThat(faire("modifierSeanceEnCours", retirer(1, "Dips")).texte()).contains("Aucune séance ouverte");
+    }
+
+    @Test
+    void sessionOpenInTheApp_isNeverDoubledByTheOtherTools_untilItEnds() {
+        ouvrirSurLeTelephone();
+        assertThat(faire("enregistrerSeries", series(SQUAT, 10, 60)).texte()).contains("modifierSeanceEnCours");
+        assertThat(faire("demarrerSeance", "{\"titre\": \"Push\"}").erreur()).isTrue();
+        reussir("modifierSeanceEnCours", retirer(2, "Dips"));
+
+        telephone.oublier(pseudo(), "autre-seance");
+        assertThat(attendus()).hasSize(1);
+        telephone.oublier(pseudo(), "push-1");
+
+        assertThat(attendus()).isEmpty();
+        reussir("enregistrerSeries", series(SQUAT, 10, 60));
+    }
+
+    @Test
+    void ordre_ofSomeoneElse_cannotBeConcluded() {
+        ouvrirSurLeTelephone();
+        reussir("modifierSeanceEnCours", retirer(2, "Dips"));
+        Long intrus = compte("intrus");
+
+        telephone.conclure(utilisateurs.findById(intrus).orElseThrow().getUsername(), attendus().getFirst().id(), true);
+
+        assertThat(attendus()).hasSize(1);
+    }
+
+    @Test
     void anotherAthlete_isReadableOnlyWhenPublic() {
         Long prive = compte("prive");
         String nom = utilisateurs.findById(prive).orElseThrow().getUsername();
@@ -525,7 +625,8 @@ class CarnetDuCoachPersistenceTest {
     @CsvSource(delimiter = '|', value = {
             "lireProfil | {}", "lireSeances | {}", "lireMuscles | {}", "lireProgrammes | {}", "lireRecuperation | {}",
             "lireActivites | {}", "lireNutrition | {}", "lireNutrition | {\"nbJours\": 30}", "lirePlanRepas | {}",
-            "lireCorps | {}", "lireSalles | {}", "lireNotes | {}", "lireNotes | {\"exercice\": \"Squat\"}",
+            "lireCorps | {}", "lireSalles | {}", "lireSeanceEnCours | {}", "lireNotes | {}",
+            "lireNotes | {\"exercice\": \"Squat\"}",
             "chercherExercices | {\"texte\": \"développé couché\"}",
             "chercherAliments | {\"noms\": [\"riz blanc cuit\"]}",
             "expliquerFonctionnement | {\"partie\": \"APERCU\"}", "lireExercice | {\"exercice\": \"Squat\"}"})
@@ -536,6 +637,28 @@ class CarnetDuCoachPersistenceTest {
     @Test
     void lireContexte_newAccount_staysShortAndGivesTheDate() {
         assertThat(contexte.decrire(athlete)).contains(LocalDate.now().toString()).hasSizeLessThan(1500);
+    }
+
+    private void ouvrirSurLeTelephone() {
+        telephone.suivre(pseudo(), new SeanceTelephoneDto("push-1", "Push", LocalDateTime.now(), null, 2, List.of(
+                new ExerciceTelephoneDto("a", "Développé couché", null, null, null, false, 1, false,
+                        List.of(new SerieTelephoneDto("a1", 80.0, 8, true),
+                                new SerieTelephoneDto("a2", 80.0, 8, false))),
+                new ExerciceTelephoneDto("b", "Dips", null, null, null, false, 1, false,
+                        List.of(new SerieTelephoneDto("b1", null, 10, false))))));
+    }
+
+    private List<OrdreSeanceDto> attendus() {
+        return telephone.ordresEnAttente(pseudo(), "push-1");
+    }
+
+    private String pseudo() {
+        return utilisateurs.findById(athlete).orElseThrow().getUsername();
+    }
+
+    private static String retirer(int position, String nomActuel) {
+        return "{\"changements\": [{\"action\": \"RETIRER_EXERCICE\", \"position\": %d, \"nomActuel\": \"%s\"}]}"
+                .formatted(position, nomActuel);
     }
 
     private Issue ecrireEtAnnuler(String outil, String arguments) {

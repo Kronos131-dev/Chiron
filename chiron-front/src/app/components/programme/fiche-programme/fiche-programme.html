@@ -3,9 +3,6 @@
     class="[&_app-estrade-achille]:mb-2 [&_app-estrade-achille]:rounded-3xl"
     [exercices]="donnees.programme.exercices"
   />
-  <button appBouton type="button" class="mt-5 w-full" (click)="choisir('commencer')">
-    {{ 'today.commencer' | t }}
-  </button>
   <ul class="mt-3">
     <li>
       <button type="button" class="ligne-menu" (click)="choisir('modifier')">
@@ -36,4 +33,7 @@
       </button>
     </li>
   </ul>
+  <button appBouton type="button" pied class="w-full" (click)="choisir('commencer')">
+    {{ 'today.commencer' | t }}
+  </button>
 </app-feuille>

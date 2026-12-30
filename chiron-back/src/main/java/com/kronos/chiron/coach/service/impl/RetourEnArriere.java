@@ -19,6 +19,7 @@ import com.kronos.chiron.seance.model.Exercice;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.model.Serie;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
+import com.kronos.chiron.seance.service.SeanceTelephoneService;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +45,7 @@ class RetourEnArriere {
     private final RecoveryService recuperation;
     private final MemoryNoteService notes;
     private final SalleService salles;
+    private final SeanceTelephoneService telephone;
 
     void revenir(Long utilisateurId, Retour retour) {
         Utilisateur utilisateur = utilisateurs.findById(utilisateurId)
@@ -68,6 +70,7 @@ class RetourEnArriere {
                 programmes.sauvegarderProgramme(username, r.avant());
             }
             case Retour.SalleEnregistree r -> remettreLaSalle(username, r);
+            case Retour.OrdreEnvoye r -> telephone.annuler(utilisateurId, r.ordreId());
         }
     }
 

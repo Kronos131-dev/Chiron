@@ -253,6 +253,14 @@ export const fr: Record<string, string> = {
   'reset.force.3': 'Bon',
   'reset.force.4': 'Très bon',
 
+  // ── Bandeau d'installation ──
+  'bandeau.nom': "Installer l'appli",
+  'bandeau.android': "L'appli Chiron pour Android",
+  'bandeau.iphone': 'Chiron sur ton iPhone',
+  'bandeau.ipad': 'Chiron sur ton iPad',
+  'bandeau.telecharger': 'Télécharger',
+  'bandeau.installer': 'Installer',
+
   // ── Installer sur iPhone (/ios) ──
   'ios.titre': 'Mets Chiron sur ton iPhone',
   'ios.titreIpad': 'Mets Chiron sur ton iPad',
@@ -1575,7 +1583,27 @@ export const fr: Record<string, string> = {
   'conseil.dur': '{{reps}} reps seulement, allège un peu.',
   'conseil.salle': 'Ici, tu notais une autre charge.',
   'conseil.passer': 'Passer à {{poids}} kg',
-  'dicter.bouton': 'Dicter un changement',
+  'ajout.bouton': 'Ajouter ou changer',
+  'ajout.titre': 'Ajouter ou changer',
+  'ajout.voix': 'Parler',
+  'ajout.voixAide': '« Ajoute un curl », « 8 à 80 », « combien je mets ? »',
+  'ajout.photo': 'Photographier la machine',
+  'ajout.photoAide': "Chiron trouve l'exercice qui s'y fait.",
+  'ajout.liste': 'Choisir dans la liste',
+  'ajout.listeAide': 'Cherche par nom ou par muscle.',
+  'machine.titreAttente': 'Je regarde la machine',
+  'machine.titre': 'Quel exercice ?',
+  'machine.titreEchec': 'Aucun exercice trouvé',
+  'machine.taPhoto': 'Ta photo de la machine',
+  'machine.attente': "Quelques secondes, le temps de reconnaître l'exercice.",
+  'machine.inconnue':
+    'Je ne vois pas de machine. Cadre-la en entier, avec son étiquette si elle en a une.',
+  'machine.sansExercice':
+    'Je vois « {{machine}} », mais aucun exercice de la bibliothèque ne correspond.',
+  'machine.reprendre': 'Autre photo',
+  'machine.liste': 'Dans la liste',
+  'suivi.recu': 'Changement reçu. {{resume}}',
+  'dicter.retireNom': '{{nom}} : retiré de la séance',
   'dicter.titreEcoute': "Je t'écoute",
   'dicter.titre': 'Que faut-il changer ?',
   'dicter.titreProposition': 'Ce qui va changer',
@@ -1954,6 +1982,28 @@ export const fr: Record<string, string> = {
 
   'maj.prete': 'Une nouvelle version est prête.',
   'maj.appliquer': 'Recharger',
+  'nouveautes.titre': 'Quoi de neuf',
+  'nouveautes.version': 'Version {{version}}',
+  'nouveautes.depuis': '· tout ce qui a changé depuis la {{version}}',
+  'nouveautes.bandeauAppli.titre': "Installe l'appli Chiron",
+  'nouveautes.bandeauAppli.aide':
+    "Sur le site, touche le bandeau en haut de l'accueil de ton téléphone.",
+  'nouveautes.photoMachine.titre': 'Photographie ta machine',
+  'nouveautes.photoMachine.aide': 'En séance, touche + puis Photographier la machine.',
+  'nouveautes.assistantSeance.titre': 'Ton assistant suit ta séance',
+  'nouveautes.assistantSeance.aide':
+    'Relié à Chiron, il voit tes séries en direct et les change si tu demandes.',
+  'nouveautes.commencer.titre': 'Commence sans faire défiler',
+  'nouveautes.commencer.aide': 'Touche un programme : « Commencer » reste visible en bas.',
+  'nouveautes.photoRepas.titre': 'Photo de repas fiable',
+  'nouveautes.photoRepas.aide': "Sur le site, ta photo ne se perd plus avant l'analyse.",
+  'nouveautes.filmer.titre': 'Filme tes séries',
+  'nouveautes.filmer.aide':
+    "Sur le site aussi : ouvre la vidéo d'une série, touche «\u00a0Filmer\u00a0».",
+  'nouveautes.finDuRepos.titre': 'Un son à la fin du repos',
+  'nouveautes.finDuRepos.aide': "Sur le site, monte le volume et garde l'écran allumé.",
+  'nouveautes.retour.titre': 'Retour sans rien perdre',
+  'nouveautes.retour.aide': 'Sur le site, il ferme la fenêtre ouverte et te laisse sur la page.',
   'maj.titre': 'Nouvelle version disponible',
   'maj.message':
     'Installe-la maintenant : tu gardes ton compte et tes séances. Ton téléphone te demandera de confirmer.',

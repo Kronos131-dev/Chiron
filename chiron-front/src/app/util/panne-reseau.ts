@@ -12,6 +12,14 @@ export function estHorsLigne(statut: number): boolean {
   return statut === SANS_REPONSE || statut === PASSERELLE_MUETTE;
 }
 
+export function cleDePanneIa(statut: number): string {
+  if (estHorsLigne(statut)) return 'session.coachOffline';
+  if (statut === 503) return 'session.coachUnavailable';
+  if (statut === 401 || statut === 403) return 'session.coachExpired';
+  if (statut === 429) return 'chat.quota';
+  return 'session.coachError';
+}
+
 export function estUnePanneDeReseau(erreur: unknown): boolean {
   return (
     erreur instanceof HttpErrorResponse &&

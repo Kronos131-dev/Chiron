@@ -235,6 +235,18 @@ export function enchainer(
   ];
 }
 
+export function placerApresLeBloc(
+  exercices: ExerciceForm[],
+  exercice: ExerciceForm,
+  repere: ExerciceForm['id'],
+): ExerciceForm[] {
+  const autres = exercices.filter(({ id }) => id !== exercice.id);
+  const voisin = autres.find(({ id }) => id === repere);
+  if (!voisin) return [...autres, exercice];
+  const place = autres.indexOf(bloc(autres, voisin).at(-1)!) + 1;
+  return [...autres.slice(0, place), exercice, ...autres.slice(place)];
+}
+
 export function delier(exercices: ExerciceForm[], blocId: number): ExerciceForm[] {
   return exercices.map((exercice) =>
     exercice.blockId === blocId ? { ...exercice, blockId: null, blockType: null } : exercice,

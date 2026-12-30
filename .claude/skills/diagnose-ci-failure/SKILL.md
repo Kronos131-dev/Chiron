@@ -1,13 +1,9 @@
 ---
 name: diagnose-ci-failure
-description: Diagnoses a red GitHub Actions run of the Deploy Chiron workflow. Use when a run failed, when a push did not reach production, when a job passes locally but not on GitHub, or when the deploy job reported a sha256 mismatch or a failing health check. Resolves the run through the GitHub MCP server since gh is not installed, isolates the failing job, classifies it as build, unit test, integration test, deploy or health check, and gives the local reproduction command. Covers the Olympus jobs, which build a separate repository that is not in this working tree. Do not use for pushing and following a fresh run (see push-and-watch-pipeline), for a failure already reproducible locally (see verify-backend-change or verify-frontend-change), or for reading the live server (see inspect-production).
+description: Diagnoses a red GitHub Actions run of the Deploy Chiron workflow. Use when a run failed, when a push did not reach production, when a job passes locally but not on GitHub, or when the deploy job reported a sha256 mismatch or a failing health check. Resolves the run through the GitHub MCP server since gh is not installed, isolates the failing job, classifies it as build, unit test, integration test, deploy or health check, and gives the local reproduction command. Do not use for pushing and following a fresh run (see push-and-watch-pipeline), for a failure already reproducible locally (see verify-backend-change or verify-frontend-change), or for reading the live server (see inspect-production).
 ---
 
 # Diagnose a red pipeline
-
-Half the jobs in this workflow build `Kronos131-dev/olympus`, a **different repository** that is not
-checked out here. Reading a stack trace from those jobs against this working tree wastes the whole
-investigation. Establish which repository the failing job belongs to before anything else.
 
 `gh` is not installed on this machine. Everything below goes through the GitHub MCP server.
 
@@ -22,10 +18,7 @@ investigation. Establish which repository the failing job belongs to before anyt
 **Step 2: Isolate the failing job**
 1. List the run's jobs and find those with a `failure` conclusion. More than one may be red; the
    earliest in the graph is the cause and the rest are consequences.
-2. Read `references/job-map.md` for the graph, what each job proves, and which repository it builds.
-3. If the only red jobs are `build-olympus-backend`, `build-olympus-frontend`, `test-olympus` or
-   `deploy-olympus`, the failure belongs to `Kronos131-dev/olympus`. Chiron itself deployed. Report
-   that and stop unless asked to go further.
+2. Read `references/job-map.md` for the graph and what each failure means for production.
 
 **Step 3: Read the log, not the summary**
 1. Fetch the failing job's log, using the failed-step-only option when the tool offers one.
@@ -53,7 +46,7 @@ investigation. Establish which repository the failing job belongs to before anyt
    guard blocks mutations and a redeploy is the pipeline's job.
 
 **Step 6: Report and route**
-1. State which job failed, which repository it belongs to, the first error, whether it reproduces
+1. State which job failed, the first error, whether it reproduces
    locally, and whether production was left changed.
 2. Say plainly whether the deploy ran. A failure in `test-unit` or `test-integration` means
    production was never touched.
@@ -68,8 +61,8 @@ investigation. Establish which repository the failing job belongs to before anyt
   `Failed to find package 'tools'`, the action asked `sdkmanager` for a package Google no longer
   ships. It fails before any compilation, so it is not the code under test: the step carries
   `packages: ''` for that reason. Nothing else in the pipeline waits on this job.
-* If several jobs are red, fix the earliest in the graph first; `deploy` and `deploy-olympus` fail as
-  consequences of their `needs`.
+* If several jobs are red, fix the earliest in the graph first; `deploy` never runs
+  when a job in its `needs` failed.
 * If a Maven job fails on a formatting or compilation error that does not reproduce locally, the local
   JDK 25 accepted something CI's JDK 21 rejects.
 * If `test-integration` fails on Docker, that is a runner problem only if it also passes locally with

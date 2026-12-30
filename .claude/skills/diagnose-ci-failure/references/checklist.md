@@ -4,7 +4,6 @@
 * [ ] The run was matched by head SHA, not by recency.
 * [ ] Every job with a `failure` conclusion was listed.
 * [ ] The earliest failure in the graph was treated as the cause; later ones as consequences.
-* [ ] It was established which repository the failing job builds — Chiron or `Kronos131-dev/olympus`.
 
 ## Reading
 * [ ] The job log was read, not the run summary.
@@ -20,7 +19,7 @@
       starting with the JDK 25 versus 21 difference.
 
 ## Reporting
-* [ ] The report says which job failed and in which repository.
+* [ ] The report says which job failed.
 * [ ] It states plainly whether production was touched.
 * [ ] A deploy-stage failure was followed into the server with `inspect-production`.
 * [ ] Re-running the workflow was left to the user.

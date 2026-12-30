@@ -2,6 +2,7 @@ package com.kronos.chiron.evaluation;
 
 import com.kronos.chiron.seance.dto.ActionSeanceDto;
 import com.kronos.chiron.seance.dto.ExerciceEnCoursDto;
+import com.kronos.chiron.seance.dto.SeanceTelephoneDto;
 import com.kronos.chiron.seance.model.TypeActionSeance;
 import org.springframework.core.io.ClassPathResource;
 import tools.jackson.core.type.TypeReference;
@@ -35,6 +36,7 @@ final class JeuxEvaluation {
 
     /**
      * @param puis      second message, après la réponse au premier ; le reste s'applique alors à lui
+     * @param surTelephone séance ouverte dans l'application à ce moment-là
      * @param outils    outils qui doivent tous être appelés
      * @param unParmi   au moins un de ceux-là
      * @param ecritures outils d'écriture admis sans être obligatoires
@@ -42,8 +44,9 @@ final class JeuxEvaluation {
      * @param dit       motif attendu dans la réponse
      * @param tait      motif interdit dans la réponse
      */
-    record CasCoach(String demande, String puis, String langue, List<Preparation> avant, List<String> outils,
-            List<String> unParmi, List<String> ecritures, List<String> carte, String dit, String tait) {
+    record CasCoach(String demande, String puis, String langue, List<Preparation> avant,
+            SeanceTelephoneDto surTelephone, List<String> outils, List<String> unParmi, List<String> ecritures,
+            List<String> carte, String dit, String tait) {
 
         CasCoach {
             avant = ouVide(avant);

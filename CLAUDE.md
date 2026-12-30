@@ -75,15 +75,17 @@ the trailers. This overrides any global default that would append such a trailer
 - **Le préfixe décide de la version publiée**, `2.y.z`, un cran par mise à jour : `feat` avance y, `!`
   (`feat!:`, toute l'app change) avance x, tout le reste avance z. Calculée par
   `.github/scripts/version-suivante.py`, jamais écrite à la main.
+- **Chaque mise à jour livre son message de nouveautés** : `chiron-front/src/app/shared/nouveautes.ts`
+  porte la version à venir et ses points, au-dessus des précédentes, que l'on garde : l'accueil
+  réunit celles qu'un compte a manquées. La procédure est le skill `write-release-message`.
 - One logical change per commit; stage only the files that belong to it.
 
 Enforced by `.claude/hooks/check-commit-message.py`. The procedure is the `commit-changes` skill.
 
 ## Production is one push away
 
-A push to `main` runs `.github/workflows/deploy.yml`, which builds, tests, and deploys **Chiron and
-the separate `Kronos131-dev/olympus` repository** onto `46.224.227.209` over SSH. There is no staging
-environment.
+A push to `main` runs `.github/workflows/deploy.yml`, which builds, tests, and deploys **Chiron**
+onto `46.224.227.209` over SSH. There is no staging environment.
 
 - **Work happens directly on `main`.** There is no ticket tracker, no review step, and no feature
   branches — commit on `main` and push. The procedure is the `push-and-watch-pipeline` skill.
@@ -115,7 +117,7 @@ state what would need to happen and hand it back to the user.
 
 ## Skills
 
-Twenty-one procedures under `.claude/skills/<name>/SKILL.md`. Each carries numbered steps, copyable
+Twenty-two procedures under `.claude/skills/<name>/SKILL.md`. Each carries numbered steps, copyable
 templates in `assets/`, just-in-time context in `references/`, and an audit checklist. Read the
 matching skill **before** starting.
 
@@ -136,6 +138,7 @@ matching skill **before** starting.
 | Check frontend work before committing | `verify-frontend-change` |
 | Self-review before committing | `review-changes` |
 | Hand the finished work over to be tried by hand | `run-for-testing` |
+| Write the message shown after an update | `write-release-message` |
 | Commit the work | `commit-changes` |
 | Ship it and follow the deploy | `push-and-watch-pipeline` |
 | A GitHub Actions run is red | `diagnose-ci-failure` |
@@ -160,8 +163,9 @@ The URL ends in `/x/all` on purpose. The bare `https://api.githubcopilot.com/mcp
 becomes undiagnosable with no error to explain why. Reads pass the guard through their leading
 verb; every write, and anything that starts, replays or cancels a run, stays blocked.
 
-The repository is `Kronos131-dev/Chiron`. Its deploy workflow also builds `Kronos131-dev/olympus`, so
-a red pipeline may point at a repository this working tree does not contain.
+The repository is `Kronos131-dev/Chiron`. `Kronos131-dev/olympus`, the former nutrition app, is no
+longer built or deployed: its containers stay on the server as they are, because Chiron still reads
+`olympus-db` to import old accounts.
 
 ## Gotchas
 

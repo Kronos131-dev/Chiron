@@ -1,3 +1,4 @@
+export type Appareil = 'iphone' | 'ipad' | 'android' | 'ordinateur';
 export type Situation = 'iphone' | 'ipad' | 'horsSafari' | 'android' | 'ordinateur';
 export type PremierBouton = 'partager' | 'points' | 'lignes';
 
@@ -17,13 +18,16 @@ function estSafari(signature: string): boolean {
   return VERSION_DE_SAFARI.test(signature) && !SOUS_LES_TRAITS_DE_SAFARI.test(signature);
 }
 
-export function situationPour(signature: string, pointsTactiles: number): Situation {
-  const iphone = IPHONE.test(signature);
-  if (iphone || estUnIpad(signature, pointsTactiles)) {
-    if (!estSafari(signature)) return 'horsSafari';
-    return iphone ? 'iphone' : 'ipad';
-  }
+export function appareilPour(signature: string, pointsTactiles: number): Appareil {
+  if (IPHONE.test(signature)) return 'iphone';
+  if (estUnIpad(signature, pointsTactiles)) return 'ipad';
   return /Android/.test(signature) ? 'android' : 'ordinateur';
+}
+
+export function situationPour(signature: string, pointsTactiles: number): Situation {
+  const appareil = appareilPour(signature, pointsTactiles);
+  const chezApple = appareil === 'iphone' || appareil === 'ipad';
+  return chezApple && !estSafari(signature) ? 'horsSafari' : appareil;
 }
 
 // WHY: Apple déplace le partage à chaque version : bouton au milieu de la barre jusqu'à iOS 18, menu

@@ -6,7 +6,9 @@ import {
   ChironApi,
   CommandeComprise,
   ExerciceDefinitionDto,
+  OrdreSeance,
 } from '../../../service/chiron-api';
+import { SuiviSeanceService } from '../../../service/suivi-seance.service';
 import { I18nService } from '../../../service/i18n.service';
 import { NotificationService } from '../../../service/notification.service';
 import {
@@ -21,13 +23,14 @@ import {
   proposer,
 } from '../../../shared/commande-seance';
 import { completer, reponseAttendue } from '../../../shared/discussion';
-import { SerieForm } from '../../../shared/exercise-forms';
+import { ExerciceForm, SerieForm } from '../../../shared/exercise-forms';
 import { cleUnique } from '../../../shared/nutrition';
 import { passageEnSalle } from '../../../shared/passage-en-salle';
-import { decrireLaSeance } from '../../../shared/seance-active';
+import { decrireLaSeance, estFini, placerApresLeBloc } from '../../../shared/seance-active';
+import { resituer } from '../../../shared/suivi-seance';
 import { cleUnitePoids } from '../../../shared/soulevement';
 import { CommandeLocale, lireCommande } from '../../../util/commande-serie';
-import { estHorsLigne } from '../../../util/panne-reseau';
+import { cleDePanneIa } from '../../../util/panne-reseau';
 import { Phrases, aVoixHaute } from '../../../util/phrases';
 import { Voix, creerVoix } from '../../../util/voix';
 import { SeanceEnCours } from '../seance-en-cours';
@@ -55,6 +58,7 @@ const RIEN_DIT: ActionSeance = {
 export class CommandeSeance {
   readonly etape = signal<EtapeDeCommande>('texte');
   readonly texte = signal('');
+  readonly catalogueLu = computed(() => this.catalogue.exercices().etat !== 'attente');
   readonly alerte = signal<string | null>(null);
   readonly reponse = signal('');
   readonly actions = signal<ActionSeance[]>([]);
@@ -70,6 +74,7 @@ export class CommandeSeance {
   private demande: Subscription | null = null;
   private marcheArriere: (() => boolean) | null = null;
   private notification: number | null = null;
+  private ordreEnCours: number | null = null;
 
   constructor(
     private seance: SeanceEnCours,
@@ -77,6 +82,7 @@ export class CommandeSeance {
     private catalogue: CatalogueService,
     private notifications: NotificationService,
     private i18n: I18nService,
+    private suivi: SuiviSeanceService,
   ) {}
 
   async ecouter(): Promise<void> {
@@ -170,13 +176,42 @@ export class CommandeSeance {
 
   appliquer(): void {
     const { exercices, changements } = this.proposition();
-    const annuler = this.seance.appliquerLaCommande(exercices);
-    this.marcheArriere = annuler;
+    this.installer(exercices, this.resumer(changements));
     this.etape.set('applique');
-    this.oublierLaNotification();
-    this.notification = this.notifications.succes(this.resumer(changements), {
-      libelle: this.i18n.t('common.cancel'),
-      executer: () => this.revenirEnArriere(annuler),
+  }
+
+  ajouterEnProchain(definitionId: number): void {
+    const action: ActionSeance = { ...RIEN_DIT, type: 'AJOUTER_EXERCICE', definitionId };
+    this.connaitre([action]).subscribe((connus) => {
+      const { exercices, changements } = proposer(this.seance.exercices(), [action], connus);
+      const nouveau = exercices.at(-1)!;
+      const courant = this.seance.courant();
+      this.installer(
+        courant ? placerApresLeBloc(exercices, nouveau, courant.id) : exercices,
+        this.resumer(changements),
+      );
+      if (!courant || estFini(courant)) this.seance.aller(nouveau.id);
+    });
+  }
+
+  // WHY: le même ordre revient à chaque relève tant que le serveur n'a pas reçu l'accusé. Sans ce verrou,
+  // une réponse lente le ferait appliquer deux fois.
+  suivreLOrdre(ordre: OrdreSeance): void {
+    if (this.ordreEnCours !== null) return;
+    this.ordreEnCours = ordre.id;
+    this.connaitre(ordre.actions).subscribe((connus) => {
+      const actions = resituer(ordre, this.seance.exercices());
+      if (actions) {
+        const { exercices, changements } = proposer(this.seance.exercices(), actions, connus);
+        if (changements.length) {
+          this.installer(
+            exercices,
+            this.i18n.t('suivi.recu', { resume: this.resumer(changements) }),
+          );
+        }
+      }
+      this.ordreEnCours = null;
+      this.suivi.conclure(ordre.id, actions !== null);
     });
   }
 
@@ -229,6 +264,16 @@ export class CommandeSeance {
     return true;
   }
 
+  private installer(exercices: ExerciceForm[], texte: string): void {
+    const annuler = this.seance.appliquerLaCommande(exercices);
+    this.marcheArriere = annuler;
+    this.oublierLaNotification();
+    this.notification = this.notifications.succes(texte, {
+      libelle: this.i18n.t('common.cancel'),
+      executer: () => this.revenirEnArriere(annuler),
+    });
+  }
+
   private oublierLaNotification(): void {
     if (this.notification !== null) this.notifications.fermer(this.notification);
     this.notification = null;
@@ -245,6 +290,9 @@ export class CommandeSeance {
     if (autres.length) {
       const noms = changements.map(({ exercice }) => exercice.nom).join(', ');
       return this.i18n.t('dicter.appliqueA', { noms });
+    }
+    if (changement.nature === 'retrait') {
+      return this.i18n.t('dicter.retireNom', { nom: changement.exercice.nom });
     }
     const series = changement.series
       .filter(({ nature }) => nature !== 'retrait')
@@ -351,6 +399,7 @@ export class CommandeSeance {
           if (evenement.nature === 'texte') lire(phrases.ajouter(evenement.morceau));
           if (evenement.nature === 'fin') {
             this.conversation = evenement.reponse.conversationId;
+            this.suivi.relever();
             lire(rienDit ? [aVoixHaute(recue.texte)] : phrases.finir());
           }
           if (!recue.texte) return;
@@ -401,10 +450,7 @@ export class CommandeSeance {
   }
 
   private phraseDErreur(statut: number): string {
-    if (estHorsLigne(statut)) return this.i18n.t('session.coachOffline');
-    if (statut === 503) return this.i18n.t('session.coachUnavailable');
-    if (statut === 401 || statut === 403) return this.i18n.t('session.coachExpired');
-    return this.i18n.t('session.coachError', { statut });
+    return this.i18n.t(cleDePanneIa(statut), { statut });
   }
 
   private locale(): string {

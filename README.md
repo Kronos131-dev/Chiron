@@ -50,7 +50,7 @@ they may then edit your programmes and see what a private profile normally hides
 **Daily state.** Mood, fatigue and soreness, crossed with the last muscle group you trained, feed
 the coach's answer to *"what should I do today?"*.
 
-**Integrations.** Nutrition from [Olympus](https://github.com/Kronos131-dev/olympus), sleep, steps
+**Integrations.** Import of former [Olympus](https://github.com/Kronos131-dev/olympus) accounts, sleep, steps
 and resting heart rate from Google Health/Fitbit, body-composition reports from Visbody (PDFs
 collected over IMAP) and Boditrax (CSV import).
 
@@ -190,10 +190,6 @@ There is no staging environment. A push to `main` runs `.github/workflows/deploy
 4. uploads the artefacts over SSH, mounts them into the containers, and restarts;
 5. compares the deployed JAR's sha256 against the one running inside the container, then polls
    `/actuator/health` until it answers 200.
-
-The same workflow also builds, tests and deploys the neighbouring
-[Olympus](https://github.com/Kronos131-dev/olympus) repository — pushing to Olympus alone deploys
-nothing.
 
 ---
 

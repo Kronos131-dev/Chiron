@@ -1,0 +1,70 @@
+import {
+  phosphorArrowUUpLeft,
+  phosphorBellRinging,
+  phosphorCamera,
+  phosphorChatCircleText,
+  phosphorDeviceMobile,
+  phosphorPlay,
+  phosphorVideoCamera,
+} from '@ng-icons/phosphor-icons/regular';
+
+export interface Nouveaute {
+  cle: string;
+  icone: string;
+}
+
+export interface Nouveautes {
+  version: string;
+  points: Nouveaute[];
+}
+
+export interface NouveautesManquees extends Nouveautes {
+  depuis: string | null;
+}
+
+export const NOUVEAUTES: Nouveautes[] = [
+  {
+    version: '2.4.0',
+    points: [{ cle: 'bandeauAppli', icone: phosphorDeviceMobile }],
+  },
+  {
+    version: '2.3.0',
+    points: [
+      { cle: 'photoMachine', icone: phosphorCamera },
+      { cle: 'assistantSeance', icone: phosphorChatCircleText },
+      { cle: 'commencer', icone: phosphorPlay },
+    ],
+  },
+  {
+    version: '2.2.0',
+    points: [
+      { cle: 'photoRepas', icone: phosphorCamera },
+      { cle: 'filmer', icone: phosphorVideoCamera },
+      { cle: 'finDuRepos', icone: phosphorBellRinging },
+      { cle: 'retour', icone: phosphorArrowUUpLeft },
+    ],
+  },
+];
+
+function estApres(version: string, repere: string): boolean {
+  return version.localeCompare(repere, 'en', { numeric: true }) > 0;
+}
+
+export function nouveautesManquees(
+  vue: string | null,
+  historique: Nouveautes[] = NOUVEAUTES,
+): NouveautesManquees | null {
+  const manquees = vue
+    ? historique.filter(({ version }) => estApres(version, vue))
+    : historique.slice(0, 1);
+  if (!manquees.length) return null;
+  const parCle = new Map<string, Nouveaute>();
+  for (const point of manquees.flatMap(({ points }) => points)) {
+    if (!parCle.has(point.cle)) parCle.set(point.cle, point);
+  }
+  return {
+    version: manquees[0].version,
+    points: [...parCle.values()],
+    depuis: manquees.length > 1 ? vue : null,
+  };
+}

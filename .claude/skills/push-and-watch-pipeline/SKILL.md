@@ -6,9 +6,8 @@ description: Pushes Chiron work to GitHub and follows the resulting Actions run 
 # Ship it and follow the deploy
 
 Chiron has no staging environment and no feature branches — every push lands on `main` and runs
-`.github/workflows/deploy.yml`, which builds, tests and deploys **both Chiron and the separate
-`Kronos131-dev/olympus` repository** onto `46.224.227.209` over SSH. Announce before pushing and wait
-for a go-ahead, every time.
+`.github/workflows/deploy.yml`, which builds, tests and deploys Chiron onto
+`46.224.227.209` over SSH. Announce before pushing and wait for a go-ahead, every time.
 
 `gh` is not installed on this machine. Everything below goes through the GitHub MCP server.
 
@@ -79,8 +78,7 @@ for a go-ahead, every time.
 1. State what shipped, which run carried it, and the outcome of each job.
 2. State the Android version number and that the open app offers it within ten minutes, or at its next
    launch. Give `https://chiron-sanctuaire.fr/chiron.apk` as the way to install it at once.
-3. Name anything needing a manual follow-up: a migration that ran, a secret that had to be added, the
-   Olympus deploy if it was part of the run.
+3. Name anything needing a manual follow-up: a migration that ran, a secret that had to be added.
 4. Confirm every item in `references/checklist.md`.
 
 ## Error Handling
@@ -97,8 +95,6 @@ for a go-ahead, every time.
   is not running the new jar. Apply the `inspect-production` skill.
 * If the health check ends on HTTP 403, the old jar is still in memory; on HTTP 000, nothing is
   listening on 9090. Both are read from the server with `inspect-production`.
-* If the Chiron jobs are green and only the Olympus jobs are red, Chiron is deployed and the failure
-  belongs to `Kronos131-dev/olympus`, which is not in this working tree. Report it as such.
 * If the owner says the phone offers nothing although `check-apk-offer.py` passes, the release is
   fine and the silence comes from the app. Go through the table in `references/pipeline-map.md`
   before touching the pipeline.

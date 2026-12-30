@@ -7,6 +7,7 @@ import { AuthService } from '../../service/auth.service';
 import { ChironApi, PropositionSeance, Semaine } from '../../service/chiron-api';
 import { DialogueService } from '../../service/dialogue.service';
 import { LancementSeanceService } from '../../service/lancement-seance.service';
+import { NouveautesService } from '../../service/nouveautes.service';
 import { ProvisionsService } from '../../service/provisions.service';
 import { Aujourdhui } from './aujourdhui';
 
@@ -51,6 +52,7 @@ function proposition(surcharge: Partial<PropositionSeance> = {}): PropositionSea
 describe('Aujourdhui', () => {
   let fixture: ComponentFixture<Aujourdhui>;
   const lancement = { commencer: vi.fn(), reprendre: vi.fn(), commencerAvecLeCoach: vi.fn() };
+  const nouveautes = { montrer: vi.fn() };
   const dialogue = { ouvrirFeuille: vi.fn(), confirmer: vi.fn() };
   const PREPAREE = proposition({ id: 30, titre: 'Jambes du jour', suggeree: false });
   let chironApi: Record<string, ReturnType<typeof vi.fn>>;
@@ -81,6 +83,7 @@ describe('Aujourdhui', () => {
         { provide: AuthService, useValue: { getUsername: () => 'alice' } },
         { provide: LancementSeanceService, useValue: lancement },
         { provide: DialogueService, useValue: dialogue },
+        { provide: NouveautesService, useValue: nouveautes },
         { provide: ProvisionsService, useValue: { completer: vi.fn() } },
       ],
     });
@@ -245,6 +248,7 @@ describe('Aujourdhui', () => {
   });
 
   it('envoie un nouvel athlète remplir son profil', () => {
+    nouveautes.montrer.mockClear();
     chironApi['getProfileSetup'].mockReturnValue(of({ isOnboarded: false }));
     const naviguer = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 

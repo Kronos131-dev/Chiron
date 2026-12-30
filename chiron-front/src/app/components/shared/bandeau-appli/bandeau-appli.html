@@ -1,0 +1,30 @@
+@if (visible()) {
+  <aside
+    class="relative z-10 flex min-h-16 items-center gap-2.5 bg-surface py-2 pr-3 pl-1"
+    [attr.aria-label]="'bandeau.nom' | t"
+  >
+    <button
+      appBouton
+      type="button"
+      ton="discret"
+      taille="icone"
+      [attr.aria-label]="'common.close' | t"
+      (click)="fermer()"
+    >
+      <ng-icon name="phosphorX" size="1.25rem" aria-hidden="true" />
+    </button>
+    <img src="/icons/icon-96x96.png" alt="" width="40" height="40" class="size-10 rounded-xl" />
+    <p class="min-w-0 flex-1 leading-tight font-semibold text-balance">
+      {{ 'bandeau.' + appareil | t }}
+    </p>
+    @if (appareil === 'android') {
+      <a appBouton taille="moyen" class="shrink-0" href="/chiron.apk">
+        {{ 'bandeau.telecharger' | t }}
+      </a>
+    } @else {
+      <a appBouton taille="moyen" class="shrink-0" routerLink="/ios">
+        {{ 'bandeau.installer' | t }}
+      </a>
+    }
+  </aside>
+}

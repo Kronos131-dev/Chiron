@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
 import { ExerciceForm } from '../shared/exercise-forms';
 import { nowAsLocalDateTime } from '../util/local-date-time';
 
@@ -55,6 +55,11 @@ export class ActiveSessionService {
   // WHY: trois états. Rien de choisi suit la salle habituelle, `null` est un « sans salle » voulu.
   readonly salleChoisie = signal<number | null | undefined>(undefined);
 
+  readonly revision = signal(0);
+  readonly cle = computed(() =>
+    this.routineId() === null ? null : `${this.startedAt()}|${this.routineId()}`,
+  );
+
   private toucheeLe = 0;
 
   constructor() {
@@ -106,6 +111,7 @@ export class ActiveSessionService {
     if (id === null) return;
 
     this.toucheeLe = Date.now();
+    this.revision.update((revision) => revision + 1);
     const data: StoredSession = {
       routineId: id,
       titre: this.titre(),
@@ -126,6 +132,7 @@ export class ActiveSessionService {
   /** Drop the active session entirely (e.g. once it has been saved to the journal). */
   clear() {
     this.routineId.set(null);
+    this.revision.update((revision) => revision + 1);
     this.titre.set('');
     this.exercices.set([]);
     this.startedAt.set(null);

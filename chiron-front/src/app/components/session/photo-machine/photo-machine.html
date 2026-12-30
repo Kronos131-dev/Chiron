@@ -1,0 +1,63 @@
+<app-feuille [titre]="titre() | t">
+  <input
+    #appareil
+    type="file"
+    accept="image/*"
+    hidden
+    [attr.capture]="appareilPhoto ? 'environment' : null"
+    (change)="reprendre(appareil)"
+  />
+  <div aria-live="polite">
+    @if (photo(); as image) {
+      <img
+        [src]="image"
+        [alt]="'machine.taPhoto' | t"
+        class="w-full rounded-2xl object-cover"
+        [class]="attente() ? 'h-64 motion-safe:animate-attente' : 'h-36'"
+      />
+    } @else if (attente()) {
+      <div class="h-64 rounded-2xl bg-surface-haute motion-safe:animate-attente"></div>
+    }
+    @if (attente()) {
+      <p class="mt-4 text-lg text-encre-douce">{{ 'machine.attente' | t }}</p>
+    }
+    @if (alerte(); as message) {
+      <p class="mt-4 text-lg">{{ message }}</p>
+    }
+    @if (candidats().length) {
+      <p class="mt-4 text-encre-douce">{{ reconnue()!.machine }}</p>
+      <ul class="mt-2 flex flex-col gap-2.5">
+        @for (exercice of candidats(); track exercice.id) {
+          <li>
+            <button
+              type="button"
+              class="flex w-full items-center gap-4 rounded-2xl bg-surface-haute p-3 text-left hover:bg-white/12"
+              (click)="reference.close({ type: 'exercice', id: exercice.id })"
+            >
+              <app-vignette-exercice class="size-16 shrink-0" [exercice]="exercice" />
+              <span class="min-w-0 flex-1 text-lg leading-snug font-bold">{{ nom(exercice) }}</span>
+              <ng-icon name="phosphorPlus" size="1.5rem" class="shrink-0" aria-hidden="true" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+  @if (!attente()) {
+    <div class="mt-6 flex gap-2.5">
+      <button appBouton type="button" ton="contour" class="flex-1" (click)="appareil.click()">
+        <ng-icon name="phosphorCamera" size="1.375rem" aria-hidden="true" />
+        {{ 'machine.reprendre' | t }}
+      </button>
+      <button
+        appBouton
+        type="button"
+        ton="contour"
+        class="flex-1"
+        (click)="reference.close({ type: 'liste' })"
+      >
+        {{ 'machine.liste' | t }}
+      </button>
+    </div>
+  }
+</app-feuille>

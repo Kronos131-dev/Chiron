@@ -18,6 +18,7 @@ import { EnvoisService } from '../../service/envois.service';
 import { I18nService } from '../../service/i18n.service';
 import { LancementSeanceService } from '../../service/lancement-seance.service';
 import { NotificationService } from '../../service/notification.service';
+import { NouveautesService } from '../../service/nouveautes.service';
 import { ProvisionsService } from '../../service/provisions.service';
 import { TranslatePipe } from '../../service/translate.pipe';
 import { Chargement, EN_ATTENTE, suivre } from '../../util/chargement';
@@ -25,6 +26,7 @@ import { chaleursDeLaSeance, posePour } from '../../shared/statue';
 import { auCalme } from '../../util/au-calme';
 import { ilYA } from '../../util/dates';
 import { ApercuSeance } from '../shared/apercu-seance/apercu-seance';
+import { BandeauAppli } from '../shared/bandeau-appli/bandeau-appli';
 import { MenuCompte } from '../shared/menu-compte/menu-compte';
 import { Avatar } from '../ui/avatar/avatar';
 import { Bouton } from '../ui/bouton/bouton';
@@ -45,6 +47,7 @@ const MUSCLES_CITES = 3;
   imports: [
     ApercuSeance,
     Avatar,
+    BandeauAppli,
     Bouton,
     CarteMuscles,
     CarteNutrition,
@@ -211,6 +214,7 @@ export class Aujourdhui implements OnInit, OnDestroy {
     private envois: EnvoisService,
     private i18n: I18nService,
     private notifications: NotificationService,
+    private nouveautes: NouveautesService,
     private provisions: ProvisionsService,
     private router: Router,
   ) {}
@@ -293,7 +297,8 @@ export class Aujourdhui implements OnInit, OnDestroy {
   private inviterAuProfil(): void {
     this.chironApi.getProfileSetup().subscribe({
       next: (profil) => {
-        if (!profil.isOnboarded) this.router.navigate(['/onboarding']);
+        if (profil.isOnboarded) void this.nouveautes.montrer();
+        else this.router.navigate(['/onboarding']);
       },
       error: () => undefined,
     });

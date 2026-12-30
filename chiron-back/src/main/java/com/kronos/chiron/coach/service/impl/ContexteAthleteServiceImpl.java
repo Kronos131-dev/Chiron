@@ -10,9 +10,13 @@ import com.kronos.chiron.journalier.service.RecoveryService;
 import com.kronos.chiron.nutrition.dto.JourneeDto;
 import com.kronos.chiron.nutrition.dto.MacrosDto;
 import com.kronos.chiron.nutrition.service.JournalAlimentaireService;
+import com.kronos.chiron.seance.dto.ExerciceTelephoneDto;
+import com.kronos.chiron.seance.dto.SeanceTelephoneDto;
+import com.kronos.chiron.seance.dto.SerieTelephoneDto;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.seance.service.EcritureSeance;
+import com.kronos.chiron.seance.service.SeanceTelephoneService;
 import com.kronos.chiron.utilisateur.model.Role;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
@@ -47,6 +51,7 @@ public class ContexteAthleteServiceImpl implements ContexteAthleteService {
     private final UtilisateurRepository utilisateurs;
     private final MemoryNoteService notes;
     private final SeanceRepository seances;
+    private final SeanceTelephoneService telephone;
     private final RecoveryService recuperation;
     private final JournalAlimentaireService journal;
     private final Clock clock;
@@ -79,7 +84,10 @@ public class ContexteAthleteServiceImpl implements ContexteAthleteService {
     private Optional<String> seances(Utilisateur athlete, LocalDateTime maintenant) {
         List<Seance> recentes = seances.findFaitesEntre(athlete.getUsername(),
                 maintenant.minusDays(SEANCES_RECENTES_JOURS), maintenant.plusMinutes(1));
-        String enCours = seances.findEnCours(athlete.getId()).map(ContexteAthleteServiceImpl::enCours).orElse("");
+        String enCours = telephone.ouverte(athlete.getId())
+                .map(ouverte -> surLeTelephone(ouverte.seance()))
+                .or(() -> seances.findEnCours(athlete.getId()).map(ContexteAthleteServiceImpl::enCours))
+                .orElse("");
         String faites = recentes.stream().filter(s -> s.getEndTime() != null).limit(SEANCES_RECENTES)
                 .map(s -> "« " + s.getTitre() + " » " + Ecrits.jour(s.getStartTime().toLocalDate()))
                 .collect(joining(", "));
@@ -87,6 +95,19 @@ public class ContexteAthleteServiceImpl implements ContexteAthleteService {
                 ? "Aucune séance depuis " + SEANCES_RECENTES_JOURS + " jours."
                 : "Dernières séances : " + faites + ".";
         return Optional.of(enCours.isEmpty() ? dernieres : enCours + "\n" + dernieres);
+    }
+
+    private static String surLeTelephone(SeanceTelephoneDto seance) {
+        String exercices = seance.exercices().stream().map(ContexteAthleteServiceImpl::avancement)
+                .collect(joining(" ; "));
+        return "Séance ouverte dans l'application « " + seance.titre() + " » : "
+                + (exercices.isEmpty() ? "aucun exercice" : exercices)
+                + ". Détail avec lireSeanceEnCours, changements avec modifierSeanceEnCours.";
+    }
+
+    private static String avancement(ExerciceTelephoneDto exercice) {
+        long faites = exercice.series().stream().filter(SerieTelephoneDto::faite).count();
+        return exercice.nom() + " " + faites + "/" + exercice.series().size() + " séries";
     }
 
     private static String enCours(Seance seance) {
