@@ -26,7 +26,7 @@ function lieuxAllumes(forme: BufferGeometry, muscles: Muscle[], muscle: Muscle):
     .map((i) => position.getZ(i));
 }
 
-describe.each(['achille-v3', 'atalante-v1'])('la lueur sous la jupe de %s', (statue) => {
+describe.each(['achille-v4', 'atalante-v2'])('la lueur sous la jupe de %s', (statue) => {
   const { parures, muscles } = lire(statue);
   const jupe = parures.find(({ ancre }) => ancre === 'bassin')!.geometrie;
 
@@ -44,7 +44,7 @@ describe.each(['achille-v3', 'atalante-v1'])('la lueur sous la jupe de %s', (sta
 });
 
 describe('la lueur sous le bandeau d’Atalante', () => {
-  const { peau, muscles } = lire('atalante-v1');
+  const { peau, muscles } = lire('atalante-v2');
 
   it('montre le dos', () => {
     expect(lieuxAllumes(peau, muscles, 'DOS').length).toBeGreaterThan(100);

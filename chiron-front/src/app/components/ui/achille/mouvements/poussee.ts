@@ -32,8 +32,10 @@ import {
   BRAS_JUSQU_A_LA_PAUME,
   PAUMES_FACE_A_FACE,
   POUCES_DEVANT,
+  POIGNET_SOUS_LA_CHARGE,
   POUCES_EN_HAUT,
   PRONATION,
+  VERROUILLE,
   coudeSous,
   enArc,
   flechir,
@@ -153,6 +155,9 @@ interface PousseeDevant {
   tempo?: Repetition;
 }
 
+const OMOPLATES_CONTRE_LE_DOSSIER: [number, number] = [14, 8];
+const EPAULES_LOIN_DES_OREILLES = -5;
+
 export function pousserDevant({
   pose,
   depart,
@@ -162,16 +167,19 @@ export function pousserDevant({
 }: PousseeDevant): Cle[] {
   return repeter((part) => {
     const main = melangerLesAxes(depart, arrivee, part);
-    main[0] = melanger(depart[0], arrivee[0], part ** 1.5);
+    main[0] = melanger(depart[0], arrivee[0], part ** 3);
     const versLAvant: Triplet = [0, (arrivee[1] - depart[1]) * 0.6, 1];
     return {
       ...pose,
-      omoplates: melanger(10, -6, part),
+      omoplates: melanger(...OMOPLATES_CONTRE_LE_DOSSIER, part),
+      haussement: EPAULES_LOIN_DES_OREILLES,
       bras: {
         main,
         coude: melangerLesAxes(coudeSous(main, EPAULE_AU_REPOS, versLAvant), [1, -0.6, 0], part),
         avecLeBuste: true,
         prise,
+        poignet: POIGNET_SOUS_LA_CHARGE,
+        ...(part === 1 && VERROUILLE),
       },
     };
   }, tempo);
@@ -475,11 +483,12 @@ export const auDessusDesEpaules = (
     hautZ,
   ];
   const main = melangerLesAxes(depart, arrivee, part);
-  main[0] = melanger(depart[0], arrivee[0], part ** 1.7);
+  main[0] = melanger(depart[0], arrivee[0], part ** 3);
   return {
     main,
     coude: melangerLesAxes(coudeSous(main, lEpaule(pose), VERS_LE_HAUT), [1, 0, 0.4], part ** 2),
     prise: melangerLesAxes(prises[0], prises[1], part),
+    poignet: POIGNET_SOUS_LA_CHARGE,
   };
 };
 
@@ -508,7 +517,8 @@ export const developperAuDessus = (
 ): Cle[] =>
   repeter((part) => {
     const pose = { ...appui, haussement: selon(part, 0, 2, 10), omoplates: melanger(6, 0, part) };
-    return { ...pose, bras: auDessusDesEpaules(pose, part, halteres) };
+    const bras = auDessusDesEpaules(pose, part, halteres);
+    return { ...pose, bras: part === 1 ? { ...bras, ...VERROUILLE } : bras };
   }, tempo);
 
 function barreAssise(verticale: boolean): Cle[] {
@@ -527,7 +537,13 @@ function barreAssise(verticale: boolean): Cle[] {
     const dessous = coudeSous(main, lEpaule(assise), [0, 1, -0.04]);
     return {
       ...assise,
-      bras: { main, coude: melangerLesAxes(dessous, [1, -0.1, 0.3], part ** 2), prise: PRONATION },
+      bras: {
+        main,
+        coude: melangerLesAxes(dessous, [1, -0.1, 0.3], part ** 2),
+        prise: PRONATION,
+        poignet: POIGNET_SOUS_LA_CHARGE,
+        ...(part === 1 && VERROUILLE),
+      },
     };
   }, POUSSER);
 }

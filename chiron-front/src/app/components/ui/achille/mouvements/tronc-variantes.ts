@@ -304,7 +304,7 @@ const surLeDemiBallon: Chemin = (part) => {
   const sens: Triplet = [-0.1, Math.cos(enRadians(angle)) * 0.62, 1];
   return {
     ...appui,
-    bras: { ...plierLeCoude(appui, { bras: sens, flexion: 4 }), prise: PAUMES_FACE_A_FACE },
+    bras: { ...plierLeCoude(appui, { bras: sens, flexion: 14 }), prise: PAUMES_FACE_A_FACE },
   };
 };
 

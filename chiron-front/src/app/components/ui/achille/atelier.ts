@@ -35,6 +35,7 @@ import { Charge, Geste } from './geste';
 import { debout } from './mouvements/postures';
 import { doserLaMain } from './mains';
 import { Barriere, Parure } from './parure';
+import type { Obstacle } from './volumes';
 import { DECLARATIONS_DU_FRAGMENT, Patine } from './patine';
 import { CorpsPose, Cote, Squelette } from './pose';
 import { MARBRE } from './marbre';
@@ -74,6 +75,7 @@ const GONFLEMENT = 0.0075;
 // processeur. Rien ne s'en sert ici, sinon l'ordre des objets opaques.
 const VOLUME_DU_CORPS = new Sphere(new Vector3(0, 1, 0), 1.5);
 const EPAISSEUR_DE_LA_BARRE = 0.022;
+const HALTERE_CONTRE_LA_JUPE = { demiLongueur: 0.085, rayon: 0.06 };
 const LOIN_DES_CUISSES = 0.3;
 const ECHANTILLONS_DU_GESTE = 32;
 const PART_DU_CHEMIN_PARCOURU = 0.8;
@@ -180,6 +182,7 @@ export class Atelier {
   private cadence = CADENCE_VISEE;
   private chaleursDuGeste: Chaleurs = {};
   private enBarre = false;
+  private enHalteres = false;
   private enBalancier = false;
 
   constructor(private readonly fonderie: Fonderie) {
@@ -296,7 +299,8 @@ export class Atelier {
     const pose = this.poseCourante();
     this.appliquer(pose);
     const barriere = this.barreContreLeCorps(pose);
-    this.parures.forEach((parure) => parure.suivre(pose, secondes, barriere));
+    const charges = this.chargesLeLongDuCorps(pose);
+    this.parures.forEach((parure) => parure.suivre(pose, secondes, barriere, charges));
     this.agres?.suivre(pose);
     this.orbite.accompagner(this.enFilature ? this.bassinAuSol(pose) : IMMOBILE);
   }
@@ -337,6 +341,7 @@ export class Atelier {
 
   private monter(geste: Geste, charge: Charge): { deroule: Deroule; poses: CorpsPose[] } {
     this.enBarre = !!geste.porte && (charge === 'barre' || charge === 'guidee');
+    this.enHalteres = charge === 'haltere' || charge === 'halteres';
     this.enBalancier = charge === 'kettlebell' || charge === 'kettlebells';
     const deroule = new Deroule(harmoniserLeGeste(geste, this.squelette));
     this.deroule = deroule;
@@ -376,7 +381,8 @@ export class Atelier {
       this.poserA(instant - duree * (1 - (rang + 1) / images)),
     );
     const barrieres = elan.map((pose) => this.barreContreLeCorps(pose));
-    this.parures.forEach((parure) => parure.installer(elan, duree / images, barrieres));
+    const charges = elan.map((pose) => this.chargesLeLongDuCorps(pose));
+    this.parures.forEach((parure) => parure.installer(elan, duree / images, barrieres, charges));
   }
 
   private poserA(instant: number): CorpsPose {
@@ -519,6 +525,18 @@ export class Atelier {
     if (versLeDehors.length() > LOIN_DES_CUISSES) return null;
     versLeDehors.setX(0).normalize();
     return { point: point.addScaledVector(versLeDehors, -EPAISSEUR_DE_LA_BARRE), versLeDehors };
+  }
+
+  // WHY: aux fentes, la jupe s'évase jusqu'aux mains. La main et son haltère la plaquent contre la cuisse.
+  private chargesLeLongDuCorps({ mains }: CorpsPose): Obstacle[] {
+    if (!this.enHalteres) return [];
+    return Object.values(mains)
+      .filter(({ tient }) => tient)
+      .map(({ prise, axe }) => ({
+        de: prise.clone().addScaledVector(axe, HALTERE_CONTRE_LA_JUPE.demiLongueur),
+        a: prise.clone().addScaledVector(axe, -HALTERE_CONTRE_LA_JUPE.demiLongueur),
+        rayons: [HALTERE_CONTRE_LA_JUPE.rayon, HALTERE_CONTRE_LA_JUPE.rayon],
+      }));
   }
 
   private appliquer(pose: CorpsPose): void {

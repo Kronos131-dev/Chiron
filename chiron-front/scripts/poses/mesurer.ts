@@ -17,7 +17,7 @@ import { demonstrationDe } from '../../src/app/shared/gestes';
 
 const [racine, sortie, part, ...demandes] = process.argv.slice(2);
 const [rang, ouvriers] = part.split('/').map(Number);
-const octets = readFileSync(join(racine, 'public/images/achille/achille-v3.bin'));
+const octets = readFileSync(join(racine, 'public/images/achille/achille-v4.bin'));
 const banc = new BancDeMesure(decoder(new Uint8Array(octets).buffer));
 const catalogue: Parameters<typeof demonstrationDe>[0][] = JSON.parse(
   readFileSync(join(racine, 'scripts/poses/catalogue.json'), 'utf8'),

@@ -18,6 +18,7 @@ import { BARRE_SUR_LE_DOS } from './jambes';
 import {
   POUCES_DEVANT,
   PRONATION,
+  VERROUILLE,
   balancier,
   brasPendants,
   contreLesCuisses,
@@ -115,7 +116,7 @@ export function soulever({
     return {
       ...pose,
       tete: -(pose.penche ?? 0) * REGARD_AU_SOL,
-      bras: { main, coude: COUDES_DERRIERE, prise },
+      bras: { main, coude: COUDES_DERRIERE, prise, ...VERROUILLE },
     };
   };
 }
@@ -146,6 +147,7 @@ export const auFilDesJambes =
         main: brasPendants(pose, ecart, sansEntrerDansLaCuisse(pose, pendue[1], pendue[2])),
         coude: COUDES_DERRIERE,
         prise,
+        ...VERROUILLE,
       },
     };
   };

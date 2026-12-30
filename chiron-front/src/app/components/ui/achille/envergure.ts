@@ -1,6 +1,6 @@
 import { MathUtils, Vector3 } from 'three';
 import { APPUIS_DU_MODELE, estUnAppui } from './contours';
-import type { Geste } from './geste';
+import type { Decor, Geste } from './geste';
 import type { Bras, CorpsPose, Cote, Pose, Squelette, Triplet } from './pose';
 
 const EPAULE_DU_MODELE = 0.2632;
@@ -10,6 +10,9 @@ const MAIN_PRES_DU_PIED = 0.2;
 const REPRISES = 3;
 const PRESQUE_TENDU = 0.998;
 const DEBUT_DU_RACCOURCI = 0.7;
+// WHY: bras verrouillé, l'omoplate donne encore quelques millimètres. S'arrêter pile à la longueur des os
+// laisserait le coude plié d'une quinzaine de degrés : à cet endroit, un millimètre en vaut plusieurs.
+export const TOUT_AU_BOUT = 1.005;
 const AU_DESSUS_DE_L_EPAULE = 0.3;
 const SUR_LA_BARRE = 0.12;
 const D_UN_SEUL_BLOC = 0.02;
@@ -47,10 +50,13 @@ function ajusterLesPoses(geste: Geste, ajuster: (pose: Pose) => Pose): Geste {
   };
 }
 
+const pendAuCorps = (objet: Decor): boolean =>
+  objet.type === 'tige' && 'os' in objet.de && objet.de.os === 'bassin';
+
 function imposeLEcart({ decor = [] }: Geste): boolean {
   return decor.some(
     (objet) =>
-      DECORS_QUI_IMPOSENT_L_ECART.has(objet.type) ||
+      (DECORS_QUI_IMPOSENT_L_ECART.has(objet.type) && !pendAuCorps(objet)) ||
       (objet.type === 'barreFixe' && objet.poignees !== undefined),
   );
 }
@@ -210,11 +216,11 @@ function raccourcirLeChemin(poses: Pose[], squelette: Squelette): Pose[] {
   const exces = Math.max(
     ...portees.flat().map((portee) => (portee ? portee.distance / portee.permise : 0)),
   );
-  if (exces <= 1) return poses;
+  if (exces <= TOUT_AU_BOUT) return poses;
   const raccourcir = (part: number) =>
     part <= DEBUT_DU_RACCOURCI
       ? part
-      : MathUtils.mapLinear(part, DEBUT_DU_RACCOURCI, exces, DEBUT_DU_RACCOURCI, 1);
+      : MathUtils.mapLinear(part, DEBUT_DU_RACCOURCI, exces, DEBUT_DU_RACCOURCI, TOUT_AU_BOUT);
   return poses.map((pose, rang) =>
     remplacerLesBras(pose, (bras, cote) => {
       const portee = portees[COTES.indexOf(cote)][rang];

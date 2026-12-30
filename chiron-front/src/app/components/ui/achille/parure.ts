@@ -263,7 +263,12 @@ export class Parure {
 
   // WHY: une photo, ou la première image d'un geste, n'a pas de passé. On rejoue donc un peu du mouvement
   // qui y mène pour que l'étoffe y arrive déjà posée ou déjà lancée.
-  installer(poses: CorpsPose[], intervalle: number, barrieres: (Barriere | null)[]): void {
+  installer(
+    poses: CorpsPose[],
+    intervalle: number,
+    barrieres: (Barriere | null)[],
+    charges: Obstacle[][] = [],
+  ): void {
     this.dernier = null;
     this.derniersObstacles = [];
     this.reliquat = 0;
@@ -274,10 +279,15 @@ export class Parure {
         anciens[i].copy(lieux[i]);
       });
     }
-    poses.forEach((pose, rang) => this.suivre(pose, intervalle, barrieres[rang]));
+    poses.forEach((pose, rang) => this.suivre(pose, intervalle, barrieres[rang], charges[rang]));
   }
 
-  suivre(pose: CorpsPose, secondes: number, barriere: Barriere | null = null): void {
+  suivre(
+    pose: CorpsPose,
+    secondes: number,
+    barriere: Barriere | null = null,
+    charges: Obstacle[] = [],
+  ): void {
     const arrivee = this.porter(pose);
     const depart = this.dernier ?? arrivee;
     const obstacles = dresserLesVolumes(this.volumes, pose.os, (nom) => this.squelette.pivot(nom));
@@ -300,7 +310,7 @@ export class Parure {
         a: avant[rang].a.clone().lerp(a, part),
         rayons,
       }));
-      this.balancer(corps, dresses, barriere);
+      this.balancer(corps, dresses, barriere, charges);
     }
     if (pas || !this.dernier) {
       this.dernier = arrivee;
@@ -404,7 +414,15 @@ export class Parure {
     return but.copy(point).sub(this.pivot).applyQuaternion(rotation).add(position);
   }
 
-  private balancer(corps: Porteur, obstacles: Obstacle[], barriere: Barriere | null): void {
+  private balancer(
+    corps: Porteur,
+    obstacles: Obstacle[],
+    barriere: Barriere | null,
+    charges: Obstacle[],
+  ): void {
+    const versLeCorps = charges.map(({ de, a }) =>
+      corps.position.clone().sub(de).add(corps.position).sub(a).setY(0).normalize(),
+    );
     for (const chaine of this.chaines) {
       const { souplesse, repos, lieux, anciens, tenues, pendantes } = chaine;
       const { sorties, versLeDehors } = chaine;
@@ -462,6 +480,11 @@ export class Parure {
             anciens[i].lerp(lieux[i], adherence);
           }
           if (barriere) retenir(lieux[i], barriere);
+          if (souplesse.suitLesCuisses) {
+            charges.forEach((charge, rang) =>
+              repousser(lieux[i], charge, epaisseur, versLeCorps[rang]),
+            );
+          }
           lieux[i].y = Math.max(lieux[i].y, AU_DESSUS_DU_SOL + epaisseur);
         }
       }

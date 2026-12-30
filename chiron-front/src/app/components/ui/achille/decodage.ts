@@ -3,6 +3,7 @@ import type { Chair, Noyaux } from './chair';
 import type { Triplet } from './pose';
 import { Moitie, OsDuPied, mettreUneSemelle, solidifierLePied } from './semelle';
 import type { Contours } from './contours';
+import { PeauDAppui, releverLaPeauDAppui } from './peau-d-appui';
 import type { Volume } from './volumes';
 
 const PAS_DE_LA_MAIN = 100_000;
@@ -89,6 +90,7 @@ export interface CorpsDecode {
   sol: number;
   volumes?: Volume[];
   contours?: Contours;
+  peauDAppui: PeauDAppui;
   chair: Chair;
 }
 
@@ -250,16 +252,19 @@ export function decoderLeFichier(fichier: ArrayBuffer): CorpsDecode {
   const osDesDeuxCotes = dedouble(os) as Uint8Array;
   for (let i = 0; i < os.length; i++) osDesDeuxCotes[os.length + i] = opposes[os[i]];
 
+  const position = enMiroir(moitie.position, 3);
+  const poids = dedouble(moitie.poids);
+  const matiere = dedouble(moitie.matiere);
   const peau: Forme = {
     attributs: [
-      attribut('position', enMiroir(moitie.position, 3), 3),
+      attribut('position', position, 3),
       attribut('normal', deLongueurUn(enMiroir(moitie.normale, 3)), 3),
       attribut('uv', dedouble(moitie.carte), 2, true),
       attribut('skinIndex', osDesDeuxCotes, 4),
-      attribut('skinWeight', dedouble(moitie.poids), 4, true),
+      attribut('skinWeight', poids, 4, true),
       attribut('muscles', dedouble(moitie.muscles), 2),
       attribut('forces', dedouble(moitie.forces), 2, true),
-      attribut('matiere', dedouble(moitie.matiere), 1),
+      attribut('matiere', matiere, 1),
       ...(enTete.tableaux['teinte']
         ? [attribut('teinte', dedouble(lire('teinte') as Uint8Array), 1, true)]
         : []),
@@ -298,6 +303,7 @@ export function decoderLeFichier(fichier: ArrayBuffer): CorpsDecode {
     sol,
     volumes,
     contours,
+    peauDAppui: releverLaPeauDAppui({ position, os: osDesDeuxCotes, poids, matiere }, enTete.os),
     chair: {
       ...enTete.chair,
       sommets,

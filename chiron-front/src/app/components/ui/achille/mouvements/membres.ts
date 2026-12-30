@@ -21,6 +21,12 @@ const CLAVICULE = 0.233;
 const MONTEE_QUAND_LE_BRAS_SE_LEVE = 24;
 const OMOPLATES_D_ABORD = 1.4;
 
+// WHY: la barre passe dans la paume, à presque quatre centimètres devant le poignet. Poignet droit, elle
+// pèserait en avant de l'avant-bras ; cassé d'une vingtaine de degrés, elle revient à l'aplomb de l'os.
+export const POIGNET_SOUS_LA_CHARGE = -22;
+
+export const VERROUILLE: Pick<Bras, 'verrou'> = { verrou: 6 };
+
 export const PRONATION: Triplet = [-1, 0, 0];
 export const SUPINATION: Triplet = [1, 0, 0];
 export const PAUMES_FACE_A_FACE: Triplet = [0, 0, -1];
@@ -328,6 +334,7 @@ export function tirerVers({
         main,
         coude: melangerLesAxes(coudes, duMemeCote(coudes, sousLaCharge), Math.min(1, part * 1.8)),
         prise: melangerLesAxes(prise, priseEnFin, part),
+        ...(part === 0 && VERROUILLE),
       },
     };
   };

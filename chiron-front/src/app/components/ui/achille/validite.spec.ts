@@ -156,7 +156,7 @@ function mesurer(statue: string) {
   };
 }
 
-describe.each(['achille-v3', 'atalante-v1'])('les répétitions valides de %s', (statue) => {
+describe.each(['achille-v4', 'atalante-v2'])('les répétitions valides de %s', (statue) => {
   const { squelette, rejouer, jusquALaPeau, plusPresDuBuste, basDeLaPoitrine, menton } =
     mesurer(statue);
 

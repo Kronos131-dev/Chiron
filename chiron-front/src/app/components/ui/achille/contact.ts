@@ -137,14 +137,20 @@ export function deplacer(contours: Contours, approche: Approche, cible: Cible | 
 
 // WHY: guidée par des rails, une barre monte à l'aplomb. Ne corriger que le bas la ferait avancer en
 // chemin : le recul trouvé au contact vaut donc pour toute la course.
-function garderLAplomb(posees: CorpsPose[], deplacements: Vector3[], cote: Cote): Vector3[] {
+function garderLAplomb(
+  posees: CorpsPose[],
+  approches: Approche[],
+  deplacements: Vector3[],
+  cote: Cote,
+): Vector3[] {
   const devants = posees.map(({ mains }) => mains[cote].prise.z);
   if (Math.max(...devants) - Math.min(...devants) > A_L_APLOMB) return deplacements;
   const rotations = posees.map(({ os }) => os.get('thorax')!.rotation);
   const dansLeMonde = deplacements.map((ecart, rang) =>
     ecart.clone().applyQuaternion(rotations[rang]),
   );
-  const { z: recul } = dansLeMonde.reduce((a, b) => (b.length() > a.length() ? b : a));
+  const auPlusPres = approches.reduce((a, b) => (b.distance < a.distance ? b : a));
+  const { z: recul } = dansLeMonde[approches.indexOf(auPlusPres)];
   return dansLeMonde.map((ecart, rang) =>
     ecart.setZ(recul).applyQuaternion(rotations[rang].clone().invert()),
   );
@@ -181,6 +187,7 @@ export function mettreAuContact(poses: Pose[], geste: Geste, squelette: Squelett
     const cible = viser(geste.contact, contours, approches);
     const deplacements = garderLAplomb(
       posees,
+      approches,
       approches.map((approche) => deplacer(contours, approche, cible)),
       cote,
     );

@@ -363,7 +363,7 @@ export const DOS = differer({
   rowingHalteres: () => ({
     porte: 'mains',
     azimut: 60,
-    cles: repeter(auxHalteres(buste(62), COUDES_AU_DESSUS_DU_DOS, 0.31), TIRER),
+    cles: repeter(auxHalteres(buste(76, { tibia: 12 }), COUDES_AU_DESSUS_DU_DOS, 0.31), TIRER),
   }),
   rowingYates: () => ({
     porte: 'mains',

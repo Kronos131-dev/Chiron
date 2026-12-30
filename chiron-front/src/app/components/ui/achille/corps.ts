@@ -6,6 +6,7 @@ import { FICHIERS_DES_CORPS } from './fichiers';
 import { eclairerLaJupe, eclairerLeBandeau } from './lueur';
 import type { Triplet } from './pose';
 import type { Contours } from './contours';
+import type { PeauDAppui } from './peau-d-appui';
 import type { Volume } from './volumes';
 
 export interface Etoffe extends Omit<EtoffeDecodee, 'forme'> {
@@ -23,6 +24,7 @@ export interface Corps {
   sol: number;
   volumes?: Volume[];
   contours?: Contours;
+  peauDAppui?: PeauDAppui;
   chair: Chair;
 }
 

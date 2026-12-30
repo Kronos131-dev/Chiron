@@ -32,8 +32,8 @@ export const BARRE_DEVANT: Bras = {
 export const CONTRE_LA_POITRINE = surLeBuste([0.05, 1.28, 0.2], [0.6, -1, -0.1], [0, 1, 0]);
 export const BRAS_TENDUS: Bras = { bras: [0.1, 0, 1], avant: [-0.05, 0, 1], paume: [0, 0, 1] };
 export const BRAS_PENDANTS: Bras = {
-  bras: [0.2, -1, 0],
-  avant: [0.02, -1, 0.06],
+  bras: [0.26, -1, 0],
+  avant: [0.08, -1, 0.06],
   prise: [0, 0, 1],
 };
 
@@ -284,7 +284,7 @@ const coussinsDeGenoux = (dehors: number): Decor[] =>
 
 const SIEGE_DE_LA_PRESSE: Decor[] = [
   { type: 'banc', de: [0, 0.3, 0.12], a: [0, 0.24, -0.16], largeur: 0.42, dossier: true },
-  { type: 'banc', de: [0, 0.28, -0.16], a: [0, 0.88, -0.78], largeur: 0.4 },
+  { type: 'banc', de: [0, 0.28, -0.16], a: [0, 0.787, -0.858], largeur: 0.4 },
   { type: 'plateau', incline: 0 },
 ];
 const PIEDS_A_LA_PRESSE = 0.17;
@@ -292,7 +292,7 @@ const PIEDS_SERRES = 0.08;
 
 export const presse = (bassinAuxPieds: number, ecart = PIEDS_A_LA_PRESSE): Pose => ({
   bassin: [0, 0.42, 0],
-  penche: -48,
+  penche: -56,
   tete: 10,
   bras: surLeBuste([0.32, 0.88, 0.02], [0.6, 0, -1], [0, 0, 1]),
   jambe: {
@@ -628,12 +628,12 @@ export const JAMBES = differer({
   presseACuisses: () => ({
     azimut: 72,
     decor: SIEGE_DE_LA_PRESSE,
-    cles: entre(presse(0.86), presse(0.44), LENT_A_LA_DESCENTE),
+    cles: entre(presse(0.823), presse(0.505), LENT_A_LA_DESCENTE),
   }),
   presseSerree: () => ({
     azimut: 50,
     decor: SIEGE_DE_LA_PRESSE,
-    cles: entre(presse(0.86, PIEDS_SERRES), presse(0.44, PIEDS_SERRES), LENT_A_LA_DESCENTE),
+    cles: entre(presse(0.823, PIEDS_SERRES), presse(0.505, PIEDS_SERRES), LENT_A_LA_DESCENTE),
   }),
   presseHorizontale: () => ({
     azimut: 72,

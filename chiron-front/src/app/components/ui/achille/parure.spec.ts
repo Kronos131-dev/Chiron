@@ -18,7 +18,7 @@ const PAS_DES_CHEVEUX = 1 / 30;
 const QUEUE_A_L_HORIZONTALE = 75;
 const VERS_LE_BAS = new Vector3(0, -1, 0);
 
-describe.each(['achille-v3', 'atalante-v1'])('la jupe de %s', (statue) => {
+describe.each(['achille-v4', 'atalante-v2'])('la jupe de %s', (statue) => {
   const octets = readFileSync(`public/images/achille/${statue}.bin`);
   const corps = decoder(new Uint8Array(octets).buffer);
   const squelette = new Squelette(corps);
@@ -149,7 +149,7 @@ describe.each(['achille-v3', 'atalante-v1'])('la jupe de %s', (statue) => {
 
 describe('la queue de cheval d’Atalante', () => {
   const corps = decoder(
-    new Uint8Array(readFileSync('public/images/achille/atalante-v1.bin')).buffer,
+    new Uint8Array(readFileSync('public/images/achille/atalante-v2.bin')).buffer,
   );
   const squelette = new Squelette(corps);
   const cheveux = corps.parures.find(({ chaines }) => 'queue' in chaines)!;

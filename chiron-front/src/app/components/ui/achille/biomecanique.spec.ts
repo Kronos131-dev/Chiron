@@ -25,7 +25,7 @@ describe('la justesse des gestes', () => {
   let squelette: Squelette;
 
   beforeAll(() => {
-    const octets = readFileSync('public/images/achille/achille-v3.bin');
+    const octets = readFileSync('public/images/achille/achille-v4.bin');
     const corps: Corps = decoder(new Uint8Array(octets).buffer);
     squelette = new Squelette(corps);
   });

@@ -16,7 +16,7 @@ const COUDE_CALE = 3 * CENTIMETRE;
 const UN_SOMMET_SUR = 3;
 const TOUT_UN_GESTE_MS = 20_000;
 
-describe.each(['achille-v3', 'atalante-v1'])('la colonne de %s', (statue) => {
+describe.each(['achille-v4', 'atalante-v2'])('la colonne de %s', (statue) => {
   const octets = readFileSync(`public/images/achille/${statue}.bin`);
   const corps = decoder(new Uint8Array(octets).buffer);
   const squelette = new Squelette(corps);

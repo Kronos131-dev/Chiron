@@ -1,7 +1,7 @@
 import { Chaleurs } from '../../../../shared/statue';
 import { differer } from '../differe';
 import { Cle, Decor, Geste } from '../geste';
-import { Bras, Jambe, Pose, Triplet } from '../pose';
+import { duPoignetALaCharge, Bras, DU_POIGNET_A_LA_PRISE, Jambe, Pose, Triplet } from '../pose';
 import {
   BRAS_TENDU,
   Repetition,
@@ -14,7 +14,14 @@ import {
   surLeThorax,
   EN_DEGRES,
 } from './appuis';
-import { PAUMES_FACE_A_FACE, PRONATION, coudeSous, lEpaule, melangerLesAxes } from './membres';
+import {
+  PAUMES_FACE_A_FACE,
+  POIGNET_SOUS_LA_CHARGE,
+  PRONATION,
+  VERROUILLE,
+  lEpaule,
+  melangerLesAxes,
+} from './membres';
 
 const DEMI_SELLERIE = 0.035;
 const FESSIER: Sagittal = [-0.05, -0.104];
@@ -24,6 +31,8 @@ const DU_THORAX_AU_COU: Sagittal = [0.2542, 0.0194];
 const DU_COU_A_LA_TETE: Sagittal = [0.0993, 0.0435];
 const HAUTEUR_DE_L_ASSISE = 0.435;
 const NUQUE_DECOLLEE = 30;
+const EPAULES_BASSES = -7;
+const OMOPLATES_SERREES = 15;
 const SOUS_LE_BASSIN_DROIT = 0.08;
 const SOUS_LE_BASSIN_PAR_DEGRE = 0.00053;
 
@@ -147,7 +156,7 @@ export function installer(
     ...couchee,
     tete,
     omoplates,
-    haussement: -5,
+    haussement: EPAULES_BASSES,
     jambe: jambe ?? jambesSelon(dossier, bassin),
     ...(jambeDroite && { jambeDroite }),
   };
@@ -174,6 +183,10 @@ const etendue = (ecart: number | Etendue): Etendue =>
 
 const SUR_LE_BAS_DES_PECTORAUX: Sagittal = [-0.01, 0.204];
 
+// WHY: main et épaule posées, le coude le plus bas possible est aussi celui qui met l'avant-bras à la
+// verticale, donc la charge sur l'os. Cela vaut pour toutes les carrures, sans rien mesurer.
+const LE_PLUS_BAS: Triplet = [0, -1, 0];
+
 // WHY: McLaughlin (1984) l'a mesuré chez les meilleurs : la barre quitte le bas des pectoraux en
 // reculant vers le visage, puis monte presque droit au-dessus de l'épaule. La descente est plus
 // régulière. Les deux chemins ne se superposent pas.
@@ -192,28 +205,31 @@ export function presser({
   ...couchage
 }: Developpe = {}): (part: number, montee?: boolean) => Pose {
   const [enBas, enHaut] = etendue(ecart);
-  const auRepos = installer(dossier, couchage);
+  const auRepos = installer(dossier, { omoplates: OMOPLATES_SERREES, ...couchage });
   const [toucheY, toucheZ] = surLeThorax(auRepos, touche);
   const versLeHaut = Math.cos(((auRepos.penche ?? 0) + (auRepos.dos ?? 0)) / EN_DEGRES);
   const [demiCarrure, epauleY, epauleZ] = lEpaule(auRepos, versLeHaut);
   const hautZ = verticale ? toucheZ : epauleZ + arrivee;
-  const portee = BRAS_TENDU ** 2 - (enHaut - demiCarrure) ** 2 - (hautZ - epauleZ) ** 2;
-  const hautY = epauleY + Math.sqrt(portee) + 0.004;
+  const brasTendu =
+    BRAS_TENDU + duPoignetALaCharge(POIGNET_SOUS_LA_CHARGE).long - DU_POIGNET_A_LA_PRISE;
+  const portee = brasTendu ** 2 - (enHaut - demiCarrure) ** 2 - (hautZ - epauleZ) ** 2;
+  const hautY = epauleY + Math.sqrt(portee);
   const basY = toucheY - descendu;
   return (part, montee = true) => {
     const versLEpaule = montee
       ? selon(part, 0, (0.4 * crochet) / 0.72, crochet, 0.93, 1)
       : selon(part, 0, 0.34, 0.6, 0.82, 1);
     const main: Triplet = [
-      melanger(enBas, enHaut, part ** 1.4),
+      melanger(enBas, enHaut, part ** 3),
       melanger(basY, hautY, part),
       melanger(toucheZ, hautZ, versLEpaule),
     ];
-    const sousLaMain = coudeSous(main, lEpaule(auRepos), [0, 1, 0]);
     const bras: Bras = {
       main,
-      coude: melangerLesAxes(sousLaMain, coudes, part ** 2),
+      coude: melangerLesAxes(LE_PLUS_BAS, coudes, part ** 2),
       prise: melangerLesAxes(priseEnBas, prise, part),
+      poignet: POIGNET_SOUS_LA_CHARGE,
+      ...(part === 1 && VERROUILLE),
     };
     return { ...auRepos, bras, ...(unBras && { brasDroit: unBras }) };
   };
@@ -250,7 +266,7 @@ const surLeBancAvec = (
   ...reste,
 });
 
-const PONT_DE_FORCE = 26;
+const PONT_DE_FORCE = 20;
 const TEMPO_DE_FORCE: Repetition = { renfortAller: LEG_DRIVE };
 const HALTERES: Developpe = {
   pont: 18,

@@ -192,7 +192,7 @@ describe('ProvisionsService', () => {
     TestBed.tick();
     await vi.waitFor(() => expect(provisions.modele()).toBe(false));
 
-    expect(match).toHaveBeenLastCalledWith('/images/achille/atalante-v1.bin');
+    expect(match).toHaveBeenLastCalledWith('/images/achille/atalante-v2.bin');
     vi.unstubAllGlobals();
   });
 

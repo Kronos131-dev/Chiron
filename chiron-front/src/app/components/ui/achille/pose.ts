@@ -7,6 +7,7 @@ import {
   placerLaBarre,
   poserContre,
 } from './contours';
+import type { Bloc, PeauDAppui } from './peau-d-appui';
 import { dresserLesVolumes, Obstacle, sortirDuCorps, Volume } from './volumes';
 
 export type Triplet = [number, number, number];
@@ -27,6 +28,7 @@ export interface Bras {
   auPoignet?: boolean;
   fixe?: boolean;
   poignet?: number;
+  verrou?: number;
   haussement?: number;
   omoplates?: number;
   saisie?: number;
@@ -59,6 +61,7 @@ export interface Pose {
   regard?: number;
   oreille?: number;
   menton?: number;
+  poitrine?: number;
   haussement?: number;
   omoplates?: number;
   bras: Bras;
@@ -78,6 +81,8 @@ export interface Repos {
   sol: number;
   volumes?: Volume[];
   contours?: Contours;
+  os?: string[];
+  peauDAppui?: PeauDAppui;
 }
 
 export type Cote = 'G' | 'D';
@@ -107,7 +112,17 @@ export interface CorpsPose {
 }
 
 export const DU_POIGNET_A_LA_PRISE = 0.0815;
-const PAUME_VERS_LES_DOIGTS = 0.019;
+const PAUME_VERS_LES_DOIGTS = 0.037;
+
+// WHY: la charge repose dans le creux de la paume, pas dans l'axe des doigts. Poignet cassé, ce creux passe
+// dans l'axe de l'avant-bras et la charge s'éloigne de l'épaule de quelques millimètres.
+export const duPoignetALaCharge = (poignet = 0): { long: number; enTravers: number } => {
+  const angle = MathUtils.degToRad(poignet);
+  return {
+    long: DU_POIGNET_A_LA_PRISE * Math.cos(angle) - PAUME_VERS_LES_DOIGTS * Math.sin(angle),
+    enTravers: PAUME_VERS_LES_DOIGTS * Math.cos(angle) + DU_POIGNET_A_LA_PRISE * Math.sin(angle),
+  };
+};
 const ARRIERE_PIED = MathUtils.degToRad(22);
 const SUPINATION_COMPLETE = -10;
 const PRONATION_COMPLETE = 190;
@@ -133,6 +148,8 @@ const PLI_FRANC = 0.06;
 const POIDS_DU_NATUREL = 0.35;
 const GLISSEMENT_DE_L_OMOPLATE = 0.34;
 const PASSES_DE_L_EPAULE = 6;
+const JAMBE_TENDUE = 0.9994;
+const REPRISES_DU_BASSIN = 4;
 const REPRISES_DE_L_OMOPLATE = 3;
 const JEU_DE_LA_PAUME = 0.012;
 const JEU_DU_POING = 0.032;
@@ -381,6 +398,8 @@ export class Squelette {
 
   private squeletteDuModele?: Squelette;
 
+  private pivots?: Vector3[];
+
   constructor(private readonly repos: Repos) {
     this.r = Object.fromEntries(
       Object.entries(repos.reperes).map(([nom, lieu]) => [nom, versVecteur(lieu)]),
@@ -423,6 +442,31 @@ export class Squelette {
     return this.repos.contours;
   }
 
+  get aUnePeau(): boolean {
+    return !!this.repos.peauDAppui && !!this.repos.os;
+  }
+
+  parcourirLaPeau({ os }: Pick<CorpsPose, 'os'>, bloc: Bloc, lire: (lieu: Vector3) => void): void {
+    const { peauDAppui, os: noms } = this.repos;
+    if (!peauDAppui || !noms) return;
+    const { blocs, lieux, os: osDesPoints, poids } = peauDAppui;
+    this.pivots ??= noms.map((nom) => this.pivot(nom));
+    const places = noms.map((nom) => os.get(nom));
+    const [point, lieu, part] = [new Vector3(), new Vector3(), new Vector3()];
+    blocs.forEach((leSien, rang) => {
+      if (leSien !== bloc) return;
+      lieu.set(0, 0, 0);
+      point.fromArray(lieux, rang * 3);
+      for (let i = rang * 4; i < rang * 4 + 4; i++) {
+        const place = places[osDesPoints[i]];
+        if (!poids[i] || !place) continue;
+        part.copy(point).sub(this.pivots![osDesPoints[i]]).applyQuaternion(place.rotation);
+        lieu.addScaledVector(part.add(place.position), poids[i]);
+      }
+      lire(lieu);
+    });
+  }
+
   get modele(): Squelette | undefined {
     const repos = this.repos.contours?.modele?.repos;
     return repos && (this.squeletteDuModele ??= new Squelette(repos));
@@ -461,17 +505,19 @@ export class Squelette {
   }
 
   portee(bras: Bras): number {
-    const jusquALaPrise = bras.auPoignet ? 0 : DU_POIGNET_A_LA_PRISE * fermete(bras);
-    return this.longueur('epaule', 'coude') + this.longueur('coude', 'poignet') + jusquALaPrise;
+    const os = this.longueur('epaule', 'coude') + this.longueur('coude', 'poignet');
+    if (bras.auPoignet) return os;
+    const { long, enTravers } = duPoignetALaCharge(bras.poignet);
+    return Math.hypot(os + long * fermete(bras), enTravers * fermete(bras));
   }
 
   poser(pose: Pose): CorpsPose {
     const os: CorpsPose['os'] = new Map();
-    const bassin = versVecteur(pose.bassin);
     const qBassin = tourner(HAUT, pose.lacet)
       .multiply(tourner(DROITE, pose.penche))
       .multiply(tourner(AVANT, pose.roulis))
       .multiply(tourner(HAUT, pose.roule));
+    const bassin = this.aPorteeDesPieds(pose, qBassin);
     os.set('bassin', { position: bassin, rotation: qBassin });
 
     const demi = tourner(HAUT, (pose.torsion ?? 0) / 2)
@@ -481,7 +527,10 @@ export class Squelette {
     const qLombes = qBassin.clone().multiply(demi);
     os.set('lombes', { position: lombes, rotation: qLombes });
     const thorax = this.suivre(lombes, qLombes, 'lombes', 'thorax');
-    const qThorax = qLombes.clone().multiply(demi);
+    const qThorax = qLombes
+      .clone()
+      .multiply(demi)
+      .multiply(tourner(DROITE, pose.poitrine ?? 0));
     os.set('thorax', { position: thorax, rotation: qThorax });
     const cou = this.suivre(thorax, qThorax, 'thorax', 'cou');
     const demiTete = tourner(HAUT, (pose.regard ?? 0) / 2)
@@ -848,7 +897,7 @@ export class Squelette {
     const l1 = this.longueur('epaule', 'coude');
     const l2 = this.longueur('coude', 'poignet');
     const saisie = fermete(bras);
-    const portee = this.portee(bras) - l1 - l2;
+    const portee = bras.auPoignet ? 0 : DU_POIGNET_A_LA_PRISE * saisie;
     const haut = HAUT.clone().applyQuaternion(qThorax);
     const but = bras.main && versVecteur(bras.main, signe);
     if (but && bras.avecLaTete) {
@@ -913,7 +962,8 @@ export class Squelette {
         }
         poignet = avantBras.clone().multiplyScalar(l2).add(coude);
         if (portee) {
-          const { ecart } = this.casserLePoignet(bras, avantBras, naturel(avantBras), signe);
+          const pli = this.pliDeLAvantBras(epaule, coude, poignet, versLePli, naturel);
+          const { ecart } = this.casserLePoignet(bras, avantBras, pli, signe);
           vise.copy(but).addScaledVector(ecart, -saisie);
         }
       } else {
@@ -1004,6 +1054,20 @@ export class Squelette {
         point.sub(epaule).applyQuaternion(ouvrir).add(epaule);
       }
     }
+  }
+
+  // WHY: la main cherche son creux d'après le pli du coude. Le viser d'un côté pour l'orienter ensuite de
+  // l'autre poserait la charge à sept centimètres des doigts.
+  private pliDeLAvantBras(
+    epaule: Vector3,
+    coude: Vector3,
+    poignet: Vector3,
+    versLePli: Vector3,
+    naturel: (axe: Vector3) => Vector3,
+  ): Vector3 {
+    const u = coude.clone().sub(epaule).normalize();
+    const f = poignet.clone().sub(coude).normalize();
+    return suivreLePli(plierLeCoude(u, f, viser(versLePli, u, naturel(u))), u, f);
   }
 
   // WHY: main et épaule en place, le coude garde une liberté : tourner autour de la ligne qui les joint.
@@ -1178,6 +1242,39 @@ export class Squelette {
     };
   }
 
+  // WHY: un pied posé ne bouge pas et un tibia ne s'allonge pas. Quand un geste demande un bassin plus loin
+  // que la jambe n'est longue, c'est donc le bassin qui s'approche.
+  private aPorteeDesPieds(pose: Pose, qBassin: Quaternion): Vector3 {
+    const bassin = versVecteur(pose.bassin);
+    const longueur =
+      (this.longueur('hanche', 'genou') + this.longueur('genou', 'cheville')) * JAMBE_TENDUE;
+    const appuis = (['G', 'D'] as const).flatMap((cote) => {
+      const jambe = cote === 'D' ? (pose.jambeDroite ?? pose.jambe) : pose.jambe;
+      return jambe.pied ? [{ cote, cheville: this.chevilleAuDessusDuPied(jambe, cote).lieu }] : [];
+    });
+    for (let reprise = 0; reprise < REPRISES_DU_BASSIN; reprise++) {
+      for (const { cote, cheville } of appuis) {
+        const vers = cheville.clone().sub(this.suivre(bassin, qBassin, 'bassin', 'hanche', cote));
+        const manque = vers.length() - longueur;
+        if (manque > 0) bassin.add(vers.setX(0).setLength(manque));
+      }
+    }
+    return bassin;
+  }
+
+  private chevilleAuDessusDuPied(jambe: Jambe, cote: Cote): { lieu: Vector3; orteils: Vector3 } {
+    const signe = cote === 'G' ? 1 : -1;
+    const hauteur = this.r['cheville'].y - this.repos.sol;
+    const talonAuxOrteils = this.r['orteils'].z - this.r['cheville'].z;
+    const orteils = AVANT.clone().applyQuaternion(tourner(HAUT, (jambe.ouverture ?? 0) * signe));
+    const talon = MathUtils.degToRad(jambe.talon ?? 0);
+    const lieu = versVecteur(jambe.pied!, signe).addScaledVector(orteils, talonAuxOrteils);
+    lieu.addScaledVector(orteils, hauteur * Math.sin(talon) - talonAuxOrteils * Math.cos(talon));
+    lieu.y += hauteur * Math.cos(talon) + talonAuxOrteils * Math.sin(talon);
+    orteils.multiplyScalar(Math.cos(talon)).addScaledVector(HAUT, -Math.sin(talon));
+    return { lieu, orteils };
+  }
+
   private poserLaJambe(
     os: CorpsPose['os'],
     bassin: Vector3,
@@ -1192,10 +1289,7 @@ export class Squelette {
     const hanche = this.suivre(bassin, qBassin, 'bassin', 'hanche', cote);
     const l1 = this.longueur('hanche', 'genou');
     const l2 = this.longueur('genou', 'cheville');
-    const hauteur = this.r['cheville'].y - this.repos.sol;
-    const talonAuxOrteils = this.r['orteils'].z - this.r['cheville'].z;
     const versLeGenou = versVecteur(jambe.genou ?? [0.25, 0, 1], signe);
-    const semelle = tourner(HAUT, (jambe.ouverture ?? 0) * signe);
     const uRepos = this.auRepos('genou', cote).sub(this.auRepos('hanche', cote));
     const laisserSuivre = (u: Vector3) =>
       new Quaternion()
@@ -1205,16 +1299,10 @@ export class Squelette {
       AVANT.clone().applyQuaternion(laisserSuivre(auGenou.clone().sub(hanche).normalize()));
     let genou: Vector3;
     let cheville: Vector3;
-    let orteils = AVANT.clone().applyQuaternion(semelle);
+    let orteils = AVANT.clone();
 
     if (jambe.pied) {
-      const talon = MathUtils.degToRad(jambe.talon ?? 0);
-      const appui = versVecteur(jambe.pied, signe).addScaledVector(orteils, talonAuxOrteils);
-      cheville = appui
-        .clone()
-        .addScaledVector(orteils, hauteur * Math.sin(talon) - talonAuxOrteils * Math.cos(talon));
-      cheville.y += hauteur * Math.cos(talon) + talonAuxOrteils * Math.sin(talon);
-      orteils.multiplyScalar(Math.cos(talon)).addScaledVector(HAUT, -Math.sin(talon));
+      ({ lieu: cheville, orteils } = this.chevilleAuDessusDuPied(jambe, cote));
       const versLeSol = cheville.clone().sub(hanche).normalize();
       const naturel = AVANT.clone().applyQuaternion(laisserSuivre(versLeSol)).add(orteils);
       genou = plier(hanche, cheville, l1, l2, viser(versLeGenou, versLeSol, naturel));

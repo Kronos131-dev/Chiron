@@ -5,13 +5,16 @@ import { garderLesCoudesFixes } from './coudes';
 import { seCalerSurLesCuisses } from './cuisse';
 import { mettreALaCarrure, mettreALaPortee, poserLaBarreSurLeCorps } from './envergure';
 import { satisfaireLExigence } from './exigences';
-import { tendreCommeLeModele } from './extension';
+import { tendreCommeLeModele, verrouillerLesCoudes } from './extension';
 import { Cle, Compte, Effort, Geste } from './geste';
 import { detaillerLesGrandsGestes } from './grands-gestes';
 import { Jalon, Pose, Squelette, parcourir } from './pose';
+import { reglerLePupitre } from './pupitre';
+import { poserSurLaSellerie } from './sellerie';
 import { leverDuSol } from './sol';
 
 const PAS_DU_PROFIL = 96;
+const REPRISES_LE_LONG_DES_JAMBES = 3;
 
 export interface Etape {
   rang: number;
@@ -133,7 +136,7 @@ function avecLesPoses(geste: Geste, poses: Pose[]): Geste {
 
 function tournerAutourDesCoudes(ecrit: Geste, geste: Geste, squelette: Squelette): Geste {
   const [poses, ecrites] = [geste, ecrit].map((source) =>
-    squelette.harmoniser(toutesLesPoses(source)),
+    poserSurLaSellerie(squelette.harmoniser(toutesLesPoses(source)), geste, squelette),
   );
   const { coudesFixes, coudesSurLaCuisse, souplesse } = geste;
   const calage = coudesSurLaCuisse && seCalerSurLesCuisses(poses, coudesSurLaCuisse, squelette);
@@ -147,7 +150,22 @@ function tournerAutourDesCoudes(ecrit: Geste, geste: Geste, squelette: Squelette
   return avecLesPoses(geste, leverDuSol(fixees, squelette));
 }
 
-export function harmoniserLeGeste(ecrit: Geste, squelette: Squelette): Geste {
+// WHY: ramener la barre contre les jambes la rapproche de l'épaule, et le coude se plie d'autant. Au soulevé
+// de terre, c'est tirer avec les bras : on retend donc, puis on ramène, jusqu'à ce que les deux tiennent.
+function longerPuisTendre(poses: Pose[], ecrit: Geste, geste: Geste, squelette: Squelette): Pose[] {
+  let exactes = satisfaireLExigence(poses, geste, squelette);
+  if (geste.exigence?.type !== 'barreAuxJambes') return exactes;
+  for (let reprise = 0; reprise < REPRISES_LE_LONG_DES_JAMBES; reprise++) {
+    const tendues = tendreCommeLeModele(exactes, toutesLesPoses(ecrit), geste, squelette);
+    exactes = satisfaireLExigence(tendues, geste, squelette);
+  }
+  return exactes;
+}
+
+export const harmoniserLeGeste = (ecrit: Geste, squelette: Squelette): Geste =>
+  reglerLePupitre(harmoniserLeCorps(ecrit, squelette), squelette);
+
+function harmoniserLeCorps(ecrit: Geste, squelette: Squelette): Geste {
   const aLaCarrure = mettreALaCarrure(ecrit, squelette);
   if (ecrit.coudesFixes) return tournerAutourDesCoudes(ecrit, aLaCarrure, squelette);
   const geste = poserLaBarreSurLeCorps(aLaCarrure, squelette);
@@ -156,11 +174,15 @@ export function harmoniserLeGeste(ecrit: Geste, squelette: Squelette): Geste {
     geste.souplesse,
     squelette,
   );
-  const harmonieuses = leverDuSol(souples, squelette);
+  const harmonieuses = poserSurLaSellerie(leverDuSol(souples, squelette), geste, squelette);
   const auContact = mettreAuContact(harmonieuses, geste, squelette);
   const tendues = tendreCommeLeModele(auContact, toutesLesPoses(ecrit), geste, squelette);
-  const exactes = satisfaireLExigence(tendues, geste, squelette);
-  const accordees = mettreALaPortee(exactes, geste, squelette);
+  const exactes = longerPuisTendre(tendues, ecrit, geste, squelette);
+  const accordees = verrouillerLesCoudes(
+    mettreALaPortee(exactes, geste, squelette),
+    toutesLesPoses(ecrit),
+    squelette,
+  );
   const detaille = detaillerLesGrandsGestes(avecLesPoses(geste, accordees), squelette);
   return avecLesPoses(detaille, leverDuSol(toutesLesPoses(detaille), squelette));
 }

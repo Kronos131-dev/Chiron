@@ -10,6 +10,7 @@ import {
   rapprocher,
   remplacerLesBras,
   tenueDUnSeulBloc,
+  TOUT_AU_BOUT,
 } from './envergure';
 import { hausser, pivoterSurLAppui } from './exigences';
 import type { Geste } from './geste';
@@ -25,6 +26,11 @@ const SUR_LA_POINTE = 45;
 const REPRISES = 3;
 const A_L_APLOMB = 0.012;
 const PRESQUE_DEPLIE = 0.9;
+const DEBATTEMENT_DU_VERROU = 0.04;
+const A_UN_DEGRE_PRES = 1;
+const PRES_DU_BUSTE = 0.5;
+const REPRISES_DU_VERROU = 8;
+const UN_PEU_PLUS_LOIN = 0.001;
 
 type Etirement = number | null;
 
@@ -38,7 +44,7 @@ function etirements(pose: Pose, modele: Squelette): Etirement[] {
   const posee = modele.poser(pose);
   return COTES.map((cote) => {
     const portee = mesurer(modele, posee, brasDe(pose, cote), cote);
-    return portee && Math.min(1, portee.distance / portee.permise);
+    return portee && Math.min(TOUT_AU_BOUT, portee.distance / portee.permise);
   });
 }
 
@@ -84,7 +90,7 @@ function consignesDuModele(
     const { but, epaule, distance, permise } = portee;
     return {
       direction: but.clone().sub(epaule),
-      etirement: Math.min(1, distance / permise),
+      etirement: Math.min(TOUT_AU_BOUT, distance / permise),
       attache: relief ? attacheAuBuste(modele, relief, posee, cote) : 0,
     };
   });
@@ -149,19 +155,35 @@ function garderLEcartDesMains(pose: Pose, suivie: Pose, squelette: Squelette): P
   );
 }
 
-// WHY: une statue plus menue qui poserait ses mains aux mêmes endroits que le modèle plierait ses coudes
+// WHY: au contact du corps, la barre reste où elle touche : la répétition se juge là, pas à l'angle du coude.
+// Partout ailleurs, une statue plus menue qui poserait ses mains aux mêmes endroits plierait ses coudes
 // là où il les tend. Une charge libre n'a pas d'endroit : c'est l'angle de chaque articulation qui fait
 // l'exercice. Le bras part donc dans la même direction, avec la même flexion, à la mesure de chacun.
-function garderLesAngles(poses: Pose[], ecrites: Pose[], squelette: Squelette, modele: Squelette) {
+function garderLesAngles(
+  poses: Pose[],
+  ecrites: Pose[],
+  geste: Geste,
+  squelette: Squelette,
+  modele: Squelette,
+) {
   const suivis = COTES.map((cote) => {
     const consignes = consignesDuModele(ecrites, modele, squelette.contours?.modele, cote);
     const deploiement = Math.max(...consignes.map((consigne) => consigne?.etirement ?? 0));
     const aplomb = deploiement > PRESQUE_DEPLIE && monteDroit(ecrites, modele, cote);
     const attaches = consignes.map((consigne) => consigne?.attache ?? 0);
-    const ancrage = attaches.indexOf(Math.max(...attaches));
+    const auPlusPres = Math.max(...attaches);
+    const ancrage = attaches.indexOf(auPlusPres);
+    const auContact = geste.contact && auPlusPres > PRES_DU_BUSTE ? 1 / auPlusPres : 1;
     const rail = aplomb ? squelette.poser(poses[ancrage]).mains[cote].prise.z : null;
     return poses.map((pose, rang) =>
-      suivreLeBras(pose, brasDe(pose, cote), cote, consignes[rang], rail, squelette),
+      suivreLeBras(
+        pose,
+        brasDe(pose, cote),
+        cote,
+        consignes[rang] && { ...consignes[rang], attache: attaches[rang] * auContact },
+        rail,
+        squelette,
+      ),
     );
   });
   const ensemble = tenueDUnSeulBloc(ecrites, modele);
@@ -173,6 +195,51 @@ function garderLesAngles(poses: Pose[], ecrites: Pose[], squelette: Squelette, m
     };
     return ensemble ? garderLEcartDesMains(pose, suivie, squelette) : suivie;
   });
+}
+
+// WHY: une répétition se juge bras tendus, et à cet endroit un centimètre de trop ou de moins vaut une
+// quinzaine de degrés au coude. Le geste annonce donc l'angle, et la main se place là où il se lit. Trop
+// loin, le coude ne s'ouvre plus : c'est l'épaule qui part avec la charge.
+export function verrouillerLesCoudes(poses: Pose[], ecrites: Pose[], squelette: Squelette): Pose[] {
+  return poses.map((pose, rang) => {
+    const demandes = COTES.map((cote) => brasDe(ecrites[rang], cote).verrou);
+    if (demandes.every((flexion) => flexion === undefined)) return pose;
+    const posee = squelette.poser(pose);
+    const voulus = COTES.map((cote, i) =>
+      flexionDuCoude(posee, cote) > (demandes[i] ?? Infinity) + A_UN_DEGRE_PRES
+        ? demandes[i]
+        : undefined,
+    );
+    if (voulus.every((flexion) => flexion === undefined)) return pose;
+    const portees = COTES.map((cote) => mesurer(squelette, posee, brasDe(pose, cote), cote));
+    const eloigner = (reculs: number[]) =>
+      remplacerLesBras(pose, (bras, cote) => {
+        const portee = portees[COTES.indexOf(cote)];
+        const recul = reculs[COTES.indexOf(cote)];
+        if (!portee || !recul) return bras;
+        const lieu = rapprocher(portee, portee.distance + recul);
+        return ecrire(squelette, posee, bras, cote, lieu);
+      });
+    const bornes = COTES.map(() => [-DEBATTEMENT_DU_VERROU, DEBATTEMENT_DU_VERROU]);
+    const milieux = () => bornes.map(([pres, loin]) => (pres + loin) / 2);
+    for (let reprise = 0; reprise < REPRISES_DU_VERROU; reprise++) {
+      const reculs = milieux();
+      const essai = squelette.poser(eloigner(reculs));
+      const plusLoin = squelette.poser(eloigner(reculs.map((recul) => recul + UN_PEU_PLUS_LOIN)));
+      COTES.forEach((cote, rang) => {
+        const flexion = flexionDuCoude(essai, cote);
+        const souvre = flexionDuCoude(plusLoin, cote) < flexion;
+        bornes[rang][souvre && flexion > (voulus[rang] ?? 0) ? 0 : 1] = reculs[rang];
+      });
+    }
+    return eloigner(milieux().map((recul, rang) => (voulus[rang] === undefined ? 0 : recul)));
+  });
+}
+
+function flexionDuCoude({ os, mains }: CorpsPose, cote: Cote): number {
+  const coude = os.get(`avantHaut${cote}`)!.position;
+  const bras = coude.clone().sub(os.get(`brasHaut${cote}`)!.position);
+  return MathUtils.radToDeg(bras.angleTo(mains[cote].poignet.clone().sub(coude)));
 }
 
 const estEnPlanche = ({ penche = 0, jambe }: Pose) =>
@@ -215,7 +282,7 @@ export function tendreCommeLeModele(
   const lePlusBas = Math.min(...hauteurs);
   const auPlusBas = lePlusBas < PAR_TERRE ? lePlusBas : -Infinity;
   if (charge && !enAppui && auPlusBas < 0 && squelette.modele && !geste.exigence) {
-    return garderLesAngles(poses, ecrites, squelette, modele);
+    return garderLesAngles(poses, ecrites, geste, squelette, modele);
   }
   return poses.map((pose, rang) => {
     const voulus = etirements(ecrites[rang], modele);

@@ -84,6 +84,9 @@ const COUDES_DE_LA_BARRE_EZ: readonly (readonly [number, number])[] = [
 const tournerAutourDeX = (degres: number) =>
   new Quaternion().setFromAxisAngle(DROITE, MathUtils.degToRad(degres));
 
+const PLATEAU: Triplet = [0.72, 0.56, 0.045];
+const SOUS_LA_VOUTE = 0.06;
+
 // WHY: les pieds s'ouvrent sur le plateau d'une presse, le plateau, lui, reste d'équerre avec le siège.
 function sansTravers(rotation: Quaternion): Quaternion {
   const dessus = HAUT.clone().applyQuaternion(rotation).setX(0).normalize();
@@ -1305,17 +1308,21 @@ export class Agres {
         break;
       }
       case 'plateau': {
-        const plateau = this.piece(new BoxGeometry(0.72, 0.5, 0.045), this.matieres.fonte);
+        const plateau = this.piece(new BoxGeometry(...PLATEAU), this.matieres.fonte);
         plateau.rotation.x = decor.incline;
         this.suivis.push(({ os }) => {
           const pied = os.get('orteilsG')!;
           if (decor.fixe) {
-            const versLeDehors = new Vector3(0, 0, 0.06).applyQuaternion(plateau.quaternion);
+            const versLeDehors = new Vector3(0, -SOUS_LA_VOUTE, PLATEAU[2] / 2).applyQuaternion(
+              plateau.quaternion,
+            );
             plateau.position.copy(pied.position).add(versLeDehors).setX(0);
             return;
           }
           const droit = sansTravers(pied.rotation);
-          const versLaSemelle = new Vector3(0, -0.065, -0.04).applyQuaternion(droit);
+          const versLaSemelle = new Vector3(0, -PLATEAU[2] / 2, -SOUS_LA_VOUTE).applyQuaternion(
+            droit,
+          );
           plateau.position.copy(pied.position).add(versLaSemelle).setX(0);
           plateau.quaternion
             .copy(droit)

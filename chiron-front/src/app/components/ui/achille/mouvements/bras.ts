@@ -149,14 +149,22 @@ export const SUR_LE_VENTRE: Appui = {
 };
 export const PUPITRE: Decor[] = [
   TABOURET,
-  { type: 'banc', de: [0, 0.83, 0.264], a: [0, 0.685, 0.484], largeur: 0.56, dossier: true },
+  {
+    type: 'banc',
+    de: [0, 0.83, 0.264],
+    a: [0, 0.685, 0.484],
+    largeur: 0.56,
+    dossier: true,
+    pourLesBras: true,
+  },
   { type: 'tige', de: [0, 0.74, 0.37], a: [0, 0, 0.37], rayon: 0.03 },
 ];
 export const AU_PUPITRE: Appui = {
   ...assis(),
-  penche: 12,
-  tete: -12,
-  omoplates: -10,
+  penche: 20,
+  dos: 14,
+  tete: -22,
+  omoplates: -18,
   jambe: { pied: [0.3, 0, 0.38], ouverture: 18, genou: [0.5, 0.6, 0.6] },
 };
 export const SUR_LE_PUPITRE: Triplet = [-0.04, -0.55, 0.83];
