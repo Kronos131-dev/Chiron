@@ -32,15 +32,17 @@ describe('Catalogue', () => {
   let fixture: ComponentFixture<Catalogue>;
   let element: HTMLElement;
   const getCatalogue = vi.fn();
+  const getSexe = vi.fn();
 
   beforeEach(() => {
     localStorage.setItem('chiron_lang', 'fr');
     getCatalogue.mockReset().mockReturnValue(of(EXERCICES));
+    getSexe.mockReset().mockReturnValue(of('HOMME'));
     TestBed.configureTestingModule({
       imports: [Catalogue],
       providers: [
         provideRouter([]),
-        { provide: ChironApi, useValue: { getCatalogue, getExerciceImageUrl: () => '' } },
+        { provide: ChironApi, useValue: { getCatalogue, getSexe, getExerciceImageUrl: () => '' } },
       ],
     });
   });
@@ -61,6 +63,21 @@ describe('Catalogue', () => {
 
     const liens = [...element.querySelectorAll('a')].map((a) => a.getAttribute('href'));
     expect(liens).toEqual(['/exercice/1', '/exercice/2']);
+  });
+
+  it('range les tuiles et les filtres selon le sexe du profil', () => {
+    const premiereTuile = () => element.querySelector('ul button')?.textContent?.trim();
+    ouvrir();
+    expect(premiereTuile()).toBe('Pectoraux');
+
+    getSexe.mockReturnValue(of('FEMME'));
+    ouvrir();
+    expect(premiereTuile()).toBe('Fessiers');
+
+    element.querySelector<HTMLElement>('button[aria-label^="Filtrer les exercices"]')!.click();
+    TestBed.tick();
+    const muscle = document.querySelector<HTMLInputElement>('app-filtres-catalogue input');
+    expect(muscle?.value).toBe('FESSIERS');
   });
 
   it('se limite aux exercices de la salle, et revient à tous', () => {

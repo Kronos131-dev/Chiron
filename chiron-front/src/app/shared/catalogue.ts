@@ -1,4 +1,4 @@
-import { ExerciceCatalogue } from '../service/chiron-api';
+import { ExerciceCatalogue, Sexe } from '../service/chiron-api';
 import { Fiche, rechercher } from '../util/recherche';
 import { estUnMuscle } from './statue';
 
@@ -20,6 +20,15 @@ export const GROUPES = [
   'ABDUCTEURS',
   'CARDIO',
 ] as const;
+
+const BAS_DU_CORPS: readonly string[] = [
+  'FESSIERS',
+  'QUADRICEPS',
+  'ISCHIO_JAMBIERS',
+  'ADDUCTEURS',
+  'ABDUCTEURS',
+  'MOLLETS',
+];
 
 export const MATERIELS = [
   'BARRE',
@@ -76,6 +85,11 @@ export const AUCUN_FILTRE: Filtres = {
 };
 
 const VARIANTES_MAX = 8;
+
+export function groupesPour(sexe: Sexe | null): readonly string[] {
+  if (sexe !== 'FEMME') return GROUPES;
+  return [...BAS_DU_CORPS, ...GROUPES.filter((groupe) => !BAS_DU_CORPS.includes(groupe))];
+}
 
 export function nombreDeFiltres({ muscles, materiels, mouvements, niveaux }: Filtres): number {
   return muscles.length + materiels.length + mouvements.length + niveaux.length;

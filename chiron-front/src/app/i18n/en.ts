@@ -1973,6 +1973,8 @@ export const en: Record<string, string> = {
   'nouveautes.titre': "What's new",
   'nouveautes.version': 'Version {{version}}',
   'nouveautes.depuis': '· everything new since {{version}}',
+  'nouveautes.basDuCorps.titre': 'Lower body first',
+  'nouveautes.basDuCorps.aide': 'Are you a woman? The exercise search now starts with glutes.',
   'nouveautes.seanceEssai.titre': 'A session to get started',
   'nouveautes.seanceEssai.aide': 'Empty journal? “Full body test” is waiting in Programmes.',
   'nouveautes.choixStatue.titre': 'Atalanta steps in',

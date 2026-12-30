@@ -5,6 +5,7 @@ import {
   phosphorCamera,
   phosphorChatCircleText,
   phosphorDeviceMobile,
+  phosphorMagnifyingGlass,
   phosphorPersonArmsSpread,
   phosphorPlay,
   phosphorUserSwitch,
@@ -26,6 +27,10 @@ export interface NouveautesManquees extends Nouveautes {
 }
 
 export const NOUVEAUTES: Nouveautes[] = [
+  {
+    version: '2.8.0',
+    points: [{ cle: 'basDuCorps', icone: phosphorMagnifyingGlass }],
+  },
   {
     version: '2.7.0',
     points: [{ cle: 'seanceEssai', icone: phosphorBarbell }],

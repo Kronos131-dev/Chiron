@@ -3,9 +3,11 @@ import { ExerciceCatalogue } from '../service/chiron-api';
 import { indexer } from '../util/recherche';
 import {
   AUCUN_FILTRE,
+  GROUPES,
   basculer,
   estVide,
   filtrer,
+  groupesPour,
   imageDuMuscle,
   nombreDeFiltres,
   variantes,
@@ -41,6 +43,27 @@ const FICHES = TOUS.map((e) => indexer(e, [e.nomFr!], e.alias));
 const ids = (exercices: ExerciceCatalogue[]) => exercices.map(({ id }) => id);
 
 describe('catalogue', () => {
+  it('montre le bas du corps en premier aux femmes, sans perdre un muscle', () => {
+    const groupes = groupesPour('FEMME');
+
+    expect(groupes.slice(0, 7)).toEqual([
+      'FESSIERS',
+      'QUADRICEPS',
+      'ISCHIO_JAMBIERS',
+      'ADDUCTEURS',
+      'ABDUCTEURS',
+      'MOLLETS',
+      'PECTORAUX',
+    ]);
+    expect([...groupes].sort()).toEqual([...GROUPES].sort());
+  });
+
+  it("garde l'ordre habituel pour les autres athlètes", () => {
+    expect(groupesPour('HOMME')).toEqual(GROUPES);
+    expect(groupesPour('AUTRE')).toEqual(GROUPES);
+    expect(groupesPour(null)).toEqual(GROUPES);
+  });
+
   it('cumule les filtres de familles différentes et additionne ceux de la même', () => {
     const filtres = { ...AUCUN_FILTRE, muscles: ['PECTORAUX'], materiels: ['HALTERES', 'BARRE'] };
 

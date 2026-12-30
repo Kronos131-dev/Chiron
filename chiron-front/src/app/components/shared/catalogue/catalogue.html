@@ -84,7 +84,7 @@
   }
   <h2 class="sr-only">{{ 'catalogue.parMuscle' | t }}</h2>
   <ul class="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:gap-3">
-    @for (groupe of groupes; track groupe) {
+    @for (groupe of ordre.groupes(); track groupe) {
       <li>
         <button
           type="button"

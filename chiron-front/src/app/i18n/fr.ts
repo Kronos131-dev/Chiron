@@ -1990,6 +1990,9 @@ export const fr: Record<string, string> = {
   'nouveautes.titre': 'Quoi de neuf',
   'nouveautes.version': 'Version {{version}}',
   'nouveautes.depuis': '· tout ce qui a changé depuis la {{version}}',
+  'nouveautes.basDuCorps.titre': "Le bas du corps d'abord",
+  'nouveautes.basDuCorps.aide':
+    "Tu es une femme ? La recherche d'exercices commence par les fessiers.",
   'nouveautes.seanceEssai.titre': 'Une séance pour commencer',
   'nouveautes.seanceEssai.aide': "Journal vide ? « Full body test » t'attend dans Programmes.",
   'nouveautes.choixStatue.titre': 'Atalante entre en scène',
