@@ -16,7 +16,11 @@ const UNE_POSE_SUR = 6;
 const MACHINES = [
   ['rowingMachine', 'poitrine'],
   ['rowingHautMachine', 'poitrine'],
+  ['rowingBasMachine', 'poitrine'],
+  ['rowingYatesMachine', 'poitrine'],
+  ['rowingLargeMachine', 'poitrine'],
   ['oiseauMachine', 'poitrine'],
+  ['tirageMachineAdosse', 'dos'],
   ['pulloverMachine', 'dos'],
 ] as const;
 

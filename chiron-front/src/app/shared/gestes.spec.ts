@@ -103,6 +103,21 @@ describe('demonstrationDe', () => {
     expect(enBarreLibre.map(({ nomEn }) => nomEn)).toEqual([]);
   });
 
+  it('montre chaque machine de dos avec son propre trajet', () => {
+    const geste = (nomEn: string) => demontrer(nomEn, 'MACHINE', 'TIRAGE');
+
+    expect(geste('Iso-Lateral Front Lat Pulldown')?.geste).toBe('tirageMachineDevant');
+    expect(geste('Lever Lateral Wide Pulldown')?.geste).toBe('tirageMachineLarge');
+    expect(geste('Machine Vertical Traction')?.geste).toBe('tirageMachineAdosse');
+    expect(geste('Iso-Lateral Low Row')?.geste).toBe('rowingBasMachine');
+    expect(geste('Leverage High Row')?.geste).toBe('rowingHautMachine');
+    expect(geste('Iso-Lateral D.Y. Row')?.geste).toBe('rowingYatesMachine');
+    expect(geste('Machine Wide-Grip Row')).toEqual({
+      geste: 'rowingLargeMachine',
+      charge: 'levier',
+    });
+  });
+
   it("ne montre pas un geste avec un matériel qu'il ne connaît pas", () => {
     expect(demontrer('Plank', 'SANGLES')).toBeNull();
   });

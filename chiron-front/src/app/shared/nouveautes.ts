@@ -8,6 +8,7 @@ import {
   phosphorMagnifyingGlass,
   phosphorPersonArmsSpread,
   phosphorPlay,
+  phosphorTag,
   phosphorUserSwitch,
   phosphorVideoCamera,
 } from '@ng-icons/phosphor-icons/regular';
@@ -27,6 +28,13 @@ export interface NouveautesManquees extends Nouveautes {
 }
 
 export const NOUVEAUTES: Nouveautes[] = [
+  {
+    version: '2.9.0',
+    points: [
+      { cle: 'machinesDeDos', icone: phosphorBarbell },
+      { cle: 'nomDeLaMachine', icone: phosphorTag },
+    ],
+  },
   {
     version: '2.8.0',
     points: [{ cle: 'basDuCorps', icone: phosphorMagnifyingGlass }],

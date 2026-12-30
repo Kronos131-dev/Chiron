@@ -21,7 +21,7 @@ import {
 import { Appui, estUnAppui, RAYON_DE_LA_BARRE } from './contours';
 import { HAUTEUR_DE_LA_SELLERIE } from './coussin';
 import { Attache, Attelage, Charge, Decor, Geste, Leviers, Lieu, Porte } from './geste';
-import { Cote, CorpsPose, Squelette, Triplet } from './pose';
+import { Bras, Cote, CorpsPose, Squelette, Triplet } from './pose';
 
 const A_PORTEE_DU_CORPS = 1.9;
 const HAUT = new Vector3(0, 1, 0);
@@ -125,6 +125,14 @@ export function ligneDeLaBarre({
   const { position, rotation } = os.get('thorax')!;
   const creux = CREUX_DES_CLAVICULES.clone().applyQuaternion(rotation).add(position);
   return { milieu: milieu.lerp(creux, epaulee), axe };
+}
+
+// WHY: sur une machine à deux leviers, celui que la main libre ne tient pas attend à sa butée, là où la
+// répétition commence. Il ne suit pas une main posée sur la cuisse.
+function poigneeAuRepos({ main, prise }: Bras, signe: number) {
+  if (!main || !prise) return null;
+  const deSonCote = ([x, y, z]: Triplet) => new Vector3(x * signe, y, z);
+  return { prise: deSonCote(main), axe: deSonCote(prise).normalize() };
 }
 
 const angleAutourDeX = ({ x, w }: Quaternion) => 2 * Math.atan2(x, w);
@@ -673,7 +681,7 @@ export class Agres {
       return;
     }
     if (charge === 'levier' && geste.pivot) {
-      if (geste.leviers) this.articulerDeCote(geste.pivot, geste.leviers);
+      if (geste.leviers) this.articulerDeCote(geste.pivot, geste.leviers, geste.cles[0].pose.bras);
       else this.articuler(geste.pivot);
       return;
     }
@@ -922,9 +930,9 @@ export class Agres {
 
   // WHY: sur une vraie machine, le bras tourne à côté du corps et seule la poignée rentre vers la main.
   // Un bras tiré droit du pivot à la main passerait au travers de l'avant-bras.
-  private articulerDeCote([x, y, z]: Triplet, { forme, colonne }: Leviers): void {
+  private articulerDeCote([x, y, z]: Triplet, { forme, colonne }: Leviers, auRepos: Bras): void {
     if (forme === 'laterale') this.articulerAuxCoudes([x, y, z]);
-    else this.articulerJusquAuxMains([x, y, z], forme, colonne === undefined);
+    else this.articulerJusquAuxMains([x, y, z], forme, colonne === undefined, auRepos);
     if (colonne === undefined) return;
     this.tige(0.024, this.matieres.fonte)(new Vector3(-x, y, z), new Vector3(x, y, z));
     this.tige(0.024, this.matieres.fonte)(new Vector3(0, y, z), new Vector3(0, y, colonne));
@@ -935,9 +943,11 @@ export class Agres {
     [x, y, z]: Triplet,
     forme: 'sagittal' | 'potence',
     surMontants: boolean,
+    auRepos: Bras,
   ): void {
     for (const cote of COTES) {
       const signe = cote === 'G' ? 1 : -1;
+      const lache = poigneeAuRepos(auRepos, signe);
       const pivot = new Vector3(x * signe, y, z);
       const bras = this.tige(0.022, this.matieres.fonte);
       const renvoi = this.tige(0.022, this.matieres.fonte);
@@ -949,7 +959,7 @@ export class Agres {
         this.tige(0.03, this.matieres.fonte)(pivot, pivot.clone().setY(0));
       }
       this.suivis.push(({ mains }) => {
-        const { prise, axe: pouce } = mains[cote];
+        const { prise, axe: pouce } = mains[cote].tient ? mains[cote] : (lache ?? mains[cote]);
         const demi = pouce.clone().multiplyScalar(DEMI_POIGNEE);
         if (forme === 'potence') {
           if (demi.y < 0) demi.negate();

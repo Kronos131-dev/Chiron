@@ -72,6 +72,21 @@ const CONCEPT2_RAMEUR = 'https://www.concept2.com/technique';
 const CONCEPT2_SKI = 'https://www.concept2.com/training/skierg-technique';
 const CROSSFIT_CINDY = 'https://www.crossfit.com/cindy';
 
+const EXRX_TIRAGE_AUX_LEVIERS =
+  'https://exrx.net/WeightExercises/LatissimusDorsi/LVFrontPulldownPL';
+const HAMMER_TIRAGE_DEVANT =
+  'https://www.lifefitness.com/en-eu/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-front-lat-pulldown';
+const HAMMER_ROWING_BAS =
+  'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-low-row';
+const HAMMER_DY =
+  'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-d-y-row';
+const NIKOS_DY = 'https://nikostrainer.com/exercises/hammer-strength-iso-lateral-d-y-row/';
+const STRONGER_ROWING_BAS = 'https://www.strongermobileapp.com/exercises/iso-lateral-low-row';
+const TECHNOGYM_TRACTION =
+  'https://www.technogym.com/en-GB/product/selection-700-vertical-traction_MNGC.html';
+const INTERVAL_TRACTION = 'https://www.interval.fr/machine/vertical-traction/';
+const SPODI_ROWING_LARGE = 'https://spodi.ru/en/exercises/wide-grip-chest-supported-machine-row';
+
 const BANC: Repere[] = ['bassin', 'tete', 'pied'];
 const TOUT_LE_CORPS: Repere[] = ['bassin', 'epaule', 'tete', 'pied'];
 
@@ -379,6 +394,62 @@ export const REFERENCES = {
     immobile: BANC,
     amplitude: { coude: [5, 114] },
     sources: [ACE_ROWING, FENWICK],
+    choix: 'Les machines varient d’une marque à l’autre.',
+  },
+  tirageMachineDevant: {
+    exercices: ['Iso-Lateral Front Lat Pulldown', 'Machine Lat Pulldown'],
+    depart: 'Assis face à la machine, cuisses sous les boudins, bras tendus vers le haut.',
+    trajet: 'Les coudes descendent devant puis le long du buste, poignées à hauteur de clavicules.',
+    prise: 'Pronation, un peu plus large que les épaules.',
+    erreur: 'Se pencher en arrière pour finir la traction.',
+    immobile: ['bassin', 'pied'],
+    amplitude: { coude: [5, 118], bras: [13, 140] },
+    sources: [EXRX_TIRAGE_AUX_LEVIERS, HAMMER_TIRAGE_DEVANT, ANDERSEN],
+    choix: 'Les machines varient d’une marque à l’autre.',
+  },
+  tirageMachineAdosse: {
+    exercices: ['Machine Vertical Traction'],
+    depart: 'Assis dos contre le dossier, bras tendus vers les poignées au-dessus de la tête.',
+    trajet: 'Les coudes descendent sur les côtés jusqu’aux flancs, poignées à hauteur d’épaules.',
+    prise: 'Pronation large ; certaines machines offrent aussi une prise neutre.',
+    erreur: 'Décoller le dos du dossier.',
+    immobile: BANC,
+    amplitude: { coude: [5, 127], bras: [12, 148] },
+    sources: [TECHNOGYM_TRACTION, INTERVAL_TRACTION, LUSK],
+    choix: 'Les machines varient d’une marque à l’autre.',
+  },
+  rowingBasMachine: {
+    exercices: ['Iso-Lateral Low Row'],
+    depart: 'Assis, poitrine contre le coussin, bras tendus vers le bas et l’avant.',
+    trajet: 'Les coudes remontent le long du corps, poignées vers le bas des côtes.',
+    prise: 'Neutre.',
+    erreur: 'Décoller la poitrine du coussin.',
+    immobile: BANC,
+    amplitude: { coude: [6, 118], bras: [2, 52] },
+    sources: [HAMMER_ROWING_BAS, STRONGER_ROWING_BAS, FENWICK],
+    choix: 'Les machines varient d’une marque à l’autre.',
+  },
+  rowingYatesMachine: {
+    exercices: ['Iso-Lateral D.Y. Row'],
+    depart: 'Assis, poitrine contre le coussin, bras tendus devant, paumes vers le haut.',
+    trajet: 'Les poignées descendent vers le nombril en arc, coudes serrés derrière le buste.',
+    prise: 'Supination.',
+    erreur: 'Finir le mouvement avec les biceps, coudes devant le buste.',
+    immobile: BANC,
+    amplitude: { coude: [5, 106], bras: [3, 72] },
+    sources: [HAMMER_DY, NIKOS_DY, FENWICK],
+    choix: 'Les machines varient d’une marque à l’autre.',
+  },
+  rowingLargeMachine: {
+    exercices: ['Machine Wide-Grip Row'],
+    depart:
+      'Assis, poitrine contre le coussin, bras tendus devant, mains plus larges que les épaules.',
+    trajet: 'Les coudes s’ouvrent et reculent presque à hauteur d’épaules.',
+    prise: 'Pronation.',
+    erreur: 'Décoller la poitrine du coussin ou hausser les épaules.',
+    immobile: BANC,
+    amplitude: { coude: [5, 119], bras: [70, 87] },
+    sources: [SPODI_ROWING_LARGE, ANDERSEN],
     choix: 'Les machines varient d’une marque à l’autre.',
   },
   rowingTBarAllonge: {

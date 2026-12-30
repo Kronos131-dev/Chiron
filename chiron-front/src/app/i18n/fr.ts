@@ -1990,6 +1990,12 @@ export const fr: Record<string, string> = {
   'nouveautes.titre': 'Quoi de neuf',
   'nouveautes.version': 'Version {{version}}',
   'nouveautes.depuis': '· tout ce qui a changé depuis la {{version}}',
+  'nouveautes.machinesDeDos.titre': 'Huit machines de dos en plus',
+  'nouveautes.machinesDeDos.aide':
+    'Rowing bas, D.Y. Row, traction verticale : ajoute-les à ta séance.',
+  'nouveautes.nomDeLaMachine.titre': "Cherche par l'étiquette",
+  'nouveautes.nomDeLaMachine.aide':
+    'Tape le nom écrit sur la machine, comme Hammer Strength ou Technogym.',
   'nouveautes.basDuCorps.titre': "Le bas du corps d'abord",
   'nouveautes.basDuCorps.aide':
     "Tu es une femme ? La recherche d'exercices commence par les fessiers.",

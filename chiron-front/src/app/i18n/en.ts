@@ -1973,6 +1973,12 @@ export const en: Record<string, string> = {
   'nouveautes.titre': "What's new",
   'nouveautes.version': 'Version {{version}}',
   'nouveautes.depuis': '· everything new since {{version}}',
+  'nouveautes.machinesDeDos.titre': 'Eight more back machines',
+  'nouveautes.machinesDeDos.aide':
+    'Low row, D.Y. row, vertical traction: add them to your session.',
+  'nouveautes.nomDeLaMachine.titre': 'Search by the label',
+  'nouveautes.nomDeLaMachine.aide':
+    'Type the name written on the machine, like Hammer Strength or Technogym.',
   'nouveautes.basDuCorps.titre': 'Lower body first',
   'nouveautes.basDuCorps.aide': 'Are you a woman? The exercise search now starts with glutes.',
   'nouveautes.seanceEssai.titre': 'A session to get started',
