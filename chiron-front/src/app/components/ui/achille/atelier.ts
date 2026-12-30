@@ -112,13 +112,14 @@ int coteTendu = position.x > 0. ? 16 : 0;
 float tension = forces.x * forces.x * tensions[coteTendu + int(muscles.x + .5)] + forces.y * forces.y * tensions[coteTendu + int(muscles.y + .5)];
 transformed = lieuVivant + objectNormal * tension * smoothstep(0., .03, abs(position.x));`;
 
-// WHY: hanche pliée, la peau du bassin déborde à travers l'étoffe. L'étoffe passe devant : seule sa
-// profondeur avance.
+// WHY: hanche pliée, la peau du bassin déborde à travers l'étoffe. L'étoffe passe devant, surtout
+// à la taille où la cuisse la soulève : seule sa profondeur avance.
 const PORTER_L_ETOFFE_DEVANT = `
 bool pagne = matiere > .5 && matiere < 2.5 && abs(position.x) < .25 && position.y < 1.02;
+float avance = pagne ? mix(0.022, 0.05, smoothstep(.82, .89, position.y)) : 0.;
 #include <project_vertex>
 if (pagne) {
-  vec4 avancee = projectionMatrix * vec4(mvPosition.xyz * (1. - 0.022 / length(mvPosition.xyz)), 1.);
+  vec4 avancee = projectionMatrix * vec4(mvPosition.xyz * (1. - avance / length(mvPosition.xyz)), 1.);
   gl_Position.z = avancee.z / avancee.w * gl_Position.w;
 }`;
 
@@ -360,6 +361,7 @@ export class Atelier {
       geste,
       charge,
       this.matieresDesAgres,
+      this.squelette,
       this.disques,
       auPlusBas < RAYON_DU_DISQUE_AU_SOL,
       auPlusBas,

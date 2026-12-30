@@ -606,7 +606,7 @@ export const HALTEROPHILIE_VARIANTES = differer({
     porte: 'mains',
     azimut: 42,
     cles: repeter(
-      auFilDesJambes(80, JAMBES_ECARTEES, { ecart: 0.2, devant: [0.12, 0.13, 0.13] }),
+      auFilDesJambes(80, JAMBES_ECARTEES, { ecart: 0.17, devant: [0.12, 0.13, 0.13] }),
       EN_DESCENDANT_D_ABORD,
     ),
   }),

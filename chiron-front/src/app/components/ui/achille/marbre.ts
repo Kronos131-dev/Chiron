@@ -13,10 +13,7 @@ vec3 pierre = vec3(.815, .762, .690);
 if (piece == 1) pierre = vec3(.885, .855, .800);
 if (piece == 3) pierre = mix(vec3(.610, .502, .381), vec3(.150, .100, .066), vTeinte);
 if (piece == 5) pierre = vec3(.850, .815, .760);
-float short_ = chair && abs(vAuRepos.x) < .30 ? smoothstep(.7900, .7920, vAuRepos.y) * (1. - smoothstep(.950, .952, vAuRepos.y)) : 0.;
-float ourlet = chair && abs(vAuRepos.x) < .30 ? smoothstep(.7900, .7920, vAuRepos.y) * (1. - smoothstep(.7960, .7980, vAuRepos.y)) : 0.;
-pierre = mix(pierre, vec3(.700, .628, .528), short_);
-pierre = mix(pierre, vec3(.560, .470, .350), ourlet);
+if (piece == 6) pierre = vec3(.040, .031, .026);
 if (chair) pierre = mix(pierre, vec3(.694, .539, .434), vTeinte);
 if (piece == 5) pierre = mix(mix(pierre, vec3(.300, .215, .135), smoothstep(.2, .5, vTeinte)), vec3(.045, .032, .024), smoothstep(.6, .95, vTeinte));
 pierre *= mix(vec3(.90, .895, .90), vec3(1.), smoothstep(0., .035, veine) * .55 + .45);
@@ -26,7 +23,7 @@ or_ *= mix(vec3(.16, .12, .10), vec3(1.06), clamp(smoothstep(.12, .95, creux) * 
 diffuseColor.rgb = dorure ? or_ : pierre;`;
 
 const RUGOSITE = `
-float roughnessFactor = chair ? mix(.42, .80, short_) : piece == 1 ? .62 : piece == 2 ? .30 : piece == 3 ? .50 : piece == 4 ? .42 : .14;`;
+float roughnessFactor = chair ? .42 : piece == 1 ? .62 : piece == 2 ? .30 : piece == 3 ? .50 : piece == 4 ? .42 : piece == 5 ? .14 : .82;`;
 
 const DORER = `
 float metalnessFactor = dorure ? 1. : 0.;`;
@@ -40,7 +37,7 @@ reflectedLight.directDiffuse *= mix(vec3(1.), rebond, .45);`;
 
 const ROUGEOYER = `
 #include <emissivemap_fragment>
-float incandescence = vChaleur * mix(.55, 1., creux) * (.66 + .3 * nuage) * (1. - short_);
+float incandescence = vChaleur * mix(.55, 1., creux) * (.66 + .3 * nuage);
 vec3 lueur = texture2D(metal, vec2(clamp(incandescence, .002, .998), .5)).rgb;
 diffuseColor.rgb *= 1. - .62 * smoothstep(.1, .6, incandescence);
 totalEmissiveRadiance += lueur * lueur * .62;`;

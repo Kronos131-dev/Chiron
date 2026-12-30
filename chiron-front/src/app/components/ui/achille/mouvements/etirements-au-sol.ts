@@ -62,11 +62,19 @@ const ramenerVersLEpaule = (part: number): Pose => {
   const genou = genouDe(hancheDe(pose), pose.jambe.cuisse!);
   return {
     ...pose,
-    bras: poserLaMain(pose, ajouter(genou, [0.03, -0.03, -0.06]), {
-      coude: [0, 0.4, -1],
-      paume: [0.55, 0.2, 0.8],
-      pouce: [0, 1, 0],
-    }),
+    bras: poserLaMain(
+      pose,
+      ajouter(genou, [
+        melanger(0.03, 0.06, part),
+        selon(part, -0.02, 0.06, 0.035, 0),
+        melanger(-0.06, -0.05, part),
+      ]),
+      {
+        coude: [0, 0.4, -1],
+        paume: [0.55, 0.2, 0.8],
+        pouce: [0, 1, 0],
+      },
+    ),
     brasDroit: TETE_SUR_LE_BRAS,
   };
 };

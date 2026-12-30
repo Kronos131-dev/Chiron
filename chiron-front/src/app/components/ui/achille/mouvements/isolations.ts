@@ -581,7 +581,7 @@ const coquillage: Chemin = (part) => ({
   roulis: 90,
   flanc: -17,
   oreille: 10,
-  bras: { main: [-0.34, 0.05, 0.3], coude: [0.3, 0.6, 0.6], paume: [-1, 0, 0.3] },
+  bras: MAIN_SUR_LA_HANCHE,
   brasDroit: TETE_SUR_LE_BRAS_AU_SOL,
   jambe: {
     cuisse: melangerLesAxes([0, -0.72, 0.72], [0.62, -0.7, 0.46], part),

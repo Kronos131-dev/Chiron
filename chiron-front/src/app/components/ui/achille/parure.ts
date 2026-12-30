@@ -1,7 +1,7 @@
 import { Bone, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import type { Etoffe } from './corps';
 import type { CorpsPose, Cote, Squelette } from './pose';
-import { dresserLesVolumes, Obstacle, repousser } from './volumes';
+import { dresserLesVolumes, Obstacle, enfoncement, repousser } from './volumes';
 
 const PAS = 1 / 120;
 const PAS_MAXIMUM = 60;
@@ -19,9 +19,12 @@ interface Souplesse {
   plis: number;
   ecartement?: Etendue;
   suitLesCuisses?: boolean;
+  debattement?: number;
 }
 
-// WHY: une raideur est en inverse de seconde au carré : la pesanteur divisée par elle donne, en mètres,
+// WHY: tête en bas ou buste penché, un pan libre retomberait vers le buste et la jupe se retournerait. Son
+// débattement, en radians, le garde sur les hanches et les cuisses qu'il couvre.
+// Une raideur est en inverse de seconde au carré : la pesanteur divisée par elle donne, en mètres,
 // l'affaissement d'un maillon. L'élastique tient donc la base de la queue-de-cheval, et la pointe tombe.
 const SOUPLESSES: { quand: RegExp; souplesse: Souplesse }[] = [
   {
@@ -51,6 +54,7 @@ const SOUPLESSES: { quand: RegExp; souplesse: Souplesse }[] = [
       plis: 0.4,
       ecartement: [0.35, 2.1],
       suitLesCuisses: true,
+      debattement: 0.6,
     },
   },
 ];
@@ -66,9 +70,14 @@ interface Chaine {
   longueurs: number[];
   lieux: Vector3[];
   anciens: Vector3[];
+  tenues: Vector3[];
+  sorties: Vector3[];
   os: Bone[];
   versLeDehors: Vector3;
   parts: Record<Cote, number>;
+  pendLibre: number;
+  jeux: number[][];
+  serrage: number;
 }
 
 interface Repere {
@@ -83,10 +92,12 @@ interface Porteur extends Repere {
 const ecart = new Vector3();
 const voulu = new Vector3();
 const vitesse = new Vector3();
+const axe = new Vector3();
 const TOLERANCE_DE_LA_BARRE = 2.5;
 const COTES: Cote[] = ['G', 'D'];
-const ENTRE_LES_CUISSES = 0.07;
-const SUIVI = { fuite: 0.12, premierMaillon: 0.65 };
+const NEGLIGEABLE = 1e-6;
+const ENTRE_LES_CUISSES = 0.35;
+const SUIVI = { fuite: 0.12, premierMaillon: 0.65, entreLesCuisses: 0.35 };
 const penchee = new Quaternion();
 const vue = new Vector3();
 
@@ -98,6 +109,17 @@ function retenir(point: Vector3, { point: barre, versLeDehors }: Barriere): void
   const trop = depasse - TOLERANCE_DE_LA_BARRE * loin * loin;
   if (trop > 0 && loin < 0.12) point.addScaledVector(versLeDehors, -trop);
 }
+
+function brider(maillon: Vector3, tenue: Vector3, debattement: number): void {
+  const angle = maillon.angleTo(tenue);
+  if (angle <= debattement) return;
+  axe.crossVectors(maillon, tenue);
+  if (axe.lengthSq() < NEGLIGEABLE ** 2) return;
+  maillon.applyAxisAngle(axe.normalize(), angle - debattement);
+}
+
+const epaisseurAuMaillon = ({ epaisseurs: [racine, pointe] }: Souplesse, part: number): number =>
+  MathUtils.lerp(racine, pointe, part);
 
 function ecarter(a: Vector3, b: Vector3, auRepos: number, [serre, ouvert]: Etendue): void {
   ecart.copy(b).sub(a);
@@ -151,6 +173,7 @@ export class Parure {
       return brin;
     });
     this.attache = this.os[os.indexOf(ancre)];
+    const carrure = Math.max(...Object.values(chaines).map(([[x]]) => Math.abs(x)), NEGLIGEABLE);
     this.chaines = Object.entries(chaines).map(([nom, points]) => {
       const repos = points.map((point) => new Vector3(...point));
       return {
@@ -159,11 +182,17 @@ export class Parure {
         longueurs: repos.slice(1).map((point, i) => point.distanceTo(repos[i])),
         lieux: repos.map((point) => point.clone()),
         anciens: repos.map((point) => point.clone()),
+        tenues: repos.map(() => new Vector3()),
+        sorties: repos.map(() => new Vector3()),
         os: repos.slice(1).map((_, i) => this.os[os.indexOf(`${nom}${i}`)]),
         versLeDehors: repos[0].clone().sub(this.pivot).setY(0).normalize(),
-        parts: this.partager(repos[0].x),
+        parts: this.partager(repos[0].x / carrure),
+        pendLibre: 0,
+        jeux: repos.map(() => []),
+        serrage: 0,
       };
     });
+    this.releverLesJeux();
     const pivots = new Map(
       this.chaines.flatMap(({ os: brins, repos }) =>
         brins.map((brin, i) => [brin, repos[i]] as const),
@@ -172,6 +201,25 @@ export class Parure {
     this.inverses = this.os.map((brin) =>
       new Matrix4().makeTranslation((pivots.get(brin) ?? this.pivot).clone().negate()),
     );
+  }
+
+  // WHY: les volumes sont un peu plus gros que la chair pour qu'une cuisse pliée ne perce pas l'étoffe.
+  // Debout, ils gonfleraient la jupe : là où elle est cousue plus près du corps, ils s'effacent d'autant.
+  private releverLesJeux(): void {
+    const volumes = this.volumes.map(({ de, a, rayons }) => ({
+      de: new Vector3(...de),
+      a: new Vector3(...a),
+      rayons,
+    }));
+    for (const chaine of this.chaines) {
+      if (!chaine.souplesse.suitLesCuisses) continue;
+      const dernier = chaine.repos.length - 1;
+      chaine.jeux = chaine.repos.map((point, i) =>
+        volumes.map((volume) =>
+          enfoncement(point, volume, epaisseurAuMaillon(chaine.souplesse, i / dernier)),
+        ),
+      );
+    }
   }
 
   // WHY: une photo, ou la première image d'un geste, n'a pas de passé. On rejoue donc un peu du mouvement
@@ -222,8 +270,8 @@ export class Parure {
     this.placerLesOs(arrivee);
   }
 
-  private partager(x: number): Record<Cote, number> {
-    const gauche = MathUtils.smoothstep(x, -ENTRE_LES_CUISSES, ENTRE_LES_CUISSES);
+  private partager(ecartement: number): Record<Cote, number> {
+    const gauche = MathUtils.smoothstep(ecartement, -ENTRE_LES_CUISSES, ENTRE_LES_CUISSES);
     return { G: gauche, D: 1 - gauche };
   }
 
@@ -242,18 +290,40 @@ export class Parure {
   private orienter(
     { repos, souplesse, versLeDehors, parts }: Chaine,
     corps: Porteur,
-  ): Quaternion[] {
-    if (!souplesse.suitLesCuisses) return repos.map(() => corps.rotation);
+  ): { orientations: Quaternion[]; pendLibre: number } {
+    if (!souplesse.suitLesCuisses) {
+      return { orientations: repos.map(() => corps.rotation), pendLibre: 1 };
+    }
+    const pendLibre = 4 * parts.G * parts.D * this.ouverture(corps);
     const suivis = COTES.map((cote) =>
-      suiviDeLaCuisse(corps.cuisses[cote], corps.rotation, versLeDehors),
+      MathUtils.lerp(
+        suiviDeLaCuisse(corps.cuisses[cote], corps.rotation, versLeDehors),
+        SUIVI.entreLesCuisses,
+        pendLibre,
+      ),
     );
-    return repos.map((_, i) => {
+    const orientations = repos.map((_, i) => {
       const part = i === 1 ? SUIVI.premierMaillon : 1;
       const [gauche, droite] = COTES.map((cote, rang) =>
         corps.rotation.clone().slerp(corps.cuisses[cote], suivis[rang] * part),
       );
       return gauche.slerp(droite, parts.D);
     });
+    return { orientations, pendLibre };
+  }
+
+  // WHY: jambes ouvertes, le pan du milieu n'a plus de cuisse sous lui : il tombe entre les deux et ferme la
+  // jupe. Jambes serrées, il repose sur elles comme ses voisins.
+  private ouverture({ cuisses }: Porteur): number {
+    const [gauche, droite] = COTES.map((cote) =>
+      new Vector3(0, -1, 0).applyQuaternion(cuisses[cote]),
+    );
+    return MathUtils.smoothstep(gauche.angleTo(droite), 0.3, 0.8);
+  }
+
+  private serrer({ parts }: Chaine, { cuisses, rotation }: Porteur): number {
+    const pli = parts.G * cuisses.G.angleTo(rotation) + parts.D * cuisses.D.angleTo(rotation);
+    return MathUtils.smoothstep(pli, 0.4, 1.2);
   }
 
   private suivreLeCorps(point: Vector3, { position, rotation }: Repere, but: Vector3): Vector3 {
@@ -262,9 +332,11 @@ export class Parure {
 
   private balancer(corps: Porteur, obstacles: Obstacle[], barriere: Barriere | null): void {
     for (const chaine of this.chaines) {
-      const { souplesse, repos, lieux, anciens } = chaine;
+      const { souplesse, repos, lieux, anciens, tenues, sorties, versLeDehors } = chaine;
       const { raideurs, frottement } = souplesse;
-      const orientations = this.orienter(chaine, corps);
+      const { orientations, pendLibre } = this.orienter(chaine, corps);
+      chaine.pendLibre = pendLibre;
+      chaine.serrage = this.serrer(chaine, corps);
       this.suivreLeCorps(repos[0], corps, lieux[0]);
       for (let i = 1; i < lieux.length; i++) {
         vitesse
@@ -272,11 +344,12 @@ export class Parure {
           .sub(anciens[i])
           .multiplyScalar(1 - frottement);
         anciens[i].copy(lieux[i]);
-        voulu
+        tenues[i]
           .copy(repos[i])
           .sub(repos[i - 1])
-          .applyQuaternion(orientations[i])
-          .add(lieux[i - 1]);
+          .applyQuaternion(orientations[i]);
+        sorties[i].copy(versLeDehors).applyQuaternion(orientations[i]);
+        voulu.copy(tenues[i]).add(lieux[i - 1]);
         const raideur = raideurs[Math.min(i, raideurs.length) - 1];
         lieux[i].lerp(voulu, Math.min(1, raideur * PAS * PAS)).add(vitesse);
         lieux[i].y -= PESANTEUR * PAS * PAS;
@@ -284,16 +357,19 @@ export class Parure {
     }
     for (let reprise = 0; reprise < REPRISES; reprise++) {
       this.garderLesPansVoisins(reprise % 2 ? -1 : 1);
-      for (const { souplesse, lieux, longueurs } of this.chaines) {
-        const {
-          epaisseurs: [racine, pointe],
-          plis,
-        } = souplesse;
+      for (const chaine of this.chaines) {
+        const { souplesse, lieux, longueurs, tenues, sorties, pendLibre, jeux, serrage } = chaine;
+        const { plis, debattement } = souplesse;
         for (let i = 1; i < lieux.length; i++) {
-          const epaisseur = MathUtils.lerp(racine, pointe, i / (lieux.length - 1));
+          const epaisseur = epaisseurAuMaillon(souplesse, i / (lieux.length - 1));
           lieux[i].sub(lieux[i - 1]).clampLength(longueurs[i - 1] * plis, longueurs[i - 1]);
+          if (debattement) brider(lieux[i], tenues[i], debattement);
           lieux[i].add(lieux[i - 1]);
-          for (const obstacle of obstacles) repousser(lieux[i], obstacle, epaisseur);
+          const sortie = pendLibre < 0.5 ? sorties[i] : undefined;
+          obstacles.forEach((obstacle, rang) => {
+            const jeu = (jeux[i][rang] ?? 0) * (1 - serrage);
+            repousser(lieux[i], obstacle, epaisseur - jeu, sortie);
+          });
           if (barriere) retenir(lieux[i], barriere);
           lieux[i].y = Math.max(lieux[i].y, AU_DESSUS_DU_SOL + epaisseur);
         }

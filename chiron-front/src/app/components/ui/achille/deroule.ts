@@ -1,8 +1,12 @@
 import { Chaleurs } from '../../../shared/statue';
-import { mettreALaCarrure, mettreALaPortee } from './envergure';
+import { mettreAuContact } from './contact';
+import { mettreALaCarrure, mettreALaPortee, poserLaBarreSurLeCorps } from './envergure';
+import { satisfaireLExigence } from './exigences';
+import { tendreCommeLeModele } from './extension';
 import { Cle, Compte, Effort, Geste } from './geste';
 import { detaillerLesGrandsGestes } from './grands-gestes';
 import { Jalon, Pose, Squelette, parcourir } from './pose';
+import { leverDuSol } from './sol';
 
 const PAS_DU_PROFIL = 96;
 
@@ -109,25 +113,30 @@ function effortDe(cles: Cle[], rang: number): Effort {
   return duree > Math.max(...autres, 0) * COURSE_FREINEE ? 'excentrique' : 'concentrique';
 }
 
-export function harmoniserLeGeste(ecrit: Geste, squelette: Squelette): Geste {
-  const geste = mettreALaCarrure(ecrit, squelette);
-  const poses = geste.cles.flatMap(({ pose, par = [] }) => [
-    pose,
-    ...par.map((jalon) => jalon.pose),
-  ]);
-  const accordees = mettreALaPortee(squelette.harmoniser(poses), geste, squelette);
+const toutesLesPoses = ({ cles }: Geste): Pose[] =>
+  cles.flatMap(({ pose, par = [] }) => [pose, ...par.map((jalon) => jalon.pose)]);
+
+function avecLesPoses(geste: Geste, poses: Pose[]): Geste {
   let rang = 0;
-  return detaillerLesGrandsGestes(
-    {
-      ...geste,
-      cles: geste.cles.map((cle) => ({
-        ...cle,
-        pose: accordees[rang++],
-        ...(cle.par && { par: cle.par.map(({ part }) => ({ part, pose: accordees[rang++] })) }),
-      })),
-    },
-    squelette,
-  );
+  return {
+    ...geste,
+    cles: geste.cles.map((cle) => ({
+      ...cle,
+      pose: poses[rang++],
+      ...(cle.par && { par: cle.par.map(({ part }) => ({ part, pose: poses[rang++] })) }),
+    })),
+  };
+}
+
+export function harmoniserLeGeste(ecrit: Geste, squelette: Squelette): Geste {
+  const geste = poserLaBarreSurLeCorps(mettreALaCarrure(ecrit, squelette), squelette);
+  const harmonieuses = leverDuSol(squelette.harmoniser(toutesLesPoses(geste)), squelette);
+  const auContact = mettreAuContact(harmonieuses, geste, squelette);
+  const tendues = tendreCommeLeModele(auContact, toutesLesPoses(ecrit), geste, squelette);
+  const exactes = satisfaireLExigence(tendues, geste, squelette);
+  const accordees = mettreALaPortee(exactes, geste, squelette);
+  const detaille = detaillerLesGrandsGestes(avecLesPoses(geste, accordees), squelette);
+  return avecLesPoses(detaille, leverDuSol(toutesLesPoses(detaille), squelette));
 }
 
 // WHY: une manivelle qui boucle passe de 360 à 30 degrés, comme un corps qui fait le tour d'un cône.

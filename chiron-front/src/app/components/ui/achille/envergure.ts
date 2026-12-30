@@ -1,4 +1,5 @@
 import { MathUtils, Vector3 } from 'three';
+import { APPUIS_DU_MODELE, estUnAppui } from './contours';
 import type { Geste } from './geste';
 import type { Bras, CorpsPose, Cote, Pose, Squelette, Triplet } from './pose';
 
@@ -10,26 +11,38 @@ const REPRISES = 3;
 const PRESQUE_TENDU = 0.998;
 const DEBUT_DU_RACCOURCI = 0.7;
 const AU_DESSUS_DE_L_EPAULE = 0.3;
-const COTES: Cote[] = ['G', 'D'];
+const SUR_LA_BARRE = 0.12;
+export const COTES: Cote[] = ['G', 'D'];
 const DECORS_QUI_IMPOSENT_L_ECART = new Set(['tige', 'caisson', 'paralleles', 'volant', 'chariot']);
 
-interface Portee {
+export interface Portee {
   epaule: Vector3;
   but: Vector3;
   distance: number;
   permise: number;
 }
 
-const brasDe = ({ bras, brasDroit }: Pose, cote: Cote): Bras =>
+export const brasDe = ({ bras, brasDroit }: Pose, cote: Cote): Bras =>
   cote === 'D' ? (brasDroit ?? bras) : bras;
 const signeDe = (cote: Cote) => (cote === 'G' ? 1 : -1);
 const aUnPiedPose = ({ jambe, jambeDroite = jambe }: Pose) => !!jambe.pied || !!jambeDroite.pied;
 
-function remplacerLesBras(pose: Pose, refaire: (bras: Bras, cote: Cote) => Bras): Pose {
+export function remplacerLesBras(pose: Pose, refaire: (bras: Bras, cote: Cote) => Bras): Pose {
   return {
     ...pose,
     bras: refaire(pose.bras, 'G'),
     ...(pose.brasDroit && { brasDroit: refaire(pose.brasDroit, 'D') }),
+  };
+}
+
+function ajusterLesPoses(geste: Geste, ajuster: (pose: Pose) => Pose): Geste {
+  return {
+    ...geste,
+    cles: geste.cles.map((cle) => ({
+      ...cle,
+      pose: ajuster(cle.pose),
+      ...(cle.par && { par: cle.par.map(({ part, pose }) => ({ part, pose: ajuster(pose) })) }),
+    })),
   };
 }
 
@@ -70,18 +83,39 @@ export function mettreALaCarrure(geste: Geste, squelette: Squelette): Geste {
   if (retrait < RETRAIT_NEGLIGEABLE || imposeLEcart(geste) || poses.some(toucheUnPied)) {
     return geste;
   }
-  const ajuster = (pose: Pose) => remplacerLesBras(pose, resserrer(retrait));
-  return {
-    ...geste,
-    cles: geste.cles.map((cle) => ({
-      ...cle,
-      pose: ajuster(cle.pose),
-      ...(cle.par && { par: cle.par.map(({ part, pose }) => ({ part, pose: ajuster(pose) })) }),
-    })),
-  };
+  return ajusterLesPoses(geste, (pose) => remplacerLesBras(pose, resserrer(retrait)));
 }
 
-function mesurer(squelette: Squelette, posee: CorpsPose, bras: Bras, cote: Cote): Portee | null {
+// WHY: la barre portée par le corps se pose sur le relief de chaque statue. Les mains qui la tiennent se
+// déplacent d'autant : sans elles, la barre toucherait le dos mais sortirait des poings.
+export function poserLaBarreSurLeCorps(geste: Geste, squelette: Squelette): Geste {
+  const { porte } = geste;
+  if (!estUnAppui(porte)) return geste;
+  const [hautDuModele, devantDuModele] = APPUIS_DU_MODELE[porte];
+  return ajusterLesPoses(geste, (pose) => {
+    const posee = squelette.poser(pose);
+    const { position, rotation } = posee.os.get('thorax')!;
+    const { y: haut, z: devant } = squelette
+      .barrePortee(porte, posee)
+      .sub(position)
+      .applyQuaternion(rotation.clone().invert())
+      .add(squelette.pivot('thorax'));
+    return remplacerLesBras(pose, (bras) => {
+      const { main, avecLeBuste, avecLaTete } = bras;
+      if (!main || !avecLeBuste || avecLaTete) return bras;
+      const [x, y, z] = main;
+      if (Math.hypot(y - hautDuModele, z - devantDuModele) > SUR_LA_BARRE) return bras;
+      return { ...bras, main: [x, y + haut - hautDuModele, z + devant - devantDuModele] };
+    });
+  });
+}
+
+export function mesurer(
+  squelette: Squelette,
+  posee: CorpsPose,
+  bras: Bras,
+  cote: Cote,
+): Portee | null {
   if (!bras.main || bras.avecLaTete) return null;
   const but = new Vector3(...bras.main);
   but.x *= signeDe(cote);
@@ -116,7 +150,7 @@ function hisserLeCorps(pose: Pose, squelette: Squelette): Pose {
   return hisse;
 }
 
-function rapprocher({ epaule, but, distance }: Portee, voulue: number): Vector3 {
+export function rapprocher({ epaule, but, distance }: Portee, voulue: number): Vector3 {
   const { x, y, z } = but.clone().sub(epaule);
   const facteur = Math.sqrt(
     Math.max(0, voulue ** 2 - x ** 2) / Math.max(1e-6, distance ** 2 - x ** 2),
@@ -125,7 +159,7 @@ function rapprocher({ epaule, but, distance }: Portee, voulue: number): Vector3 
   return new Vector3(x, y * facteur, z * facteur).add(epaule);
 }
 
-function ecrire(
+export function ecrire(
   squelette: Squelette,
   posee: CorpsPose,
   bras: Bras,

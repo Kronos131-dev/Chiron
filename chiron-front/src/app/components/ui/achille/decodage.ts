@@ -2,6 +2,7 @@ import type { Muscle } from '../../../shared/statue';
 import type { Chair, Noyaux } from './chair';
 import type { Triplet } from './pose';
 import { Moitie, OsDuPied, mettreUneSemelle, solidifierLePied } from './semelle';
+import type { Contours } from './contours';
 import type { Volume } from './volumes';
 
 const PAS_DE_LA_MAIN = 100_000;
@@ -46,6 +47,7 @@ interface EnTete {
   pli: Triplet;
   sol: number;
   volumes?: Volume[];
+  contours?: Contours;
   piedEntier?: boolean;
   parures: Record<string, CoupeRangee>;
   chair: Pick<Chair, 'composantes' | 'amplitudes' | 'pentes'> & { haut: Noyaux; bas: Noyaux };
@@ -86,6 +88,7 @@ export interface CorpsDecode {
   pli: Triplet;
   sol: number;
   volumes?: Volume[];
+  contours?: Contours;
   chair: Chair;
 }
 
@@ -283,7 +286,7 @@ export function decoderLeFichier(fichier: ArrayBuffer): CorpsDecode {
     faces: lire('mainFaces').slice() as Uint16Array,
   };
 
-  const { muscles, reperes, pli, sol, volumes } = enTete;
+  const { muscles, reperes, pli, sol, volumes, contours } = enTete;
   return {
     peau,
     main,
@@ -294,6 +297,7 @@ export function decoderLeFichier(fichier: ArrayBuffer): CorpsDecode {
     pli,
     sol,
     volumes,
+    contours,
     chair: {
       ...enTete.chair,
       sommets,

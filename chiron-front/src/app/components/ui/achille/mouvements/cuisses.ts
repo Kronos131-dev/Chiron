@@ -41,6 +41,8 @@ import {
   enBulgare,
   monterSurLaMarche,
   piedArriere,
+  MAINS_SUR_LA_BARRE_AUX_HANCHES,
+  MAINS_SUR_L_HALTERE_AUX_HANCHES,
   pousserLaCharge,
   presse,
   squat,
@@ -811,17 +813,18 @@ export const CUISSES = differer({
     porte: 'hanches',
     azimut: 70,
     cles: repeter(
-      pont(() => ({ bras: surLeBuste([0.36, 1.0, 0.16], [1, 0.2, -0.6]) })),
+      pont(() => ({ bras: MAINS_SUR_LA_BARRE_AUX_HANCHES })),
       TENIR_LE_PONT,
     ),
   }),
   hipThrustUneJambe: () => ({
-    porte: 'mains',
+    porte: 'hanches',
     azimut: 72,
     decor: [BANC_DES_OMOPLATES],
     cles: repeter(
       (part) => ({
         ...pousserLaCharge(part),
+        bras: MAINS_SUR_L_HALTERE_AUX_HANCHES,
         jambeDroite: {
           cuisse: [0.05, selon(part, 0.95, 0.75), 0.7],
           tibia: [0, -0.5, 1],

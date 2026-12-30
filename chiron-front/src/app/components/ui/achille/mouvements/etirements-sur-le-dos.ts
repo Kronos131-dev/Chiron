@@ -50,13 +50,13 @@ const leverALaSangle = (part: number): Pose => {
 
 const AUTOUR_DE_LA_CUISSE = (cuisse: Triplet): Omit<Bras, 'main'> => ({
   coude: [1, -0.5, 0.1],
-  paume: [-0.75, -0.15, 0.6],
+  paume: [-0.5, -0.1, 0.85],
   pouce: cuisse,
 });
 const tenirLaCuisse = (
   pose: Omit<Pose, 'bras'>,
   cuisse: Triplet,
-  { hanche = hancheDe(pose), haut = 0.27, ecart = 0.095 } = {},
+  { hanche = hancheDe(pose), haut = 0.27, ecart = 0.155 } = {},
 ): Pose => ({
   ...pose,
   ...aDeuxMains(pose, ajouter(hanche, cuisse, haut), ecart, AUTOUR_DE_LA_CUISSE(cuisse)),
@@ -182,7 +182,7 @@ const chevilleSurLeGenou = (part: number): Pose => {
       ),
     },
     cuisse,
-    { hanche: hancheDe(pose, -1), haut: 0.2 },
+    { hanche: hancheDe(pose, -1), haut: 0.235 },
   );
 };
 
@@ -217,7 +217,7 @@ const genouEnTravers = (part: number, bascule = melanger(0, 52, part)): Omit<Pos
   });
 const guiderLeGenou = (part: number): Pose => {
   const pose = genouEnTravers(part);
-  const surLaCuisse = ajouter(genouDe(hancheDe(pose), pose.jambe.cuisse!), [0.09, 0.09, -0.02]);
+  const surLaCuisse = ajouter(genouDe(hancheDe(pose), pose.jambe.cuisse!), [0.09, 0.145, -0.02]);
   const main = melangerLesAxes([-0.02, 0.36, -0.06], surLaCuisse, part);
   return {
     ...pose,
@@ -259,7 +259,7 @@ const deuxGenouxALaPoitrine = (part: number): Pose => {
   });
   return {
     ...pose,
-    bras: poserLaMain(pose, ajouter(hancheDe(pose), enElevation(angle, 0.55), 0.23), {
+    bras: poserLaMain(pose, ajouter(hancheDe(pose), enElevation(angle, 0.62), 0.26), {
       ...AUTOUR_DE_LA_CUISSE(enElevation(angle)),
       coude: [1, -0.6, 0.2],
     }),

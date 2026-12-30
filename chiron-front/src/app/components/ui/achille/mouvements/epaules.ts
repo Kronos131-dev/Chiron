@@ -113,7 +113,7 @@ function derriereLaNuque(part: number): Pose {
     haussement: selon(part, 0, 3, 12),
     omoplates: melanger(12, 4, part),
   };
-  const [basY, basZ] = surLeThorax(pose, [0.33, -0.105]);
+  const [basY, basZ] = surLeThorax(pose, [0.265, -0.105]);
   const enHaut = lEpaule({ ...pose, haussement: 12 }, BRAS_AU_ZENITH);
   const main: Triplet = [
     0.47,

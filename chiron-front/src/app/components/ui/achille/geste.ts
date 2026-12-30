@@ -1,3 +1,4 @@
+import type { Jalon } from './contours';
 import { Chaleurs } from '../../../shared/statue';
 import { Pose, Triplet } from './pose';
 
@@ -31,6 +32,20 @@ export type Porte =
   | 'entre'
   | 'cheville'
   | 'chevilles';
+
+// WHY: une répétition n'est valide que si la barre touche là où elle doit : le bas des pectoraux au
+// développé couché, la nuque au tirage nuque. Le geste nomme l'endroit, chaque statue y mène sa barre.
+export type Contact = Jalon | 'nuque';
+
+// WHY: quand l'appui ne bouge pas, c'est le corps qui doit arriver : le menton passe la barre fixe, la
+// poitrine descend au ras du sol, la barre d'un soulevé longe les jambes.
+export type Exigence =
+  | { type: 'mentonAuDessus'; marge: number }
+  | { type: 'poitrineAuSol'; garde: number }
+  | { type: 'teteAuSol'; garde: number }
+  | { type: 'poitrineAuxMains'; garde: number }
+  | { type: 'corpsALaBarre'; endroit: Contact }
+  | { type: 'barreAuxJambes' };
 
 export interface Attache {
   os: string;
@@ -116,6 +131,8 @@ export interface Geste {
   cles: Cle[];
   continu?: boolean;
   porte?: Porte;
+  contact?: Contact;
+  exigence?: Exigence;
   ancre?: Triplet;
   ancreUnique?: boolean;
   sansColonne?: boolean;

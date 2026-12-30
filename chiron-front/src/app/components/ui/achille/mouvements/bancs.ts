@@ -262,7 +262,7 @@ const HALTERES: Developpe = {
 };
 
 export const BANCS = differer({
-  developpeCouche: () => surLeBancAvec({ pont: PONT_DE_FORCE }, {}, TEMPO_DE_FORCE),
+  developpeCouche: () => surLeBancAvec({ pont: PONT_DE_FORCE, arrivee: 0.03 }, {}, TEMPO_DE_FORCE),
   developpeCoucheLarge: () =>
     surLeBancAvec({ pont: PONT_DE_FORCE, ecart: 0.5, touche: [0.02, 0.206] }, {}, TEMPO_DE_FORCE),
   developpeCoucheSerre: () =>
@@ -304,7 +304,7 @@ export const BANCS = differer({
     ),
   developpeInclineGuide: () =>
     surLeBancAvec(
-      { dossier: INCLINE, pont: 10, touche: [0.115, 0.206], verticale: true },
+      { dossier: INCLINE, pont: 10, touche: [0.17, 0.206], verticale: true },
       { azimut: 64 },
     ),
   developpeDecline: () =>

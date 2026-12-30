@@ -18,8 +18,9 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { Appui, estUnAppui, RAYON_DE_LA_BARRE } from './contours';
 import { Attache, Attelage, Charge, Decor, Geste, Leviers, Lieu, Porte } from './geste';
-import { Cote, CorpsPose, Triplet } from './pose';
+import { Cote, CorpsPose, Squelette, Triplet } from './pose';
 
 const A_PORTEE_DU_CORPS = 1.9;
 const HAUT = new Vector3(0, 1, 0);
@@ -228,6 +229,7 @@ export class Agres {
     geste: Geste,
     charge: Charge,
     private readonly matieres: MatieresDesAgres,
+    private readonly squelette: Squelette,
     private readonly disques: number[] | null = null,
     private readonly partDuSol = false,
     private readonly gardeAuSol = Infinity,
@@ -404,7 +406,11 @@ export class Agres {
     if (coudee) this.couderLeFut(barre);
     else {
       this.rouler(
-        this.piece(new CylinderGeometry(0.0142, 0.0142, 1.9, 16), this.matieres.acier, barre),
+        this.piece(
+          new CylinderGeometry(RAYON_DE_LA_BARRE, RAYON_DE_LA_BARRE, 1.9, 16),
+          this.matieres.acier,
+          barre,
+        ),
         0,
       );
     }
@@ -649,7 +655,7 @@ export class Agres {
       this.poserAuxCoudes();
       return;
     }
-    if (porte === 'dos' || porte === 'clavicules' || porte === 'nuque' || porte === 'hanches') {
+    if (estUnAppui(porte)) {
       this.poserSurLeCorps(charge, porte);
       return;
     }
@@ -865,17 +871,9 @@ export class Agres {
     });
   }
 
-  private poserSurLeCorps(charge: Charge, porte: Porte): void {
+  private poserSurLeCorps(charge: Charge, porte: Appui): void {
     const surLesHanches = porte === 'hanches';
-    const appui = {
-      dos: [0, 1.475, -0.15],
-      nuque: [0, 1.5, -0.13],
-      clavicules: [0, 1.445, 0.125],
-      hanches: [0, 0.955, 0.16],
-    }[porte as 'dos' | 'nuque' | 'clavicules' | 'hanches'];
-    const origine = new Vector3(0, surLesHanches ? 0.9026 : 1.2322, surLesHanches ? 0 : -0.0069);
-    const ecart = new Vector3(...appui).sub(origine);
-    if (charge === 'haltere') ecart.z += 0.045;
+    const rayonDeLHaltere = new Vector3(0, 0, charge === 'haltere' ? 0.045 : 0);
     const objet =
       charge === 'barre' || charge === 'levier' || charge === 'guidee'
         ? this.barre()
@@ -887,8 +885,11 @@ export class Agres {
       return;
     }
     this.suivis.push(({ os }) => {
-      const { position, rotation } = os.get(surLesHanches ? 'bassin' : 'thorax')!;
-      objet.position.copy(ecart).applyQuaternion(rotation).add(position);
+      const { rotation } = os.get(surLesHanches ? 'bassin' : 'thorax')!;
+      objet.position
+        .copy(rayonDeLHaltere)
+        .applyQuaternion(rotation)
+        .add(this.squelette.barrePortee(porte, { os }));
       objet.quaternion.setFromUnitVectors(DROITE, DROITE.clone().applyQuaternion(rotation));
     });
     if (charge === 'guidee') this.guider(objet);

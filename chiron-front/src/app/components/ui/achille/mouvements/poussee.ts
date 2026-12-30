@@ -264,7 +264,7 @@ const surLesGenoux = (epaule: number): Omit<Pose, 'bras'> => {
 // WHY: en pompe piquée le corps garde son angle de hanche et bascule autour des orteils. La tête
 // descend devant les mains, jamais entre elles : c'est ce triangle qui charge l'épaule.
 const enPique = (part: number): Pose => {
-  const bascule = melanger(24, 0, part);
+  const bascule = melanger(21, -10, part);
   const [y, z] = [0.92, 0.3];
   const angle = (bascule * Math.PI) / 180;
   const pieds: Triplet = [0.12, 0, -0.52];
@@ -281,12 +281,12 @@ const enPique = (part: number): Pose => {
   };
   return {
     ...pose,
-    bras: { main: [0.32, 0.045, 0.34], coude: [0.75, 0.25, -1], paume: [0, 0, 1] },
+    bras: { main: [0.32, 0.045, 0.48], coude: [0.75, 0.25, -1], paume: [0, 0, 1] },
   };
 };
 
 export const enPoirier = (part: number): Pose => ({
-  bassin: [0, melanger(0.875, 1.17, part), 0.02],
+  bassin: [0, melanger(0.905, 1.218, part), 0.02],
   penche: 178,
   tete: -26,
   haussement: melanger(0, 12, part),

@@ -95,8 +95,8 @@ export function tripleExtension(ecart: number, tirage: number): Chemin {
 // WHY: à la réception, les coudes passent devant et montent. La barre repose sur les deltoïdes, les
 // doigts la retiennent seulement ; coudes bas, ce sont les poignets qui la porteraient.
 const COUDES_DEVANT: Bras = {
-  ...surLeBuste([0.3, 1.475, 0.085], [0.05, -0.5, 0.85], [-1, 0.2, 0]),
-  auPoignet: true,
+  ...surLeBuste([0.4, 1.445, 0.125], [0.2, -0.4, 1], [-1, 0, 0]),
+  poignet: -55,
 };
 export const surLesEpaules = (appui: Appui): Pose => ({
   ...appui,

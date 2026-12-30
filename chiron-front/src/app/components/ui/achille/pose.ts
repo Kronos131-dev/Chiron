@@ -1,4 +1,5 @@
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { Appui, APPUIS_DU_MODELE, Contours, placerLaBarre, poserContre } from './contours';
 import { dresserLesVolumes, Obstacle, sortirDuCorps, Volume } from './volumes';
 
 export type Triplet = [number, number, number];
@@ -69,6 +70,7 @@ export interface Repos {
   pli: Triplet;
   sol: number;
   volumes?: Volume[];
+  contours?: Contours;
 }
 
 export type Cote = 'G' | 'D';
@@ -299,6 +301,11 @@ function versLeMonde<Membre extends Bras | Jambe>(
 
 const POUCE_VERS_LE_CORPS: Triplet = [-1, 0, 0];
 const estOuverte = ({ paume, tendue }: Bras): boolean => !!paume || !!tendue;
+// WHY: une barre se loge dans le creux des doigts, pas dans l'épaisseur de la paume. Viser le milieu de
+// la main la ferait ressortir par le dos de la main.
+const versLeCreuxDeLaMain = (pouce: Vector3, doigts: Vector3, signe: number): Vector3 =>
+  pouce.clone().multiplyScalar(signe).cross(doigts).multiplyScalar(-PAUME_VERS_LES_DOIGTS);
+
 const fermete = (bras: Bras) => bras.saisie ?? (estOuverte(bras) ? 0 : 1);
 
 // WHY: d'une clé à l'autre, une main passe du sol à la barre. Chaque clé ne décrit que la sienne : pour
@@ -364,6 +371,8 @@ const tourPres = (angle: number) =>
 export class Squelette {
   private readonly r: Record<string, Vector3>;
 
+  private squeletteDuModele?: Squelette;
+
   constructor(private readonly repos: Repos) {
     this.r = Object.fromEntries(
       Object.entries(repos.reperes).map(([nom, lieu]) => [nom, versVecteur(lieu)]),
@@ -384,6 +393,47 @@ export class Squelette {
 
   longueur(de: string, a: string): number {
     return this.r[de].distanceTo(this.r[a]);
+  }
+
+  get contours(): Contours | undefined {
+    return this.repos.contours;
+  }
+
+  get modele(): Squelette | undefined {
+    const repos = this.repos.contours?.modele?.repos;
+    return repos && (this.squeletteDuModele ??= new Squelette(repos));
+  }
+
+  appuiDeLaBarre(porte: Appui): [hauteur: number, devant: number] {
+    if (!this.repos.contours) return APPUIS_DU_MODELE[porte];
+    return placerLaBarre(this.repos.contours, porte, (nom) => this.r[nom].y);
+  }
+
+  barrePortee(porte: Appui, { os }: Pick<CorpsPose, 'os'>): Vector3 {
+    const support = porte === 'hanches' ? 'bassin' : 'thorax';
+    const { position, rotation } = os.get(support)!;
+    const barre = new Vector3(0, ...this.appuiDeLaBarre(porte))
+      .sub(this.pivot(support))
+      .applyQuaternion(rotation)
+      .add(position);
+    return porte === 'hanches' ? this.roulerDansLePli(barre, os) : barre;
+  }
+
+  // WHY: hanche pliée, la cuisse remonte et chasse la barre du bassin. Elle roule alors dans le pli et
+  // n'en ressort qu'à l'extension. Sans ce calcul, elle traverse les quadriceps en bas du hip thrust.
+  private roulerDansLePli(barre: Vector3, os: CorpsPose['os']): Vector3 {
+    const cuisse = this.repos.contours?.cuisse;
+    if (!cuisse) return barre;
+    const chasses = (['G', 'D'] as Cote[]).map((cote) => {
+      const hanche = os.get(`cuisseHaut${cote}`)!.position;
+      const versLeGenou = os.get(`jambe${cote}`)!.position.clone().sub(hanche).setX(0).normalize();
+      const dehors = DROITE.clone().cross(versLeGenou).negate();
+      const lieu = barre.clone().sub(hanche).setX(0);
+      const contre = poserContre(cuisse, lieu.dot(versLeGenou), 1);
+      return dehors.setLength(Math.max(0, contre - lieu.dot(dehors)));
+    });
+    const [gauche, droite] = chasses;
+    return barre.add(gauche.lengthSq() > droite.lengthSq() ? gauche : droite);
   }
 
   portee(bras: Bras): number {
@@ -1053,14 +1103,13 @@ export class Squelette {
   ): Paume {
     const { pouce, doigts } = this.casserLePoignet(bras, f, pli, signe);
     const x = pouce.clone().multiplyScalar(signe);
-    const z = x.clone().cross(doigts);
     const orientation = new Quaternion().setFromRotationMatrix(
-      new Matrix4().makeBasis(x, doigts, z),
+      new Matrix4().makeBasis(x, doigts, x.clone().cross(doigts)),
     );
     const prise = poignet
       .clone()
       .addScaledVector(doigts, DU_POIGNET_A_LA_PRISE)
-      .addScaledVector(z, -PAUME_VERS_LES_DOIGTS);
+      .add(versLeCreuxDeLaMain(pouce, doigts, signe));
     return { poignet, prise, axe: pouce, orientation, aPlat: false, tient: !bras.vide };
   }
 
@@ -1089,10 +1138,15 @@ export class Squelette {
       );
     const [cosinus, sinus] = [Math.cos(inclinaison), Math.sin(inclinaison)];
     const inclines = doigts.clone().multiplyScalar(cosinus).addScaledVector(droit, -sinus);
+    const pouce = droit.multiplyScalar(cosinus).addScaledVector(doigts, sinus);
     return {
-      pouce: droit.multiplyScalar(cosinus).addScaledVector(doigts, sinus),
+      pouce,
       doigts: inclines,
-      ecart: inclines.clone().sub(doigts).multiplyScalar(DU_POIGNET_A_LA_PRISE),
+      ecart: inclines
+        .clone()
+        .sub(f)
+        .multiplyScalar(DU_POIGNET_A_LA_PRISE)
+        .add(versLeCreuxDeLaMain(pouce, inclines, signe)),
     };
   }
 

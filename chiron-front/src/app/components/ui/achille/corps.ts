@@ -4,6 +4,7 @@ import type { Chair } from './chair';
 import { CorpsDecode, EtoffeDecodee, Forme, decoderLeFichier } from './decodage';
 import { FICHIERS_DES_CORPS } from './fichiers';
 import type { Triplet } from './pose';
+import type { Contours } from './contours';
 import type { Volume } from './volumes';
 
 export interface Etoffe extends Omit<EtoffeDecodee, 'forme'> {
@@ -20,6 +21,7 @@ export interface Corps {
   pli: Triplet;
   sol: number;
   volumes?: Volume[];
+  contours?: Contours;
   chair: Chair;
 }
 

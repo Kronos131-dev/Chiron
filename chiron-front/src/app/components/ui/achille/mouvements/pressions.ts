@@ -387,11 +387,11 @@ const surUneBarre = (ecart: number, prise: Triplet): Geste =>
       pomper({ mains: 0.75, ecart, bas: 0.26 }),
       (pose) => ({
         ...pose,
-        bras: { main: [ecart, 0.77, 0.52], coude: [2 * ecart, 0.35, -1], prise },
+        bras: { main: [ecart, 0.77, 0.62], coude: [2 * ecart, 0.35, -1], prise },
       }),
       {
         porte: undefined,
-        decor: [{ type: 'barreFixe', hauteur: 0.77, z: 0.52, largeur: 1.5 }],
+        decor: [{ type: 'barreFixe', hauteur: 0.77, z: 0.62, largeur: 1.5 }],
       },
     ),
   );
@@ -891,11 +891,11 @@ export const PRESSIONS = differer({
     unCotePuisLAutre({
       azimut: 30,
       decor: [
-        { type: 'boule', lieu: [0, 0.1, 0.48], rayon: 0.1, matiere: 'fonte' },
+        { type: 'boule', lieu: [0, 0.1, 0.54], rayon: 0.1, matiere: 'fonte' },
         {
           type: 'tige',
-          de: [-0.05, 0.21, 0.48],
-          a: [0.05, 0.21, 0.48],
+          de: [-0.05, 0.21, 0.54],
+          a: [0.05, 0.21, 0.54],
           rayon: 0.016,
           matiere: 'fonte',
         },
@@ -911,17 +911,17 @@ export const PRESSIONS = differer({
             tete: -16,
             jambe: { ...corps.jambe, pied: [0.22, 0, corps.jambe.pied![2]] },
             bras: {
-              main: [0.42 + decalage, MAIN_AU_SOL + leve, 0.48],
+              main: [0.42 + decalage, MAIN_AU_SOL + leve, 0.54],
               coude: [0.8, 0.4, -0.8],
               paume: [0.2, 0, 1],
             },
-            brasDroit: { main: [-0.0, 0.25, 0.48], coude: [0.8, 0.4, -0.8], paume: [0, -0.1, 1] },
+            brasDroit: { main: [-0.0, 0.25, 0.54], coude: [0.8, 0.4, -0.8], paume: [0, -0.1, 1] },
           };
         };
         const haut: Pose = {
           ...surLaCloche(0.66, 0, 0.18),
-          bras: { main: [0.06, 0.27, 0.48], coude: [0.7, 0.2, -1], paume: [0, -0.1, 1] },
-          brasDroit: { main: [0.06, 0.27, 0.48], coude: [0.7, 0.2, -1], paume: [0, -0.1, 1] },
+          bras: { main: [0.06, 0.27, 0.54], coude: [0.7, 0.2, -1], paume: [0, -0.1, 1] },
+          brasDroit: { main: [0.06, 0.27, 0.54], coude: [0.7, 0.2, -1], paume: [0, -0.1, 1] },
         };
         return [
           {
@@ -935,7 +935,7 @@ export const PRESSIONS = differer({
             pause: 0.05,
             effort: 'excentrique',
             par: [{ part: 0.4, pose: surLaCloche(0.56, 0.12) }],
-            pose: surLaCloche(0.31, 0.14),
+            pose: surLaCloche(0.38, 0.19),
           },
         ];
       })(),

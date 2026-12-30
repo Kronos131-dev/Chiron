@@ -21,9 +21,11 @@ import { TABOURET, allonge, assis, debout, entre, surLeBuste } from './postures'
 const LENT_A_LA_DESCENTE = { aller: 1.8, retour: 1.2, enBas: 0.45, enHaut: 0.12 };
 export const PIEDS_OUVERTS: Jambe = { pied: [0.2, 0, 0], ouverture: 22, genou: [0.4, 0, 1] };
 export const BARRE_SUR_LE_DOS = surLeBuste([0.44, 1.475, -0.15], [0.3, -1, -0.45]);
+// WHY: la barre repose sur les deltoïdes et les doigts la retiennent. Coudes levés, l'avant-bras revient
+// vers l'épaule : seul un poignet cassé vers l'arrière laisse la paume passer sous la barre.
 export const BARRE_DEVANT: Bras = {
-  ...surLeBuste([0.4, 1.425, 0.115], [-0.5, -0.6, 0.7], [-1, 0.2, 0]),
-  auPoignet: true,
+  ...surLeBuste([0.4, 1.445, 0.125], [0.2, -0.4, 1], [-1, 0, 0]),
+  poignet: -55,
 };
 export const CONTRE_LA_POITRINE = surLeBuste([0.05, 1.28, 0.2], [0.6, -1, -0.1], [0, 1, 0]);
 export const BARRE_AU_DESSUS = surLeBuste([0.5, 1.93, -0.03], [1, 0, -0.4]);
@@ -315,29 +317,14 @@ export const BORD_DU_BANC: Sagittal = [0.4, -0.25];
 type Assise = Required<Pick<Pose, 'bassin' | 'penche'>>;
 const OMOPLATES_SUR_LE_BANC: Sagittal = [0.05, -0.13];
 
-const SUR_LE_PUBIS: Sagittal = [0.0524, 0.203];
-const CUISSE_ET_BARRE = 0.19;
+export const MAINS_SUR_LA_BARRE_AUX_HANCHES = surLeBuste([0.36, 0.955, 0.16], [1, 0.2, -0.6]);
 
-// WHY: assise au sol, la hanche est pliée et la cuisse chasse la barre du pubis. Elle roule alors dans
-// le pli et n'y revient qu'à l'extension. Sans ce calcul, elle traverse les quadriceps.
-function barreAuPliDeHanche({ bassin, penche }: Assise, jambe: Jambe): Sagittal {
-  const angle = penche / EN_DEGRES;
-  const [haut, devant] = SUR_LE_PUBIS;
-  const barre = [
-    haut * Math.cos(angle) - devant * Math.sin(angle),
-    haut * Math.sin(angle) + devant * Math.cos(angle),
-  ];
-  const genou = leGenou({ bassin, jambe });
-  const cuisse = [genou[1] - bassin[1], genou[2] - bassin[2]];
-  const longueur = Math.hypot(...cuisse);
-  const dessus = [cuisse[1] / longueur, -cuisse[0] / longueur];
-  const ecart = barre[0] * dessus[0] + barre[1] * dessus[1];
-  const chasse = Math.max(0, CUISSE_ET_BARRE - ecart);
-  return [bassin[1] + barre[0] + chasse * dessus[0], bassin[2] + barre[1] + chasse * dessus[1]];
-}
+export const MAINS_SUR_L_HALTERE_AUX_HANCHES: Bras = {
+  ...surLeBuste([0.16, 1.04, 0.205], [1, 0.2, -0.6]),
+  paume: [-0.18, -0.08, 1],
+  pouce: [0, 1, 0.3],
+};
 
-// WHY: au hip thrust, le dos ne glisse pas sur le banc : il pivote sur l'arête, au bas des
-// omoplates. La place du bassin se déduit donc de cet appui et de l'angle du buste.
 export function pousserLaCharge(part: number): Pose {
   const penche = selon(part, -50, -90);
   const pose = { bassin: [0, 0, 0] as Triplet, penche };
@@ -348,7 +335,7 @@ export function pousserLaCharge(part: number): Pose {
   return {
     ...assise,
     tete: selon(part, 20, 34),
-    bras: { main: [0.36, ...barreAuPliDeHanche(assise, jambe)], coude: [1, 0.2, -0.6] },
+    bras: MAINS_SUR_LA_BARRE_AUX_HANCHES,
     jambe,
   };
 }
@@ -733,10 +720,16 @@ export const JAMBES = differer({
     ),
   }),
   hipThrust: () => ({
-    porte: 'mains',
+    porte: 'hanches',
     azimut: 72,
     decor: [BANC_DES_OMOPLATES],
-    cles: repeter(pousserLaCharge, { aller: 1.1, retour: 1.6, enHaut: 0.7, enBas: 0.2 }),
+    cles: repeter(pousserLaCharge, {
+      aller: 1.1,
+      retour: 1.6,
+      enHaut: 0.7,
+      enBas: 0.2,
+      paliers: 5,
+    }),
   }),
   pontFessier: () => ({
     azimut: 70,

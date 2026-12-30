@@ -1,3 +1,4 @@
+import { exigerLesContacts } from './contacts';
 import { differer, reunir } from '../differe';
 import { Geste } from '../geste';
 import { ABDOS } from './abdos';
@@ -147,4 +148,6 @@ const BRAS_TENDUS_AU_DEPART: (keyof typeof DECRITS)[] = [
 
 export type NomDeGeste = keyof typeof DECRITS;
 
-export const MOUVEMENTS: Record<NomDeGeste, Geste> = depuisLeHaut(DECRITS, BRAS_TENDUS_AU_DEPART);
+export const MOUVEMENTS: Record<NomDeGeste, Geste> = exigerLesContacts(
+  depuisLeHaut(DECRITS, BRAS_TENDUS_AU_DEPART),
+);

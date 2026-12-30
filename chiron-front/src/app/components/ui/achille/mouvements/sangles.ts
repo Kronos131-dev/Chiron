@@ -180,7 +180,7 @@ export const pompeAuxSangles: Tenue = (appui, part) => {
   const corps = { ...appui, omoplates: melanger(-9, 9, part) };
   const main: Triplet = [
     melanger(0.24, 0.36, part),
-    ...surLeThorax(corps, [melanger(0.12, 0.06, part), melanger(0.55, 0.17, part)]),
+    ...surLeThorax(corps, [melanger(0.12, 0.06, part), melanger(0.59, 0.17, part)]),
   ];
   const epaule = lEpaule(corps, melanger(-0.1, -0.5, part));
   const verticale = coudeSous(main, epaule, [0, -1, 0]);

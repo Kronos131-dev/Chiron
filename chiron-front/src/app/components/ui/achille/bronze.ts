@@ -10,15 +10,15 @@ float usure = clamp(smoothstep(.35, 1., creux) * .72 + (nuage - .5) * .5, 0., 1.
 vec3 bronze = mix(vec3(.070, .036, .022), vec3(.60, .365, .215), usure);
 vec3 etoffe = mix(vec3(.060, .031, .020), vec3(.42, .262, .165), clamp(creux * .85 + (nuage - .5) * .4, 0., 1.));
 vec3 dore = mix(vec3(.080, .040, .018), vec3(.62, .385, .190), clamp(creux * 1.05 + (nuage - .5) * .35, 0., 1.));
-float culotte = vMatiere < .5 && abs(vAuRepos.x) < .33 ? smoothstep(.759, .7605, vAuRepos.y) * (1. - smoothstep(.930, .932, vAuRepos.y)) : 0.;
-culotte *= 1. - smoothstep(.10, .14, abs(vAuRepos.x)) * smoothstep(.84, .87, vAuRepos.y);
+float culotte = vMatiere > 5.5 ? 1. : 0.;
 float ombreDuKilt = max(smoothstep(.25, .7, vVersLAutreJambe), 1. - smoothstep(.03, .07, abs(vAuRepos.x))) * (1. - smoothstep(.07, .125, abs(vAuRepos.x))) * smoothstep(.61, .69, vAuRepos.y) * (1. - smoothstep(.86, .92, vAuRepos.y)) * jambesSerrees;
 if (vMatiere < .5) culotte = gl_FrontFacing ? max(culotte, ombreDuKilt) : 1.;
-vec3 lin = mix(vec3(.030, .018, .012), vec3(.052, .030, .020), nuage);
-diffuseColor.rgb = vMatiere < .5 ? mix(bronze, lin, culotte) : (vMatiere < 1.5 ? etoffe : dore);`;
+vec3 lin = mix(vec3(.030, .018, .012), vec3(.052, .030, .020), nuage) * mix(.2, 1., vOmbre);
+vec3 parure = vMatiere < 1.5 ? etoffe : vMatiere < 5.5 ? dore : lin;
+diffuseColor.rgb = vMatiere < .5 ? mix(bronze, lin, culotte) : parure;`;
 
 const RUGOSITE = `
-float roughnessFactor = vMatiere < .5 ? mix(mix(.56, .35, usure), .95, culotte) : (vMatiere < 1.5 ? .58 : .44);`;
+float roughnessFactor = vMatiere < .5 ? mix(mix(.56, .35, usure), .95, culotte) : vMatiere < 1.5 ? .58 : vMatiere < 5.5 ? .44 : .95;`;
 
 const DEMETALLISER = `
 float metalnessFactor = metalness * (1. - culotte);`;

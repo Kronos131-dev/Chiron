@@ -411,7 +411,12 @@ const lancerDerriereSoi = (): Cle[] => {
     return {
       ...appui,
       bras: {
-        ...boutDesBras(appui, angle, PORTEE, pouceEnPriseNeutre(angle)),
+        ...boutDesBras(
+          appui,
+          angle,
+          selon(part, PORTEE, PORTEE, PORTEE, 0.52, 0.5),
+          pouceEnPriseNeutre(angle),
+        ),
         coude: [1, 0.2, -0.3],
       },
     };

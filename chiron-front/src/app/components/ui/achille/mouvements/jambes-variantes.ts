@@ -40,6 +40,7 @@ import {
   BANC_ARRIERE,
   BANC_DES_OMOPLATES,
   BARRE_DEVANT,
+  MAINS_SUR_L_HALTERE_AUX_HANCHES,
   BARRE_SUR_LE_DOS,
   BRAS_PENDANTS,
   BRAS_TENDUS,
@@ -1161,7 +1162,7 @@ export const JAMBES_VARIANTES = differer({
       const appui = surLArete({ de: -44 })(part);
       return {
         ...appui,
-        bras: TENIR_SUR_LES_HANCHES,
+        bras: MAINS_SUR_L_HALTERE_AUX_HANCHES,
         jambe: talonsSurLeSupport(appui.bassin),
       };
     }, SERRER_LES_FESSIERS),
@@ -1175,7 +1176,7 @@ export const JAMBES_VARIANTES = differer({
       const jambe = talonsSurLeSupport(appui.bassin, 0.08);
       return {
         ...appui,
-        bras: TENIR_SUR_LES_HANCHES,
+        bras: MAINS_SUR_L_HALTERE_AUX_HANCHES,
         jambe,
         jambeDroite: croiserSurLeGenou(jambe.cuisse!),
       };
@@ -1241,7 +1242,7 @@ export const JAMBES_VARIANTES = differer({
         ...pose,
         bassin,
         penche: melanger(-88, -121, part),
-        bras: TENIR_SUR_LES_HANCHES,
+        bras: MAINS_SUR_L_HALTERE_AUX_HANCHES,
         jambe: jambeVers(bassin, [0.325, 0.55], { ecart: 0.15, pointe: [0.1, 1, 0.4] }),
       };
     }, SERRER_LES_FESSIERS),

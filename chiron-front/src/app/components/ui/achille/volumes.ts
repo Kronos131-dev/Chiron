@@ -22,17 +22,41 @@ interface Repere {
 
 const axe = new Vector3();
 const ecart = new Vector3();
+const dehors = new Vector3();
+const SORTIE_EN_BIAIS = 0.05;
 
 // WHY: ce calcul revient plus de mille fois par image. Il écrit dans des vecteurs réservés une fois pour
 // toutes, sans rien laisser à ramasser derrière lui.
-export function repousser(point: Vector3, { de, a, rayons }: Obstacle, epaisseur: number): void {
+// Un point peut se trouver plus près de l'autre face du volume que de la sienne : un pan de jupe pris dans
+// la cuisse ressortirait dessous. Le sens de sortie dit alors de quel côté est le dehors.
+export function repousser(
+  point: Vector3,
+  { de, a, rayons }: Obstacle,
+  epaisseur: number,
+  sortie?: Vector3,
+): void {
   axe.copy(a).sub(de);
-  const part = Math.min(1, Math.max(0, ecart.copy(point).sub(de).dot(axe) / (axe.lengthSq() || 1)));
+  const longueur = axe.lengthSq() || 1;
+  const part = Math.min(1, Math.max(0, ecart.copy(point).sub(de).dot(axe) / longueur));
+  const ouvert = rayons[0] + (rayons[1] - rayons[0]) * part + epaisseur;
+  if (sortie) dehors.copy(sortie).addScaledVector(axe, -sortie.dot(axe) / longueur);
   axe.multiplyScalar(part).add(de);
   ecart.copy(point).sub(axe);
   const distance = ecart.length();
-  const ouvert = rayons[0] + (rayons[1] - rayons[0]) * part + epaisseur;
-  if (distance < ouvert && distance > 0) point.copy(axe).addScaledVector(ecart, ouvert / distance);
+  if (distance >= ouvert || distance === 0) return;
+  if (!sortie || dehors.lengthSq() < SORTIE_EN_BIAIS) {
+    point.copy(axe).addScaledVector(ecart, ouvert / distance);
+    return;
+  }
+  const avance = ecart.dot(dehors.normalize());
+  const aFranchir = Math.sqrt(avance * avance + ouvert * ouvert - distance * distance) - avance;
+  point.addScaledVector(dehors, aFranchir);
+}
+
+export function enfoncement(point: Vector3, volume: Obstacle, epaisseur: number): number {
+  const sorti = point.clone();
+  repousser(sorti, volume, epaisseur);
+  return sorti.distanceTo(point);
 }
 
 export function dresserLesVolumes(

@@ -197,7 +197,7 @@ export class BancDeMesure {
   }
 
   contacts(geste: Geste, charge: Charge, images: Image[]): Contact[] {
-    const agres = new Agres(geste, charge, this.matieres);
+    const agres = new Agres(geste, charge, this.matieres, this.squelette);
     const pires = new Map<string, Contact>();
     for (const { posee, instant } of images) {
       agres.suivre(posee);

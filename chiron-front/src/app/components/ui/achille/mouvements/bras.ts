@@ -41,7 +41,7 @@ export const EN_TOURNANT: Prises = (part) => [
   selon(part, 1, 0.8, 0.15, 0, 0),
 ];
 
-const devantLesCuisses = (part: number): Triplet => [0.15, -1, 0.24 - 0.08 * part];
+const devantLesCuisses = (part: number): Triplet => [0.15, -1, 0.3 - 0.14 * part];
 
 export const tenirUneBarre = (
   appui: Appui,
@@ -275,6 +275,7 @@ export const A_COTE_DE_LA_TETE: Triplet = [-0.04, 1, 0.12];
 const COUDES_SERRES: Triplet = [-0.2, 1, 0.12];
 const COUDES_AUX_COTES: Appui = { ...enCharniere(16, { tibia: 7 }), dos: -3, tete: -8 };
 const COUDE_DEVANT_LES_COTES: Triplet = [0.03, -1, 0.2];
+const COUDE_PRES_DES_COTES: Triplet = [0.03, -1, 0.18];
 const POULIE_DEVANT_LE_VISAGE: Triplet = [0, 2.1, 0.56];
 const SUR_L_ETRIER: Triplet = [-0.8, 0.6, 0.1];
 const DOS_A_LA_POULIE: Appui = fendu(24, { bassin: [0, 0.862, 0.02], dos: -4 });
@@ -310,7 +311,7 @@ export const BRAS = differer({
     porte: 'mains',
     azimut: 50,
     disques: PETITS_DISQUES,
-    cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.16, EN_SUPINATION),
+    cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.18, EN_SUPINATION),
   }),
   curlMarteau: () => ({
     porte: 'mains',
@@ -485,9 +486,9 @@ export const BRAS = differer({
     ancre: POULIE_DEVANT_LE_VISAGE,
     attelage: 'etrier',
     cles: etendre(COUDES_AUX_COTES, {
-      ferme: 108,
+      ferme: 103,
       ouvert: 2,
-      bras: COUDE_DEVANT_LES_COTES,
+      bras: COUDE_PRES_DES_COTES,
       ecart: 0.12,
       prise: SUR_L_ETRIER,
     }),
@@ -498,7 +499,7 @@ export const BRAS = differer({
     ancre: [0, 2.1, 0.5],
     cles: etendre(FACE_A_LA_POULIE, {
       ferme: 108,
-      bras: LE_LONG_DES_COTES,
+      bras: COUDE_PRES_DES_COTES,
       ecart: 0.17,
       prise: SUPINATION,
     }),

@@ -220,6 +220,7 @@ const zottmanAuPupitre = (): Geste => {
 };
 
 const DEVANT_SOI: Partial<Charniere> = { bras: [0.12, -1, 0.4] };
+const SAC_DEVANT_SOI: Partial<Charniere> = { bras: [0.12, -1, 0.5] };
 export const SAC_A_DOS: Decor[] = [
   {
     type: 'caisson',
@@ -740,7 +741,7 @@ export const BRAS_VARIANTES = differer({
   curlSac: () => ({
     azimut: 46,
     decor: SAC_A_DOS,
-    cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.07, EN_SUPINATION, DEVANT_SOI, 108),
+    cles: tenirUneBarre(DERRIERE_LA_BARRE, 0.07, EN_SUPINATION, SAC_DEVANT_SOI, 108),
   }),
   curlInclineBarre: () => ({
     porte: 'mains',
@@ -776,9 +777,9 @@ export const BRAS_VARIANTES = differer({
     ancre: [0, 0.2, 1.5],
     cles: tenirUneBarre(
       AU_SOL_JAMBES_TENDUES,
-      0.24,
+      0.27,
       EN_SUPINATION,
-      { bras: [0.06, 0.05, 1], vers: [0, 1, 0] },
+      { bras: [0.06, 0.08, 1], vers: [0, 1, 0] },
       118,
     ),
   }),
