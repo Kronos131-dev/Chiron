@@ -3,6 +3,7 @@ import {
   phosphorBellRinging,
   phosphorCamera,
   phosphorChatCircleText,
+  phosphorDeviceMobile,
   phosphorPlay,
   phosphorVideoCamera,
 } from '@ng-icons/phosphor-icons/regular';
@@ -22,6 +23,10 @@ export interface NouveautesManquees extends Nouveautes {
 }
 
 export const NOUVEAUTES: Nouveautes[] = [
+  {
+    version: '2.4.0',
+    points: [{ cle: 'bandeauAppli', icone: phosphorDeviceMobile }],
+  },
   {
     version: '2.3.0',
     points: [

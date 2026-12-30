@@ -248,6 +248,14 @@ export const en: Record<string, string> = {
   'reset.force.3': 'Good',
   'reset.force.4': 'Very good',
 
+  // ── Bandeau d'installation ──
+  'bandeau.nom': 'Install the app',
+  'bandeau.android': 'The Chiron app for Android',
+  'bandeau.iphone': 'Chiron on your iPhone',
+  'bandeau.ipad': 'Chiron on your iPad',
+  'bandeau.telecharger': 'Download',
+  'bandeau.installer': 'Install',
+
   // ── Installer sur iPhone (/ios) ──
   'ios.titre': 'Put Chiron on your iPhone',
   'ios.titreIpad': 'Put Chiron on your iPad',
@@ -1960,6 +1968,9 @@ export const en: Record<string, string> = {
   'nouveautes.titre': "What's new",
   'nouveautes.version': 'Version {{version}}',
   'nouveautes.depuis': '· everything new since {{version}}',
+  'nouveautes.bandeauAppli.titre': 'Install the Chiron app',
+  'nouveautes.bandeauAppli.aide':
+    'On the website, tap the banner at the top of your phone home page.',
   'nouveautes.photoMachine.titre': 'Snap your machine',
   'nouveautes.photoMachine.aide': 'In a session, tap + then Take a photo of the machine.',
   'nouveautes.assistantSeance.titre': 'Your assistant follows along',

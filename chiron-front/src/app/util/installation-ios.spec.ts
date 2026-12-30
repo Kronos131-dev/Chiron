@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { estSurLEcranDAccueil, premierBoutonPour, situationPour } from './installation-ios';
+import {
+  appareilPour,
+  estSurLEcranDAccueil,
+  premierBoutonPour,
+  situationPour,
+} from './installation-ios';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15';
 const safari = (version: string) =>
@@ -26,6 +31,16 @@ describe('situationPour', () => {
     ],
   ])('reconnaît %s', (_, signature, pointsTactiles, attendu) => {
     expect(situationPour(signature, pointsTactiles)).toBe(attendu);
+  });
+});
+
+describe('appareilPour', () => {
+  it.each([
+    ['Chrome sur iPhone', `${IPHONE} CriOS/143.0 Mobile/15E148 Safari/604.1`, 5, 'iphone'],
+    ['Chrome sur iPad', MAC.replace('Version', 'CriOS'), 5, 'ipad'],
+    ['un Mac', MAC, 0, 'ordinateur'],
+  ])('reconnaît %s quel que soit le navigateur', (_, signature, pointsTactiles, attendu) => {
+    expect(appareilPour(signature, pointsTactiles)).toBe(attendu);
   });
 });
 

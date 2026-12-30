@@ -26,6 +26,7 @@ import { chaleursDeLaSeance, posePour } from '../../shared/statue';
 import { auCalme } from '../../util/au-calme';
 import { ilYA } from '../../util/dates';
 import { ApercuSeance } from '../shared/apercu-seance/apercu-seance';
+import { BandeauAppli } from '../shared/bandeau-appli/bandeau-appli';
 import { MenuCompte } from '../shared/menu-compte/menu-compte';
 import { Avatar } from '../ui/avatar/avatar';
 import { Bouton } from '../ui/bouton/bouton';
@@ -46,6 +47,7 @@ const MUSCLES_CITES = 3;
   imports: [
     ApercuSeance,
     Avatar,
+    BandeauAppli,
     Bouton,
     CarteMuscles,
     CarteNutrition,
