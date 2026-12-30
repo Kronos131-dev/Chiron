@@ -95,16 +95,16 @@
       type="file"
       accept="video/*"
       hidden
-      [attr.capture]="natif ? 'environment' : null"
+      [attr.capture]="appareilPhoto ? 'environment' : null"
       (change)="ajouter(appareil)"
     />
     <input #galerie type="file" accept="video/*" hidden (change)="ajouter(galerie)" />
     <div class="mt-5 flex flex-col gap-2.5">
       <button appBouton type="button" [occupe]="occupe()" (click)="appareil.click()">
         <ng-icon name="phosphorVideoCamera" size="1.375rem" aria-hidden="true" />
-        {{ (natif ? 'video.prendre' : 'video.ajouter') | t }}
+        {{ (appareilPhoto ? 'video.prendre' : 'video.ajouter') | t }}
       </button>
-      @if (natif) {
+      @if (appareilPhoto) {
         <button
           appBouton
           type="button"

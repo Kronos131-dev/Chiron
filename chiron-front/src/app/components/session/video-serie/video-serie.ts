@@ -11,7 +11,7 @@ import { Observable, catchError, finalize, of, repeat, takeWhile, throwError } f
 import { ChironApi, VideoDto } from '../../../service/chiron-api';
 import { DialogueService } from '../../../service/dialogue.service';
 import { I18nService } from '../../../service/i18n.service';
-import { estNatif } from '../../../service/plateforme';
+import { aUnAppareilPhoto } from '../../../service/plateforme';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { VIDEO_MAX_OCTETS, VideosService } from '../../../service/videos.service';
 import { SerieForm } from '../../../shared/exercise-forms';
@@ -58,7 +58,7 @@ function estEnPreparation(video: VideoDto): boolean {
   templateUrl: './video-serie.html',
 })
 export class VideoSerie {
-  protected readonly natif = estNatif();
+  protected readonly appareilPhoto = aUnAppareilPhoto();
   protected readonly occupe = signal(false);
   protected readonly lectureRatee = signal(false);
   protected readonly probleme = signal<{ cle: string; taille?: number } | null>(null);

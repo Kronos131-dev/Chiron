@@ -102,6 +102,22 @@ describe('VideoSerie', () => {
     expect(api.rattacherVideo).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['un téléphone', true, ['Filmer', 'Choisir dans la galerie'], 'environment'],
+    ['un ordinateur', false, ['Ajouter une vidéo'], null],
+  ])('propose ce que sait faire %s', (_, tactile, boutons, capture) => {
+    vi.stubGlobal('matchMedia', (requete: string) => ({
+      matches: requete === '(pointer: coarse)' && tactile,
+    }));
+    ouvrir();
+
+    const proposes = [...page.querySelectorAll('button')].map((b) => b.textContent?.trim());
+    expect(boutons.every((bouton) => proposes.includes(bouton))).toBe(true);
+    expect(proposes.includes('Choisir dans la galerie')).toBe(tactile);
+    expect(page.querySelector('input')!.getAttribute('capture')).toBe(capture);
+    vi.unstubAllGlobals();
+  });
+
   it('refuse une vidéo trop lourde avant de l’envoyer', () => {
     ouvrir();
     choisir(240 * 1024 * 1024);
