@@ -14,6 +14,7 @@ import {
 import { SUMO, soulever } from './charnieres';
 import { leverLeGenou } from './cuisses';
 import { CHARGES_LE_LONG_DU_CORPS, ELANS, balancerLesBras, enMarchant } from './elans';
+import { MARCHE, SOUS_LA_CHARGE, enFoulees, porter } from './foulees';
 import { TRAINEAU } from './epaules-variantes';
 import { CADRE_CHARGE } from './jambes-variantes';
 import {
@@ -340,7 +341,7 @@ const hisserSurLaMarche = (): Cle[] => {
     },
     {
       duree: 1,
-      pose: { ...extension, bras: tenir(0.9, 0.16) },
+      pose: { ...extension, bras: tenir(0.885, 0.145) },
       effort: 'explosif',
       par: [
         { part: 0.35, pose: pendant(0.4) },
@@ -909,7 +910,7 @@ export const CHARGES_LOURDES = differer({
     azimut: 50,
     continu: true,
     decor: CADRE_CHARGE,
-    cles: enMarchant({ duree: 0.6, reste: () => ({ bras: CHARGES_LE_LONG_DU_CORPS }) }),
+    cles: enFoulees(MARCHE, { allant: SOUS_LA_CHARGE, reste: porter(CHARGES_LE_LONG_DU_CORPS) }),
   }),
   marcheAuJoug: () => ({
     azimut: 40,

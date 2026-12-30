@@ -1,0 +1,335 @@
+import { Bone, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import type { Etoffe } from './corps';
+import type { CorpsPose, Cote, Squelette } from './pose';
+import { dresserLesVolumes, Obstacle, repousser } from './volumes';
+
+const PAS = 1 / 120;
+const PAS_MAXIMUM = 60;
+const PESANTEUR = 9.81;
+const REPRISES = 3;
+const AU_DESSUS_DU_SOL = 0.012;
+const TAILLE_REELLE = new Vector3(1, 1, 1);
+
+type Etendue = [serre: number, ouvert: number];
+
+interface Souplesse {
+  raideurs: number[];
+  epaisseurs: [racine: number, pointe: number];
+  frottement: number;
+  plis: number;
+  ecartement?: Etendue;
+  suitLesCuisses?: boolean;
+}
+
+// WHY: une raideur est en inverse de seconde au carré : la pesanteur divisée par elle donne, en mètres,
+// l'affaissement d'un maillon. L'élastique tient donc la base de la queue-de-cheval, et la pointe tombe.
+const SOUPLESSES: { quand: RegExp; souplesse: Souplesse }[] = [
+  {
+    quand: /^queue/,
+    souplesse: {
+      raideurs: [9000, 2600, 700, 260, 170, 130],
+      epaisseurs: [0.019, 0.008],
+      frottement: 0.035,
+      plis: 0.95,
+    },
+  },
+  {
+    quand: /^meche/,
+    souplesse: {
+      raideurs: [1600, 420, 200, 120],
+      epaisseurs: [0.004, 0.003],
+      frottement: 0.05,
+      plis: 0.95,
+    },
+  },
+  {
+    quand: /^pan/,
+    souplesse: {
+      raideurs: [800, 220, 100, 70],
+      epaisseurs: [0.008, 0.008],
+      frottement: 0.06,
+      plis: 0.4,
+      ecartement: [0.35, 2.1],
+      suitLesCuisses: true,
+    },
+  },
+];
+
+export interface Barriere {
+  point: Vector3;
+  versLeDehors: Vector3;
+}
+
+interface Chaine {
+  souplesse: Souplesse;
+  repos: Vector3[];
+  longueurs: number[];
+  lieux: Vector3[];
+  anciens: Vector3[];
+  os: Bone[];
+  versLeDehors: Vector3;
+  parts: Record<Cote, number>;
+}
+
+interface Repere {
+  position: Vector3;
+  rotation: Quaternion;
+}
+
+interface Porteur extends Repere {
+  cuisses: Record<Cote, Quaternion>;
+}
+
+const ecart = new Vector3();
+const voulu = new Vector3();
+const vitesse = new Vector3();
+const TOLERANCE_DE_LA_BARRE = 2.5;
+const COTES: Cote[] = ['G', 'D'];
+const ENTRE_LES_CUISSES = 0.07;
+const SUIVI = { fuite: 0.12, premierMaillon: 0.65 };
+const penchee = new Quaternion();
+const vue = new Vector3();
+
+function retenir(point: Vector3, { point: barre, versLeDehors }: Barriere): void {
+  ecart.copy(point).sub(barre);
+  ecart.x = 0;
+  const depasse = ecart.dot(versLeDehors);
+  const loin = ecart.addScaledVector(versLeDehors, -depasse).length();
+  const trop = depasse - TOLERANCE_DE_LA_BARRE * loin * loin;
+  if (trop > 0 && loin < 0.12) point.addScaledVector(versLeDehors, -trop);
+}
+
+function ecarter(a: Vector3, b: Vector3, auRepos: number, [serre, ouvert]: Etendue): void {
+  ecart.copy(b).sub(a);
+  const distance = ecart.length();
+  const juste = Math.min(auRepos * ouvert, Math.max(auRepos * serre, distance));
+  if (juste === distance || distance === 0) return;
+  ecart.multiplyScalar(((juste - distance) / distance) * 0.5);
+  a.sub(ecart);
+  b.add(ecart);
+}
+
+// WHY: une cuisse qui monte pousse devant elle le pan qu'elle rencontre et laisse pendre celui qu'elle fuit.
+// Un pan qui ne connaîtrait que le bassin resterait dans la cuisse, et l'étoffe s'y froisserait en boule.
+function suiviDeLaCuisse(cuisse: Quaternion, bassin: Quaternion, versLeDehors: Vector3): number {
+  vue
+    .set(0, -1, 0)
+    .applyQuaternion(cuisse)
+    .applyQuaternion(penchee.copy(bassin).invert())
+    .setY(0)
+    .normalize();
+  const rencontre = MathUtils.smoothstep(vue.dot(versLeDehors), -0.45, 0.35);
+  return MathUtils.lerp(SUIVI.fuite, 1, rencontre);
+}
+
+// WHY: des cheveux et une jupe qui tournent d'un bloc avec le corps trahissent la statue au premier saut.
+// Chaque mèche, chaque pan est donc une chaînette : il pèse, il traîne, il glisse sur la peau.
+export class Parure {
+  readonly os: Bone[];
+  readonly inverses: Matrix4[];
+  private readonly attache: Bone;
+  private readonly chaines: Chaine[];
+  private readonly pivot: Vector3;
+  private readonly ancre: string;
+  private readonly volumes: Etoffe['volumes'];
+  private dernier: Porteur | null = null;
+  private derniersObstacles: Obstacle[] = [];
+  private reliquat = 0;
+
+  constructor(
+    { os, chaines, ancre, volumes }: Etoffe,
+    private readonly squelette: Squelette,
+  ) {
+    this.ancre = ancre;
+    this.volumes = volumes;
+    this.pivot = squelette.pivot(ancre);
+    this.os = os.map((nom) => {
+      const brin = new Bone();
+      brin.name = nom;
+      brin.matrixAutoUpdate = false;
+      brin.matrixWorldAutoUpdate = false;
+      return brin;
+    });
+    this.attache = this.os[os.indexOf(ancre)];
+    this.chaines = Object.entries(chaines).map(([nom, points]) => {
+      const repos = points.map((point) => new Vector3(...point));
+      return {
+        souplesse: SOUPLESSES.find(({ quand }) => quand.test(nom))!.souplesse,
+        repos,
+        longueurs: repos.slice(1).map((point, i) => point.distanceTo(repos[i])),
+        lieux: repos.map((point) => point.clone()),
+        anciens: repos.map((point) => point.clone()),
+        os: repos.slice(1).map((_, i) => this.os[os.indexOf(`${nom}${i}`)]),
+        versLeDehors: repos[0].clone().sub(this.pivot).setY(0).normalize(),
+        parts: this.partager(repos[0].x),
+      };
+    });
+    const pivots = new Map(
+      this.chaines.flatMap(({ os: brins, repos }) =>
+        brins.map((brin, i) => [brin, repos[i]] as const),
+      ),
+    );
+    this.inverses = this.os.map((brin) =>
+      new Matrix4().makeTranslation((pivots.get(brin) ?? this.pivot).clone().negate()),
+    );
+  }
+
+  // WHY: une photo, ou la première image d'un geste, n'a pas de passé. On rejoue donc un peu du mouvement
+  // qui y mène pour que l'étoffe y arrive déjà posée ou déjà lancée.
+  installer(poses: CorpsPose[], intervalle: number, barrieres: (Barriere | null)[]): void {
+    this.dernier = null;
+    this.derniersObstacles = [];
+    this.reliquat = 0;
+    const depart = poses[0].os.get(this.ancre)!;
+    for (const { repos, lieux, anciens } of this.chaines) {
+      repos.forEach((point, i) => {
+        this.suivreLeCorps(point, depart, lieux[i]);
+        anciens[i].copy(lieux[i]);
+      });
+    }
+    poses.forEach((pose, rang) => this.suivre(pose, intervalle, barrieres[rang]));
+  }
+
+  suivre(pose: CorpsPose, secondes: number, barriere: Barriere | null = null): void {
+    const arrivee = this.porter(pose);
+    const depart = this.dernier ?? arrivee;
+    const obstacles = dresserLesVolumes(this.volumes, pose.os, (nom) => this.squelette.pivot(nom));
+    const avant = this.derniersObstacles.length ? this.derniersObstacles : obstacles;
+    this.reliquat += Math.max(0, secondes);
+    const pas = Math.min(PAS_MAXIMUM, Math.floor(this.reliquat / PAS));
+    this.reliquat = Math.min(PAS, this.reliquat - pas * PAS);
+    for (let i = 1; i <= pas; i++) {
+      const part = i / pas;
+      const corps = {
+        position: depart.position.clone().lerp(arrivee.position, part),
+        rotation: depart.rotation.clone().slerp(arrivee.rotation, part),
+        cuisses: {
+          G: depart.cuisses.G.clone().slerp(arrivee.cuisses.G, part),
+          D: depart.cuisses.D.clone().slerp(arrivee.cuisses.D, part),
+        },
+      };
+      const dresses = obstacles.map(({ de, a, rayons }, rang) => ({
+        de: avant[rang].de.clone().lerp(de, part),
+        a: avant[rang].a.clone().lerp(a, part),
+        rayons,
+      }));
+      this.balancer(corps, dresses, barriere);
+    }
+    if (pas || !this.dernier) {
+      this.dernier = arrivee;
+      this.derniersObstacles = obstacles;
+    }
+    this.placerLesOs(arrivee);
+  }
+
+  private partager(x: number): Record<Cote, number> {
+    const gauche = MathUtils.smoothstep(x, -ENTRE_LES_CUISSES, ENTRE_LES_CUISSES);
+    return { G: gauche, D: 1 - gauche };
+  }
+
+  private porter({ os }: CorpsPose): Porteur {
+    const { position, rotation } = os.get(this.ancre)!;
+    return {
+      position: position.clone(),
+      rotation: rotation.clone(),
+      cuisses: {
+        G: os.get('cuisseBasG')!.rotation.clone(),
+        D: os.get('cuisseBasD')!.rotation.clone(),
+      },
+    };
+  }
+
+  private orienter(
+    { repos, souplesse, versLeDehors, parts }: Chaine,
+    corps: Porteur,
+  ): Quaternion[] {
+    if (!souplesse.suitLesCuisses) return repos.map(() => corps.rotation);
+    const suivis = COTES.map((cote) =>
+      suiviDeLaCuisse(corps.cuisses[cote], corps.rotation, versLeDehors),
+    );
+    return repos.map((_, i) => {
+      const part = i === 1 ? SUIVI.premierMaillon : 1;
+      const [gauche, droite] = COTES.map((cote, rang) =>
+        corps.rotation.clone().slerp(corps.cuisses[cote], suivis[rang] * part),
+      );
+      return gauche.slerp(droite, parts.D);
+    });
+  }
+
+  private suivreLeCorps(point: Vector3, { position, rotation }: Repere, but: Vector3): Vector3 {
+    return but.copy(point).sub(this.pivot).applyQuaternion(rotation).add(position);
+  }
+
+  private balancer(corps: Porteur, obstacles: Obstacle[], barriere: Barriere | null): void {
+    for (const chaine of this.chaines) {
+      const { souplesse, repos, lieux, anciens } = chaine;
+      const { raideurs, frottement } = souplesse;
+      const orientations = this.orienter(chaine, corps);
+      this.suivreLeCorps(repos[0], corps, lieux[0]);
+      for (let i = 1; i < lieux.length; i++) {
+        vitesse
+          .copy(lieux[i])
+          .sub(anciens[i])
+          .multiplyScalar(1 - frottement);
+        anciens[i].copy(lieux[i]);
+        voulu
+          .copy(repos[i])
+          .sub(repos[i - 1])
+          .applyQuaternion(orientations[i])
+          .add(lieux[i - 1]);
+        const raideur = raideurs[Math.min(i, raideurs.length) - 1];
+        lieux[i].lerp(voulu, Math.min(1, raideur * PAS * PAS)).add(vitesse);
+        lieux[i].y -= PESANTEUR * PAS * PAS;
+      }
+    }
+    for (let reprise = 0; reprise < REPRISES; reprise++) {
+      this.garderLesPansVoisins(reprise % 2 ? -1 : 1);
+      for (const { souplesse, lieux, longueurs } of this.chaines) {
+        const {
+          epaisseurs: [racine, pointe],
+          plis,
+        } = souplesse;
+        for (let i = 1; i < lieux.length; i++) {
+          const epaisseur = MathUtils.lerp(racine, pointe, i / (lieux.length - 1));
+          lieux[i].sub(lieux[i - 1]).clampLength(longueurs[i - 1] * plis, longueurs[i - 1]);
+          lieux[i].add(lieux[i - 1]);
+          for (const obstacle of obstacles) repousser(lieux[i], obstacle, epaisseur);
+          if (barriere) retenir(lieux[i], barriere);
+          lieux[i].y = Math.max(lieux[i].y, AU_DESSUS_DU_SOL + epaisseur);
+        }
+      }
+    }
+  }
+
+  private garderLesPansVoisins(sens: number): void {
+    const pans = this.chaines.length;
+    for (let k = 0; k < pans; k++) {
+      const rang = sens > 0 ? k : pans - 1 - k;
+      const { souplesse, repos, lieux } = this.chaines[rang];
+      if (!souplesse.ecartement) return;
+      const voisine = this.chaines[(rang + 1) % pans];
+      for (let i = 1; i < lieux.length; i++) {
+        const auRepos = repos[i].distanceTo(voisine.repos[i]);
+        ecarter(lieux[i], voisine.lieux[i], auRepos, souplesse.ecartement);
+      }
+    }
+  }
+
+  private placerLesOs(corps: Repere): void {
+    this.attache.matrixWorld.compose(corps.position, corps.rotation, TAILLE_REELLE);
+    for (const { os, repos, lieux } of this.chaines) {
+      os.forEach((brin, i) => {
+        const auRepos = repos[i + 1]
+          .clone()
+          .sub(repos[i])
+          .applyQuaternion(corps.rotation)
+          .normalize();
+        const actuel = lieux[i + 1].clone().sub(lieux[i]).normalize();
+        const rotation = new Quaternion()
+          .setFromUnitVectors(auRepos, actuel)
+          .multiply(corps.rotation);
+        brin.matrixWorld.compose(lieux[i], rotation, TAILLE_REELLE);
+      });
+    }
+  }
+}

@@ -126,9 +126,9 @@ const cerclerLesCoudes = (phase: number): Pose => {
     haussement: 5 + 7 * haut,
     omoplates: 4 - 12 * devant,
     bras: {
-      ...surLeBuste([0.235, 1.475, 0.055], [0.7, 0.72 * haut, 0.72 * devant - 0.05]),
-      paume: [-0.75, -0.15, -0.6],
-      pouce: [0, -1, 0.2],
+      ...surLeBuste([0.25, 1.5, 0.075], [0.7, 0.72 * haut, 0.72 * devant - 0.05]),
+      tendue: true,
+      pronation: 20,
     },
   });
 };
@@ -234,7 +234,7 @@ const tirerLeCoude = (part: number): Pose => {
     brasDroit: poserLaMain(
       { ...pose, haussement: 24 },
       ajouter(coude, [0.0, -0.01, -0.06]),
-      { coude: [0.7, 0.7, -0.8], prise: [0, 1, 0.3] },
+      { coude: [0.7, 0.7, -0.8], tendue: true, pronation: 150 },
       -1,
     ),
   };
@@ -265,7 +265,7 @@ const pousserLeCoude = (part: number): Pose => {
   const coude = ajouter(ajouter(epaule, sens, le), travers, large);
   return {
     ...pose,
-    bras: { main, coude: vers, paume: [-0.75, -0.25, -0.6], pouce: [0, -0.3, 1] },
+    bras: { main, coude: vers, tendue: true, pronation: 165 },
     brasDroit: poserLaMain(
       pose,
       ajouter(coude, [-0.03, -0.02, 0.05]),

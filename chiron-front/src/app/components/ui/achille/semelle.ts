@@ -131,7 +131,7 @@ const adouci = (bas: number, haut: number, valeur: number) => {
 // et le mollet entre le tibia et la cheville, puis rattrapait l'écart, jusqu'à cinq centimètres, par des
 // corrections arrondies : la semelle en sortait froissée. Sous la cheville, la peau suit donc le pied ;
 // au-dessus, elle suit le tibia ; entre les deux, l'os intermédiaire qui ne tourne que de moitié.
-function solidifierLePied(
+export function solidifierLePied(
   moitie: Moitie,
   { pied, orteils, cheville, tibia, zDesOrteils }: OsDuPied,
 ) {

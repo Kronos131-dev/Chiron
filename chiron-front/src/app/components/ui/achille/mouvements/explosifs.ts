@@ -10,6 +10,7 @@ import {
   BRAS_LANCES,
   BRAS_PRETS,
   BRAS_QUI_FREINENT,
+  BRAS_QUI_MONTENT,
   BRAS_RELACHES,
   CUISSE_HAUTE,
   JAMBE_LIBRE,
@@ -95,7 +96,7 @@ function sauterSurPlace({
   bras = BRAS_AU_CIEL,
   ...vol
 }: SautVertical = {}): Cle[] {
-  const pousse = decollerDesDeuxPieds(bras);
+  const pousse = decollerDesDeuxPieds(bras === BRAS_AU_CIEL ? BRAS_QUI_MONTENT : bras);
   const contact = flechiSurDeuxPieds(0.14, BRAS_LANCES, SUR_PLACE);
   return [
     redresser(),
@@ -371,7 +372,7 @@ const rebondirSurLaCaisse = (): Cle[] => {
   ];
   const pousse = decollerDesDeuxPieds(BRAS_LANCES, depart, { pente: 16 });
   const reception = pousserLeBassin(flechiSurDeuxPieds(0.5, BRAS_DERRIERE, dessus), [0, 0, -0.04]);
-  const seconde = decollerDesDeuxPieds(BRAS_AU_CIEL, dessus, { pente: 14 });
+  const seconde = decollerDesDeuxPieds(BRAS_QUI_MONTENT, dessus, { pente: 14 });
   const contact = flechiSurDeuxPieds(0.16, BRAS_LANCES, fin);
   return [
     reprendre(debout(depart)),
@@ -648,8 +649,8 @@ const JAMBE_CROISEE = {
   genou: [0, 0, 1] as Triplet,
 };
 const PATINEUR: [Bras, Bras] = [
-  { bras: [0.5, -0.8, -0.5], avant: [0.1, -0.7, 0.3], paume: [-0.3, -0.6, 0.6] },
-  { bras: [-0.1, -0.7, 0.8], avant: [-0.6, -0.1, 0.7], paume: [-0.4, 0, 1] },
+  { bras: [0.5, -0.8, -0.5], avant: [0.1, -0.7, 0.3], tendue: true, pronation: 95 },
+  { bras: [-0.1, -0.7, 0.8], avant: [-0.6, -0.1, 0.7], tendue: true, pronation: 90 },
 ];
 const patiner = (): Cle[] => {
   const poser = (profondeur: number, x: number, reste: Partial<Pose> = {}) =>

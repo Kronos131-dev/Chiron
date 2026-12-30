@@ -5,6 +5,7 @@ import {
   DirectionalLight,
   DoubleSide,
   HemisphereLight,
+  Line3,
   MathUtils,
   Matrix4,
   Mesh,
@@ -19,21 +20,27 @@ import {
   Sphere,
   Vector2,
   Vector3,
-  Vector4,
   WebGLProgramParametersWithUniforms,
   WebGLRenderer,
 } from 'three';
-import { Chaleurs } from '../../../shared/statue';
+import { Chaleurs, Statue } from '../../../shared/statue';
 import { Agres, MatieresDesAgres, ligneDeLaBarre } from './agres';
+import { BRONZE } from './bronze';
 import { calculerLesCoefficients, nuanceurDeLaChair } from './chair';
 import { Contraction } from './contraction';
-import type { Corps } from './corps';
+import type { Corps, Etoffe } from './corps';
 import { Deroule, Moment, harmoniserLeGeste } from './deroule';
 import type { Fonderie } from './fonderie';
 import { Charge, Geste } from './geste';
 import { debout } from './mouvements/postures';
+import { doserLaMain } from './mains';
+import { Barriere, Parure } from './parure';
+import { DECLARATIONS_DU_FRAGMENT, Patine } from './patine';
 import { CorpsPose, Cote, Squelette } from './pose';
+import { MARBRE } from './marbre';
 import { Marges, Orbite } from './orbite';
+import { sentirLePoids } from './poids';
+import { MANIERE_D_ACHILLE, MANIERE_D_ATALANTE, Maniere, Vie } from './vie';
 
 const DEFINITION_MAX = 1.5;
 const DEFINITION_MIN = 1;
@@ -66,7 +73,8 @@ const GONFLEMENT = 0.0075;
 // WHY: sans volume déclaré, three le mesure à la première image en pliant chaque sommet du corps sur le
 // processeur. Rien ne s'en sert ici, sinon l'ordre des objets opaques.
 const VOLUME_DU_CORPS = new Sphere(new Vector3(0, 1, 0), 1.5);
-const LOIN_DU_CORPS = new Vector4(0, 99, 0, 1);
+const EPAISSEUR_DE_LA_BARRE = 0.022;
+const LOIN_DES_CUISSES = 0.3;
 const ECHANTILLONS_DU_GESTE = 32;
 const PART_DU_CHEMIN_PARCOURU = 0.8;
 
@@ -76,12 +84,15 @@ attribute vec2 muscles;
 attribute vec2 forces;
 attribute float matiere;
 attribute float ombre;
+#ifdef TEINTEE
+attribute float teinte;
+#endif
 uniform float chaleurs[16];
 uniform float tensions[32];
-uniform vec4 barre;
 varying float vChaleur;
 varying float vMatiere;
 varying float vOmbre;
+varying float vTeinte;
 varying vec3 vAuRepos;
 varying float vVersLAutreJambe;`;
 
@@ -90,87 +101,33 @@ const CHAUFFER_LE_SOMMET = `
 vChaleur = max(forces.x * chaleurs[int(muscles.x + .5)], forces.y * chaleurs[int(muscles.y + .5)]);
 vMatiere = matiere;
 vOmbre = ombre;
+#ifdef TEINTEE
+vTeinte = teinte;
+#else
+vTeinte = 0.;
+#endif
 vAuRepos = position;
 vVersLAutreJambe = normalize(normal).x * (position.x > 0. ? -1. : 1.);
 int coteTendu = position.x > 0. ? 16 : 0;
 float tension = forces.x * forces.x * tensions[coteTendu + int(muscles.x + .5)] + forces.y * forces.y * tensions[coteTendu + int(muscles.y + .5)];
 transformed = lieuVivant + objectNormal * tension * smoothstep(0., .03, abs(position.x));`;
 
-// WHY: une barre posée contre les cuisses écrase le kilt au lieu de s'y noyer. Et hanche pliée, la
-// peau du bassin déborde à travers l'étoffe : elle passe devant, seule sa profondeur avance.
+// WHY: hanche pliée, la peau du bassin déborde à travers l'étoffe. L'étoffe passe devant : seule sa
+// profondeur avance.
 const PORTER_L_ETOFFE_DEVANT = `
-bool pagne = matiere > .5 && abs(position.x) < .24;
-if (pagne) {
-  vec2 depuisLaBarre = transformed.yz - barre.xy;
-  float enfoncement = dot(depuisLaBarre, barre.zw) + .017;
-  float loin = dot(depuisLaBarre, vec2(-barre.w, barre.z));
-  transformed.yz -= barre.zw * clamp(enfoncement - 7. * loin * loin, 0., .032);
-}
+bool pagne = matiere > .5 && matiere < 2.5 && abs(position.x) < .25 && position.y < 1.02;
 #include <project_vertex>
 if (pagne) {
   vec4 avancee = projectionMatrix * vec4(mvPosition.xyz * (1. - 0.022 / length(mvPosition.xyz)), 1.);
   gl_Position.z = avancee.z / avancee.w * gl_Position.w;
 }`;
 
-const DECLARATIONS_DU_FRAGMENT = `
-#include <common>
-uniform sampler2D metal;
-uniform float jambesSerrees;
-varying float vChaleur;
-varying float vMatiere;
-varying float vOmbre;
-varying vec3 vAuRepos;
-varying float vVersLAutreJambe;
-float creuxDuBronze = 1.;
-float grain(vec3 p) {
-  vec3 c = floor(p);
-  vec3 f = fract(p);
-  f = f * f * (3. - 2. * f);
-  vec4 h = vec4(0., 1., 57., 113.);
-  float n = dot(c, h.yzw);
-  vec4 a = fract(sin(vec4(n, n + 1., n + 57., n + 58.)) * 43758.5453);
-  vec4 b = fract(sin(vec4(n, n + 1., n + 57., n + 58.) + 113.) * 43758.5453);
-  vec4 m = mix(a, b, f.z);
-  return mix(mix(m.x, m.y, f.x), mix(m.z, m.w, f.x), f.y);
-}`;
-
-const PATINER = `
-#include <map_fragment>
-float entrecuisse = vMatiere < .5 ? (1. - smoothstep(.07, .12, abs(vAuRepos.x))) * smoothstep(.50, .58, vAuRepos.y) * (1. - smoothstep(.80, .88, vAuRepos.y)) : 0.;
-creuxDuBronze = (vMatiere < .5 ? texture2D(normalMap, vNormalMapUv).b : 1.) * vOmbre;
-creuxDuBronze = mix(creuxDuBronze, max(creuxDuBronze, .78), entrecuisse);
-float nuage = grain(vAuRepos * 9.) * .6 + grain(vAuRepos * 31.) * .4;
-float usure = clamp(smoothstep(.35, 1., creuxDuBronze) * .72 + (nuage - .5) * .5, 0., 1.);
-vec3 bronze = mix(vec3(.070, .036, .022), vec3(.60, .365, .215), usure);
-vec3 etoffe = mix(vec3(.060, .031, .020), vec3(.42, .262, .165), clamp(creuxDuBronze * .85 + (nuage - .5) * .4, 0., 1.));
-vec3 dore = mix(vec3(.080, .040, .018), vec3(.62, .385, .190), clamp(creuxDuBronze * 1.05 + (nuage - .5) * .35, 0., 1.));
-float culotte = vMatiere < .5 && abs(vAuRepos.x) < .33 ? smoothstep(.759, .7605, vAuRepos.y) * (1. - smoothstep(.930, .932, vAuRepos.y)) : 0.;
-culotte *= 1. - smoothstep(.10, .14, abs(vAuRepos.x)) * smoothstep(.84, .87, vAuRepos.y);
-float ombreDuKilt = max(smoothstep(.25, .7, vVersLAutreJambe), 1. - smoothstep(.03, .07, abs(vAuRepos.x))) * (1. - smoothstep(.07, .125, abs(vAuRepos.x))) * smoothstep(.61, .69, vAuRepos.y) * (1. - smoothstep(.86, .92, vAuRepos.y)) * jambesSerrees;
-if (vMatiere < .5) culotte = gl_FrontFacing ? max(culotte, ombreDuKilt) : 1.;
-vec3 lin = mix(vec3(.030, .018, .012), vec3(.052, .030, .020), nuage);
-diffuseColor.rgb = vMatiere < .5 ? mix(bronze, lin, culotte) : (vMatiere < 1.5 ? etoffe : dore);`;
-
-const RUGOSITE = `
-float roughnessFactor = vMatiere < .5 ? mix(mix(.56, .35, usure), .95, culotte) : (vMatiere < 1.5 ? .58 : .44);`;
-
-const DEMETALLISER = `
-float metalnessFactor = metalness * (1. - culotte);`;
-
-const RELEVER = `
-vec3 mapN = vec3(texture2D(normalMap, vNormalMapUv).xy * 2. - 1., 0.);
-mapN.xy *= vMatiere > .5 ? 0. : (1. - culotte) * (1. - entrecuisse);
-mapN.z = sqrt(max(.05, 1. - dot(mapN.xy, mapN.xy)));
-normal = normalize(tbn * mapN);
-vec3 facette = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
-normal = normalize(mix(facette, normal, smoothstep(-.3, .02, dot(normal, normalize(vViewPosition)))));`;
-
-const ROUGEOYER = `
-#include <emissivemap_fragment>
-float incandescence = vChaleur * mix(.45, 1., creuxDuBronze) * (.62 + .3 * nuage);
-vec3 lueur = texture2D(metal, vec2(clamp(incandescence, .002, .998), .5)).rgb;
-diffuseColor.rgb *= 1. - .55 * smoothstep(.1, .6, incandescence);
-totalEmissiveRadiance += lueur * lueur * .62;`;
+const PATINES: Record<Statue, Patine> = { achille: BRONZE, atalante: MARBRE };
+const MANIERES: Record<Statue, Maniere> = {
+  achille: MANIERE_D_ACHILLE,
+  atalante: MANIERE_D_ATALANTE,
+};
+const ELAN_DES_ETOFFES = { duree: 1.5, images: 45 };
 
 interface GesteJoue {
   geste: Geste;
@@ -191,23 +148,27 @@ export class Atelier {
   private readonly camera = new PerspectiveCamera(CHAMP, 1, 0.1, 30);
   private readonly chaleurs = { value: new Array<number>(16).fill(0) };
   private readonly tensions = { value: new Array<number>(32).fill(0) };
-  private readonly barre = { value: LOIN_DU_CORPS.clone() };
   private readonly jambesSerrees = { value: 1 };
   private readonly contraction: Contraction;
   private readonly squelette: Squelette;
   private readonly os: Bone[];
-  private readonly mains: Record<Cote, { poing: Mesh; plat: Mesh }>;
+  private readonly mains: Record<Cote, Mesh>;
+  private readonly parures: Parure[];
+  private readonly patine: Patine;
   private readonly matiere: MeshStandardMaterial;
+  private readonly matiereDesEtoffes: MeshStandardMaterial;
   private readonly chair: MeshStandardMaterial;
   private readonly ombreDeLaChair: MeshDepthMaterial;
   private readonly coefficients = { value: [] as number[] };
   private readonly corps: Corps;
   private readonly rendu: WebGLRenderer;
-  private readonly soleil = new DirectionalLight(0xffe2c4, 1.5);
+  private readonly soleil = new DirectionalLight(0xffe2c4);
   private readonly sol: Mesh;
   private readonly matieresDesAgres = new MatieresDesAgres();
+  private readonly poitrine = TAILLE_REELLE.clone();
   private agres: Agres | null = null;
   private deroule: Deroule | null = null;
+  private vie: Vie | null = null;
   private joue: GesteJoue | null = null;
   private disques: number[] | null = null;
   private instant = 0;
@@ -218,14 +179,19 @@ export class Atelier {
   private cadence = CADENCE_VISEE;
   private chaleursDuGeste: Chaleurs = {};
   private enBarre = false;
+  private enBalancier = false;
 
   constructor(private readonly fonderie: Fonderie) {
     const { corps, rendu, environnement } = fonderie;
     this.corps = corps;
+    this.patine = PATINES[fonderie.statue];
+    const { ciel, soleil, reflets } = this.patine.lumieres;
     this.rendu = rendu;
     this.orbite = new Orbite(this.camera);
     this.scene.environment = environnement.texture;
-    this.scene.add(new HemisphereLight(0xffe9d2, 0x3a2a20, 0.9));
+    this.scene.environmentIntensity = reflets;
+    this.scene.add(new HemisphereLight(0xffe9d2, 0x3a2a20, ciel));
+    this.soleil.intensity = soleil;
     this.soleil.castShadow = true;
     this.soleil.shadow.mapSize.set(512, 512);
     this.soleil.shadow.radius = 3;
@@ -240,8 +206,9 @@ export class Atelier {
     this.squelette = new Squelette(corps);
     this.contraction = new Contraction(this.squelette, corps.muscles);
     this.coefficients.value = new Array<number>(corps.chair.composantes * 4).fill(0);
-    this.matiere = this.fondreLeBronze(false);
-    this.chair = this.fondreLeBronze(true);
+    this.matiere = this.fondre(false);
+    this.matiereDesEtoffes = this.fondre(false);
+    this.chair = this.fondre(true);
     this.ombreDeLaChair = this.projeterLaChair();
     this.os = corps.os.map((nom) => {
       const os = new Bone();
@@ -262,6 +229,7 @@ export class Atelier {
     peau.bind(new Skeleton(this.os, inverses), new Matrix4());
     this.scene.add(peau);
     this.mains = { G: this.fabriquerLaMain('G'), D: this.fabriquerLaMain('D') };
+    this.parures = corps.parures.map((etoffe) => this.vetir(etoffe));
   }
 
   jouer(geste: Geste, charge: Charge): void {
@@ -278,7 +246,7 @@ export class Atelier {
 
   composerLaPhoto(geste: Geste, charge: Charge, chaleurs: Chaleurs, cote: number): void {
     this.monter(geste, charge);
-    this.instant = this.momentFort;
+    this.allerA(this.momentFort);
     this.chauffer(chaleurs);
     this.orbite.ajuster(cote, cote, SANS_MARGE);
     this.cadrer(geste, charge, [this.poseCourante()]);
@@ -293,7 +261,7 @@ export class Atelier {
   }
 
   allerAuMomentFort(): void {
-    this.instant = this.momentFort;
+    this.allerA(this.momentFort);
     this.avancer(0);
   }
 
@@ -326,6 +294,8 @@ export class Atelier {
     this.attiser(secondes);
     const pose = this.poseCourante();
     this.appliquer(pose);
+    const barriere = this.barreContreLeCorps(pose);
+    this.parures.forEach((parure) => parure.suivre(pose, secondes, barriere));
     this.agres?.suivre(pose);
     this.orbite.accompagner(this.enFilature ? this.bassinAuSol(pose) : IMMOBILE);
   }
@@ -358,6 +328,7 @@ export class Atelier {
     this.matieresDesAgres.liberer();
     this.sol.geometry.dispose();
     this.matiere.dispose();
+    this.matiereDesEtoffes.dispose();
     this.chair.dispose();
     this.ombreDeLaChair.dispose();
     (this.sol.material as ShadowMaterial).dispose();
@@ -365,9 +336,11 @@ export class Atelier {
 
   private monter(geste: Geste, charge: Charge): { deroule: Deroule; poses: CorpsPose[] } {
     this.enBarre = !!geste.porte && (charge === 'barre' || charge === 'guidee');
+    this.enBalancier = charge === 'kettlebell' || charge === 'kettlebells';
     const deroule = new Deroule(harmoniserLeGeste(geste, this.squelette));
     this.deroule = deroule;
-    this.instant = 0;
+    this.vie = new Vie(deroule, MANIERES[this.fonderie.statue]);
+    this.allerA(0);
     const poses = this.posesDuGeste(deroule);
     const auPlusBas = Math.min(...poses.map(({ mains }) => mains.G.prise.y));
     this.joue = { geste, charge, auPlusBas };
@@ -394,8 +367,25 @@ export class Atelier {
     this.scene.add(this.agres.groupe);
   }
 
+  private allerA(instant: number): void {
+    this.instant = instant;
+    const { duree, images } = ELAN_DES_ETOFFES;
+    const elan = Array.from({ length: images }, (_, rang) =>
+      this.poserA(instant - duree * (1 - (rang + 1) / images)),
+    );
+    const barrieres = elan.map((pose) => this.barreContreLeCorps(pose));
+    this.parures.forEach((parure) => parure.installer(elan, duree / images, barrieres));
+  }
+
+  private poserA(instant: number): CorpsPose {
+    const { duree } = this.deroule!;
+    return this.squelette.poser(this.vie!.poseA(((instant % duree) + duree) % duree));
+  }
+
   private poseCourante(): CorpsPose {
-    return this.squelette.poser(this.deroule!.poseA(this.instant));
+    const poser = (decalage: number) =>
+      this.squelette.poser(this.vie!.poseA(this.instant + decalage));
+    return this.enBalancier ? sentirLePoids(poser) : poser(0);
   }
 
   // WHY: une image fixe doit dire le geste à elle seule. Debout les bras le long du corps, un squat et
@@ -415,15 +405,25 @@ export class Atelier {
     return parlant.indexOf(Math.max(...parlant));
   }
 
-  private fabriquerLaMain(cote: Cote): { poing: Mesh; plat: Mesh } {
-    const fabriquer = (geometrie: Mesh['geometry']) => {
-      const main = new Mesh(geometrie, this.matiere);
-      main.castShadow = true;
-      if (cote === 'D') main.scale.x = -1;
-      this.scene.add(main);
-      return main;
-    };
-    return { poing: fabriquer(this.corps.poing), plat: fabriquer(this.corps.plat) };
+  private fabriquerLaMain(cote: Cote): Mesh {
+    const main = new Mesh(this.corps.main, this.matiere);
+    main.castShadow = true;
+    main.frustumCulled = false;
+    if (cote === 'D') main.scale.x = -1;
+    this.scene.add(main);
+    return main;
+  }
+
+  private vetir(etoffe: Etoffe): Parure {
+    const parure = new Parure(etoffe, this.squelette);
+    const forme = new SkinnedMesh(etoffe.geometrie, this.matiereDesEtoffes);
+    forme.frustumCulled = false;
+    forme.boundingSphere = VOLUME_DU_CORPS;
+    forme.castShadow = true;
+    forme.receiveShadow = true;
+    forme.bind(new Skeleton(parure.os, parure.inverses), new Matrix4());
+    this.scene.add(forme);
+    return parure;
   }
 
   private animerLaChair(nuanceur: WebGLProgramParametersWithUniforms): void {
@@ -448,18 +448,20 @@ export class Atelier {
     return matiere;
   }
 
-  private fondreLeBronze(vivante: boolean): MeshStandardMaterial {
+  private fondre(vivante: boolean): MeshStandardMaterial {
+    const { patine } = this;
     const matiere = new MeshStandardMaterial({
       metalness: 0.94,
-      normalMap: this.fonderie.relief,
+      normalMap: patine.sculptee ? this.fonderie.relief : null,
       side: DoubleSide,
     });
-    matiere.customProgramCacheKey = () => `bronze-${vivante}`;
+    const teintee = vivante && !!this.corps.peau.getAttribute('teinte');
+    if (teintee) matiere.defines = { ...matiere.defines, TEINTEE: '' };
+    matiere.customProgramCacheKey = () => `${patine.statue}-${vivante}`;
     matiere.onBeforeCompile = (nuanceur) => {
       if (vivante) this.animerLaChair(nuanceur);
       nuanceur.uniforms['chaleurs'] = this.chaleurs;
       nuanceur.uniforms['tensions'] = this.tensions;
-      nuanceur.uniforms['barre'] = this.barre;
       nuanceur.uniforms['jambesSerrees'] = this.jambesSerrees;
       nuanceur.uniforms['metal'] = { value: this.fonderie.metal };
       nuanceur.vertexShader = nuanceur.vertexShader
@@ -475,11 +477,12 @@ export class Atelier {
         .replace('#include <project_vertex>', PORTER_L_ETOFFE_DEVANT);
       nuanceur.fragmentShader = nuanceur.fragmentShader
         .replace('#include <common>', DECLARATIONS_DU_FRAGMENT)
-        .replace('#include <map_fragment>', PATINER)
-        .replace('#include <roughnessmap_fragment>', RUGOSITE)
-        .replace('#include <metalnessmap_fragment>', DEMETALLISER)
-        .replace('#include <normal_fragment_maps>', RELEVER)
-        .replace('#include <emissivemap_fragment>', ROUGEOYER);
+        .replace('#include <map_fragment>', patine.peindre)
+        .replace('#include <roughnessmap_fragment>', patine.rugosite)
+        .replace('#include <metalnessmap_fragment>', patine.metal)
+        .replace('#include <normal_fragment_maps>', patine.relever)
+        .replace('#include <emissivemap_fragment>', patine.rougeoyer)
+        .replace('#include <aomap_fragment>', patine.ombrer ?? '#include <aomap_fragment>');
     };
     return matiere;
   }
@@ -498,41 +501,47 @@ export class Atelier {
     });
   }
 
-  private ecraserLeKilt({ mains, os }: CorpsPose): void {
-    if (!this.enBarre || mains.G.tient !== mains.D.tient) {
-      this.barre.value.copy(LOIN_DU_CORPS);
-      return;
-    }
-    const barre = mains.G.prise.clone().add(mains.D.prise).multiplyScalar(0.5);
-    const versLaBarre = barre.clone().sub(os.get('bassin')!.position);
-    const eloignement = Math.max(0.01, Math.hypot(versLaBarre.y, versLaBarre.z));
-    this.barre.value.set(
-      barre.y,
-      barre.z,
-      versLaBarre.y / eloignement,
-      versLaBarre.z / eloignement,
-    );
+  // WHY: une barre posée contre les cuisses écrase l'étoffe au lieu de s'y noyer.
+  private barreContreLeCorps({ mains, os }: CorpsPose): Barriere | null {
+    if (!this.enBarre || mains.G.tient !== mains.D.tient) return null;
+    const point = mains.G.prise.clone().add(mains.D.prise).multiplyScalar(0.5);
+    const milieu = (nom: string) =>
+      ['G', 'D']
+        .reduce((somme, cote) => somme.add(os.get(nom + cote)!.position), new Vector3())
+        .multiplyScalar(0.5);
+    const cuisses = new Line3(milieu('cuisseHaut'), milieu('jambe'));
+    const versLeDehors = cuisses
+      .closestPointToPoint(point, true, new Vector3())
+      .negate()
+      .add(point);
+    if (versLeDehors.length() > LOIN_DES_CUISSES) return null;
+    versLeDehors.setX(0).normalize();
+    return { point: point.addScaledVector(versLeDehors, -EPAISSEUR_DE_LA_BARRE), versLeDehors };
   }
 
   private appliquer(pose: CorpsPose): void {
     calculerLesCoefficients(this.corps.chair, pose, this.coefficients.value);
     this.tendre(pose);
-    this.ecraserLeKilt(pose);
     this.jambesSerrees.value = 1 - MathUtils.smoothstep(ouvertureDesCuisses(pose), 0.45, 0.95);
+    this.gonflerLaPoitrine();
     for (const os of this.os) {
       const place = pose.os.get(os.name);
-      if (place) os.matrixWorld.compose(place.position, place.rotation, TAILLE_REELLE);
+      const taille = os.name === 'thorax' ? this.poitrine : TAILLE_REELLE;
+      if (place) os.matrixWorld.compose(place.position, place.rotation, taille);
     }
     for (const cote of ['G', 'D'] as const) {
-      const { poignet, orientation, aPlat } = pose.mains[cote];
-      const { poing, plat } = this.mains[cote];
-      poing.visible = !aPlat;
-      plat.visible = aPlat;
-      for (const main of [poing, plat]) {
-        main.position.copy(poignet);
-        main.quaternion.copy(orientation);
-      }
+      const { poignet, orientation } = pose.mains[cote];
+      const main = this.mains[cote];
+      main.morphTargetInfluences = doserLaMain(pose.mains[cote]);
+      main.position.copy(poignet);
+      main.quaternion.copy(orientation);
     }
+  }
+
+  // WHY: les côtes s'ouvrent surtout vers l'avant, un peu sur les côtés, presque pas en hauteur.
+  private gonflerLaPoitrine(): void {
+    const souffle = this.vie?.souffle(this.instant) ?? 0;
+    this.poitrine.set(1 + 0.006 * souffle, 1, 1 + 0.016 * souffle);
   }
 
   private attiser(secondes: number): void {

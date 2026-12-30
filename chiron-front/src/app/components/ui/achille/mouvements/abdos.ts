@@ -22,7 +22,7 @@ import {
   lEpaule,
   melangerLesAxes,
 } from './membres';
-import { TABOURET, assis } from './postures';
+import { TABOURET, assis, mainOuverteSurLeBuste } from './postures';
 import { EN_APPUI_BRAS_TENDUS } from './poussee';
 import {
   GENOUX_PLIES,
@@ -170,12 +170,7 @@ const assisEnEquilibre = (part: number): Pose => {
 };
 
 const COTE_CHARGE: Bras = { bras: [0.12, -1, 0.02], avant: [0.05, -1, 0.06], prise: [0, 0, 1] };
-export const MAIN_A_LA_TEMPE: Bras = {
-  main: [0.18, 1.58, 0.06],
-  coude: [1, 0.3, -0.1],
-  avecLeBuste: true,
-  paume: [-0.35, 0.9, -0.3],
-};
+export const MAIN_A_LA_TEMPE = mainOuverteSurLeBuste([0.22, 1.65, 0.02], [1, -0.3, -0.1], 25);
 export const LARGEUR_DES_PIEDS = surLesPieds({ ecart: 0.17, ouverture: 10, tibia: 3, cuisse: 4 });
 
 export const ABDOS = differer({

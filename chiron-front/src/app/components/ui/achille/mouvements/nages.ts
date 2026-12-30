@@ -8,6 +8,7 @@ const EPAULE = { x: 0.263, y: 1.429, z: -0.041 };
 const EAU: Decor = { type: 'eau', hauteur: SURFACE };
 
 const POUCES_VERS_LE_DEDANS: Triplet = [-1, 0, 0.6];
+const PAUME_QUI_POUSSE_L_EAU = 160;
 const POUCES_VERS_LE_CIEL: Triplet = [-0.35, 0.7, -0.6];
 
 const EXTENSION_DE_CHEVILLE = 34;
@@ -20,14 +21,14 @@ const enRadians = (degres: number) => (degres * Math.PI) / 180;
 const brasDansLEau = (
   course: (phase: number) => number[],
   phase: number,
-  pouce: Triplet = POUCES_VERS_LE_DEDANS,
+  pronation = PAUME_QUI_POUSSE_L_EAU,
 ): Bras => {
   const [dehors, tete, fond, ...coude] = course(phase);
   return {
     main: [EPAULE.x + dehors, EPAULE.y + tete, EPAULE.z + fond],
     coude: coude as Triplet,
     avecLeBuste: true,
-    prise: pouce,
+    pronation,
     tendue: true,
   };
 };
@@ -149,8 +150,8 @@ const nagerSurLeDos = (): Cle[] =>
         roule: roule * 0.4,
         torsion: roule * 0.6,
         regard: -roule,
-        bras: brasDansLEau(dosCrawle, phase, POUCES_VERS_LE_CIEL),
-        brasDroit: brasDansLEau(dosCrawle, phase + 0.5, POUCES_VERS_LE_CIEL),
+        bras: brasDansLEau(dosCrawle, phase, 130),
+        brasDroit: brasDansLEau(dosCrawle, phase + 0.5, 130),
         ...battre(phase, { coups: 3, amplitude: 11, milieu: 5 }),
       };
     },

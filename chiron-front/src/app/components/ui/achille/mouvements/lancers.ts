@@ -17,7 +17,13 @@ import {
   reprendre,
   voler,
 } from './envol';
-import { PAUMES_FACE_A_FACE, POUCES_EN_HAUT, balancier, melangerLesAxes } from './membres';
+import {
+  PAUMES_FACE_A_FACE,
+  POUCES_EN_HAUT,
+  balancier,
+  melangerLesAxes,
+  pouceEnPriseNeutre,
+} from './membres';
 import { GENOUX_PLIES, aGenoux, auSol, enroule } from './tronc';
 import { enMiroir } from './variantes';
 
@@ -309,7 +315,7 @@ const enTroisAppuis = (): Elan => {
     dos: -4,
     tete: -20,
     bras: { main: [0.2, 0.1, -0.36], coude: [0.7, 0, -1], prise: [-1, 0, 0] },
-    brasDroit: { main: [0.2, 0.3, -0.24], coude: [1, 0.2, -0.4], prise: [0, 0, -1] },
+    brasDroit: { main: [0.2, 0.3, -0.24], coude: [1, 0.2, -0.4], pronation: 90 },
     jambe: { pied: [0.16, 0, -0.86], talon: 14, genou: [0.15, 0, 1] },
     jambeDroite: { pied: [0.16, 0, -1.1], talon: 44, genou: [0.15, 0, 1] },
   };
@@ -320,12 +326,12 @@ const enTroisAppuis = (): Elan => {
     bras: {
       main: [ECART_SUR_LE_BALLON - 0.06, RAYON_DU_BALLON, BALLON_AU_SOL[2]],
       coude: [1, 0.2, -0.5],
-      prise: PAUMES_FACE_A_FACE,
+      pronation: 90,
     },
     brasDroit: {
       main: [ECART_SUR_LE_BALLON + 0.06, RAYON_DU_BALLON, BALLON_AU_SOL[2]],
       coude: [1, 0.2, -0.5],
-      prise: PAUMES_FACE_A_FACE,
+      pronation: 90,
     },
   };
   return {
@@ -401,15 +407,11 @@ const lancerDerriereSoi = (): Cle[] => {
       tete: selon(part, -14, -10, -2, 8, 14),
       haussement: selon(part, 0, 0, 6, 10, 12),
     };
+    const angle = selon(part, 2, 30, 86, 150, 198);
     return {
       ...appui,
       bras: {
-        ...boutDesBras(
-          appui,
-          selon(part, 2, 30, 86, 150, 198),
-          PORTEE,
-          melangerLesAxes(PAUMES_FACE_A_FACE, POUCES_EN_HAUT, Math.min(1, part * 1.6)),
-        ),
+        ...boutDesBras(appui, angle, PORTEE, pouceEnPriseNeutre(angle)),
         coude: [1, 0.2, -0.3],
       },
     };
@@ -422,7 +424,14 @@ const lancerDerriereSoi = (): Cle[] => {
     LOIN_DERRIERE,
   );
   const fin = decollerDesDeuxPieds({}, [0, 0, 0], { reste: { penche: -16, dos: -14, tete: 12 } });
-  const lancee = { ...fin, brasDroit: undefined, bras: boutDesBras(fin, 200, 0.55) };
+  const lancee = {
+    ...fin,
+    brasDroit: undefined,
+    bras: {
+      ...boutDesBras(fin, 200, 0.55, pouceEnPriseNeutre(200)),
+      coude: [1, 0.2, -0.3] as Triplet,
+    },
+  };
   return [
     reprendre(debout, 'explosif'),
     { duree: 0.8, pause: 0.05, effort: 'excentrique', pose: enMain(pose(0), LOIN_DERRIERE) },

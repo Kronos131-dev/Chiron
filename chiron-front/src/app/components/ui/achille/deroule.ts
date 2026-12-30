@@ -1,5 +1,7 @@
 import { Chaleurs } from '../../../shared/statue';
+import { mettreALaCarrure, mettreALaPortee } from './envergure';
 import { Cle, Compte, Effort, Geste } from './geste';
+import { detaillerLesGrandsGestes } from './grands-gestes';
 import { Jalon, Pose, Squelette, parcourir } from './pose';
 
 const PAS_DU_PROFIL = 96;
@@ -35,9 +37,13 @@ interface Phase {
   balistique: boolean;
   coupe: boolean;
   compte: Compte | null;
+  lancee: boolean;
+  relayee: boolean;
 }
 
-function profil(vitesse: (part: number) => number): (part: number) => number {
+type Vitesse = (part: number) => number;
+
+function profil(vitesse: Vitesse): (part: number) => number {
   const cumul = [0];
   for (let i = 0; i < PAS_DU_PROFIL; i++) {
     cumul.push(cumul[i] + vitesse((i + 0.5) / PAS_DU_PROFIL));
@@ -58,21 +64,40 @@ const adoucir = (x: number) => {
 // WHY: une répétition n'avance pas à vitesse constante. La descente est freinée à allure régulière ;
 // la montée part vite, ralentit au point de blocage vers 40 % du temps, puis réaccélère ; un geste
 // explosif accélère presque jusqu'au bout ; un étirement ralentit sans cesse à l'approche de sa limite.
-const PROFILS: Record<Effort, (part: number) => number> = {
-  excentrique: profil((x) => adoucir(x / 0.2) * adoucir((1 - x) / 0.28)),
-  concentrique: profil(
-    (x) => Math.sin(Math.PI * x) ** 0.75 * (1 - 0.34 * Math.exp(-(((x - 0.42) / 0.14) ** 2))),
-  ),
-  explosif: profil((x) => x ** 1.2 * (1 - x) ** 0.5),
-  passage: profil((x) => Math.sin(Math.PI * x) ** 1.6),
-  tenue: profil(() => 1),
-  etirement: profil((x) => adoucir(x / 0.22) * (1 - x) ** 1.3),
-  relachement: profil((x) => Math.sin(Math.PI * x)),
+const VITESSES: Record<Effort, Vitesse> = {
+  excentrique: (x) => adoucir(x / 0.2) * adoucir((1 - x) / 0.28),
+  concentrique: (x) =>
+    Math.sin(Math.PI * x) ** 0.75 * (1 - 0.34 * Math.exp(-(((x - 0.42) / 0.14) ** 2))),
+  explosif: (x) => x ** 1.2 * (1 - x) ** 0.5,
+  passage: (x) => Math.sin(Math.PI * x) ** 1.6,
+  tenue: () => 1,
+  etirement: (x) => adoucir(x / 0.22) * (1 - x) ** 1.3,
+  relachement: (x) => Math.sin(Math.PI * x),
 };
 
 // WHY: en l'air, plus rien ne pousse ni ne freine : la pesanteur seule règle le temps, et la hauteur
 // de chaque pose le dit déjà. Un profil d'effort ferait planer le corps au sommet du saut.
-const EN_VOL = profil((x) => adoucir(x / 0.1) * adoucir((1 - x) / 0.1));
+const EN_VOL: Vitesse = (x) => adoucir(x / 0.1) * adoucir((1 - x) / 0.1);
+
+const ELAN_RECU = 0.4;
+const ELAN_TRANSMIS = 0.75;
+const ELAN_DU_VOL = 1;
+
+// WHY: un tirage devient une extension, une impulsion devient un vol, un vol une réception, sans que
+// rien s'arrête entre les deux. Un temps qui s'enchaîne reçoit donc sa vitesse du précédent et la passe
+// au suivant ; repartir de zéro à chaque clé figeait la barre à mi-cuisse et le sauteur au décollage.
+function allure({ effort, balistique, lancee, relayee }: Phase): (part: number) => number {
+  const vitesse = balistique ? EN_VOL : VITESSES[effort];
+  if (!lancee && !relayee) return profil(vitesse);
+  const sommet = Math.max(
+    ...Array.from({ length: PAS_DU_PROFIL }, (_, rang) => vitesse(rang / PAS_DU_PROFIL)),
+  );
+  const recu = lancee ? sommet * (balistique ? ELAN_DU_VOL : ELAN_RECU) : 0;
+  const transmis = relayee ? sommet * (balistique ? ELAN_DU_VOL : ELAN_TRANSMIS) : 0;
+  return profil((x) =>
+    Math.max(vitesse(x), recu * (1 - adoucir(x / 0.6)), transmis * adoucir((x - 0.4) / 0.6)),
+  );
+}
 
 const COURSE_FREINEE = 1.15;
 
@@ -84,35 +109,41 @@ function effortDe(cles: Cle[], rang: number): Effort {
   return duree > Math.max(...autres, 0) * COURSE_FREINEE ? 'excentrique' : 'concentrique';
 }
 
-export function harmoniserLeGeste(geste: Geste, squelette: Squelette): Geste {
+export function harmoniserLeGeste(ecrit: Geste, squelette: Squelette): Geste {
+  const geste = mettreALaCarrure(ecrit, squelette);
   const poses = geste.cles.flatMap(({ pose, par = [] }) => [
     pose,
     ...par.map((jalon) => jalon.pose),
   ]);
-  const accordees = squelette.harmoniser(poses);
+  const accordees = mettreALaPortee(squelette.harmoniser(poses), geste, squelette);
   let rang = 0;
-  return {
-    ...geste,
-    cles: geste.cles.map((cle) => ({
-      ...cle,
-      pose: accordees[rang++],
-      ...(cle.par && { par: cle.par.map(({ part }) => ({ part, pose: accordees[rang++] })) }),
-    })),
-  };
+  return detaillerLesGrandsGestes(
+    {
+      ...geste,
+      cles: geste.cles.map((cle) => ({
+        ...cle,
+        pose: accordees[rang++],
+        ...(cle.par && { par: cle.par.map(({ part }) => ({ part, pose: accordees[rang++] })) }),
+      })),
+    },
+    squelette,
+  );
 }
 
-// WHY: une manivelle qui boucle passe de 360 à 30 degrés. Interpolée telle quelle, elle repartirait en
-// arrière d'un tour presque entier entre la dernière image et la première.
-const aUnTourPres = (pose: Pose, voisine: Pose): Pose => {
-  if (pose.bascule === undefined || voisine.bascule === undefined) return pose;
-  const tours = Math.round((pose.bascule - voisine.bascule) / 360);
-  return tours ? { ...pose, bascule: pose.bascule - 360 * tours } : pose;
-};
+// WHY: une manivelle qui boucle passe de 360 à 30 degrés, comme un corps qui fait le tour d'un cône.
+// Interpolée telle quelle, elle repartirait en arrière d'un tour presque entier entre la dernière image
+// et la première.
+const aUnTourPres = (pose: Pose, voisine: Pose): Pose =>
+  (['bascule', 'lacet'] as const).reduce((reprise, angle) => {
+    const tours = Math.round(((reprise[angle] ?? 0) - (voisine[angle] ?? 0)) / 360);
+    return tours ? { ...reprise, [angle]: reprise[angle]! - 360 * tours } : reprise;
+  }, pose);
 
 export class Deroule {
   readonly duree: number;
   readonly etapes: Etape[];
   private readonly phases: Phase[];
+  private readonly allures = new Map<Phase, (part: number) => number>();
 
   constructor(private readonly geste: Geste) {
     const { cles } = geste;
@@ -134,6 +165,8 @@ export class Deroule {
         balistique: !!cle.balistique,
         coupe: !!cle.coupe,
         compte: cle.compte ?? null,
+        lancee: !pause && this.enchaine(depart, cle),
+        relayee: !cle.pause && this.enchaine(cle, cles[(suivant + 1) % cles.length]),
         jalons: [
           { part: 0, pose: geste.continu ? aUnTourPres(depart.pose, cle.pose) : depart.pose },
           ...(cle.par ?? []),
@@ -157,6 +190,14 @@ export class Deroule {
         fin: numero < etape ? this.debutDe(numero + 1) - this.origine : this.duree,
       };
     });
+  }
+
+  get decolle(): boolean {
+    return this.phases.some(({ balistique }) => balistique);
+  }
+
+  get alterne(): boolean {
+    return !!this.geste.continu;
   }
 
   get origine(): number {
@@ -192,8 +233,37 @@ export class Deroule {
     const part = ecoule / (phase.arrivee - phase.depart - phase.pause);
     if (phase.coupe) return phase.jalons.at(part < 0.5 ? 0 : -1)!.pose;
     if (this.geste.continu) return parcourir(this.jalonsContinus(phase), part);
-    const allure = phase.balistique ? EN_VOL : PROFILS[phase.effort];
-    return parcourir(phase.jalons, allure(part));
+    return parcourir(this.jalonsEnchaines(phase), this.allureDe(phase)(part));
+  }
+
+  private allureDe(phase: Phase): (part: number) => number {
+    const connue = this.allures.get(phase) ?? allure(phase);
+    this.allures.set(phase, connue);
+    return connue;
+  }
+
+  private enchaine(avant: Cle, apres: Cle): boolean {
+    if (this.geste.continu || avant.coupe || apres.coupe) return false;
+    return !!(apres.suite || apres.balistique || avant.balistique);
+  }
+
+  private jalonsEnchaines(phase: Phase): Jalon[] {
+    if (!phase.lancee && !phase.relayee) return phase.jalons;
+    const rang = this.phases.indexOf(phase);
+    const dureeDe = ({ depart, arrivee, pause }: Phase) => arrivee - depart - pause;
+    const veille = this.phases[(rang + this.phases.length - 1) % this.phases.length];
+    const lendemain = this.phases[(rang + 1) % this.phases.length];
+    const avant = veille.jalons.at(-2)!;
+    const apres = lendemain.jalons[1];
+    return [
+      ...(phase.lancee
+        ? [{ part: ((avant.part - 1) * dureeDe(veille)) / dureeDe(phase), pose: avant.pose }]
+        : []),
+      ...phase.jalons,
+      ...(phase.relayee
+        ? [{ part: 1 + (apres.part * dureeDe(lendemain)) / dureeDe(phase), pose: apres.pose }]
+        : []),
+    ];
   }
 
   debutDe(etape: number): number {

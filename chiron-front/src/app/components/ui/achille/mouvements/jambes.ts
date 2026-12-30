@@ -315,7 +315,7 @@ export const BORD_DU_BANC: Sagittal = [0.4, -0.25];
 type Assise = Required<Pick<Pose, 'bassin' | 'penche'>>;
 const OMOPLATES_SUR_LE_BANC: Sagittal = [0.05, -0.13];
 
-const SUR_LE_PUBIS: Sagittal = [0.0524, 0.185];
+const SUR_LE_PUBIS: Sagittal = [0.0524, 0.203];
 const CUISSE_ET_BARRE = 0.19;
 
 // WHY: assise au sol, la hanche est pliée et la cuisse chasse la barre du pubis. Elle roule alors dans
@@ -510,7 +510,12 @@ export const JAMBES = differer({
           penche: 40,
           dos: -4,
           tete: -16,
-          bras: { bras: [0.2, -0.75, -0.85], avant: [0.1, -1, -0.35], paume: [0, -1, -0.3] },
+          bras: {
+            bras: [0.2, -0.75, -0.85],
+            avant: [0.1, -1, -0.35],
+            tendue: true,
+            pronation: 100,
+          },
           jambe: PIEDS_OUVERTS,
         },
       },

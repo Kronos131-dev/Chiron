@@ -24,7 +24,7 @@ const JEU_EN_DEGRES = 5;
 const JEU_D_UN_REPERE = 2.5 * CENTIMETRE;
 const UNE_IMAGE_SUR = 2;
 
-const octets = readFileSync('public/images/achille/achille-v1.bin');
+const octets = readFileSync('public/images/achille/achille-v2.bin');
 const banc = new BancDeMesure(decoder(new Uint8Array(octets).buffer));
 const FICHES = Object.entries(REFERENCES) as [NomDeGeste, Fiche][];
 

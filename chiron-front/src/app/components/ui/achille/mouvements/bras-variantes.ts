@@ -20,6 +20,7 @@ import {
   etendre,
   flechirLibre,
   tenirUneBarre,
+  pouceNeutre,
 } from './bras';
 import {
   Charniere,
@@ -54,7 +55,7 @@ const couche = (dossier = PLAT): Appui =>
   installer(dossier, { pont: dossier === DECLINE ? 6 : 12, omoplates: 2 });
 
 const extensionCouchee = (
-  prise: Triplet,
+  prise: Triplet | 'neutre' | number,
   vers: Triplet = [0, -0.24, -1],
   bras: Triplet = [-0.02, 1, -0.2],
   dossier = PLAT,
@@ -62,10 +63,17 @@ const extensionCouchee = (
   porte: 'mains',
   azimut: 58,
   decor: dessiner(dossier),
-  cles: repeter(
-    (part) => ({ ...couche(dossier), bras: replier(bras, melanger(108, 4, part), prise, vers) }),
-    LENTEMENT,
-  ),
+  cles: repeter((part) => {
+    const flexion = melanger(108, 4, part);
+    const pouce = Array.isArray(prise) ? prise : pouceNeutre(bras, flexion, vers);
+    return {
+      ...couche(dossier),
+      bras: {
+        ...replier(bras, flexion, pouce, vers),
+        ...(typeof prise === 'number' && { pronation: prise }),
+      },
+    };
+  }, LENTEMENT),
 });
 
 const MAIN_AU_TRICEPS: Bras = {
@@ -549,9 +557,9 @@ const BARRES_ROULANTES: Decor[] = (['mainG', 'mainD'] as const).flatMap<Decor>((
 export const BRAS_VARIANTES = differer({
   extensionCoucheePronation: () => extensionCouchee(PRONATION, [0.1, -0.1, -1]),
   extensionDeclineHalteres: () =>
-    extensionCouchee(PAUMES_FACE_A_FACE, [0, -0.24, -1], [-0.02, 1, -0.24], DECLINE),
+    extensionCouchee('neutre', [0, -0.24, -1], [-0.02, 1, -0.24], DECLINE),
   extensionCoucheeUnBrasPronation: () =>
-    dUnSeulBras(extensionCouchee(PRONATION, [-1, 0.05, -0.35], [0.02, 1, -0.04]), MAIN_AU_TRICEPS, {
+    dUnSeulBras(extensionCouchee(165, [-1, 0.05, -0.35], [0.02, 1, -0.04]), MAIN_AU_TRICEPS, {
       azimut: 30,
     }),
   extensionCoucheeUnBrasSupination: () =>
@@ -571,7 +579,7 @@ export const BRAS_VARIANTES = differer({
         bras: [-0.12, 1, -0.06],
         vers: [0, -0.05, -1],
         ecart: 0.08,
-        prise: [0.2, 1, 0.2],
+        prise: 'neutre',
       },
       undefined,
       LENTEMENT,
@@ -679,7 +687,7 @@ export const BRAS_VARIANTES = differer({
       bras: [-0.2, 1, 0.12],
       vers: EN_ARRIERE,
       ecart: 0.05,
-      prise: [0, 0.4, -1],
+      prise: 'neutre',
     }),
   }),
   extensionCroiseePoulie: () => ({
@@ -974,7 +982,7 @@ export const BRAS_VARIANTES = differer({
               bras: [1, 0.02, 0.05],
               avant: [0, -1, 0.02],
               coude: [0, 1, 0],
-              prise: [selon(part, 1, 0, -1), 0, selon(part, 0, 1, 0)],
+              pronation: melanger(15, 165, part),
             },
           }),
           POIGNETS,

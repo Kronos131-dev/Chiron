@@ -28,7 +28,7 @@ import { assisA } from './bancs';
 import { CHARNIERES, EN_DESCENDANT_D_ABORD } from './charnieres';
 import { SOCLE_DU_LANDMINE } from './epaules';
 import { haltereEntreLesPieds } from './isolations';
-import { BRAS_CROISES, JAMBES_VARIANTES, moulin } from './jambes-variantes';
+import { JAMBES_VARIANTES, moulin } from './jambes-variantes';
 import {
   PAUMES_FACE_A_FACE,
   POUCES_EN_HAUT,
@@ -42,6 +42,7 @@ import {
   plierLeCoude,
 } from './membres';
 import {
+  BRAS_CROISES,
   JAMBE_VERROUILLEE,
   MAIN_SUR_LA_HANCHE,
   TABOURET,
@@ -163,7 +164,7 @@ const surLaMachineAbdos: Chemin = (part) => {
     penche,
     dos: selon(part, -2, 22, 40),
     tete: melanger(2, 12, part),
-    bras: surLeBuste([0.2, 1.66, 0.2], [0.5, -0.2, 1], [0, 1, 0.2]),
+    bras: { ...surLeBuste([0.2, 1.66, 0.2], [0.5, -0.2, 1]), pronation: 90 },
     jambe: {
       cuisse: [0.12, 0.02, 1],
       tibia: [0, -1, -0.22],
@@ -649,8 +650,7 @@ const obliqueAuSol: Chemin = (part) =>
   auSol({
     ...enroule(part, -78, 34),
     torsion: 36 * part,
-    bras: MAINS_LE_LONG_DU_CORPS,
-    brasDroit: MAINS_AUX_TEMPES,
+    bras: MAINS_AUX_TEMPES,
     jambe: { ...JAMBES_SUR_LE_BANC, cuisse: [0.06, 1, melanger(0.1, -0.12, part)] },
     jambeDroite: JAMBES_SUR_LE_BANC,
   });
@@ -763,7 +763,7 @@ const releverEtPousser: Chemin = (part) => {
     bras: {
       main,
       coude: melangerLesAxes([1, -0.7, 0], [1, 0, 0.1], pousse),
-      prise: melangerLesAxes([0, 1, 0.4], PAUMES_FACE_A_FACE, pousse),
+      pronation: 90,
     },
   };
 };
@@ -872,7 +872,10 @@ const jambesTenduesAuxBarres: Chemin = (part) =>
     },
   });
 
-const COLLIERS_AU_COU = surLeBuste([0.14, 1.46, 0.15], [0.6, -1, 0.2], POUCES_EN_HAUT);
+const COLLIERS_AU_COU = {
+  ...surLeBuste([0.14, 1.46, 0.15], [0.6, -1, 0.2]),
+  pronation: 90,
+};
 
 const APPUI_DE_COPENHAGUE = 0.47;
 const copenhague = (): Pose => {
@@ -1125,8 +1128,8 @@ const MAIN_DANS_LE_DOS = surLeBuste([0.04, 1.08, -0.2], [1, -0.2, -0.5], undefin
 const DANS_LE_DOS: Bras = { ...MAIN_DANS_LE_DOS, paume: [-1, 0.2, 0] };
 
 const AU_RATELIER: Bras = {
-  bras: [0.12, -1, 0.14],
-  avant: [-0.16, 1, 0.22],
+  bras: [0.2, -1, 0.1],
+  avant: [-0.1, 1, 0.5],
   prise: [-0.2, 0, -1],
 };
 const developperEnSInclinant = (): Cle[] => {
@@ -1136,7 +1139,7 @@ const developperEnSInclinant = (): Cle[] => {
   const AVANT_BRAS_VERTICAL: Bras = {
     bras: [0.86, -0.12, -0.5],
     avant: [0.02, 1, 0],
-    prise: [0.2, 0, 1],
+    pronation: 90,
   };
   const depart: Pose = { ...debout, bras: AU_RATELIER };
   return [
@@ -1560,7 +1563,7 @@ export const TRONC_VARIANTES = differer({
     cles: repeter(
       (part) => ({
         ...enroulerAuSol({})(part),
-        bras: surLeBuste([0.12, 1.32, 0.24], [1, -0.7, 0.2], [0, 1, 0]),
+        bras: { ...surLeBuste([0.12, 1.32, 0.24], [1, -0.7, 0.2]), pronation: 90 },
       }),
       ENROULER,
     ),

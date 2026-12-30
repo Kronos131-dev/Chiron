@@ -42,6 +42,19 @@ export const surLeBuste = (main: Triplet, coude: Triplet, prise?: Triplet): Bras
   ...(prise && { prise }),
 });
 
+export const mainOuverteSurLeBuste = (main: Triplet, coude: Triplet, pronation: number): Bras => ({
+  ...surLeBuste(main, coude),
+  avecLaTete: true,
+  tendue: true,
+  pronation,
+});
+
+export const BRAS_CROISES: Bras = {
+  ...surLeBuste([-0.1, 1.3, 0.19], [1, -0.5, 0.2]),
+  tendue: true,
+  pronation: 80,
+};
+
 export const mainsDerriereLaTete = (coude: Triplet): Bras => ({
   main: [0.105, 1.645, -0.02],
   coude,

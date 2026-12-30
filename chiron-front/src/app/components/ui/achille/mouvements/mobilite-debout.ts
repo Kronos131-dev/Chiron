@@ -23,6 +23,7 @@ import {
   mur,
   poteau,
   surLeBuste,
+  mainOuverteSurLeBuste,
 } from './postures';
 import { enMiroir } from './variantes';
 
@@ -272,15 +273,15 @@ const AUTOUR_DE_LA_TETE = auFilDuTour([
 // WHY: la charge fait le tour du crâne, les mains la suivent. Quand elle est sur un côté, un avant-bras
 // passe devant le visage et l'autre derrière la nuque : les deux coudes ne montent donc pas ensemble.
 const auHalo =
-  (ecart: number, prise: Triplet, reste: Partial<Pose> = {}) =>
+  (ecart: number, reste: Partial<Pose> = {}) =>
   (phase: number): Pose => {
     const [x, y, z, large, haut, avant] = AUTOUR_DE_LA_TETE(phase);
     const recul = Math.max(0, Math.cos(phase * TOUR + Math.PI));
     return debout({
       ...reste,
       tete: 8 * recul,
-      bras: { main: [x + ecart, y, z], coude: [large, haut, avant], prise },
-      brasDroit: { main: [-x + ecart, y, z], coude: [large, haut, avant], prise },
+      bras: { main: [x + ecart, y, z], coude: [large, haut, avant], pronation: 90 },
+      brasDroit: { main: [-x + ecart, y, z], coude: [large, haut, avant], pronation: 90 },
     });
   };
 const dansLesDeuxSens = (chemin: (phase: number) => Pose): Cle[] => [
@@ -431,7 +432,7 @@ const serrerLesOmoplates = (part: number): Pose =>
     },
   });
 
-const MAINS_A_LA_NUQUE = surLeBuste([0.085, 1.58, -0.085], [1, 0.15, 0.05], [-1, 0.3, 0]);
+const MAINS_A_LA_NUQUE = mainOuverteSurLeBuste([0.2, 1.635, -0.06], [1, -0.35, 0.05], 10);
 const ouvrirLaPoitrine = (part: number): Pose =>
   assis({
     bassin: [0, 0.53, 0.02],
@@ -509,11 +510,13 @@ const embrasserLeGenou = (part: number): Pose => {
       main: [genou[0] + 0.05, sousLeGenou[1], sousLeGenou[2]],
       coude: [1, -0.3, -0.5],
       paume: [-1, 0.1, -0.1],
+      pouce: [0, 1, 0],
     },
     brasDroit: {
       main: [-genou[0] + 0.05, sousLeGenou[1] - 0.05, sousLeGenou[2]],
       coude: [1, -0.3, -0.5],
       paume: [-1, 0.1, -0.1],
+      pouce: [0, 1, 0],
     },
     jambe: {
       cuisse,
@@ -630,13 +633,13 @@ export const MOBILITE_DEBOUT = differer({
     porte: 'jointes',
     azimut: 30,
     continu: true,
-    cles: dansLesDeuxSens(auHalo(0.055, PAUMES_FACE_A_FACE)),
+    cles: dansLesDeuxSens(auHalo(0.055)),
   }),
   haloKettlebell: () => ({
     porte: 'jointes',
     azimut: 30,
     continu: true,
-    cles: dansLesDeuxSens(auHalo(0.055, [0, 1, 0], { bascule: 180 })),
+    cles: dansLesDeuxSens(auHalo(0.055, { bascule: 180 })),
   }),
   marchePointesEtTalons: () => ({
     azimut: 58,

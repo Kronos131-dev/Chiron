@@ -109,6 +109,12 @@ const DISQUE_A_LA_CEINTURE: Decor[] = [
   },
 ];
 
+const COUDES_VERS_L_AVANT: Triplet = [0.35, -0.2, 1];
+// WHY: suspendu bras tendus, le pli du coude suit la paume. Paumes vers soi, il regarde devant ; paumes
+// vers l'avant, il s'ouvre sur les côtés.
+const pliALaSuspension = ([dehors]: Triplet): Triplet =>
+  dehors > 0.5 ? COUDES_VERS_L_AVANT : COUDES_VERS_L_EXTERIEUR;
+
 export function seHisser({
   ecart,
   prise = PRONATION,
@@ -146,7 +152,7 @@ export function seHisser({
       bassin: [0, epaule[1] - haut, epaule[2] - devant],
       bras: {
         main,
-        coude: melangerLesAxes(COUDES_VERS_L_EXTERIEUR, versLaBarre, Math.min(1, part * 2)),
+        coude: melangerLesAxes(pliALaSuspension(prise), versLaBarre, Math.min(1, part * 2)),
         prise,
       },
     };
@@ -337,7 +343,7 @@ export const TIRAGE = differer({
     ...tirageHaut({
       ecart: 0.2,
       prise: PAUMES_FACE_A_FACE,
-      arrivee: [0.1, 0.235],
+      arrivee: [0.118, 0.232],
       coudes: [0.8, -0.4, 0.7],
       charge: () => [-0.3, 0.8, 0.5],
     }),
@@ -345,10 +351,10 @@ export const TIRAGE = differer({
   }),
   tirageTriangle: () => ({
     ...tirageHaut({
-      ecart: 0.07,
+      ecart: 0.076,
       prise: PAUMES_FACE_A_FACE,
-      arrivee: [0.08, 0.275],
-      coudes: [1, -0.2, 0.4],
+      arrivee: [0.105, 0.272],
+      coudes: [1, 0.1, 0.4],
       charge: () => [-0.75, 0.95, 0.6],
     }),
     attelage: 'triangle',

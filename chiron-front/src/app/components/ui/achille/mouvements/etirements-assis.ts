@@ -260,7 +260,7 @@ const brasTendusVers =
       ...ASSIS_FACE_AU_PARTENAIRE,
       omoplates: melanger(...omoplates, part),
       dos: melanger(-3, -9, part),
-      bras: { bras: vers, avant: vers, coude: [0, -0.4, -1], tendue: true, prise },
+      bras: { bras: vers, avant: vers, tendue: true, prise },
     };
   };
 

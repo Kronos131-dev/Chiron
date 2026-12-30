@@ -3,6 +3,7 @@ import { Agres, MatieresDesAgres } from './agres';
 import { Corps } from './corps';
 import { Deroule, harmoniserLeGeste } from './deroule';
 import { Charge, Geste } from './geste';
+import { silhouetteDeLaMain } from './mains';
 import { CorpsPose, Cote, Pose, Squelette } from './pose';
 
 const COTES: Cote[] = ['G', 'D'];
@@ -223,8 +224,7 @@ export class BancDeMesure {
     noter: (quoi: string, touche: { dans: Region; profondeur: number } | null) => void,
   ): void {
     const main = posee.mains[cote];
-    const maillage = main.aPlat ? this.corps.plat : this.corps.poing;
-    const { position } = maillage.attributes;
+    const position = silhouetteDeLaMain(this.corps.main, main);
     const point = new Vector3();
     const horsDeLAvantBras = new Set<Region>([`avant${cote}`]);
     for (let i = 0; i < position.count; i += PAS_DE_LA_MAIN) {

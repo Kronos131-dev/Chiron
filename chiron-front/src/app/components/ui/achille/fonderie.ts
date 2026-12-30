@@ -20,6 +20,7 @@ import { horsDefilement } from '../../../util/defilement';
 import { NIVEAUX_DE_CHALEUR, paletteDuMetal } from '../../../util/incandescence';
 import { textureDesCorrectifs } from './chair';
 import { Corps, chargerLeCorps } from './corps';
+import type { Statue } from '../../../shared/statue';
 import { FICHIER_DU_RELIEF } from './fichiers';
 
 function textureDuMetal(): DataTexture {
@@ -101,32 +102,46 @@ export class Fonderie {
   readonly metal = textureDuMetal();
 
   private constructor(
+    readonly statue: Statue,
     readonly toile: HTMLCanvasElement,
     readonly rendu: WebGLRenderer,
     readonly corps: Corps,
-    readonly relief: Texture,
+    readonly relief: Texture | null,
     readonly correctifs: DataTexture,
     readonly environnement: WebGLRenderTarget,
   ) {}
 
-  static async ouvrir(toile = document.createElement('canvas')): Promise<Fonderie> {
-    const [corps, relief] = await Promise.all([chargerLeCorps(), lireLeRelief()]);
+  static async ouvrir(
+    statue: Statue = 'achille',
+    toile = document.createElement('canvas'),
+  ): Promise<Fonderie> {
+    const [corps, relief] = await Promise.all([
+      chargerLeCorps(statue),
+      statue === 'achille' ? lireLeRelief() : null,
+    ]);
     await horsDefilement();
     const rendu = allumer(toile);
     const correctifs = textureDesCorrectifs(corps.chair);
     for (const texture of [relief, correctifs]) {
+      if (!texture) continue;
       await horsDefilement();
       rendu.initTexture(texture);
     }
     await horsDefilement();
-    return new Fonderie(toile, rendu, corps, relief, correctifs, reflets(rendu));
+    return new Fonderie(statue, toile, rendu, corps, relief, correctifs, reflets(rendu));
   }
 
   fermer(): void {
-    const { peau, poing, plat } = this.corps;
-    [peau, poing, plat, this.relief, this.correctifs, this.metal, this.environnement].forEach(
-      (objet) => objet.dispose(),
-    );
+    const { peau, main, parures } = this.corps;
+    [
+      peau,
+      main,
+      ...parures.map(({ geometrie }) => geometrie),
+      this.relief,
+      this.correctifs,
+      this.metal,
+      this.environnement,
+    ].forEach((objet) => objet?.dispose());
     this.rendu.dispose();
     this.rendu.forceContextLoss();
   }

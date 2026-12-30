@@ -84,7 +84,7 @@ const DEVANT: Triplet = [0, 0, 1];
 
 // WHY: paumes face à face, le pouce reste perpendiculaire à l'avant-bras et tourne avec lui. Fixé dans
 // l'espace, il casserait le poignet à un bout de la course.
-const pouceNeutre = (bras: Triplet, flexion: number, vers: Triplet): Triplet =>
+export const pouceNeutre = (bras: Triplet, flexion: number, vers: Triplet): Triplet =>
   flechir(bras, flexion + 90, vers);
 
 const enDemiSupination = (flexion: number, bras: Triplet): Triplet => {
@@ -279,7 +279,7 @@ const POULIE_DEVANT_LE_VISAGE: Triplet = [0, 2.1, 0.56];
 const SUR_L_ETRIER: Triplet = [-0.8, 0.6, 0.1];
 const DOS_A_LA_POULIE: Appui = fendu(24, { bassin: [0, 0.862, 0.02], dos: -4 });
 
-const auFront = (dossier: Dossier, ecart: number, prise: Triplet = PRONATION): Cle[] => {
+const auFront = (dossier: Dossier, ecart: number, prise: Extension['prise'] = PRONATION): Cle[] => {
   const pose = installer(dossier, { pont: dossier === DECLINE ? 6 : 12, omoplates: 2 });
   return etendre(
     pose,
@@ -604,7 +604,7 @@ export const BRAS = differer({
     porte: 'mains',
     azimut: 66,
     decor: dessiner(PLAT),
-    cles: auFront(PLAT, 0.22, [0, 0, -1]),
+    cles: auFront(PLAT, 0.22, 'neutre'),
   }),
   kickback: () => ({
     porte: 'mains',

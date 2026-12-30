@@ -139,8 +139,8 @@ const POUSSEE_DU_PATIN: Instant[] = [
 ];
 const patin = auFilDuTour(POUSSEE_DU_PATIN);
 const BRAS_DU_PATINEUR: [Bras, Bras] = [
-  { bras: [0.42, -0.55, -0.9], avant: [0.3, -0.6, -0.6], prise: [0, 1, 0.3] },
-  { bras: [0.1, -0.55, 0.85], avant: [-0.5, 0.35, 0.8], prise: [0, 1, 0] },
+  { bras: [0.42, -0.55, -0.9], avant: [0.3, -0.6, -0.6], pronation: 90 },
+  { bras: [0.1, -0.55, 0.85], avant: [-0.5, 0.35, 0.8], pronation: 90 },
 ];
 
 // WHY: un patin ne pousse pas vers l'arrière, il glisserait. La jambe s'ouvre sur le côté pendant que
@@ -297,8 +297,12 @@ const randonner = (): Cle[] =>
   });
 
 const CIBLE = { y: 1.5, z: 0.72 };
-const POING_AVANT_EN_GARDE = surLeBuste([0.09, 1.56, 0.31], [0.5, -1, 0.15], [-0.35, 1, 0]);
-const POING_ARRIERE_EN_GARDE = surLeBuste([0.09, 1.57, 0.23], [0.5, -1, 0.1], [-0.35, 1, 0]);
+const enGarde = (main: Triplet): Bras => ({
+  ...surLeBuste(main, [0.5, -1, 0.12]),
+  pronation: 80,
+});
+const POING_AVANT_EN_GARDE = enGarde([0.09, 1.56, 0.31]);
+const POING_ARRIERE_EN_GARDE = enGarde([0.09, 1.55, 0.27]);
 const PIED_AVANT: Jambe = { pied: [0.1, 0, 0.23], ouverture: -18, genou: [0, 0, 1] };
 const PIED_ARRIERE: Jambe = {
   pied: [0.17, 0, -0.33],
@@ -325,7 +329,7 @@ const DIRECT_AVANT: Pose = {
   bassin: [0, 0.8, 0.04],
   torsion: -24,
   regard: 50,
-  bras: { main: [0.03, CIBLE.y, CIBLE.z + 0.03], coude: [0.7, -1, 0], prise: [-1, 0.1, 0] },
+  bras: { main: [0.03, CIBLE.y, CIBLE.z + 0.03], coude: [0.8, -1, 0], pronation: 160 },
 };
 const DIRECT_ARRIERE: Pose = {
   ...EN_GARDE,
@@ -335,8 +339,8 @@ const DIRECT_ARRIERE: Pose = {
   regard: -28,
   brasDroit: {
     main: [-0.02, CIBLE.y - 0.02, CIBLE.z + 0.07],
-    coude: [0.7, -1, 0],
-    prise: [-1, 0.1, 0],
+    coude: [0.8, -1, 0],
+    pronation: 160,
   },
   jambeDroite: { pied: [0.17, 0, -0.33], ouverture: 6, talon: 36, genou: [0.2, 0, 1] },
 };
@@ -346,7 +350,7 @@ const CROCHET_AVANT: Pose = {
   lacet: -58,
   torsion: -20,
   regard: 66,
-  bras: { main: [-0.05, CIBLE.y, CIBLE.z - 0.27], coude: [1, 0.15, 0.4], prise: [0.05, 1, 0.1] },
+  bras: { ...surLeBuste([0.02, 1.47, 0.36], [1, 0.12, 0.35]), pronation: 100 },
   jambe: { pied: [0.1, 0, 0.23], ouverture: -52, talon: 24, genou: [-0.4, 0, 1] },
 };
 const ESQUIVE: Pose = {

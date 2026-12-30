@@ -13,6 +13,7 @@ import {
   lancerDesJambes,
   rassembler,
 } from './elan';
+import { MAINS_VERS_LE_SOL } from './burpees';
 import {
   DEBOUT_RELACHE,
   ECART_DES_CHARGES,
@@ -36,6 +37,7 @@ import {
   brasPendants,
   lEpaule,
   melangerLesAxes,
+  pouceEnPriseNeutre,
   tirerVers,
 } from './membres';
 import { MAIN_LIBRE } from './postures';
@@ -170,7 +172,7 @@ const epaulerEnAlternance = (): Geste => {
       bras: {
         main: [ECART_DES_CHARGES + 0.04, hauteur, 0.26],
         coude: [0.7, -0.4, -0.8],
-        prise: PAUMES_FACE_A_FACE,
+        pronation: 90,
       },
     }),
   }));
@@ -220,7 +222,7 @@ const epaulerBouleEnLAir = (): Cle[] => {
       bras: {
         main: balancier(appui, 0.19, angle),
         coude: [1, -0.2, -0.4],
-        prise: melangerLesAxes([-0.6, 0, 0.8], POUCES_DEVANT, part),
+        pronation: melanger(125, 90, part),
       },
     };
   };
@@ -233,7 +235,7 @@ const epaulerBouleEnLAir = (): Cle[] => {
         bras: {
           main: [melanger(0.2, 0.3, part), haut, devant],
           coude,
-          prise: melangerLesAxes(POUCES_DEVANT, PAUMES_FACE_A_FACE, part),
+          pronation: 90,
         },
       },
     },
@@ -604,7 +606,11 @@ const lHommeAToutFaire = (): Cle[] => {
           pose: avancer({
             ...sansLesBras(enThruster(0.35)),
             haussement: 10,
-            bras: { main: [0.27, 1.02, 0.27], coude: [1, 0.3, -0.5], prise: POUCES_DEVANT },
+            bras: {
+              main: [0.27, 1.02, 0.27],
+              coude: [1, 0.3, -0.5],
+              prise: pouceEnPriseNeutre(60),
+            },
           }),
         },
       ],
@@ -691,7 +697,26 @@ const burpeePiedSuspendu = (): Cle[] => {
     {
       duree: 0.6,
       effort: 'explosif',
-      par: [{ part: 0.62, pose: surUnPied(0.015, BRAS_LANCES, { tete: 2 }) }],
+      par: [
+        {
+          part: 0.2,
+          pose: {
+            ...ACCROUPI_PIED_SUSPENDU,
+            bassin: [0.02, 0.5, -0.03],
+            penche: 62,
+            bras: { ...ACCROUPI_PIED_SUSPENDU.bras, main: [0.28, 0.24, 0.45] },
+          },
+        },
+        {
+          part: 0.42,
+          pose: surUnPied(-0.2, MAINS_VERS_LE_SOL, {
+            bassin: [0.03, 0.7, 0.02],
+            penche: 34,
+            tete: -12,
+          }),
+        },
+        { part: 0.66, pose: surUnPied(0.015, BRAS_LANCES, { tete: 2 }) },
+      ],
       pose: surUnPied(0.14, BRAS_AU_CIEL, { tete: 4 }),
     },
   ];

@@ -367,18 +367,20 @@ const sauterDepuisLesGenoux = (): Cle[] => {
       pose: genouxAuSol(-58, 28),
     },
     {
-      duree: 0.62,
+      duree: 0.85,
       pause: 0.25,
       effort: 'explosif',
       par: [
-        ...[0.12, 0.24, 0.34].map((part) => ({
+        ...[0.12, 0.22, 0.3].map((part) => ({
           part,
-          pose: genouxAuSol(melanger(-58, 4, part / 0.42), melanger(28, 4, part / 0.42)),
+          pose: genouxAuSol(melanger(-58, 4, part / 0.36), melanger(28, 4, part / 0.36)),
         })),
-        { part: 0.42, pose: lance },
-        { part: 0.53, pose: pousserLeBassin(lance, [0, 0.12, 0]) },
-        { part: 0.64, pose: enLAir(0.3, 0.13, [0.16, 0.11, -0.28], 58) },
-        { part: 0.84, pose: enLAir(0.7, 0.1, [0.19, 0.06, -0.04], 16) },
+        { part: 0.36, pose: lance },
+        { part: 0.45, pose: enLAir(0.04, 0.12, [0.15, 0.09, -0.44], 84) },
+        { part: 0.54, pose: enLAir(0.24, 0.19, [0.16, 0.14, -0.32], 66) },
+        { part: 0.63, pose: enLAir(0.5, 0.2, [0.18, 0.13, -0.17], 42) },
+        { part: 0.72, pose: enLAir(0.76, 0.14, [0.19, 0.07, -0.05], 20) },
+        { part: 0.81, pose: enLAir(0.94, 0.05, recu.jambe.pied!, 4) },
       ],
       pose: recu,
     },

@@ -15,8 +15,19 @@ import {
   lEpaule,
   melangerLesAxes,
   plierLeCoude,
+  pouceEnPriseNeutre,
+  selonLesAxes,
 } from './membres';
 import { MAIN_LIBRE } from './postures';
+import {
+  EN_MARCHANT,
+  EN_MONTANT,
+  MARCHE,
+  MARCHE_EN_COTE,
+  SOUS_LA_CHARGE,
+  enFoulees,
+  porter,
+} from './foulees';
 import { PAS_ARRIERE, PAS_AVANT, marcher } from './tronc';
 
 type Appui = Omit<Pose, 'bras'>;
@@ -97,6 +108,12 @@ export const monter = (chemin: Chemin): Cle => ({
 
 // WHY: une charge à une main frôle le corps en montant. Le coude reste au-dessus de la main jusqu'à la
 // poitrine, puis la main tourne autour de la charge : c'est ce qui évite le choc sur l'avant-bras.
+const COUDE_QUI_PASSE_SOUS_LA_CHARGE: Triplet[] = [
+  [1, 0.6, -0.4],
+  [1, 0, -0.5],
+  [0.8, -0.7, -0.2],
+  [0.4, -1, 0.3],
+];
 const contournerLaCharge = (depart: Pose, arrivee: Pose, hauteurs: number[]): Passage[] =>
   hauteurs.map((hauteur, rang) => {
     const part = (rang + 1) / (hauteurs.length + 1);
@@ -109,8 +126,8 @@ const contournerLaCharge = (depart: Pose, arrivee: Pose, hauteurs: number[]): Pa
         haussement: melanger(depart.haussement ?? 0, arrivee.haussement ?? 0, part),
         bras: {
           main: [ECART_DES_CHARGES + 0.02, hauteur, 0.23],
-          coude: melangerLesAxes([1, 0.6, -0.4], [0.4, -1, 0.3], part),
-          prise: melangerLesAxes(POUCES_DEVANT, PAUMES_FACE_A_FACE, part),
+          coude: selonLesAxes(part, ...COUDE_QUI_PASSE_SOUS_LA_CHARGE),
+          prise: pouceEnPriseNeutre(180 * part ** 1.2),
         },
         jambe: { ...arrivee.jambe, talon: melanger(18, 0, part) },
       },
@@ -141,7 +158,7 @@ export const redescendre = (depuis: Pose, hauteurs: number[]): Cle => {
           bras: {
             main: [ECART_DES_CHARGES + 0.03, hauteur, 0.26] as Triplet,
             coude: [0.7, -0.4, -0.8] as Triplet,
-            prise: PAUMES_FACE_A_FACE,
+            prise: pouceEnPriseNeutre(melanger(20, 165, (hauteur - 0.75) / 0.95)),
           },
         },
       })),
@@ -268,12 +285,13 @@ const claquerAuSol = (part: number): Pose => {
     haussement: selon(part, 8, 4, 0, 0),
     tete: selon(part, 4, -4, -10, -12),
   };
+  const angle = selon(part, 184, 128, 66, 22);
   return {
     ...appui,
     bras: {
-      main: balancier(appui, LARGEUR_DU_BALLON, selon(part, 184, 128, 66, 22), 0.555),
+      main: balancier(appui, LARGEUR_DU_BALLON, angle, 0.555),
       coude: [1, 0.2, -0.3],
-      prise: melangerLesAxes(PAUMES_FACE_A_FACE, POUCES_DEVANT, part),
+      prise: pouceEnPriseNeutre(angle),
     },
   };
 };
@@ -389,26 +407,10 @@ const tirerSurLesPoignees = (part: number): Pose => {
 
 const PENTE = 0.14;
 const TAPIS_AU_CENTRE = 0.095;
-const CHEVILLE_AUX_ORTEILS = 0.142;
-const DU_TALON_AUX_ORTEILS = 0.19;
 
 const auPas = (gauche: Jambe, droite: Jambe, reste: Partial<Pose>): Pose => ({
   ...marcher(gauche, droite),
   ...reste,
-});
-const orteilsLeves = ({ talon = 0 }: Jambe): number =>
-  DU_TALON_AUX_ORTEILS * Math.sin((Math.PI / 180) * Math.max(0, -talon));
-const surTapis = (jambe: Jambe): Jambe => ({
-  ...jambe,
-  pied: [
-    jambe.pied![0],
-    TAPIS_AU_CENTRE +
-      jambe.pied![1] +
-      orteilsLeves(jambe) +
-      (jambe.pied![2] + CHEVILLE_AUX_ORTEILS) * PENTE,
-    jambe.pied![2],
-  ],
-  talon: (jambe.talon ?? 0) - 8,
 });
 
 export const BRAS_AVANT: Bras = {
@@ -618,7 +620,7 @@ export const ELANS = differer({
     continu: true,
     cles: repeter(tirerSurLesPoignees, SKIER),
   }),
-  marche: () => ({ azimut: 66, continu: true, cles: enMarchant({ reste: balancerLesBras }) }),
+  marche: () => ({ azimut: 66, continu: true, cles: enFoulees(MARCHE, { allant: EN_MARCHANT }) }),
   marcheInclinee: () => ({
     azimut: 66,
     continu: true,
@@ -631,32 +633,28 @@ export const ELANS = differer({
         dossier: true,
       },
     ],
-    cles: enMarchant({
-      hauteur: TAPIS_AU_CENTRE + CHEVILLE_AUX_ORTEILS * PENTE,
-      sol: surTapis,
-      reste: (cote, enDouble) => ({ ...balancerLesBras(cote, enDouble), penche: 7, tete: -4 }),
-    }),
+    cles: enFoulees(MARCHE_EN_COTE, { allant: EN_MONTANT, sol: TAPIS_AU_CENTRE }),
   }),
   marcheChargee: () => ({
     porte: 'mains',
     azimut: 56,
     continu: true,
-    cles: enMarchant({ duree: 0.7, reste: () => ({ bras: CHARGES_LE_LONG_DU_CORPS }) }),
+    cles: enFoulees(MARCHE, { allant: SOUS_LA_CHARGE, reste: porter(CHARGES_LE_LONG_DU_CORPS) }),
   }),
   marcheUnCote: () => ({
     porte: 'mains',
     azimut: 42,
     continu: true,
-    cles: enMarchant({
-      duree: 0.7,
-      reste: () => ({ bras: CHARGES_LE_LONG_DU_CORPS, brasDroit: BRAS_LIBRE_ECARTE }),
+    cles: enFoulees(MARCHE, {
+      allant: SOUS_LA_CHARGE,
+      reste: porter(CHARGES_LE_LONG_DU_CORPS, BRAS_LIBRE_ECARTE),
     }),
   }),
   marcheHexagonale: () => ({
     porte: 'mains',
     azimut: 56,
     continu: true,
-    cles: enMarchant({ duree: 0.7, reste: () => ({ bras: POIGNEES_HEXAGONALES }) }),
+    cles: enFoulees(MARCHE, { allant: SOUS_LA_CHARGE, reste: porter(POIGNEES_HEXAGONALES) }),
   }),
   marcheDeLOurs: () => ({ azimut: 58, continu: true, cles: marcherCommeUnOurs() }),
 });

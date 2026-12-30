@@ -1,6 +1,15 @@
 import { Decor } from '../geste';
-import { Bras, Pose, Triplet } from '../pose';
-import { EN_DEGRES, EPAULE, Sagittal, leGenou, melanger, resoudre, surLeThorax } from './appuis';
+import { Bras, Pose, Triplet, viseeDepuis } from '../pose';
+import {
+  EN_DEGRES,
+  EPAULE,
+  Sagittal,
+  leGenou,
+  melanger,
+  resoudre,
+  selon,
+  surLeThorax,
+} from './appuis';
 
 const AVANT_BRAS_ET_POIGNET = 0.3375;
 const BRAS_ENTIER = 0.5935;
@@ -16,6 +25,14 @@ export const SUPINATION: Triplet = [1, 0, 0];
 export const PAUMES_FACE_A_FACE: Triplet = [0, 0, -1];
 export const POUCES_DEVANT: Triplet = [0, 0, 1];
 export const POUCES_EN_HAUT: Triplet = [0, 1, 0];
+
+// WHY: en prise neutre, le pouce suit l'avant-bras : devant quand le bras pend, en l'air quand il est
+// horizontal, vers l'arrière quand la main arrive à l'épaule. Le faire passer ailleurs retourne la main.
+export const pouceEnPriseNeutre = (degres: number): Triplet => [
+  0,
+  Math.sin(degres / EN_DEGRES),
+  Math.cos(degres / EN_DEGRES),
+];
 
 // WHY: une main à plat se lit par la direction de ses doigts, pouce vers le corps. Doigts tournés
 // vers l'arrière, cette règle la retourne paume au plafond : le pouce doit alors pointer dehors.
@@ -67,11 +84,18 @@ export interface Arc {
   buste?: number;
 }
 
+// WHY: l'avant-bras se replie vers l'avant quand le bras pend, vers le haut quand il pointe devant, vers la
+// nuque quand il est au zénith. Le même côté tout du long obligerait le coude à faire demi-tour en route.
+export const pliNaturel = ([x, y, z]: Triplet): Triplet => {
+  const deCote = 0.35 + 0.9 * x * x;
+  return [-0.3 * deCote, z + 0.5 * deCote, 0.85 * deCote - y];
+};
+
 export function enArc({
   elevation,
   plan = 90,
   flexion = 0,
-  pli = [0, 0, 1],
+  pli,
   prise = PRONATION,
   buste = 0,
 }: Arc): Bras {
@@ -81,10 +105,11 @@ export function enArc({
     -Math.cos(leve),
     Math.sin(leve) * Math.cos(tourne),
   ];
+  const vers = pli ?? pliNaturel(bras);
   return {
     bras: pencherAvec(bras, buste),
-    avant: pencherAvec(flechir(bras, flexion, pli), buste),
-    coude: pencherAvec(pli.map((axe) => -axe) as Triplet, buste),
+    avant: pencherAvec(flechir(bras, flexion, vers), buste),
+    coude: pencherAvec(vers.map((axe) => -axe) as Triplet, buste),
     prise: pencherAvec(prise, buste),
   };
 }
@@ -108,10 +133,11 @@ export function lEpaule(pose: Tronc, elevation = -1): Triplet {
 
 export function coudeSous(main: Triplet, epaule: Triplet, avantBras: Triplet): Triplet {
   const sens = normer(avantBras);
-  return normer(
+  return viseeDepuis(
     main.map(
       (axe, rang) => axe - AVANT_BRAS_ET_POIGNET * sens[rang] - (epaule[rang] + axe) / 2,
     ) as Triplet,
+    main.map((axe, rang) => axe - epaule[rang]) as Triplet,
   );
 }
 
@@ -233,6 +259,15 @@ export const versLaPoulie =
   (ancre: Triplet) =>
   ([, y, z]: Triplet): Triplet => [0, ancre[1] - y, ancre[2] - z];
 
+// WHY: quand la main passe à l'aplomb de l'épaule, l'avant-bras vertical ne laisse plus de côté au coude,
+// et le calcul l'envoie devant aussi bien que derrière. Un tirage, lui, garde le coude du côté où il va.
+const RESTE_DU_COTE = 0.3;
+const duMemeCote = (coudes: Triplet, visee: Triplet): Triplet => {
+  const cote = normer(coudes);
+  const manque = Math.max(0, RESTE_DU_COTE - produit(visee, cote));
+  return visee.map((axe, rang) => axe + manque * cote[rang]) as Triplet;
+};
+
 // WHY: un tirage commence par les omoplates et finit par les coudes. L'avant-bras reste dans l'axe
 // de la charge, sinon c'est le biceps qui tire à la place du dos.
 export function tirerVers({
@@ -272,7 +307,7 @@ export function tirerVers({
       ...pose,
       bras: {
         main,
-        coude: melangerLesAxes(coudes, sousLaCharge, Math.min(1, part * 1.8)),
+        coude: melangerLesAxes(coudes, duMemeCote(coudes, sousLaCharge), Math.min(1, part * 1.8)),
         prise: melangerLesAxes(prise, priseEnFin, part),
       },
     };
@@ -348,17 +383,23 @@ export function plierLeCoude(
     avant.splice(0, 3, lateral, avant[1] * reste, avant[2] * reste);
   }
   const main = coude.map((axe, rang) => axe + AVANT_BRAS_ET_POIGNET * avant[rang]) as Triplet;
-  const pli = coude.map((axe, rang) => axe - (epaule[rang] + main[rang]) / 2) as Triplet;
-  const secours = vers.map((axe) => -axe * 0.02) as Triplet;
+  const ligne = normer(main.map((axe, rang) => axe - epaule[rang]) as Triplet);
+  const pli = coude.map(
+    (axe, rang) => axe - (epaule[rang] + main[rang]) / 2 - 0.02 * vers[rang],
+  ) as Triplet;
+  const auLongDuBras = produit(pli, ligne);
   return {
     main,
-    coude: normer(pli.map((axe, rang) => axe + secours[rang]) as Triplet),
+    coude: normer(pli.map((axe, rang) => axe - auLongDuBras * ligne[rang]) as Triplet),
     prise,
   };
 }
 
 export const melangerLesAxes = (a: Triplet, b: Triplet, part: number): Triplet =>
   a.map((axe, rang) => axe + (b[rang] - axe) * part) as Triplet;
+
+export const selonLesAxes = (part: number, ...valeurs: Triplet[]): Triplet =>
+  [0, 1, 2].map((axe) => selon(part, ...valeurs.map((valeur) => valeur[axe]))) as Triplet;
 
 export const surLeThoraxEn3D = (
   pose: Pick<Pose, 'bassin' | 'penche' | 'dos'>,

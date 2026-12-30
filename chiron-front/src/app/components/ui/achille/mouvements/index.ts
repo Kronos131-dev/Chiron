@@ -4,6 +4,7 @@ import { ABDOS } from './abdos';
 import { BANCS } from './bancs';
 import { BRAS } from './bras';
 import { BRAS_VARIANTES } from './bras-variantes';
+import { BURPEES } from './burpees';
 import { CARDIO } from './cardio';
 import { CARDIO_LIBRE } from './cardio-libre';
 import { CHARGES_LOURDES } from './charges-lourdes';
@@ -58,6 +59,7 @@ const DECRITS = reunir(
   TIRAGE,
   POUSSEE,
   TRONC,
+  BURPEES,
   HALTEROPHILIE,
   ABDOS,
   BANCS,

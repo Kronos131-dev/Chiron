@@ -1,7 +1,8 @@
 import type { Muscle } from '../../../shared/statue';
 import type { Chair, Noyaux } from './chair';
 import type { Triplet } from './pose';
-import { Moitie, mettreUneSemelle } from './semelle';
+import { Moitie, OsDuPied, mettreUneSemelle, solidifierLePied } from './semelle';
+import type { Volume } from './volumes';
 
 const PAS_DE_LA_MAIN = 100_000;
 const PLAGE_UNIE_DE_LA_CARTE = 0.004;
@@ -24,6 +25,18 @@ interface Tableau {
   nombre: number;
 }
 
+interface Coupe {
+  ancre: string;
+  os: string[];
+  chaines: Record<string, Triplet[]>;
+  volumes: Volume[];
+}
+
+interface CoupeRangee extends Coupe {
+  min: Triplet;
+  max: Triplet;
+}
+
 interface EnTete {
   min: Triplet;
   max: Triplet;
@@ -32,6 +45,9 @@ interface EnTete {
   reperes: Record<string, Triplet>;
   pli: Triplet;
   sol: number;
+  volumes?: Volume[];
+  piedEntier?: boolean;
+  parures: Record<string, CoupeRangee>;
   chair: Pick<Chair, 'composantes' | 'amplitudes' | 'pentes'> & { haut: Noyaux; bas: Noyaux };
   tableaux: Record<string, Tableau>;
 }
@@ -45,20 +61,31 @@ export interface Attribut {
   normalise: boolean;
 }
 
+export interface Silhouette {
+  position: Float32Array;
+  normal: Float32Array;
+}
+
 export interface Forme {
   attributs: Attribut[];
+  variantes?: Silhouette[];
   faces: Uint16Array | Uint32Array;
+}
+
+export interface EtoffeDecodee extends Coupe {
+  forme: Forme;
 }
 
 export interface CorpsDecode {
   peau: Forme;
-  poing: Forme;
-  plat: Forme;
+  main: Forme;
+  parures: EtoffeDecodee[];
   os: string[];
   muscles: Muscle[];
   reperes: Record<string, Triplet>;
   pli: Triplet;
   sol: number;
+  volumes?: Volume[];
   chair: Chair;
 }
 
@@ -130,45 +157,90 @@ function rangerLesCorrectifs(champs: Int8Array, sommets: number, composantes: nu
   return donnees;
 }
 
+type Lecture = (nom: string) => Valeurs | Int8Array | Int16Array;
+
+function deplier(
+  quantifiees: ArrayLike<number>,
+  { min, max }: { min: Triplet; max: Triplet },
+): Float32Array {
+  return Float32Array.from(quantifiees, (valeur, i) => {
+    const axe = i % 3;
+    return min[axe] + (valeur / 65535) * (max[axe] - min[axe]);
+  });
+}
+
+const sansMuscle = (nombre: number): Attribut[] => [
+  attribut('uv', new Float32Array(nombre * 2).fill(PLAGE_UNIE_DE_LA_CARTE), 2),
+  attribut('muscles', new Float32Array(nombre * 2), 2),
+  attribut('forces', new Float32Array(nombre * 2), 2),
+];
+
+function chausser(moitie: Moitie, { os, reperes, sol, piedEntier }: EnTete): Moitie {
+  const osDuPied: OsDuPied = {
+    pied: os.indexOf('piedD'),
+    orteils: os.indexOf('orteilsD'),
+    cheville: os.indexOf('chevilleD'),
+    tibia: os.indexOf('jambeD'),
+    zDesOrteils: reperes['orteils'][2],
+  };
+  if (!piedEntier) return mettreUneSemelle(moitie, sol, osDuPied);
+  const chaussee = {
+    ...moitie,
+    os: moitie.os.slice(),
+    poids: moitie.poids.slice(),
+    champs: moitie.champs.slice(),
+  };
+  solidifierLePied(chaussee, osDuPied);
+  return chaussee;
+}
+
+function vetir(
+  nom: string,
+  { ancre, os, chaines, volumes, ...bornes }: CoupeRangee,
+  lire: Lecture,
+): EtoffeDecodee {
+  const position = deplier(lire(`${nom}Position`), bornes);
+  const octets = (suite: string) => lire(`${nom}${suite}`).slice() as Uint8Array;
+  const forme: Forme = {
+    attributs: [
+      attribut('position', position, 3),
+      attribut('normal', deLongueurUn(Float32Array.from(lire(`${nom}Normale`))), 3),
+      ...sansMuscle(position.length / 3),
+      attribut('skinIndex', octets('Os'), 4),
+      attribut('skinWeight', octets('Poids'), 4, true),
+      attribut('matiere', octets('Matiere'), 1),
+      attribut('ombre', octets('Ombre'), 1, true),
+    ],
+    faces: lire(`${nom}Faces`).slice() as Uint16Array,
+  };
+  return { ancre, os, chaines, volumes, forme };
+}
+
 export function decoderLeFichier(fichier: ArrayBuffer): CorpsDecode {
   const longueur = new DataView(fichier).getUint32(0, true);
   const enTete: EnTete = JSON.parse(
     new TextDecoder().decode(new Uint8Array(fichier, 4, longueur)),
   ) as EnTete;
-  const lire = (nom: string) => {
+  const lire: Lecture = (nom) => {
     const { debut, type, nombre } = enTete.tableaux[nom];
     return new LECTEURS[type](fichier, 4 + longueur + debut, nombre);
   };
 
-  const quantifiees = lire('position');
-  const positions = Float32Array.from(quantifiees, (valeur, i) => {
-    const axe = i % 3;
-    return enTete.min[axe] + (valeur / 65535) * (enTete.max[axe] - enTete.min[axe]);
-  });
-  const moitie = mettreUneSemelle(
-    {
-      position: positions,
-      normale: lire('normale').slice(),
-      carte: lire('carte'),
-      os: lire('os'),
-      poids: lire('poids'),
-      muscles: lire('muscles'),
-      forces: lire('forces'),
-      matiere: lire('matiere'),
-      ombre: lire('ombre'),
-      region: lire('region'),
-      faces: lire('faces'),
-      champs: lire('champs'),
-    } as Moitie,
-    enTete.sol,
-    {
-      pied: enTete.os.indexOf('piedD'),
-      orteils: enTete.os.indexOf('orteilsD'),
-      cheville: enTete.os.indexOf('chevilleD'),
-      tibia: enTete.os.indexOf('jambeD'),
-      zDesOrteils: enTete.reperes['orteils'][2],
-    },
-  );
+  const brute = {
+    position: deplier(lire('position'), enTete),
+    normale: lire('normale').slice(),
+    carte: lire('carte'),
+    os: lire('os'),
+    poids: lire('poids'),
+    muscles: lire('muscles'),
+    forces: lire('forces'),
+    matiere: lire('matiere'),
+    ombre: lire('ombre'),
+    region: lire('region'),
+    faces: lire('faces'),
+    champs: lire('champs'),
+  } as Moitie;
+  const moitie = chausser(brute, enTete);
   const sommets = moitie.region.length;
   const { os } = moitie;
   const opposes = autreCote(enTete.os);
@@ -185,39 +257,43 @@ export function decoderLeFichier(fichier: ArrayBuffer): CorpsDecode {
       attribut('muscles', dedouble(moitie.muscles), 2),
       attribut('forces', dedouble(moitie.forces), 2, true),
       attribut('matiere', dedouble(moitie.matiere), 1),
+      ...(enTete.tableaux['teinte']
+        ? [attribut('teinte', dedouble(lire('teinte') as Uint8Array), 1, true)]
+        : []),
       attribut('ombre', dedouble(moitie.ombre), 1, true),
       attribut('region', dedouble(moitie.region), 1),
     ],
     faces: facesEnMiroir(moitie.faces, sommets),
   };
 
-  const main = (nom: string): Forme => {
-    const points = Float32Array.from(lire(`${nom}Position`), (valeur) => valeur / PAS_DE_LA_MAIN);
-    const nombre = points.length / 3;
-    return {
-      attributs: [
-        attribut('position', points, 3),
-        attribut('normal', Float32Array.from(lire(`${nom}Normale`)), 3),
-        attribut('uv', new Float32Array(nombre * 2).fill(PLAGE_UNIE_DE_LA_CARTE), 2),
-        attribut('ombre', lire(`${nom}Ombre`).slice() as Uint8Array, 1, true),
-        attribut('muscles', new Float32Array(nombre * 2), 2),
-        attribut('forces', new Float32Array(nombre * 2), 2),
-        attribut('matiere', new Float32Array(nombre), 1),
-      ],
-      faces: lire(`${nom}Faces`).slice() as Uint16Array,
-    };
+  const silhouette = (nom: string): Silhouette => ({
+    position: Float32Array.from(lire(`${nom}Position`), (valeur) => valeur / PAS_DE_LA_MAIN),
+    normal: deLongueurUn(Float32Array.from(lire(`${nom}Normale`))),
+  });
+  const ouverte = silhouette('plat');
+  const main: Forme = {
+    attributs: [
+      attribut('position', ouverte.position, 3),
+      attribut('normal', ouverte.normal, 3),
+      ...sansMuscle(ouverte.position.length / 3),
+      attribut('ombre', lire('mainOmbre').slice() as Uint8Array, 1, true),
+      attribut('matiere', new Float32Array(ouverte.position.length / 3), 1),
+    ],
+    variantes: [silhouette('souple'), silhouette('poing')],
+    faces: lire('mainFaces').slice() as Uint16Array,
   };
 
-  const { muscles, reperes, pli, sol } = enTete;
+  const { muscles, reperes, pli, sol, volumes } = enTete;
   return {
     peau,
-    poing: main('poing'),
-    plat: main('plat'),
+    main,
+    parures: Object.entries(enTete.parures).map(([nom, coupe]) => vetir(nom, coupe, lire)),
     os: enTete.os,
     muscles,
     reperes,
     pli,
     sol,
+    volumes,
     chair: {
       ...enTete.chair,
       sommets,

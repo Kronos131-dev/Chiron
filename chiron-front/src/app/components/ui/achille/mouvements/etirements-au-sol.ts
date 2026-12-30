@@ -202,7 +202,7 @@ const releverLaCuisse = (part: number): Pose => {
     },
   });
   const main = surLaSangle(plante(hancheDe(pose), pose.jambe), [0.16, 0.34, 0.62], 0.86);
-  const tenir = { coude: [0.8, 0.2, 1] as Triplet, prise: [0, 0.3, -1] as Triplet };
+  const tenir = { coude: [0.8, 0.2, 1] as Triplet, pronation: 90 };
   return {
     ...pose,
     bras: poserLaMain(pose, main, tenir),

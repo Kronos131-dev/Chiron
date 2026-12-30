@@ -1,6 +1,6 @@
 import { Chaleurs } from '../../../../shared/statue';
 import { Cle, Effort, Passage } from '../geste';
-import { Jambe, Pose, Triplet } from '../pose';
+import { Jambe, Pose, Triplet, viseeDepuis } from '../pose';
 
 export const EN_DEGRES = 180 / Math.PI;
 export type Sagittal = [haut: number, devant: number];
@@ -81,6 +81,19 @@ export interface Flexion {
   resserre?: number;
 }
 
+// WHY: jambe presque droite, le genou n'est plus qu'à quelques millimètres de la ligne hanche-cheville, et
+// l'écart des pieds suffit à le faire pointer de côté. Une rotule regarde la pointe du pied : c'est elle
+// qui donne la direction tant que la flexion n'est pas franche.
+const FLEXION_FRANCHE = 28;
+const viserAvecLePied = (visee: Triplet, ouverture: number, flexion: number): Triplet => {
+  const franche = Math.min(1, Math.abs(flexion) / FLEXION_FRANCHE);
+  const longueur = Math.hypot(...visee) || 1;
+  const pied: Triplet = [Math.sin(ouverture), 0, Math.cos(ouverture)];
+  return pied.map(
+    (axe, rang) => axe * (1 - franche) + (visee[rang] / longueur) * franche,
+  ) as Triplet;
+};
+
 export function surLesPieds({
   tibia,
   cuisse,
@@ -108,13 +121,17 @@ export function surLesPieds({
     genou.y - (hanche.y + hauteur + CHEVILLE_AU_DESSUS_DU_SOL) / 2,
     genou.z - (hanche.z + z) / 2,
   ];
-  const devant = Math.hypot(...versLeGenou) > 0.04 ? versLeGenou : ([0.2, 0, 1] as Triplet);
+  const ligne: Triplet = [
+    ecart - DEMI_BASSIN,
+    hauteur + CHEVILLE_AU_DESSUS_DU_SOL - hanche.y,
+    z - hanche.z,
+  ];
   return {
     bassin: [0, hanche.y + HANCHE_SOUS_LE_BASSIN, hanche.z],
     jambe: {
       pied: [ecart, hauteur, z],
       ouverture,
-      genou: devant,
+      genou: viserAvecLePied(viseeDepuis(versLeGenou, ligne), versLeDehors, tibia + cuisse),
       ...(talon !== undefined && { talon }),
     },
   };
@@ -146,11 +163,14 @@ export function jambesParalleles(bassin: Triplet, ecart: number, tibia: number):
   return {
     pied: [ecart, 0, chevilleZ],
     ouverture: 6,
-    genou: [
-      ecart - (hanche.x + ecart) / 2,
-      genouY - (hanche.y + CHEVILLE_AU_DESSUS_DU_SOL) / 2,
-      genouZ - (hanche.z + chevilleZ) / 2,
-    ],
+    genou: viseeDepuis(
+      [
+        ecart - (hanche.x + ecart) / 2,
+        genouY - (hanche.y + CHEVILLE_AU_DESSUS_DU_SOL) / 2,
+        genouZ - (hanche.z + chevilleZ) / 2,
+      ],
+      [ecart - hanche.x, CHEVILLE_AU_DESSUS_DU_SOL - hanche.y, chevilleZ - hanche.z],
+    ),
   };
 }
 

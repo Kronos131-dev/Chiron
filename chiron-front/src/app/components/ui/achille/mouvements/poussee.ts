@@ -120,7 +120,7 @@ interface Croisement {
   penche: number;
   ouvert: Triplet;
   ferme: Triplet;
-  prise: Triplet;
+  prise: Triplet | number;
 }
 
 export function croiser({ penche, ouvert, ferme, prise }: Croisement): Cle[] {
@@ -139,7 +139,7 @@ export function croiser({ penche, ouvert, ferme, prise }: Croisement): Cle[] {
         bras,
         avant: bras.map((axe, rang) => axe / norme + devant[rang] * plie) as Triplet,
         coude: [0.4, -0.3, -1],
-        prise,
+        ...(typeof prise === 'number' ? { pronation: prise } : { prise }),
       },
     };
   }, OUVRIR);
@@ -425,21 +425,21 @@ export function elanDesJambes(): Cle[] {
     },
     { duree: 0.4, effort: 'passage', pose: barreAuxClavicules(SUR_LES_PIEDS(FLEXION_DE_L_ELAN)) },
     {
-      duree: 0.85,
+      duree: 0.95,
       pause: 0.4,
       effort: 'explosif',
       renfort: { QUADRICEPS: 0.9, FESSIERS: 0.7, MOLLETS: 0.5 },
       par: [
-        { part: 0.16, pose: barreAuxClavicules(SUR_LES_PIEDS(6)) },
+        { part: 0.3, pose: barreAuxClavicules(SUR_LES_PIEDS(6)) },
         {
-          part: 0.5,
+          part: 0.56,
           pose: {
             ...pousse,
             jambe: surLaPointe.jambe,
             bassin: [0, surLaPointe.bassin[1], pousse.bassin[2]],
           },
         },
-        { part: 0.75, pose: militaire(0.72) },
+        { part: 0.79, pose: militaire(0.72) },
       ],
       pose: militaire(1),
     },
@@ -708,7 +708,7 @@ export const POUSSEE = differer({
       penche: 6,
       ouvert: [0.72, -0.85, -0.12],
       ferme: [0.02, 0.12, 1],
-      prise: [0.7, 0.7, 0],
+      prise: 25,
     }),
   }),
   ecarteMachine: () => ({
@@ -741,7 +741,7 @@ export const POUSSEE = differer({
   dipsTriceps: () => ({
     azimut: 62,
     decor: [{ type: 'paralleles', hauteur: BARRES_PARALLELES, z: 0, ecart: 0.62 }],
-    cles: plonger([18, 5], [0.12, 0.25, -1], 0.235),
+    cles: plonger([18, 5], [0.12, 0.25, -1], 0.25),
   }),
   dipsAnneaux: () => ({
     porte: 'jointes',

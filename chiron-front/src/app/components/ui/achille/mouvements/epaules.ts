@@ -235,7 +235,7 @@ export const auVisage = (part: number): Pose => {
       ],
       coude: [1, melanger(-0.3, -0.5, part), -0.15],
       avecLeBuste: true,
-      prise: [melanger(0, 0.3, part), 1, 0],
+      pronation: melanger(125, 75, part),
     },
   };
 };

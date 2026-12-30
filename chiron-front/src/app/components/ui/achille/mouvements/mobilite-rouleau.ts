@@ -4,6 +4,7 @@ import { Jambe, Pose, Triplet } from '../pose';
 import { Repetition, melanger, repeter, resoudre } from './appuis';
 import { PRONATION, lEpaule, paumeAuSol } from './membres';
 import {
+  BRAS_CROISES,
   MAIN_SUR_LA_HANCHE,
   assis,
   chaise,
@@ -176,7 +177,7 @@ const brachial = (x: number): Pose => ({
   roulis: 69,
   oreille: -14,
   bras: MAIN_SUR_LA_HANCHE,
-  brasDroit: { bras: [-1, 0.02, 0.12], avant: [-0.2, -0.62, 0.8], paume: [0, -0.1, 1] },
+  brasDroit: { bras: [-1, 0.02, 0.12], avant: [-0.2, -0.62, 0.8], tendue: true, pronation: 90 },
   jambe: jambeEnLong(1, -0.2),
   jambeDroite: jambeEnLong(-1, -0.15),
 });
@@ -197,7 +198,6 @@ const grandDorsal = (x: number): Pose => ({
   },
 });
 
-const BRAS_CROISES = surLeBuste([-0.12, 1.31, 0.22], [1, -0.4, 0.4], [0.6, 0.5, 0.3]);
 const PIEDS_AU_SOL: Jambe = { pied: [0.16, 0, 0.56], genou: [0.1, 1, 0.2] };
 
 const rhomboides = (z: number): Pose => ({
@@ -272,7 +272,7 @@ const BATON_DE_MASSAGE: Decor[] = [
 const nuque = (part: number): Pose =>
   debout({
     tete: melanger(20, 8, part),
-    bras: surLeBuste([0.33, melanger(1.59, 1.5, part), -0.085], [1, -0.7, 0.4], PRONATION),
+    bras: surLeBuste([0.36, melanger(1.6, 1.52, part), -0.1], [1, -0.7, 0.4], PRONATION),
   });
 
 const TIBIA_DE_FACE = { genou: [0.44, 0.345], cheville: [0.1, 0.5], devant: [0.045, 0.045] };

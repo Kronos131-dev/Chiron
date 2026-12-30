@@ -40,7 +40,7 @@ const sansBras = (reste: Partial<Pose>): Omit<Pose, 'bras'> => {
   return pose;
 };
 
-const COUDES_AU_SOL: Omit<Bras, 'main'> = { coude: [1, -0.7, 0.2], prise: [0, 1, 0.3] };
+const COUDES_AU_SOL: Omit<Bras, 'main'> = { coude: [1, -0.7, 0.2], pronation: 90 };
 const leverALaSangle = (part: number): Pose => {
   const pose = sansBras({ jambe: jambeLevee(melanger(38, 83, part)), jambeDroite: ALLONGEE });
   const epaule = epauleDe(pose);

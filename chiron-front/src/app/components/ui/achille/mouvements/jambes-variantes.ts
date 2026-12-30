@@ -60,6 +60,7 @@ import {
 } from './jambes';
 import { POUCES_DEVANT, POUCES_EN_HAUT, PRONATION, brasPendants, melangerLesAxes } from './membres';
 import {
+  BRAS_CROISES,
   LE_LONG,
   MAIN_SUR_LA_HANCHE,
   allonge,
@@ -68,6 +69,7 @@ import {
   jambeVers,
   poteau,
   surLeBuste,
+  mainOuverteSurLeBuste,
 } from './postures';
 import {
   DE_FACE,
@@ -95,7 +97,6 @@ type Chemin = (part: number) => Pose;
 
 const SERRER_LES_FESSIERS: Repetition = { ...TENIR_LE_PONT, effortAller: 'concentrique' };
 const DESCENDRE_D_ABORD = LENT_A_LA_DESCENTE;
-export const BRAS_CROISES = surLeBuste([-0.1, 1.3, 0.19], [1, -0.5, 0.2], [0.6, 0.5, 0.3]);
 
 interface Arete {
   appui?: [haut: number, devant: number];
@@ -231,7 +232,7 @@ const BANDE_SUR_LA_NUQUE: Decor[] = [-1, 1].flatMap((cote): Decor[] => [
   tigeSur('thorax', [cote * 0.15, 0.22, 0.1], [cote * 0.06, 0.29, -0.09], 0.012, 'caoutchouc'),
   tigeSur('thorax', [0, 0.29, -0.095], [cote * 0.06, 0.29, -0.09], 0.012, 'caoutchouc'),
 ]);
-const MAINS_DERRIERE_LA_NUQUE = surLeBuste([0.1, 1.5, -0.15], [1, 0.25, 0.1], [1, 0, 0]);
+const MAINS_DERRIERE_LA_NUQUE = mainOuverteSurLeBuste([0.2, 1.635, -0.06], [1, -0.35, 0.1], 10);
 
 const BUSTE_SUR_LES_TAQUETS = 74;
 const seRedresser: Chemin = (part) =>
@@ -327,7 +328,7 @@ const surLeBallonDuVentre: Chemin = (part) => ({
   penche: melanger(92, 58, part),
   dos: melanger(26, -6, part),
   tete: melanger(4, -8, part),
-  bras: surLeBuste([0.13, 1.545, -0.14], [1, 0.15, 0.1], [0, 1, 0]),
+  bras: mainOuverteSurLeBuste([0.2, 1.635, -0.06], [1, -0.35, 0.1], 10),
   jambe: { pied: [0.2, 0, -0.8], talon: 58, genou: [0.05, -0.3, 1] },
 });
 
@@ -776,7 +777,7 @@ const surLeChariotCouche: Chemin = (part) => {
     bassin,
     penche: -86,
     tete: 10,
-    bras: surLeBuste([0.3, 1.38, 0.14], [0.8, -1, 0], [0, 1, 0]),
+    bras: { ...surLeBuste([0.3, 1.38, 0.14], [0.8, -1, 0]), pronation: 90 },
     jambe: {
       ...jambeVers(bassin, [0.68, PLATEAU_VERTICAL - 0.1], {
         ecart: 0.17,

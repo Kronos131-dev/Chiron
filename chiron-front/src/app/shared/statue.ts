@@ -18,6 +18,9 @@ export const MUSCLES = [
   'ABDUCTEURS',
 ] as const;
 
+export const STATUES = ['achille', 'atalante'] as const;
+export type Statue = (typeof STATUES)[number];
+
 export type Muscle = (typeof MUSCLES)[number];
 export type Chaleurs = Partial<Record<Muscle, number>>;
 

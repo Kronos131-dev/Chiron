@@ -42,6 +42,7 @@ import {
   renverse,
 } from './postures';
 import { DERRIERE_LA_BARRE } from './poussee';
+import { enchainer } from './variantes';
 
 type Appui = Omit<Pose, 'bras'>;
 
@@ -369,6 +370,7 @@ export const DOS = differer({
         ecart: 0.27,
         tronc: buste(34, { tibia: 12 }),
         arrivee: [-0.2, 0.185],
+        coudes: [0.14, 0.1, -1],
         prise: SUPINATION,
       }),
       TIRER,

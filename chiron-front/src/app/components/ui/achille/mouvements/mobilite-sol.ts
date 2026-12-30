@@ -3,7 +3,7 @@ import { Cle, Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import { Repetition, EN_DEGRES, jalonner, melanger, repeter, resoudre } from './appuis';
 import { BRAS_JUSQU_A_LA_PAUME, lEpaule, melangerLesAxes, paumeAuSol } from './membres';
-import { surLeBuste } from './postures';
+import { mainOuverteSurLeBuste, surLeBuste } from './postures';
 import { aGenoux, auSol } from './tronc';
 
 const FEMUR = 0.4137;
@@ -54,7 +54,7 @@ const arrondirLeDos = (part: number): Pose => ({
 });
 
 const EPAULE_QUI_CEDE = 0.47;
-const COUDE_OUVERT: Bras = surLeBuste([0.1, 1.61, -0.06], [1, 0.1, 0.15], [-1, 0.3, 0]);
+const COUDE_OUVERT: Bras = mainOuverteSurLeBuste([0.2, 1.635, -0.06], [1, -0.35, 0.15], 10);
 const ouvrirVersLePlafond = (part: number): Pose => ({
   ...enAppuiSurLaDroite(
     { dos: 2, torsion: melanger(-34, 46, part), omoplates: melanger(-4, -18, part) },
@@ -106,7 +106,7 @@ const enfilerLeBras = (part: number): Pose => {
       avant: auBout(angle - pli),
       coude: [0, 0, -1],
       tendue: true,
-      prise: part < 0 ? [-0.2, 0, 1] : melangerLesAxes([0, 0, 1], [0, 0.1, -1], part),
+      pronation: 90,
     },
     brasDroit: mainPlantee(0.26, melanger(EPAULES_EN_QUADRUPEDIE, 0.62, versLeSol)),
   };

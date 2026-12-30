@@ -1,32 +1,50 @@
 import { BufferAttribute, BufferGeometry } from 'three';
-import type { Muscle } from '../../../shared/statue';
+import type { Muscle, Statue } from '../../../shared/statue';
 import type { Chair } from './chair';
-import { CorpsDecode, Forme, decoderLeFichier } from './decodage';
-import { FICHIER_DU_CORPS } from './fichiers';
+import { CorpsDecode, EtoffeDecodee, Forme, decoderLeFichier } from './decodage';
+import { FICHIERS_DES_CORPS } from './fichiers';
 import type { Triplet } from './pose';
+import type { Volume } from './volumes';
+
+export interface Etoffe extends Omit<EtoffeDecodee, 'forme'> {
+  geometrie: BufferGeometry;
+}
 
 export interface Corps {
   peau: BufferGeometry;
-  poing: BufferGeometry;
-  plat: BufferGeometry;
+  main: BufferGeometry;
+  parures: Etoffe[];
   os: string[];
   muscles: Muscle[];
   reperes: Record<string, Triplet>;
   pli: Triplet;
   sol: number;
+  volumes?: Volume[];
   chair: Chair;
 }
 
-function geometrie({ attributs, faces }: Forme): BufferGeometry {
+function geometrie({ attributs, variantes, faces }: Forme): BufferGeometry {
   const resultat = new BufferGeometry();
   for (const { nom, valeurs, largeur, normalise } of attributs) {
     resultat.setAttribute(nom, new BufferAttribute(valeurs, largeur, normalise));
   }
+  if (variantes) {
+    for (const nom of ['position', 'normal'] as const) {
+      resultat.morphAttributes[nom] = variantes.map(
+        (variante) => new BufferAttribute(variante[nom], 3),
+      );
+    }
+  }
   return resultat.setIndex(new BufferAttribute(faces, 1));
 }
 
-function incarner({ peau, poing, plat, ...reste }: CorpsDecode): Corps {
-  return { ...reste, peau: geometrie(peau), poing: geometrie(poing), plat: geometrie(plat) };
+function incarner({ peau, main, parures, ...reste }: CorpsDecode): Corps {
+  return {
+    ...reste,
+    peau: geometrie(peau),
+    main: geometrie(main),
+    parures: parures.map(({ forme, ...etoffe }) => ({ ...etoffe, geometrie: geometrie(forme) })),
+  };
 }
 
 export function decoder(fichier: ArrayBuffer): Corps {
@@ -44,9 +62,10 @@ async function decoderAPart(fichier: ArrayBuffer): Promise<CorpsDecode> {
 
 // WHY: déplier le corps occupe le processeur d'un téléphone pendant une demi-seconde. Fait sur le fil
 // principal, il fige le défilement au moment précis où la démonstration entre à l'écran.
-export async function chargerLeCorps(): Promise<Corps> {
-  const reponse = await fetch(FICHIER_DU_CORPS);
-  if (!reponse.ok) throw new Error(`${FICHIER_DU_CORPS} : ${reponse.status}`);
+export async function chargerLeCorps(statue: Statue): Promise<Corps> {
+  const adresse = FICHIERS_DES_CORPS[statue];
+  const reponse = await fetch(adresse);
+  if (!reponse.ok) throw new Error(`${adresse} : ${reponse.status}`);
   const fichier = await reponse.arrayBuffer();
   return decoderAPart(fichier).then(incarner, () => decoder(fichier));
 }

@@ -19,6 +19,17 @@ import {
   suspendre,
   voler,
 } from './envol';
+import {
+  Allant,
+  COURSE,
+  EN_COURANT,
+  EN_SPRINTANT,
+  PETITS_PAS,
+  SPRINT,
+  corpsEnFoulee,
+  enFoulees,
+  versLeDedans,
+} from './foulees';
 import { mur } from './postures';
 import { enMiroir } from './variantes';
 
@@ -54,17 +65,22 @@ const surLaBoucle = (valeurs: number[], phase: number): number => {
 
 // WHY: une jambe qui court se décrit par trois angles au fil du cycle : la cuisse, le genou, le talon.
 // La cheville tire la pointe vers le bas dès que le pied quitte le sol, et la relève avant qu'il griffe.
-const jambeEnCourse = ({ cuisse, genou, talon, appui }: Allure, phase: number): Jambe => {
+const jambeEnCourse = (
+  { cuisse, genou, talon, appui }: Allure,
+  phase: number,
+  dedans: number,
+): Jambe => {
   const versLAvant = surLaBoucle(cuisse, phase);
   const tibia = versLAvant - surLaBoucle(genou, phase);
   const aTerre = ((phase % 1) + 1) % 1 <= appui;
   const pied = aTerre ? -surLaBoucle(talon, phase) : tibia - surLaBoucle(talon, phase);
   const [angleDeCuisse, angleDeTibia, angleDuPied] = [versLAvant, tibia, pied].map(enRadians);
   return {
-    cuisse: [0, -Math.cos(angleDeCuisse), Math.sin(angleDeCuisse)],
-    tibia: [0, -Math.cos(angleDeTibia), Math.sin(angleDeTibia)],
+    cuisse: [dedans, -Math.cos(angleDeCuisse), Math.sin(angleDeCuisse)],
+    tibia: [dedans, -Math.cos(angleDeTibia), Math.sin(angleDeTibia)],
     genou: [0, Math.sin(angleDeCuisse), Math.cos(angleDeCuisse)],
     pointe: [0, Math.sin(angleDuPied), Math.cos(angleDuPied)],
+    orteils: aTerre ? Math.max(0, surLaBoucle(talon, phase)) : 6,
   };
 };
 
@@ -97,8 +113,7 @@ export interface Course {
   duree?: number;
   images?: number;
   reste?: (phase: number) => Partial<Pose>;
-  amplitude?: number;
-  bras?: [Bras, Bras];
+  allant?: Allant;
 }
 
 export const brasQuiCourent = (
@@ -115,40 +130,20 @@ export const brasQuiCourent = (
 
 export const courirSurPlace = (
   allure: Allure,
-  { duree = 0.72, images = IMAGES_PAR_CYCLE, amplitude, bras, reste = () => ({}) }: Course = {},
+  { duree = 0.72, images = IMAGES_PAR_CYCLE, allant = EN_COURANT, reste = () => ({}) }: Course = {},
 ): Cle[] =>
   Array.from({ length: images }, (_, rang) => {
     const phase = (rang + 1) / images;
     return {
       duree: duree / images,
       pose: {
-        bassin: [0, hauteurDuBassin(allure, phase), 0] as Triplet,
-        penche: 8,
-        tete: -4,
-        torsion: 5 * Math.sin(2 * Math.PI * phase),
-        ...brasQuiCourent(phase, amplitude, bras),
-        jambe: jambeEnCourse(allure, phase),
-        jambeDroite: jambeEnCourse(allure, phase + 0.5),
+        ...corpsEnFoulee(phase, allant, hauteurDuBassin(allure, phase) - 0.0044),
+        jambe: jambeEnCourse(allure, phase, versLeDedans(phase, allant, 1)),
+        jambeDroite: jambeEnCourse(allure, phase + 0.5, versLeDedans(phase, allant, -1)),
         ...reste(phase),
       },
     };
   });
-
-const COURIR: Allure = {
-  cuisse: [27, 20, 3, -14, -18, 4, 27, 42, 44, 36],
-  genou: [20, 34, 30, 26, 45, 82, 98, 84, 50, 20],
-  talon: [-2, 0, 12, 40, 50, 30, 14, 2, -6, -6],
-  appui: 0.34,
-  envol: 0.035,
-};
-
-const GRIFFER: Allure = {
-  cuisse: [28, 6, -12, -22, -12, 20, 56, 74, 68, 48],
-  genou: [22, 32, 22, 14, 86, 130, 118, 86, 50, 26],
-  talon: [2, 6, 30, 55, 24, 14, 4, -4, -8, -6],
-  appui: 0.3,
-  envol: 0.03,
-};
 
 const SAUTILLER: Allure = {
   cuisse: [10, -3, 8, -8, 8, 40, 66, 70, 62, 34],
@@ -270,16 +265,16 @@ const croiserLesPas = (): Cle[] =>
     },
   }));
 
-const PIETINER: Allure = {
-  cuisse: [14, 2, 30, 58, 62, 40],
-  genou: [24, 16, 62, 84, 78, 46],
-  talon: [14, 26, 8, 0, 0, 4],
-  appui: 0.17,
-  envol: 0.02,
+const A_PETITS_PAS: Allant = {
+  ...EN_COURANT,
+  largeur: 0.16,
+  lacet: 0,
+  bascule: 3,
+  bras: { ...EN_COURANT.bras, elan: 24 },
 };
 const RAYON_DU_TOUR = 0.62;
 const PAS_PAR_TOUR = 9;
-const TEMPS_PAR_PAS = 6;
+const TEMPS_PAR_PAS = 10;
 
 const auTourDe = (pose: Pose, degres: number): Pose => {
   const angle = enRadians(degres);
@@ -292,38 +287,27 @@ const auTourDe = (pose: Pose, degres: number): Pose => {
       -x * Math.sin(angle) + z * Math.cos(angle),
     ];
   };
-  const membre = <Membre extends Bras | Jambe>(
-    objet: Membre,
-    axes: (keyof Membre)[],
-    cote: 1 | -1,
-  ): Membre => ({
-    ...objet,
-    ...Object.fromEntries(axes.map((axe) => [axe, tourner(objet[axe] as Triplet, cote)])),
+  const axes = ['cuisse', 'tibia', 'genou', 'pointe'] as const;
+  const jambe = (membre: Jambe, cote: 1 | -1): Jambe => ({
+    ...membre,
+    ...Object.fromEntries(axes.map((axe) => [axe, tourner(membre[axe], cote)])),
   });
-  const bras: (keyof Bras)[] = ['bras', 'avant', 'prise'];
-  const jambe: (keyof Jambe)[] = ['cuisse', 'tibia', 'genou', 'pointe'];
   return {
     ...pose,
     bassin: [-RAYON_DU_TOUR * Math.cos(angle), pose.bassin[1], RAYON_DU_TOUR * Math.sin(angle)],
-    lacet: degres,
-    bras: membre(pose.bras, bras, 1),
-    brasDroit: membre(pose.brasDroit!, bras, -1),
-    jambe: membre(pose.jambe, jambe, 1),
-    jambeDroite: membre(pose.jambeDroite!, jambe, -1),
+    lacet: degres + (pose.lacet ?? 0),
+    jambe: jambe(pose.jambe, 1),
+    jambeDroite: jambe(pose.jambeDroite!, -1),
   };
 };
 
 const tournerAutourDuCone = (): Cle[] => {
   const total = PAS_PAR_TOUR * TEMPS_PAR_PAS;
-  const pas = courirSurPlace(PIETINER, { duree: 0.4, images: TEMPS_PAR_PAS, amplitude: 0.7 });
-  const enChemin = Array.from({ length: total + 1 }, (_, rang) => ({
+  const pas = enFoulees(PETITS_PAS, { images: TEMPS_PAR_PAS, allant: A_PETITS_PAS });
+  return Array.from({ length: total }, (_, rang) => ({
     duree: pas[0].duree,
-    pose: auTourDe(
-      pas[(rang + TEMPS_PAR_PAS - 1) % TEMPS_PAR_PAS].pose,
-      -180 + (360 * rang) / total,
-    ),
+    pose: auTourDe(pas[rang % TEMPS_PAR_PAS].pose, -180 + (360 * (rang + 1)) / total),
   }));
-  return [{ ...enChemin[0], duree: 0.01, coupe: true }, ...enChemin.slice(1)];
 };
 
 interface Foulee {
@@ -544,9 +528,13 @@ export const COURSES = differer({
   course: () => ({
     azimut: 66,
     continu: true,
-    cles: courirSurPlace(COURIR, { duree: 0.7, images: 20 }),
+    cles: enFoulees(COURSE),
   }),
-  griffe: () => ({ azimut: 72, continu: true, cles: courirSurPlace(GRIFFER) }),
+  griffe: () => ({
+    azimut: 72,
+    continu: true,
+    cles: enFoulees(SPRINT, { allant: EN_SPRINTANT, duree: 0.56 }),
+  }),
   pasSautes: () => ({ azimut: 64, continu: true, cles: bondirAChaquePas() }),
   pasCroises: () => ({ azimut: 14, continu: true, cles: croiserLesPas() }),
   pietinement: () => ({

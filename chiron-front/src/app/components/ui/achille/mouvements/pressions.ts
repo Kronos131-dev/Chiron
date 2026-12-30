@@ -321,7 +321,8 @@ const versLeFlanc = (): Geste => {
       bras: {
         main: brasTendu(epaule, axe, PORTEE_DU_BRAS_TENDU),
         coude: [0.7, 0.4, -0.6],
-        paume: axe,
+        tendue: true,
+        pronation: melanger(170, 90, part),
       },
       brasDroit: { main: MAIN_D_APPUI, coude: [0.5, 0.2, -1], paume: [0.2, 0, 1] },
       jambe,
@@ -386,7 +387,7 @@ const surUneBarre = (ecart: number, prise: Triplet): Geste =>
       pomper({ mains: 0.75, ecart, bas: 0.26 }),
       (pose) => ({
         ...pose,
-        bras: { main: [ecart, 0.77, 0.52], coude: pose.bras.coude, prise },
+        bras: { main: [ecart, 0.77, 0.52], coude: [2 * ecart, 0.35, -1], prise },
       }),
       {
         porte: undefined,
@@ -683,7 +684,7 @@ export const PRESSIONS = differer({
         const ferme = Math.max(0, 1 - Math.abs(pose.bras.bras![0]));
         return {
           ...pose,
-          bras: { ...pose.bras, prise: melangerLesAxes([0.25, 0, -1], [1, 0, 0.15], ferme) },
+          bras: { ...pose.bras, pronation: melanger(95, 10, ferme) },
         };
       }),
     ),
@@ -1055,7 +1056,7 @@ export const PRESSIONS = differer({
           vol: 1,
           bras: {
             main: [melanger(0.2, 0.14, part), 1.32, Math.min(0.52, z + 0.5)],
-            coude: coudeSous([x, y, z], [x, y - 0.3, z], [0, 0, 1]),
+            coude: [0.8, -1, -0.4],
             paume: [0, 1, 0.25],
           },
           brasDroit: {

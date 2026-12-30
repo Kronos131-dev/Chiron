@@ -721,7 +721,7 @@ export const REFERENCES = {
     prise: 'Mains relâchées.',
     erreur: 'Poser le pied loin devant : chaque foulée freine.',
     immobile: [],
-    amplitude: { coude: [86, 111], genou: [19, 98], tronc: [9, 9] },
+    amplitude: { coude: [86, 106], genou: [14, 108], tronc: [6, 10] },
     sources: [NOVACHECK, HAMNER],
     choix: 'L’allure est un choix : environ 170 pas par minute.',
   },

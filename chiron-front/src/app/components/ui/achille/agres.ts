@@ -23,6 +23,7 @@ import { Cote, CorpsPose, Triplet } from './pose';
 
 const A_PORTEE_DU_CORPS = 1.9;
 const HAUT = new Vector3(0, 1, 0);
+const BAS = new Vector3(0, -1, 0);
 const DROITE = new Vector3(1, 0, 0);
 const COTES: readonly Cote[] = ['G', 'D'];
 const RAYON_DE_LA_POIGNEE = 0.0145;
@@ -61,7 +62,7 @@ const ONDES_SUR_LA_CORDE = 9.5;
 const BASSIN_DE_NAGE = [1.9, 3];
 const DEMI_POIGNEE = 0.065;
 const RAYON_DU_COUSSIN = 0.036;
-const HORS_DU_COUDE = 0.095;
+const HORS_DU_COUDE = 0.112;
 const BRIN_DE_CORDE = 0.31;
 const HAUTEUR_DU_TRIANGLE = 0.13;
 const HAUTEUR_DES_POIGNEES = 0.11;
@@ -103,6 +104,11 @@ const CREUX_DES_CLAVICULES = new Vector3(0, 0.2128, 0.1319);
 
 // WHY: barre reçue sur les épaules, ce ne sont plus les mains qui la portent. Les doigts s'ouvrent, les
 // coudes passent devant, et elle repose dans le creux des clavicules où qu'aillent les poignets.
+function entrainer({ mains: { G, D } }: CorpsPose): Quaternion {
+  const poids = (G.poids ?? BAS).clone().add(D.poids ?? BAS);
+  return new Quaternion().setFromUnitVectors(BAS, poids.normalize());
+}
+
 export function ligneDeLaBarre({
   mains: { G, D },
   os,
@@ -798,7 +804,7 @@ export class Agres {
       const objet = fabriquer();
       objet.scale.setScalar(this.gabarit);
       this.suivis.push(({ mains, os }) => {
-        const { prise, axe, tient, poignet } = mains[cote];
+        const { prise, axe, tient, poignet, poids } = mains[cote];
         objet.visible = tient;
         objet.position.copy(prise);
         if (!pendant) {
@@ -807,7 +813,7 @@ export class Agres {
         }
         const coude = os.get(`avantHaut${cote}`)!.position;
         const avantBras = poignet.clone().sub(coude).normalize();
-        this.laisserPendre(objet, axe, avantBras, cote, bouleEnLAir);
+        this.laisserPendre(objet, axe, avantBras, cote, bouleEnLAir, poids);
       });
     }
   }
@@ -821,13 +827,14 @@ export class Agres {
     avantBras: Vector3,
     cote: Cote,
     bouleEnLAir: boolean,
+    poids: Vector3 = BAS,
   ): void {
     const leve = bouleEnLAir ? 0 : MathUtils.smoothstep(avantBras.y, 0.15, 0.6);
     const dos = axe
       .clone()
       .cross(avantBras)
       .multiplyScalar(cote === 'G' ? 1 : -1);
-    const pendue = bouleEnLAir ? avantBras.clone() : new Vector3(0, -1, 0);
+    const pendue = bouleEnLAir ? avantBras.clone() : poids.clone();
     const boule = pendue.lerp(dos.multiplyScalar(0.8).addScaledVector(avantBras, -0.6), leve);
     const haut = boule.normalize().negate();
     const travers = axe.clone().addScaledVector(haut, -axe.dot(haut)).normalize();
@@ -854,6 +861,7 @@ export class Agres {
     this.suivis.push((corps) => {
       objet.position.copy(corps.objet);
       objet.quaternion.copy(corps.bascule).multiply(debout);
+      if (charge === 'kettlebell') objet.quaternion.premultiply(entrainer(corps));
     });
   }
 

@@ -42,6 +42,7 @@ import {
   PAUMES_FACE_A_FACE,
   POUCES_DEVANT,
   POUCES_EN_HAUT,
+  pouceEnPriseNeutre,
   PRONATION,
   SUPINATION,
   avantBrasPendant,
@@ -71,7 +72,7 @@ import {
 } from './sangles';
 import { NUQUE, SE_HISSER, TIRAGE, TIRER, seHisser, tirageHaut } from './tirage';
 import { aGenoux } from './tronc';
-import { dUnSeulBras, surChaquePose, surEleve, unCotePuisLAutre } from './variantes';
+import { dUnSeulBras, enchainer, surChaquePose, surEleve, unCotePuisLAutre } from './variantes';
 
 type Appui = Omit<Pose, 'bras'>;
 
@@ -143,7 +144,7 @@ const aLaServiette = (part: number): Pose => {
     brasDroit: {
       main: [0.17, MAIN_SUR_LA_SERVIETTE, BARRE_EN_Z],
       coude: [1, -0.5, -0.2],
-      prise: POUCES_EN_HAUT,
+      pronation: 90,
       omoplates: melanger(-4, 10, part),
       haussement: melanger(4, -6, part),
     },
@@ -346,15 +347,63 @@ const auDessusDesAnneaux = (part: number): Pose => {
   };
   const main: Triplet = [A_L_APLOMB_DES_ANNEAUX, HAUTEUR_DE_LA_BARRE, BARRE_EN_Z];
   const [, haut, devant] = lEpaule(tronc);
-  const epaule = HAUTEUR_DE_LA_BARRE + selon(part, 0.13, 0.34, 0.575);
+  const epaule = HAUTEUR_DE_LA_BARRE + selon(part, 0.2, 0.36, 0.575);
   return {
     ...tronc,
-    bassin: [0, epaule - haut, BARRE_EN_Z + selon(part, 0.16, 0.12, 0.02) - devant],
+    bassin: [0, epaule - haut, BARRE_EN_Z + selon(part, 0.1, 0.1, 0.02) - devant],
     bras: { main, coude: [0.25, 0.3, -1], prise: POUCES_DEVANT },
   };
 };
+
+// WHY: les anneaux passent de devant l'épaule à dessous sans jamais la toucher : c'est le buste qui
+// bascule par-dessus, coudes repliés qui remontent derrière. Droit au but, la main traverserait l'épaule.
+const basculerSurLesAnneaux = (
+  penche: number,
+  auDessus: number,
+  devant: number,
+  coude: Triplet,
+  prise: Triplet,
+): Pose => {
+  const tronc: Appui = {
+    bassin: [0, 0, 0],
+    penche,
+    dos: 8,
+    tete: -penche * 0.5,
+    haussement: 5,
+    omoplates: 10,
+    jambe: JAMBES_JOINTES,
+  };
+  const [, haut, epauleZ] = lEpaule(tronc);
+  return {
+    ...tronc,
+    bassin: [0, HAUTEUR_DE_LA_BARRE + auDessus - haut, BARRE_EN_Z + devant - epauleZ],
+    bras: { main: [A_L_APLOMB_DES_ANNEAUX, HAUTEUR_DE_LA_BARRE, BARRE_EN_Z], coude, prise },
+  };
+};
+const SOUS_LES_ANNEAUX = basculerSurLesAnneaux(-6, 0.02, -0.21, [0.3, -1, 0.1], POUCES_EN_HAUT);
+const PAR_DESSUS_LES_ANNEAUX = basculerSurLesAnneaux(
+  22,
+  0.19,
+  -0.1,
+  [0.3, -0.2, -1],
+  pouceEnPriseNeutre(45),
+);
+
 const monterAuxAnneaux = (elan: Cle[]): Cle[] => [
-  { duree: 1.6, pose: auxAnneaux(0), effort: 'excentrique', pause: 0.3 },
+  {
+    duree: 2.4,
+    pose: auxAnneaux(0),
+    effort: 'excentrique',
+    pause: 0.3,
+    par: [
+      { part: 0.2, pose: auDessusDesAnneaux(0.45) },
+      { part: 0.36, pose: auDessusDesAnneaux(0) },
+      { part: 0.48, pose: PAR_DESSUS_LES_ANNEAUX },
+      { part: 0.62, pose: SOUS_LES_ANNEAUX },
+      { part: 0.76, pose: auxAnneaux(0.8) },
+      { part: 0.88, pose: auxAnneaux(0.4) },
+    ],
+  },
   ...elan,
   {
     duree: 1.1,
@@ -362,7 +411,16 @@ const monterAuxAnneaux = (elan: Cle[]): Cle[] => [
     par: jalonner(auxAnneaux, 5),
     effort: elan.length ? 'explosif' : 'concentrique',
   },
-  { duree: 0.55, pose: auDessusDesAnneaux(0), effort: 'explosif' },
+  {
+    duree: 0.7,
+    pose: auDessusDesAnneaux(0),
+    effort: 'explosif',
+    suite: true,
+    par: [
+      { part: 0.35, pose: SOUS_LES_ANNEAUX },
+      { part: 0.7, pose: PAR_DESSUS_LES_ANNEAUX },
+    ],
+  },
   {
     duree: 1,
     pose: auDessusDesAnneaux(1),
@@ -475,7 +533,7 @@ const coudesALaHauteurDesEpaules = (
         (axe, rang) => axe + (rang === 1 ? 0.09 * Math.sin(Math.PI * part) : 0),
       ) as Triplet,
       coude: melangerLesAxes([1, 0.1, 0], coude, part),
-      prise: melangerLesAxes(PRONATION, [0, 1, 0.3], part),
+      pronation: melanger(150, 75, part),
     },
   });
 };
@@ -825,10 +883,10 @@ export const TIRAGES_VARIANTES = differer({
   tractionDevantPuisNuque: () => ({
     azimut: 145,
     decor: [BARRE_FIXE],
-    cles: [
-      ...repeter(seHisser({ ecart: 0.52, contact: [0.13, 0.2] }), SE_HISSER),
-      ...repeter(derriereLaNuque, SE_HISSER),
-    ],
+    cles: enchainer(
+      repeter(seHisser({ ecart: 0.52, contact: [0.13, 0.2] }), SE_HISSER),
+      repeter(derriereLaNuque, SE_HISSER),
+    ),
   }),
   tractionPriseV: () =>
     tractionSur(
@@ -836,7 +894,7 @@ export const TIRAGES_VARIANTES = differer({
         ecart: 0.075,
         prise: PAUMES_FACE_A_FACE,
         buste: -40,
-        contact: [0.06, 0.2],
+        contact: [0.06, 0.27],
         reculSuspendu: 0.07,
         corps: (part) => ({ tete: melanger(-4, -14, part), jambe: JAMBES_DEVANT_SOI }),
       },
@@ -1308,12 +1366,10 @@ export const TIRAGES_VARIANTES = differer({
       effortRetour: 'excentrique',
     }),
   }),
-  ecarteCroiseSuspendu: () => ({
-    ...DE_FACE,
-    azimut: 40,
-    cles: [
-      ...tirerLaSangle(ouvrirEnDiagonale(true), 34),
-      ...tirerLaSangle(ouvrirEnDiagonale(false), 34),
-    ],
-  }),
+  ecarteCroiseSuspendu: () =>
+    unCotePuisLAutre({
+      ...DE_FACE,
+      azimut: 40,
+      cles: tirerLaSangle(ouvrirEnDiagonale(true), 34),
+    }),
 });

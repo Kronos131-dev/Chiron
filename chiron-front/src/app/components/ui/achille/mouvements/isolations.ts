@@ -30,6 +30,7 @@ import {
   paumeAuSol,
 } from './membres';
 import {
+  BRAS_CROISES,
   LE_LONG,
   MAIN_SUR_LA_HANCHE,
   TABOURET,
@@ -42,6 +43,7 @@ import {
   mur,
   surLeBuste,
   surLesOrteils,
+  mainOuverteSurLeBuste,
 } from './postures';
 import { MAINS_LE_LONG_DU_CORPS, aGenoux, auSol } from './tronc';
 import { bandeAutourDes } from './variantes';
@@ -71,7 +73,6 @@ const FREINER: Repetition = {
 
 const tenir = (pose: Pose, duree = 3): Cle => ({ pose, duree: 1, pause: duree, effort: 'tenue' });
 
-const BRAS_CROISES = surLeBuste([-0.1, 1.3, 0.19], [1, -0.5, 0.2], [0.6, 0.5, 0.3]);
 const MAINS_HAUTES: Bras = { ...MAIN_SUR_LA_HANCHE };
 
 const PATIN: Decor = {
@@ -438,16 +439,11 @@ const etendreUnGenou = (tibia: Triplet, pointe: Triplet): Pose =>
     jambeDroite: { pied: [0.13, 0, 0.42], genou: [0.1, 1, 0.3] },
   });
 
-const FRONT: Bras = surLeBuste([0.05, 1.61, 0.18], [1, -0.7, 0.6]);
-const NUQUE: Bras = surLeBuste([0.06, 1.59, -0.15], [1, 0.1, -0.1]);
 const pousserLaTete = (bras: Bras, reste: Partial<Pose>): Pose =>
   assis({ bras, jambe: assis().jambe, ...reste });
-const MAIN_CONTRE_LE_FRONT: Bras = { ...FRONT, paume: [-0.75, 0.65, 0] };
-const MAIN_CONTRE_LA_NUQUE: Bras = { ...NUQUE, paume: [-0.75, 0.65, 0] };
-const MAIN_CONTRE_LA_TEMPE: Bras = {
-  ...surLeBuste([0.125, 1.7, 0.03], [1, -0.35, 0.2]),
-  paume: [0, 1, -0.15],
-};
+const MAIN_CONTRE_LE_FRONT = mainOuverteSurLeBuste([0.165, 1.635, 0.17], [1, -0.7, 0.6], 25);
+const MAIN_CONTRE_LA_NUQUE = mainOuverteSurLeBuste([0.19, 1.66, -0.09], [1, -0.35, -0.1], 10);
+const MAIN_CONTRE_LA_TEMPE = mainOuverteSurLeBuste([0.225, 1.7, 0.03], [1, -0.35, 0.2], 25);
 const MAIN_SUR_LA_CUISSE: Bras = {
   main: [0.2, 0.62, 0.26],
   coude: [1, 0, -0.6],

@@ -279,7 +279,7 @@ const pousserDeProfil = (part: number): Pose => {
   return {
     ...pose,
     bras: {
-      main: [0.012, melanger(y + 0.06, y + 0.565, part), 0],
+      main: [0.012, melanger(y + 0.115, y + 0.565, part), 0],
       coude: [0.5, -1, 0],
       prise: PRONATION,
     },
@@ -300,7 +300,7 @@ const AU_SOL_DES_DEUX_MAINS = (part: number): Pose => {
 const leverDevant = (part: number): Pose => ({
   ...DEBOUT_GAINE,
   haussement: selon(part, -4, 0, 9),
-  bras: enArc({ ...FRONTALE(part), elevation: melanger(16, 172, part) }),
+  bras: enArc({ ...FRONTALE(part), pli: undefined, elevation: melanger(16, 172, part) }),
 });
 
 const LARGEUR_DE_PRISE = 0.2;
@@ -446,8 +446,7 @@ const degainer = (part: number): Bras => {
   return {
     bras,
     avant: bras.map((axe, rang) => axe + [-0.1, 0.05, 0.1][rang] * (1 - part)) as Triplet,
-    coude: [0.5, -0.3, -1],
-    prise: melangerLesAxes([-0.4, -1, 0.3], [0.2, 0.3, -1], part),
+    pronation: melanger(165, 70, part),
   };
 };
 

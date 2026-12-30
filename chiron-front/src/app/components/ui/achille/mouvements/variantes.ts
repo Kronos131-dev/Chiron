@@ -72,6 +72,15 @@ export function unCotePuisLAutre(geste: Geste, reste: Partial<Geste> = {}): Gest
   };
 }
 
+// WHY: le chemin du retour appartient au geste qui vient de finir. Mettre deux gestes bout à bout sans
+// échanger leurs retours fait changer de geste en une image, en plein milieu de la descente.
+export const enchainer = ([debut, ...suite]: Cle[], [reprise, ...fin]: Cle[]): Cle[] => [
+  { ...debut, par: reprise.par },
+  ...suite,
+  { ...reprise, par: debut.par },
+  ...fin,
+];
+
 export const enAlternance = (geste: Geste, reste: Partial<Geste> = {}): Geste => {
   const { bras, omoplates = 0, haussement = 0 } = geste.cles[0].pose;
   return unCotePuisLAutre(dUnSeulBras(geste, { ...bras, omoplates, haussement }), reste);

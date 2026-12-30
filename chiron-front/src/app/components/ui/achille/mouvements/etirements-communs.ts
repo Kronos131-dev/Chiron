@@ -245,7 +245,8 @@ export const coudeAuPlafond = (elevation: number, flexion: number): Pick<Pose, '
       bras: [0.3 * Math.sin(leve), -Math.cos(leve), Math.sin(leve)],
       avant: [-0.28, -Math.cos(plie), Math.sin(plie)],
       coude: [0, 0, 1],
-      paume: [-0.3, -0.8, -0.3],
+      tendue: true,
+      pronation: 20,
       avecLeBuste: true,
     },
   };

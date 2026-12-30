@@ -10,6 +10,7 @@ import {
   sousLesBras,
   surLesPieds,
 } from './appuis';
+import { Allant, EN_COURANT, GENOUX_HAUTS, enFoulees } from './foulees';
 import {
   DEBOUT,
   LE_LONG,
@@ -251,7 +252,7 @@ export const surChariot = (hauteur: number, z: number, jambe = PIEDS_AU_PLATEAU)
   bassin: [0, hauteur, z],
   penche: -30,
   tete: 16,
-  bras: surLeBuste([0.27, 1.5, 0.1], [0.6, -1, 0.2], [0, 1, 0]),
+  bras: { ...surLeBuste([0.27, 1.5, 0.1], [0.6, -1, 0.2]), pronation: 90 },
   jambe,
 });
 
@@ -368,41 +369,15 @@ export function sauter(sommet: Pose, retombee: Pose = RECEPTION): Cle[] {
   ];
 }
 
-const FOULEES_SUR_PLACE = 16;
-const monterLesGenoux = (): Cle[] =>
-  Array.from({ length: FOULEES_SUR_PLACE }, (_, rang) => {
-    const tour = (rang + 1) / FOULEES_SUR_PLACE;
-    const jambe = (phase: number): Jambe => {
-      const levee = Math.max(0, Math.sin(phase * 2 * Math.PI));
-      const appui = Math.max(0, -Math.sin(phase * 2 * Math.PI));
-      return {
-        cuisse: [0.03, -1 + 1.08 * levee, 0.12 + 0.95 * levee],
-        tibia: [0, -1, -0.1 - 0.55 * levee * (phase < 0.25 ? 1 : 0.2) - 0.05 * appui],
-        pointe: [0, -0.4 + 0.3 * levee, 1],
-        genou: [0, 0, 1],
-      };
-    };
-    const bras = (phase: number): Bras => {
-      const elan = Math.sin(phase * 2 * Math.PI);
-      return {
-        bras: [0.2, -0.85, 0.62 * elan],
-        avant: [-0.08, 0.1 + 0.45 * elan, 0.95],
-        prise: [0, 1, 0],
-      };
-    };
-    const rebond = Math.abs(Math.sin(tour * 2 * Math.PI + 0.35));
-    return {
-      duree: 0.62 / FOULEES_SUR_PLACE,
-      pose: {
-        bassin: [0, 0.942 + 0.04 * rebond, 0] as Triplet,
-        penche: 4,
-        bras: bras(tour + 0.5),
-        brasDroit: bras(tour),
-        jambe: jambe(tour),
-        jambeDroite: jambe(tour + 0.5),
-      },
-    };
-  });
+const GENOUX_EN_CADENCE: Allant = {
+  ...EN_COURANT,
+  largeur: 0.14,
+  lacet: 4,
+  contre: 6,
+  penche: 2,
+  jambeDevant: 0.72,
+  bras: { ...EN_COURANT.bras, repos: -4, elan: 38 },
+};
 
 const enCosaque = (lieu: number): Pose => {
   const profondeur = Math.abs(lieu);
@@ -856,7 +831,11 @@ export const CUISSES = differer({
       TENIR_LE_PONT,
     ),
   }),
-  monteesDeGenoux: () => ({ azimut: 62, continu: true, cles: monterLesGenoux() }),
+  monteesDeGenoux: () => ({
+    azimut: 62,
+    continu: true,
+    cles: enFoulees(GENOUX_HAUTS, { allant: GENOUX_EN_CADENCE }),
+  }),
   sautSurCaisse: () => ({
     azimut: 62,
     decor: [{ type: 'caisson', lieu: [0, 0.24, 0.78], taille: [0.66, 0.48, 0.56] }],

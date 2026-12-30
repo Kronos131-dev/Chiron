@@ -22,7 +22,13 @@ import {
   melangerLesAxes,
   pendreA,
 } from './membres';
-import { JAMBE_VERROUILLEE, debout, surLeBuste, surLesOrteils } from './postures';
+import {
+  JAMBE_VERROUILLEE,
+  debout,
+  surLeBuste,
+  surLesOrteils,
+  mainOuverteSurLeBuste,
+} from './postures';
 import { EN_APPUI_BRAS_TENDUS, POITRINE_AU_SOL } from './poussee';
 
 type Appui = Omit<Pose, 'bras'>;
@@ -31,7 +37,7 @@ const FEMUR = 0.4137;
 const BRAS_SEUL = 0.254;
 const AVANT_BRAS = 0.3375;
 
-export const MAINS_AUX_TEMPES = surLeBuste([0.15, 1.62, 0.09], [1, 0.1, -0.1], [0, 1, 0]);
+export const MAINS_AUX_TEMPES = mainOuverteSurLeBuste([0.22, 1.65, 0.02], [1, -0.3, -0.1], 25);
 export const GENOUX_PLIES: Jambe = { pied: [0.13, 0, 0.45], genou: [0.1, 1, 0.3] };
 const LENTEMENT: Repetition = { aller: 1.2, retour: 1.8, enHaut: 0.35, enBas: 0.2 };
 
@@ -379,7 +385,7 @@ export const enroulerSousLaPoulie = (part: number): Pose => ({
 
 export const enroulerLaCorde = (part: number): Pose => ({
   ...enroulerSousLaPoulie(part),
-  bras: surLeBuste([0.155, 1.69, 0.15], [0.6, -1, 0.45], POUCES_EN_HAUT),
+  bras: surLeBuste([0.155, 1.69, 0.16], [0.6, -1, 0.45], POUCES_EN_HAUT),
 });
 
 const MAINS_AU_SOL: Bras = { ...EN_APPUI_BRAS_TENDUS.bras, coude: [0.8, 0.2, -0.6] };
@@ -397,13 +403,6 @@ export const PIEDS_QUI_VOLENT: Pose = {
   bras: MAINS_AU_SOL,
   jambe: { pied: [0.13, 0.12, -0.42], talon: 70, genou: [0.2, 0, 1] },
 };
-const DETENTE: Pose = {
-  bassin: [0, 1.12, 0],
-  tete: 4,
-  bras: { bras: [0.25, 1, 0.1], avant: [0, 1, 0], paume: [0, 1, 0] },
-  jambe: { pied: [0.12, 0.2, -0.05], talon: 58, genou: [0.2, 0, 1] },
-};
-
 const ANCRE_HAUTE: Triplet = [1.15, 2.05, 0.1];
 
 // WHY: la rotation part des hanches et du pied arrière qui pivote. Bras presque tendus, ils ne font
@@ -632,27 +631,5 @@ export const TRONC = differer({
       effortAller: 'explosif',
       effortRetour: 'passage',
     }),
-  }),
-  burpee: () => ({
-    azimut: 58,
-    cles: [
-      { duree: 0.6, pause: 0.2, effort: 'passage', pose: debout() },
-      { duree: 0.5, effort: 'excentrique', pose: ACCROUPI_MAINS_AU_SOL },
-      {
-        duree: 0.4,
-        effort: 'explosif',
-        par: [{ part: 0.5, pose: PIEDS_QUI_VOLENT }],
-        pose: EN_APPUI_BRAS_TENDUS,
-      },
-      { duree: 0.55, effort: 'excentrique', pose: POITRINE_AU_SOL },
-      { duree: 0.5, effort: 'concentrique', pose: EN_APPUI_BRAS_TENDUS },
-      {
-        duree: 0.4,
-        effort: 'explosif',
-        par: [{ part: 0.5, pose: PIEDS_QUI_VOLENT }],
-        pose: ACCROUPI_MAINS_AU_SOL,
-      },
-      { duree: 0.45, effort: 'explosif', pose: DETENTE },
-    ],
   }),
 });

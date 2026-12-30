@@ -1,5 +1,6 @@
 import { Cle, Effort } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
+import { tournerLeBras } from '../tour-du-bras';
 import { melanger, selon, surLesPieds } from './appuis';
 import { melangerLesAxes } from './membres';
 import { enMiroir } from './variantes';
@@ -21,38 +22,62 @@ export const SUR_PLACE: Triplet = [0, 0, 0];
 export const BRAS_RELACHES: Bras = {
   bras: [0.16, -1, 0.02],
   avant: [0.02, -1, 0.3],
-  paume: [-0.4, -1, 0.1],
+  tendue: true,
+  pronation: 90,
 };
 export const BRAS_PRETS: Bras = {
-  bras: [0.24, -0.9, 0.35],
-  avant: [-0.05, -0.1, 1],
-  paume: [-0.3, -0.5, 1],
+  bras: [0.26, -1, -0.12],
+  avant: [-0.14, -0.3, 1],
+  tendue: true,
+  pronation: 90,
 };
 export const BRAS_DERRIERE: Bras = {
   bras: [0.2, -0.6, -0.95],
   avant: [0.1, -0.85, -0.6],
-  paume: [-0.2, -1, -0.3],
+  tendue: true,
+  pronation: 100,
 };
 export const BRAS_LANCES: Bras = {
   bras: [0.16, 0, 1],
   avant: [0, 0.45, 1],
-  paume: [-0.2, 0.3, 1],
+  tendue: true,
+  pronation: 90,
+};
+// WHY: au moment où les pieds quittent le sol, les bras n'ont pas fini de monter : ils sont un peu au-dessus
+// de l'horizontale et arrivent au ciel en plein vol. C'est leur élan qui tire le corps.
+export const BRAS_QUI_MONTENT: Bras = {
+  bras: [0.18, 0.4, 0.9],
+  avant: [0.02, 0.85, 0.55],
+  tendue: true,
+  pronation: 90,
 };
 export const BRAS_AU_CIEL: Bras = {
   bras: [0.2, 1, 0.12],
   avant: [0.02, 1, 0.05],
-  paume: [-0.1, 1, 0.1],
+  tendue: true,
+  pronation: 90,
 };
 export const BRAS_QUI_FREINENT: Bras = {
   bras: [0.28, -0.55, 0.8],
   avant: [0.02, -0.1, 1],
-  paume: [-0.2, -0.2, 1],
+  tendue: true,
+  pronation: 125,
 };
 
 export const fondreLesBras = (a: Bras, b: Bras, part: number): Bras => {
-  const axe = (nom: 'bras' | 'avant' | 'paume' | 'prise') =>
+  const axe = (nom: 'paume' | 'prise') =>
     a[nom] && b[nom] ? { [nom]: melangerLesAxes(a[nom], b[nom], part) } : {};
-  return { ...axe('bras'), ...axe('avant'), ...axe('paume'), ...axe('prise') };
+  const tournees = [a, b].map(({ pronation }) => pronation ?? b.pronation ?? a.pronation);
+  const ici = part < 0.5 ? a : b;
+  if (!a.bras || !b.bras) return ici;
+  return {
+    ...tournerLeBras(a, b, part),
+    ...axe('paume'),
+    ...axe('prise'),
+    ...(ici.avecLeBuste && { avecLeBuste: true }),
+    ...(ici.tendue && { tendue: true }),
+    ...(tournees[0] !== undefined && { pronation: melanger(tournees[0], tournees[1]!, part) }),
+  };
 };
 
 export const auLieu = (pose: Pose, [x, y, z]: Triplet): Pose => {

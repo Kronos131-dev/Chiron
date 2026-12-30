@@ -21,6 +21,7 @@ import {
   lEpaule,
   melangerLesAxes,
   pencherAvec,
+  pliNaturel,
   plierLeCoude,
   versLaPoulie,
 } from './membres';
@@ -96,7 +97,7 @@ export const ramener =
   (
     arrivee: Sagittal,
     ecart: [number, number],
-    prise: Triplet,
+    prise: Triplet | number,
     coudes: Triplet,
     accroche = ACCROCHE_DEVANT,
   ): Tenue =>
@@ -112,12 +113,26 @@ export const ramener =
     return {
       omoplates: corps.omoplates,
       dos: corps.dos,
-      bras: { main, coude: melangerLesAxes(coudes, sousLaSangle, Math.min(1, part * 1.8)), prise },
+      bras: {
+        main,
+        coude: melangerLesAxes(coudes, sousLaSangle, Math.min(1, part * 1.8)),
+        ...(typeof prise === 'number' ? { pronation: prise } : { prise }),
+      },
     };
   };
 
 export const surLeRepereDuBuste = (appui: Appui, axe: Triplet): Triplet =>
   pencherAvec(axe, (appui.penche ?? 0) + (appui.dos ?? 0));
+
+// WHY: bras tendus, la main décrit un arc autour de l'épaule. Quand elle part en haut et finit en bas, la
+// corde de cet arc passe par l'épaule, et le bras se replierait pour rien.
+const surLArc = (de: Triplet, vers: Triplet, part: number): Triplet => {
+  const [a, b] = [de, vers].map((axe) => axe.map((x) => x / Math.hypot(...axe)));
+  const angle = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+  if (angle < 1e-3) return vers;
+  const [avant, apres] = [1 - part, part].map((x) => Math.sin(x * angle) / Math.sin(angle));
+  return a.map((axe, rang) => axe * avant + b[rang] * apres) as Triplet;
+};
 
 export const ouvrirBrasTendus =
   (arrivee: Triplet, prises: [Triplet, Triplet], flexion: [number, number] = [6, 10]): Tenue =>
@@ -126,17 +141,13 @@ export const ouvrirBrasTendus =
     const versLaSangle = brasVersLAncre(corps, 0.2, ACCROCHE_DEVANT).map(
       (axe, rang) => axe - lEpaule(corps)[rang],
     ) as Triplet;
-    const angle = (part * Math.PI) / 2;
-    const cible = surLeRepereDuBuste(corps, arrivee);
-    const bras = versLaSangle.map(
-      (axe, rang) => (axe / 0.59) * Math.cos(angle) + cible[rang] * Math.sin(angle),
-    ) as Triplet;
+    const bras = surLArc(versLaSangle, surLeRepereDuBuste(corps, arrivee), part);
     return {
       omoplates: corps.omoplates,
       bras: plierLeCoude(corps, {
         bras,
         flexion: melanger(...flexion, part),
-        vers: surLeRepereDuBuste(corps, [0, 0.3, 1]),
+        vers: pliNaturel(bras),
         prise: melangerLesAxes(prises[0], prises[1], part),
       }),
     };
@@ -403,7 +414,7 @@ export const SANGLES = differer({
   }),
   tirageVisageSuspendu: () => ({
     ...DE_FACE,
-    cles: tirerLaSangle(ramener([0.33, 0.15], [0.16, 0.36], POUCES_EN_HAUT, [1, 0.1, 0]), 38),
+    cles: tirerLaSangle(ramener([0.33, 0.15], [0.16, 0.36], 80, [1, 0.1, 0]), 38),
   }),
   curlSuspendu: () => ({ ...DE_FACE, cles: tirerLaSangle(curlDebout(SUPINATION), 40) }),
   curlSuspenduPronation: () => ({ ...DE_FACE, cles: tirerLaSangle(curlDebout(PRONATION), 40) }),
@@ -417,7 +428,7 @@ export const SANGLES = differer({
   }),
   leveesEnW: () => ({
     ...DE_FACE,
-    cles: tirerLaSangle(ramener([0.28, 0.06], [0.16, 0.5], POUCES_EN_HAUT, [1, -0.6, 0]), 42),
+    cles: tirerLaSangle(ramener([0.28, 0.06], [0.16, 0.5], 80, [1, -0.6, 0]), 42),
   }),
   pompeSuspendue: () => ({ ...DE_DOS, cles: descendreAuxSangles(pompeAuxSangles, 48) }),
   ecarteSuspendu: () => ({ ...DE_DOS, cles: descendreAuxSangles(ecarteAuxSangles, 42) }),

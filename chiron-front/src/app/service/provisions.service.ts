@@ -12,7 +12,7 @@ import {
   mergeMap,
   of,
 } from 'rxjs';
-import { FICHIER_DU_CORPS, FICHIER_DU_RELIEF } from '../components/ui/achille/fichiers';
+import { FICHIERS_DES_CORPS, FICHIER_DU_RELIEF } from '../components/ui/achille/fichiers';
 import { estImmersif } from '../shared/navigation';
 import { imageDeLaPose } from '../shared/poses';
 import { auCalme } from '../util/au-calme';
@@ -32,7 +32,7 @@ const FICHES_FRAICHES_MS = 7 * 24 * HEURE_MS;
 const SEANCES_GARDEES = 20;
 const LECTURES_DE_FRONT = 3;
 const PATIENCE_DU_GARDIEN_MS = 45_000;
-const MODELE = [FICHIER_DU_CORPS, FICHIER_DU_RELIEF];
+const MODELE = [...Object.values(FICHIERS_DES_CORPS), FICHIER_DU_RELIEF];
 
 export interface Carnet {
   seances: number;

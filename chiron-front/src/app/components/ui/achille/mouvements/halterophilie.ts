@@ -33,6 +33,7 @@ import {
   hauteurBrasTendus,
   lEpaule,
   melangerLesAxes,
+  selonLesAxes,
 } from './membres';
 
 type Chemin = (part: number) => Pose;
@@ -94,7 +95,7 @@ export function tripleExtension(ecart: number, tirage: number): Chemin {
 // WHY: à la réception, les coudes passent devant et montent. La barre repose sur les deltoïdes, les
 // doigts la retiennent seulement ; coudes bas, ce sont les poignets qui la porteraient.
 const COUDES_DEVANT: Bras = {
-  ...surLeBuste([0.34, 1.43, 0.115], [-0.2, -0.5, 0.8], [-1, 0.2, 0]),
+  ...surLeBuste([0.3, 1.475, 0.085], [0.05, -0.5, 0.85], [-1, 0.2, 0]),
   auPoignet: true,
 };
 export const surLesEpaules = (appui: Appui): Pose => ({
@@ -145,8 +146,32 @@ export const enSquatBrasTendus = (cuisse: number, ecart = PRISE_D_ARRACHE): Pose
   return { ...appui, bras: barreAuDessusDeLaTete(appui, ecart) };
 };
 
-export const enTransition = (de: Pose, a: Pose, detour: Triplet): Passage[] =>
-  [0.3, 0.6].map((part) => ({
+// WHY: sous l'épaulé, les coudes finissent de monter, puis tournent autour de la barre par le bas et
+// ressortent devant. À l'arraché ils passent sous elle, l'avant-bras bascule et la pousse au zénith.
+const COUDES_SOUS_LA_BARRE: Triplet[] = [
+  [1, 0.6, -0.1],
+  [1, -0.15, -0.2],
+  [0.8, -0.8, 0.1],
+  [0.35, -0.8, 0.6],
+];
+const COUDES_VERS_LE_ZENITH: Triplet[] = [
+  [1, 0.6, -0.1],
+  [1, 0.05, 0.2],
+  [1, -0.45, 0.25],
+  [1, -0.3, -0.1],
+];
+const PASSAGES_SOUS_LA_BARRE = [0.18, 0.38, 0.58, 0.78];
+
+const mainSousLaBarre = (arrivee: Pose, detour: Triplet, part: number): Triplet => {
+  const fin: Triplet = arrivee.epaulee
+    ? [detour[0], ...surLeThorax(arrivee, BARRE_SUR_LES_CLAVICULES)]
+    : arrivee.bras.main!;
+  return melangerLesAxes(detour, fin, Math.max(0, (part - 0.3) / 0.7) ** 1.5);
+};
+
+export const enTransition = (de: Pose, a: Pose, detour: Triplet): Passage[] => {
+  const coudes = a.epaulee ? COUDES_SOUS_LA_BARRE : COUDES_VERS_LE_ZENITH;
+  return PASSAGES_SOUS_LA_BARRE.map((part, rang) => ({
     part,
     pose: {
       ...a,
@@ -156,13 +181,14 @@ export const enTransition = (de: Pose, a: Pose, detour: Triplet): Passage[] =>
       haussement: melanger(de.haussement ?? 0, a.haussement ?? 0, part),
       epaulee: 0,
       bras: {
-        main: detour.map((axe, rang) => axe + (rang === 1 ? 0.05 * (0.6 - part) : 0)) as Triplet,
-        coude: melangerLesAxes([1, 0.6, 0], [0.4, -0.3, 1], part),
+        main: mainSousLaBarre(a, detour, part),
+        coude: coudes[rang],
         prise: PRONATION,
       },
       jambe: { ...a.jambe, talon: melanger(20, 0, part) },
     },
   }));
+};
 
 export const suite = (chemin: Chemin, reste: Omit<Cle, 'pose'>, paliers = 5): Cle => ({
   ...reste,
