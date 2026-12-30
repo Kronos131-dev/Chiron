@@ -20,10 +20,15 @@ interface Souplesse {
   ecartement?: Etendue;
   suitLesCuisses?: boolean;
   debattement?: number;
+  balancement?: [racine: number, pointe: number];
+  adherence?: number;
+  surLaNuque?: boolean;
 }
 
 // WHY: tête en bas ou buste penché, un pan libre retomberait vers le buste et la jupe se retournerait. Son
 // débattement, en radians, le garde sur les hanches et les cuisses qu'il couvre.
+// WHY: sans borne, la queue-de-cheval se dressait au premier épaulé et tournait autour de la tête. Une vraie
+// chevelure se balance de part et d'autre de la ligne où elle pendrait : le balancement borne cet écart.
 // Une raideur est en inverse de seconde au carré : la pesanteur divisée par elle donne, en mètres,
 // l'affaissement d'un maillon. L'élastique tient donc la base de la queue-de-cheval, et la pointe tombe.
 const SOUPLESSES: { quand: RegExp; souplesse: Souplesse }[] = [
@@ -32,8 +37,11 @@ const SOUPLESSES: { quand: RegExp; souplesse: Souplesse }[] = [
     souplesse: {
       raideurs: [9000, 2600, 700, 260, 170, 130],
       epaisseurs: [0.019, 0.008],
-      frottement: 0.035,
+      frottement: 0.06,
       plis: 0.95,
+      balancement: [0.12, 0.5],
+      adherence: 0.6,
+      surLaNuque: true,
     },
   },
   {
@@ -41,8 +49,10 @@ const SOUPLESSES: { quand: RegExp; souplesse: Souplesse }[] = [
     souplesse: {
       raideurs: [1600, 420, 200, 120],
       epaisseurs: [0.004, 0.003],
-      frottement: 0.05,
+      frottement: 0.07,
       plis: 0.95,
+      balancement: [0.15, 0.4],
+      adherence: 0.6,
     },
   },
   {
@@ -71,6 +81,7 @@ interface Chaine {
   lieux: Vector3[];
   anciens: Vector3[];
   tenues: Vector3[];
+  pendantes: Vector3[];
   sorties: Vector3[];
   os: Bone[];
   versLeDehors: Vector3;
@@ -97,9 +108,10 @@ const TOLERANCE_DE_LA_BARRE = 2.5;
 const COTES: Cote[] = ['G', 'D'];
 const NEGLIGEABLE = 1e-6;
 const ENTRE_LES_CUISSES = 0.35;
-const SUIVI = { fuite: 0.12, premierMaillon: 0.65, entreLesCuisses: 0.35 };
+const SUIVI = { fuite: 0.12, premierMaillon: 0.65, tendu: 0.85, relache: 0.64 };
 const penchee = new Quaternion();
 const vue = new Vector3();
+const avantContact = new Vector3();
 
 function retenir(point: Vector3, { point: barre, versLeDehors }: Barriere): void {
   ecart.copy(point).sub(barre);
@@ -183,6 +195,7 @@ export class Parure {
         lieux: repos.map((point) => point.clone()),
         anciens: repos.map((point) => point.clone()),
         tenues: repos.map(() => new Vector3()),
+        pendantes: repos.map(() => new Vector3()),
         sorties: repos.map(() => new Vector3()),
         os: repos.slice(1).map((_, i) => this.os[os.indexOf(`${nom}${i}`)]),
         versLeDehors: repos[0].clone().sub(this.pivot).setY(0).normalize(),
@@ -294,12 +307,16 @@ export class Parure {
     if (!souplesse.suitLesCuisses) {
       return { orientations: repos.map(() => corps.rotation), pendLibre: 1 };
     }
-    const pendLibre = 4 * parts.G * parts.D * this.ouverture(corps);
+    const { ouverture, relache } = this.ouvrir(corps);
+    const auMilieu = 4 * parts.G * parts.D;
+    const pendLibre = auMilieu * MathUtils.smoothstep(ouverture, 0.3, 0.8);
+    const suivi = MathUtils.lerp(SUIVI.tendu, SUIVI.relache, relache);
+    const tenue = MathUtils.lerp(pendLibre, MathUtils.smoothstep(auMilieu, 0, 0.6), relache);
     const suivis = COTES.map((cote) =>
       MathUtils.lerp(
         suiviDeLaCuisse(corps.cuisses[cote], corps.rotation, versLeDehors),
-        SUIVI.entreLesCuisses,
-        pendLibre,
+        suivi,
+        tenue,
       ),
     );
     const orientations = repos.map((_, i) => {
@@ -312,13 +329,15 @@ export class Parure {
     return { orientations, pendLibre };
   }
 
-  // WHY: jambes ouvertes, le pan du milieu n'a plus de cuisse sous lui : il tombe entre les deux et ferme la
-  // jupe. Jambes serrées, il repose sur elles comme ses voisins.
-  private ouverture({ cuisses }: Porteur): number {
+  // WHY: jambes ouvertes, le pan du milieu n'a plus de cuisse sous lui. Au squat les genoux passent plus haut
+  // que les hanches et l'étoffe reste tendue de l'un à l'autre ; assis, elle retombe et ferme la jupe.
+  private ouvrir({ cuisses }: Porteur): { ouverture: number; relache: number } {
     const [gauche, droite] = COTES.map((cote) =>
       new Vector3(0, -1, 0).applyQuaternion(cuisses[cote]),
     );
-    return MathUtils.smoothstep(gauche.angleTo(droite), 0.3, 0.8);
+    const ouverture = gauche.angleTo(droite);
+    const genouxHauts = MathUtils.smoothstep((gauche.y + droite.y) / 2, 0.08, 0.3);
+    return { ouverture, relache: MathUtils.smoothstep(ouverture, 1, 1.25) * (1 - genouxHauts) };
   }
 
   private serrer({ parts }: Chaine, { cuisses, rotation }: Porteur): number {
@@ -332,7 +351,8 @@ export class Parure {
 
   private balancer(corps: Porteur, obstacles: Obstacle[], barriere: Barriere | null): void {
     for (const chaine of this.chaines) {
-      const { souplesse, repos, lieux, anciens, tenues, sorties, versLeDehors } = chaine;
+      const { souplesse, repos, lieux, anciens, tenues, pendantes } = chaine;
+      const { sorties, versLeDehors } = chaine;
       const { raideurs, frottement } = souplesse;
       const { orientations, pendLibre } = this.orienter(chaine, corps);
       chaine.pendLibre = pendLibre;
@@ -351,6 +371,8 @@ export class Parure {
         sorties[i].copy(versLeDehors).applyQuaternion(orientations[i]);
         voulu.copy(tenues[i]).add(lieux[i - 1]);
         const raideur = raideurs[Math.min(i, raideurs.length) - 1];
+        pendantes[i].copy(tenues[i]);
+        pendantes[i].y -= PESANTEUR / raideur;
         lieux[i].lerp(voulu, Math.min(1, raideur * PAS * PAS)).add(vitesse);
         lieux[i].y -= PESANTEUR * PAS * PAS;
       }
@@ -358,18 +380,28 @@ export class Parure {
     for (let reprise = 0; reprise < REPRISES; reprise++) {
       this.garderLesPansVoisins(reprise % 2 ? -1 : 1);
       for (const chaine of this.chaines) {
-        const { souplesse, lieux, longueurs, tenues, sorties, pendLibre, jeux, serrage } = chaine;
-        const { plis, debattement } = souplesse;
+        const { souplesse, lieux, longueurs, tenues, pendantes } = chaine;
+        const { anciens, sorties, pendLibre, jeux, serrage } = chaine;
+        const { plis, debattement, balancement, adherence, surLaNuque } = souplesse;
         for (let i = 1; i < lieux.length; i++) {
           const epaisseur = epaisseurAuMaillon(souplesse, i / (lieux.length - 1));
           lieux[i].sub(lieux[i - 1]).clampLength(longueurs[i - 1] * plis, longueurs[i - 1]);
           if (debattement) brider(lieux[i], tenues[i], debattement);
+          if (balancement) {
+            const [racine, pointe] = balancement;
+            const part = (i - 1) / Math.max(1, lieux.length - 2);
+            brider(lieux[i], pendantes[i], MathUtils.lerp(racine, pointe, part));
+          }
           lieux[i].add(lieux[i - 1]);
-          const sortie = pendLibre < 0.5 ? sorties[i] : undefined;
+          const sortie = surLaNuque || pendLibre < 0.5 ? sorties[i] : undefined;
+          avantContact.copy(lieux[i]);
           obstacles.forEach((obstacle, rang) => {
             const jeu = (jeux[i][rang] ?? 0) * (1 - serrage);
             repousser(lieux[i], obstacle, epaisseur - jeu, sortie);
           });
+          if (adherence && !avantContact.equals(lieux[i])) {
+            anciens[i].lerp(lieux[i], adherence);
+          }
           if (barriere) retenir(lieux[i], barriere);
           lieux[i].y = Math.max(lieux[i].y, AU_DESSUS_DU_SOL + epaisseur);
         }

@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
-import { Matrix4, Vector3 } from 'three';
+import { MathUtils, Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { decoder } from './corps';
 import { Deroule, harmoniserLeGeste } from './deroule';
@@ -12,8 +12,13 @@ const SHORT = 6;
 const IMAGES = 40;
 const CENTIMETRE = 0.01;
 const TOUT_UN_GESTE_MS = 20_000;
+const LARGEUR_DU_DEVANT = 0.18;
+const PENTE_D_UNE_POINTE = 45;
+const PAS_DES_CHEVEUX = 1 / 30;
+const QUEUE_A_L_HORIZONTALE = 75;
+const VERS_LE_BAS = new Vector3(0, -1, 0);
 
-describe.each(['achille-v2', 'atalante-v1'])('la jupe de %s', (statue) => {
+describe.each(['achille-v3', 'atalante-v1'])('la jupe de %s', (statue) => {
   const octets = readFileSync(`public/images/achille/${statue}.bin`);
   const corps = decoder(new Uint8Array(octets).buffer);
   const squelette = new Squelette(corps);
@@ -88,6 +93,64 @@ describe.each(['achille-v2', 'atalante-v1'])('la jupe de %s', (statue) => {
       });
       expect(surLaCuisse.length).toBeGreaterThan(0);
       expect(Math.min(...surLaCuisse)).toBeGreaterThan(5 * CENTIMETRE);
+    },
+    TOUT_UN_GESTE_MS,
+  );
+
+  it.each<NomDeGeste>(['squat', 'squatAvant', 'squatGobelet', 'squatLarge'])(
+    'garde un ourlet sans pointe devant, au plus bas de %s',
+    (nom) => {
+      const { pans } = jouer(nom)[Math.floor(IMAGES / 2)];
+      const ourlet = nomsDesPans
+        .map((pan) => lieu(pans[jupe.os.indexOf(`${pan}3`)]))
+        .filter(({ x, z }) => z > 0 && Math.abs(x) < LARGEUR_DU_DEVANT)
+        .sort((a, b) => a.x - b.x);
+      expect(ourlet.length).toBeGreaterThan(2);
+      const milieu = ourlet.reduce((a, b) => (Math.abs(b.x) < Math.abs(a.x) ? b : a));
+      for (const bord of [ourlet[0], ourlet[ourlet.length - 1]]) {
+        const pente = Math.atan2(bord.y - milieu.y, Math.abs(bord.x - milieu.x));
+        expect(MathUtils.radToDeg(pente)).toBeLessThan(PENTE_D_UNE_POINTE);
+      }
+    },
+    TOUT_UN_GESTE_MS,
+  );
+});
+
+describe('la queue de cheval d’Atalante', () => {
+  const corps = decoder(
+    new Uint8Array(readFileSync('public/images/achille/atalante-v1.bin')).buffer,
+  );
+  const squelette = new Squelette(corps);
+  const cheveux = corps.parures.find(({ chaines }) => 'queue' in chaines)!;
+  const maillons = cheveux.os
+    .map((nom, rang) => ({ nom, rang }))
+    .filter(({ nom }) => /^queue\d/.test(nom))
+    .map(({ rang }) => rang);
+
+  const plusGrandEcart = (nom: NomDeGeste) => {
+    const deroule = new Deroule(harmoniserLeGeste(MOUVEMENTS[nom], squelette));
+    const parure = new Parure(cheveux, squelette);
+    parure.installer([squelette.poser(deroule.poseA(0))], 0, [null]);
+    const direction = () => {
+      const [racine, pointe] = [maillons[0], maillons[maillons.length - 1]].map((rang) =>
+        new Vector3().setFromMatrixPosition(parure.os[rang].matrixWorld),
+      );
+      return pointe.sub(racine).normalize();
+    };
+    let ecart = 0;
+    for (let instant = 0; instant < deroule.duree; instant += PAS_DES_CHEVEUX) {
+      const pose = squelette.poser(deroule.poseA(instant));
+      parure.suivre(pose, PAS_DES_CHEVEUX);
+      const teteDroite = new Vector3(0, 1, 0).applyQuaternion(pose.os.get('tete')!.rotation).y;
+      if (teteDroite > 0.6) ecart = Math.max(ecart, direction().angleTo(VERS_LE_BAS));
+    }
+    return MathUtils.radToDeg(ecart);
+  };
+
+  it.each<NomDeGeste>(['squat', 'burpee', 'jumpingJack', 'course', 'souleveDeTerre', 'traction'])(
+    'retombe toujours dans %s, sans jamais partir en l’air',
+    (nom) => {
+      expect(plusGrandEcart(nom)).toBeLessThan(QUEUE_A_L_HORIZONTALE);
     },
     TOUT_UN_GESTE_MS,
   );
