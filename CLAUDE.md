@@ -76,8 +76,8 @@ the trailers. This overrides any global default that would append such a trailer
   (`feat!:`, toute l'app change) avance x, tout le reste avance z. Calculée par
   `.github/scripts/version-suivante.py`, jamais écrite à la main.
 - **Chaque mise à jour livre son message de nouveautés** : `chiron-front/src/app/shared/nouveautes.ts`
-  porte la version à venir et ses points. L'accueil le montre une fois par compte. La procédure est le skill
-  `write-release-message`.
+  porte la version à venir et ses points, au-dessus des précédentes, que l'on garde : l'accueil
+  réunit celles qu'un compte a manquées. La procédure est le skill `write-release-message`.
 - One logical change per commit; stage only the files that belong to it.
 
 Enforced by `.claude/hooks/check-commit-message.py`. The procedure is the `commit-changes` skill.

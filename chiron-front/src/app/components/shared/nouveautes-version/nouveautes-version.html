@@ -1,5 +1,10 @@
 <app-feuille [titre]="'nouveautes.titre' | t">
-  <p class="text-encre-douce">{{ 'nouveautes.version' | t: { version: nouveautes.version } }}</p>
+  <p class="text-encre-douce">
+    {{ 'nouveautes.version' | t: { version: nouveautes.version } }}
+    @if (nouveautes.depuis; as depuis) {
+      {{ 'nouveautes.depuis' | t: { version: depuis } }}
+    }
+  </p>
   <ul class="mt-4 space-y-2">
     @for (point of nouveautes.points; track point.cle) {
       <li class="flex items-center gap-4 rounded-champ bg-surface-haute px-4 py-3">

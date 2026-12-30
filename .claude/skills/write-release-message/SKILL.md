@@ -6,7 +6,7 @@ description: Writes the release message every Chiron update carries, shown once 
 # Write the release message
 
 Every update ships with its message. The athlete reads it between two sets: it must be understood in
-five seconds, then closed with the cross.
+five seconds, then closed with the cross. Someone several versions behind sees them all merged.
 
 ## Procedures
 
@@ -32,14 +32,16 @@ five seconds, then closed with the cross.
 | Amélioration de l'expérience de repos | Un son à la fin du repos |
 
 **Step 3: Fill the template**
-1. In `chiron-front/src/app/shared/nouveautes.ts`, replace `points` and give each a `cle` and a
+1. In `chiron-front/src/app/shared/nouveautes.ts`, add an entry at the **top** of
+   `NOUVEAUTES` and give each point a `cle` and a
    Phosphor `icone` that pictures the action. Never touch the popup's layout for a release.
 2. Set `version` to the one the pipeline will compute. A `feat` commit moves y, `!` moves x, anything
    else moves z, counted from the title of the last GitHub release:
    `git log -z --format=%B <last-release-commit>..HEAD | python3 .github/scripts/version-suivante.py "<title>"`.
    A version already seen shows nothing, with no error.
-3. Add `nouveautes.<cle>.titre` and `nouveautes.<cle>.aide` to `i18n/fr.ts` and `i18n/en.ts`, and
-   delete the previous release's keys from both.
+3. Add `nouveautes.<cle>.titre` and `nouveautes.<cle>.aide` to `i18n/fr.ts` and `i18n/en.ts`.
+4. Keep the older entries and their keys: an athlete who missed several versions gets all of their
+   points merged into one list. Reuse a `cle` only for the same novelty: it then shows once.
 
 **Step 4: Check**
 1. Run `npx ng test --watch=false --include=src/app/service/nouveautes.service.spec.ts` in

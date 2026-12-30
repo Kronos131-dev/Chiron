@@ -1956,6 +1956,7 @@ export const fr: Record<string, string> = {
   'maj.appliquer': 'Recharger',
   'nouveautes.titre': 'Quoi de neuf',
   'nouveautes.version': 'Version {{version}}',
+  'nouveautes.depuis': '· tout ce qui a changé depuis la {{version}}',
   'nouveautes.photoRepas.titre': 'Photo de repas fiable',
   'nouveautes.photoRepas.aide': "Sur le site, ta photo ne se perd plus avant l'analyse.",
   'nouveautes.filmer.titre': 'Filme tes séries',

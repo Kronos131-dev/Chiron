@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { en } from '../i18n/en';
 import { fr } from '../i18n/fr';
-import { NOUVEAUTES } from '../shared/nouveautes';
+import { NOUVEAUTES, Nouveautes, nouveautesManquees } from '../shared/nouveautes';
 import { AuthService } from './auth.service';
 import { NavigationService } from './navigation.service';
 import { NouveautesService } from './nouveautes.service';
@@ -38,8 +38,8 @@ describe('NouveautesService', () => {
 
   it('montre la version une seule fois à chaque compte, jusqu à la croix', async () => {
     const popup = await ouvrirLAccueil();
-    expect(popup?.textContent).toContain(NOUVEAUTES.version);
-    expect(popup?.querySelectorAll('li')).toHaveLength(NOUVEAUTES.points.length);
+    expect(popup?.textContent).toContain(NOUVEAUTES[0].version);
+    expect(popup?.querySelectorAll('li')).toHaveLength(NOUVEAUTES[0].points.length);
 
     popup!.querySelector<HTMLButtonElement>('[aria-label="Fermer"]')!.click();
     expect(await ouvrirLAccueil()).toBeNull();
@@ -61,9 +61,12 @@ describe('NouveautesService', () => {
   });
 
   it('se lit en quelques secondes dans les deux langues', () => {
-    expect(NOUVEAUTES.points.length).toBeGreaterThan(0);
-    expect(NOUVEAUTES.points.length).toBeLessThanOrEqual(4);
-    for (const { cle } of NOUVEAUTES.points) {
+    expect(NOUVEAUTES.length).toBeGreaterThan(0);
+    for (const { points } of NOUVEAUTES) {
+      expect(points.length).toBeGreaterThan(0);
+      expect(points.length).toBeLessThanOrEqual(4);
+    }
+    for (const { cle } of NOUVEAUTES.flatMap(({ points }) => points)) {
       for (const textes of [fr, en]) {
         const titre = textes[`nouveautes.${cle}.titre`];
         const aide = textes[`nouveautes.${cle}.aide`];
@@ -73,5 +76,43 @@ describe('NouveautesService', () => {
         expect(aide.length, aide).toBeLessThanOrEqual(75);
       }
     }
+  });
+});
+
+describe('nouveautesManquees', () => {
+  const point = (cle: string) => ({ cle, icone: '' });
+  const HISTORIQUE: Nouveautes[] = [
+    { version: '2.10.0', points: [point('statue'), point('filmer')] },
+    { version: '2.9.1', points: [point('filmer'), point('repos')] },
+    { version: '2.9.0', points: [point('retour')] },
+  ];
+  const cles = (vue: string | null) =>
+    nouveautesManquees(vue, HISTORIQUE)?.points.map(({ cle }) => cle);
+
+  it('réunit toutes les versions manquées, sans doublon, la plus récente d abord', () => {
+    expect(cles('2.9.0')).toEqual(['statue', 'filmer', 'repos']);
+    expect(cles('2.0.0')).toEqual(['statue', 'filmer', 'repos', 'retour']);
+    expect(nouveautesManquees('2.9.0', HISTORIQUE)).toMatchObject({
+      version: '2.10.0',
+      depuis: '2.9.0',
+    });
+  });
+
+  it('ne parle pas de retard quand une seule version manque', () => {
+    expect(nouveautesManquees('2.9.1', HISTORIQUE)?.depuis).toBeNull();
+  });
+
+  it('ne montre que la dernière version à qui arrive', () => {
+    expect(cles(null)).toEqual(['statue', 'filmer']);
+  });
+
+  it('se tait quand tout est vu', () => {
+    expect(nouveautesManquees('2.10.0', HISTORIQUE)).toBeNull();
+  });
+
+  it('range l historique de la plus récente à la plus ancienne', () => {
+    const versions = NOUVEAUTES.map(({ version }) => version);
+    const triees = [...versions].sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
+    expect(versions).toEqual(triees);
   });
 });

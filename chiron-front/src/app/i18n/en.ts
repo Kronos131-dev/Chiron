@@ -1940,6 +1940,7 @@ export const en: Record<string, string> = {
   'maj.appliquer': 'Reload',
   'nouveautes.titre': "What's new",
   'nouveautes.version': 'Version {{version}}',
+  'nouveautes.depuis': '· everything new since {{version}}',
   'nouveautes.photoRepas.titre': 'Reliable meal photos',
   'nouveautes.photoRepas.aide':
     'On the website, your photo no longer gets lost before the analysis.',

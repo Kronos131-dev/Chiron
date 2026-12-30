@@ -1,6 +1,6 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { Injectable } from '@angular/core';
-import { NOUVEAUTES, Nouveautes } from '../shared/nouveautes';
+import { NouveautesManquees, nouveautesManquees } from '../shared/nouveautes';
 import { AuthService } from './auth.service';
 import { DialogueService } from './dialogue.service';
 import { NavigationService } from './navigation.service';
@@ -19,13 +19,14 @@ export class NouveautesService {
 
   async montrer(): Promise<void> {
     const cle = `${CLE}.${this.auth.getUsername()}`;
-    if (localStorage.getItem(cle) === NOUVEAUTES.version) return;
+    const manquees = nouveautesManquees(localStorage.getItem(cle));
+    if (!manquees) return;
     const { NouveautesVersion } =
       await import('../components/shared/nouveautes-version/nouveautes-version');
     if (!this.accueilLibre()) return;
     this.dialogue
-      .ouvrirFeuille<void, Nouveautes>(NouveautesVersion, NOUVEAUTES)
-      .closed.subscribe(() => localStorage.setItem(cle, NOUVEAUTES.version));
+      .ouvrirFeuille<void, NouveautesManquees>(NouveautesVersion, manquees)
+      .closed.subscribe(() => localStorage.setItem(cle, manquees.version));
   }
 
   private accueilLibre(): boolean {
