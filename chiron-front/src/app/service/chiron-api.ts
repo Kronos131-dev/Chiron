@@ -228,6 +228,36 @@ export interface SeanceDictee {
   salleId: number | null;
 }
 
+export interface MachineReconnue {
+  machine: string | null;
+  exercices: number[];
+}
+
+export interface SeanceSuivie {
+  cle: string;
+  titre: string;
+  commenceeLe: string | null;
+  salleId: number | null;
+  courant: number | null;
+  exercices: {
+    id: string;
+    nom: string;
+    definitionId: number | null;
+    blockId: number | null;
+    blockType: string | null;
+    unilateral: boolean;
+    charges: number | null;
+    sansCharge: boolean;
+    series: { id: string; poids: number | null; reps: number | null; faite: boolean }[];
+  }[];
+}
+
+export interface OrdreSeance {
+  id: number;
+  actions: ActionSeance[];
+  reperes: { id: string; series: string[] }[];
+}
+
 export interface CommandeComprise {
   question: boolean;
   reponse: string | null;
@@ -911,6 +941,28 @@ export class ChironApi {
 
   comprendreLaCommande(demande: SeanceDictee): Observable<CommandeComprise> {
     return this.http.post<CommandeComprise>(`${this.apiUrl}/seances/commande`, demande);
+  }
+
+  reconnaitreLaMachine(photo: string, salleId: number | null): Observable<MachineReconnue> {
+    return this.http.post<MachineReconnue>(`${this.apiUrl}/seances/machine`, { photo, salleId });
+  }
+
+  suivreLaSeance(seance: SeanceSuivie): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/seances/en-cours`, seance);
+  }
+
+  oublierLaSeance(cle: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/seances/en-cours`, { params: { cle } });
+  }
+
+  getOrdresDeSeance(cle: string): Observable<OrdreSeance[]> {
+    return this.http.get<OrdreSeance[]>(`${this.apiUrl}/seances/en-cours/ordres`, {
+      params: { cle },
+    });
+  }
+
+  conclureLOrdre(id: number, applique: boolean): Observable<void> {
+    return this.http.put<void>(`${this.apiUrl}/seances/en-cours/ordres/${id}`, { applique });
   }
 
   chercherAliments(q: string): Observable<Aliment[]> {

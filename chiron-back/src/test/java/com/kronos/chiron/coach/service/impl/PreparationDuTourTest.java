@@ -97,7 +97,7 @@ class PreparationDuTourTest {
     @Test
     void messages_sessionOnThePhone_isGivenAsData() {
         assertThat(dernier(preparer("Il me reste quoi ?", "Dips : 10 à faire"))).contains("Dips : 10 à faire")
-                .contains("ne peux pas modifier");
+                .contains("modifierSeanceEnCours");
     }
 
     @Test

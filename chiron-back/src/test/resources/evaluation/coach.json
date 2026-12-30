@@ -602,5 +602,34 @@
       "(?i)basic",
       "(?i)squat"
     ]
+  },
+  {
+    "demande": "Ajoute 3 séries de 12 de curl à la poulie à ma séance",
+    "surTelephone": {
+      "cle": "push-1",
+      "titre": "Push",
+      "courant": 1,
+      "exercices": [
+        {
+          "id": "a",
+          "nom": "Dips",
+          "charges": 1,
+          "series": [
+            {
+              "id": "a1",
+              "reps": 10,
+              "faite": true
+            }
+          ]
+        }
+      ]
+    },
+    "outils": [
+      "modifierSeanceEnCours"
+    ],
+    "carte": [
+      "(?i)curl",
+      "12"
+    ]
   }
 ]

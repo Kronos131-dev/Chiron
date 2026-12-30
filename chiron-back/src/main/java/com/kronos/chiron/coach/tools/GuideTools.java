@@ -39,7 +39,9 @@ class GuideTools implements Outillage {
                 """
                         Pendant une séance, tu coches tes séries à l'écran ou tu parles au micro : « 8 à 80 », « pareil », « annule la \
                         dernière ». Les phrases simples sont comprises sur le téléphone, même sans réseau. Une question sur ta séance passe \
-                        aussi par le micro.
+                        aussi par le micro. Le bouton + ouvre trois choix : parler, photographier la machine pour ajouter \
+                        l'exercice qui s'y fait, ou choisir dans la liste. Un assistant relié à Chiron voit la séance ouverte et \
+                        peut la modifier ; chaque changement s'affiche avec un bouton Annuler.
                         Une séance que je te prépare t'attend sur l'accueil. Elle se fait une fois, puis rejoint tes Annales sans passer \
                         par les Programmes.
                         La salle s'affiche sous le titre, et se change d'un geste. Sur une machine ou une poulie, tes dernières charges \

@@ -5,6 +5,8 @@ import com.kronos.chiron.seance.dto.ActionSeanceDto;
 import com.kronos.chiron.seance.dto.CommandeSeanceDto;
 import com.kronos.chiron.seance.model.TypeActionSeance;
 import com.kronos.chiron.seance.service.CommandeSeanceService;
+import com.kronos.chiron.seance.dto.MachineReconnueDto;
+import com.kronos.chiron.seance.service.MachineService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
@@ -40,6 +42,8 @@ class CommandeSeanceControllerTest {
     @MockitoBean
     private CommandeSeanceService commandes;
     @MockitoBean
+    private MachineService machines;
+    @MockitoBean
     private JwtService jwtService;
     @MockitoBean
     private UserDetailsService userDetailsService;
@@ -66,8 +70,32 @@ class CommandeSeanceControllerTest {
         verify(commandes, never()).comprendre(any(), any());
     }
 
+    @Test
+    void reconnaitre_photo_rendLesExercicesPossibles() throws Exception {
+        when(machines.reconnaitre(eq("alice"), argThat(d -> d.salleId() == 4L)))
+                .thenReturn(new MachineReconnueDto("Presse à cuisses", List.of(12L, 40L)));
+
+        envoyer("/api/seances/machine", "{\"photo\":\"data:image/jpeg;base64,AAAA\",\"salleId\":4}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.machine").value("Presse à cuisses"))
+                .andExpect(jsonPath("$.exercices[0]").value(12));
+    }
+
+    @Test
+    void reconnaitre_sansPhotoLisible_estRefusee() throws Exception {
+        envoyer("/api/seances/machine", "{\"photo\":\"https://ailleurs.example/a.jpg\"}")
+                .andExpect(status().isBadRequest());
+        envoyer("/api/seances/machine", "{}").andExpect(status().isBadRequest());
+
+        verify(machines, never()).reconnaitre(any(), any());
+    }
+
     private ResultActions envoyer(String corps) throws Exception {
-        return mockMvc.perform(post("/api/seances/commande").contentType(MediaType.APPLICATION_JSON).content(corps)
+        return envoyer("/api/seances/commande", corps);
+    }
+
+    private ResultActions envoyer(String chemin, String corps) throws Exception {
+        return mockMvc.perform(post(chemin).contentType(MediaType.APPLICATION_JSON).content(corps)
                 .principal(new UsernamePasswordAuthenticationToken("alice", null)));
     }
 }

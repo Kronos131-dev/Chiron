@@ -8,6 +8,7 @@ coach and the assistant unless its `@Acces(pour = …)` says otherwise; the last
 | `ContexteTools` | `lireContexte` | `annulerAction` | `lireContexte`: assistant, the coach receives it with each message |
 | `BilanTools` | `lireBilan`: up to 52 weeks side by side | | |
 | `SeanceTools` | `lireSeances` | `demarrerSeance` `enregistrerSeries` `corrigerSerie` `terminerSeance` | |
+| `SeanceEnCoursTools` | `lireSeanceEnCours`: the session open in the app, set by set | `modifierSeanceEnCours`: sent as an order the app fetches, applies and acknowledges | |
 | `ExerciceTools` | `chercherExercices` `lireExercice` `lireMuscles` | | |
 | `ProgrammeTools` | `lireProgrammes` `proposerRotation` | `creerProgramme` `modifierProgramme` `preparerSeance` | |
 | `SalleTools` | `lireSalles` | `enregistrerSalle` | |
@@ -37,5 +38,6 @@ log line `OUTIL nom=… origine=… erreur=… ms=…`, and hiding internal erro
 ## Not a tool
 
 Interpreting a spoken phrase during a session (`seance/service/impl/CommandeSeanceServiceImpl`), a
+machine from its photo (`seance/service/impl/MachineServiceImpl`), a
 meal from words or photos (`nutrition/service/impl/AnalyseRepasServiceImpl`) and a running command go through
 `core/ia/ModeleStructure`: one call, a JSON schema in return, no tools and no conversation.

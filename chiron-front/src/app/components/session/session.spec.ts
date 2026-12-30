@@ -13,6 +13,7 @@ import {
 import { DialogueService } from '../../service/dialogue.service';
 import { NotificationService } from '../../service/notification.service';
 import { ReposService } from '../../service/repos.service';
+import { SuiviSeanceService } from '../../service/suivi-seance.service';
 import { EvenementCoach } from '../../shared/discussion';
 import { SeanceEnCours } from './seance-en-cours';
 import { Session } from './session';
@@ -70,6 +71,12 @@ describe('Session', () => {
     comprendreLaCommande: vi.fn(),
     parlerAuCoach: vi.fn(),
     getSalles: vi.fn(),
+    reconnaitreLaMachine: vi.fn(),
+    suivreLaSeance: vi.fn(() => of(undefined)),
+    oublierLaSeance: vi.fn(() => of(undefined)),
+    getOrdresDeSeance: vi.fn(),
+    conclureLOrdre: vi.fn(() => of(undefined)),
+    getAssistantsConnectes: vi.fn(() => of([])),
   };
 
   beforeEach(() => {
@@ -81,6 +88,9 @@ describe('Session', () => {
     passagePrecedent.mockReset().mockReturnValue(of(null));
     api.comprendreLaCommande.mockReset();
     api.parlerAuCoach.mockReset();
+    api.reconnaitreLaMachine.mockReset();
+    api.conclureLOrdre.mockClear();
+    api.getOrdresDeSeance.mockReset().mockReturnValue(of([]));
     api.getCatalogue.mockReset().mockReturnValue(of([]));
     api.getSalles.mockReset().mockReturnValue(of({ salles: [], seancesSansSalle: 0 }));
     TestBed.configureTestingModule({
@@ -538,7 +548,7 @@ describe('Session', () => {
     ouvrir();
 
     expect(seance.interactive()).toBe(true);
-    expect(element.querySelector('[aria-label="Dicter un changement"]')).not.toBeNull();
+    expect(element.querySelector('[aria-label="Ajouter ou changer"]')).not.toBeNull();
   });
 
   it('enregistre une séance libre avec le coach comme une nouvelle séance', () => {
@@ -560,7 +570,12 @@ describe('Session', () => {
       ...reste,
     });
     const comprise = (...actions: unknown[]) => of({ question: false, reponse: null, actions });
-    const feuille = () => document.querySelector<HTMLElement>('app-commande-vocale');
+    const feuille = () =>
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          'app-commande-vocale, app-feuille-ajout, app-photo-machine',
+        ),
+      ].at(-1) ?? null;
     const dansLaFeuille = (texte: string) =>
       [...feuille()!.querySelectorAll('button')].find((b) => b.textContent?.includes(texte))!;
 
@@ -595,8 +610,14 @@ describe('Session', () => {
       return JSON.stringify(seance.exercices());
     }
 
+    async function ouvrirLAjout(): Promise<void> {
+      element.querySelector<HTMLButtonElement>('[aria-label="Ajouter ou changer"]')!.click();
+      await fixture.whenStable();
+    }
+
     async function dicter(phrase: string): Promise<void> {
-      element.querySelector<HTMLButtonElement>('[aria-label="Dicter un changement"]')!.click();
+      await ouvrirLAjout();
+      dansLaFeuille('Parler').click();
       await fixture.whenStable();
       moteur.onresult({ results: [Object.assign([{ transcript: phrase }], { isFinal: true })] });
       await fixture.whenStable();
@@ -757,6 +778,141 @@ describe('Session', () => {
 
       expect(seance.exercices()).toHaveLength(3);
       expect(dansLaFeuille('Appliquer')).toBeDefined();
+    });
+
+    describe('photo de la machine', () => {
+      beforeEach(() => {
+        api.getCatalogue.mockReturnValue(of([POMPES, TIRAGE]));
+        vi.stubGlobal(
+          'createImageBitmap',
+          vi.fn(async () => ({ width: 10, height: 10, close: () => undefined })),
+        );
+        vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+          drawImage: () => undefined,
+        } as unknown as null);
+        vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(
+          'data:image/jpeg;base64,AAAA',
+        );
+      });
+
+      afterEach(() => vi.restoreAllMocks());
+
+      async function photographier(): Promise<void> {
+        await ouvrirLAjout();
+        const champ = feuille()!.querySelector<HTMLInputElement>('input[type=file]')!;
+        Object.defineProperty(champ, 'files', { value: [new File(['x'], 'machine.jpg')] });
+        champ.dispatchEvent(new Event('change'));
+        await fixture.whenStable();
+        await fixture.whenStable();
+      }
+
+      it("ajoute l'exercice touché juste après celui en cours, et s'annule", async () => {
+        api.reconnaitreLaMachine.mockReturnValue(
+          of({ machine: 'Tirage vertical', exercices: [60, 50, 9999] }),
+        );
+        ouvrir();
+        await photographier();
+        expect(api.reconnaitreLaMachine).toHaveBeenCalledWith('data:image/jpeg;base64,AAAA', null);
+
+        dansLaFeuille('Pompes').click();
+        await fixture.whenStable();
+
+        expect(seance.exercices().map(({ nom }) => nom)).toEqual([
+          'Développé couché',
+          'Pompes',
+          'Dips',
+        ]);
+        expect(seance.courant()!.nom).toBe('Développé couché');
+        TestBed.inject(NotificationService).visibles()[0].action!.executer();
+        expect(seance.exercices()).toHaveLength(2);
+      });
+
+      it("passe tout de suite au nouvel exercice quand l'actuel est fini", async () => {
+        api.reconnaitreLaMachine.mockReturnValue(of({ machine: 'Poulie', exercices: [60] }));
+        ouvrir();
+        toucher('Valider la série 1');
+        toucher('Valider la série 2');
+        await photographier();
+        dansLaFeuille('Tirage vertical').click();
+        await fixture.whenStable();
+
+        expect(seance.courant()!.nom).toBe('Tirage vertical');
+      });
+
+      it.each([
+        ['aucune machine', () => of({ machine: null, exercices: [] }), 'Cadre-la en entier'],
+        ['une machine inconnue', () => of({ machine: 'Rameur', exercices: [] }), '« Rameur »'],
+        ['une panne du réseau', () => throwError(() => ({ status: 0 })), 'Pas de réseau'],
+      ])('dit quoi faire devant %s, sans toucher à la séance', async (_, reponse, message) => {
+        api.reconnaitreLaMachine.mockImplementation(reponse);
+        ouvrir();
+        await photographier();
+
+        expect(feuille()!.textContent).toContain(message);
+        expect(dansLaFeuille('Autre photo')).toBeDefined();
+        expect(seance.exercices()).toHaveLength(2);
+      });
+    });
+
+    describe('changement venu du coach ou d’un assistant', () => {
+      const ordre = (actions: unknown[]) => ({
+        id: 9,
+        actions,
+        reperes: [
+          { id: '31', series: ['a', 'b'] },
+          { id: '32', series: ['c'] },
+        ],
+      });
+
+      it('s’applique une seule fois, se montre et s’annule', async () => {
+        api.getOrdresDeSeance.mockReturnValue(
+          of([ordre([action('RETIRER_EXERCICE', { cible: 2 })])]),
+        );
+        ouvrir();
+        await fixture.whenStable();
+
+        expect(seance.exercices().map(({ nom }) => nom)).toEqual(['Développé couché']);
+        expect(api.conclureLOrdre).toHaveBeenCalledWith(9, true);
+        const [notification] = TestBed.inject(NotificationService).visibles();
+        expect(notification.texte).toBe('Changement reçu. Dips : retiré de la séance');
+
+        notification.action!.executer();
+        TestBed.inject(SuiviSeanceService).relever();
+        await fixture.whenStable();
+        expect(seance.exercices()).toHaveLength(2);
+      });
+
+      it('attend la fin de la dictée, dont il décalerait les numéros', async () => {
+        ouvrir();
+        await ouvrirLAjout();
+        dansLaFeuille('Parler').click();
+        await fixture.whenStable();
+        api.getOrdresDeSeance.mockReturnValue(
+          of([ordre([action('RETIRER_EXERCICE', { cible: 1 })])]),
+        );
+        TestBed.inject(SuiviSeanceService).relever();
+        await fixture.whenStable();
+        expect(seance.exercices()).toHaveLength(2);
+
+        feuille()!.querySelector<HTMLButtonElement>('[aria-label="Fermer"]')!.click();
+        await vi.waitFor(() => expect(seance.exercices()).toHaveLength(1));
+      });
+
+      it("est refusé quand l'exercice visé n'est plus là", async () => {
+        api.getOrdresDeSeance.mockReturnValue(
+          of([
+            {
+              ...ordre([action('RETIRER_EXERCICE', { cible: 1 })]),
+              reperes: [{ id: 'parti', series: [] }],
+            },
+          ]),
+        );
+        ouvrir();
+        await fixture.whenStable();
+
+        expect(api.conclureLOrdre).toHaveBeenCalledWith(9, false);
+        expect(seance.exercices()).toHaveLength(2);
+      });
     });
 
     it('répond en un seul appel quand la séance suffit', async () => {

@@ -25,6 +25,8 @@ public final class ConsignesMcp {
             Salles : lireSalles donne les exercices déjà connus de chaque salle. Lis-le avant de demander des photos. \
             Sur une machine ou une poulie, une charge ne vaut que dans sa salle : ne la reporte pas telle quelle \
             ailleurs.
+            Séance en cours : lireSeanceEnCours montre la séance ouverte dans l'application, série par série. Relis-la \
+            à chaque question sur la séance du moment : l'utilisateur avance entre deux messages.
             Une douleur signalée relève d'un professionnel de santé.
             """;
     private static final String ECRIRE = """
@@ -34,6 +36,10 @@ public final class ConsignesMcp {
             (« vidéo #12 ») dans le contexte, et les machines reconnues dans une salle avec enregistrerSalle, une fois \
             son nom connu. Une séance à faire une seule fois passe par preparerSeance, qui la pose sur l'accueil de \
             l'application ; creerProgramme sert à ce qui se refait chaque semaine.
+            Séance ouverte dans l'application : tout passe par modifierSeanceEnCours, y compris les séries que \
+            l'utilisateur vient de faire. Lis-la juste avant avec lireSeanceEnCours et regroupe tes changements en un \
+            appel. Ne retire un exercice ou une série que s'il le demande. Pour une photo de machine, reconnais \
+            l'exercice comme pour une salle, puis ajoute-le.
             Repas (photo, voix ou texte) : identifie chaque aliment et estime sa masse telle que servie, huile et \
             sauces comprises, puis appelle enregistrerRepas une seule fois. La table ne contient que des aliments \
             bruts, crus ou secs : pour un aliment pesé cuit, passe cuit=true et l'outil convertit. Pour un plat \

@@ -18,6 +18,7 @@ import com.kronos.chiron.seance.service.ClotureSeanceService;
 import com.kronos.chiron.seance.service.DureeSeance;
 import com.kronos.chiron.seance.service.EcritureSeance;
 import com.kronos.chiron.seance.service.ProgressionExercice;
+import com.kronos.chiron.seance.service.SeanceTelephoneService;
 import com.kronos.chiron.seance.service.Soulevement;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import dev.langchain4j.agent.tool.P;
@@ -67,6 +68,7 @@ class SeanceTools implements Outillage {
     private final Bibliotheque bibliotheque;
     private final ClotureSeanceService cloture;
     private final SalleService salles;
+    private final SeanceTelephoneService telephone;
     private final Athletes athletes;
     private final Clock clock;
 
@@ -382,9 +384,10 @@ class SeanceTools implements Outillage {
 
     // WHY: la séance ouverte sur le téléphone n'existe pas encore en base. L'écrire ici en créerait une
     // seconde, que l'envoi du téléphone doublerait à la fin.
-    private static void refuserSiSurLeTelephone(Tour tour) {
-        if (!tour.seanceSurTelephone()) return;
-        throw conflict("La séance en cours se modifie sur le téléphone : rien n'a été écrit. Dis à l'athlète de dicter "
-                + "le changement avec le micro de la séance.");
+    private void refuserSiSurLeTelephone(Tour tour) {
+        if (!tour.seanceSurTelephone() && telephone.ouverte(tour.utilisateurId()).isEmpty()) return;
+        throw conflict("Une séance est ouverte dans l'application : rien n'a été écrit. Lis-la avec "
+                + "lireSeanceEnCours et change-la avec modifierSeanceEnCours. Seul l'athlète peut la terminer, "
+                + "depuis l'application.");
     }
 }
