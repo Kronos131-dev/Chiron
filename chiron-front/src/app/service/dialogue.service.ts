@@ -3,7 +3,7 @@ import { ComponentType, Overlay } from '@angular/cdk/overlay';
 import { Dialog, DialogConfig, DialogRef } from '@angular/cdk/dialog';
 import { firstValueFrom } from 'rxjs';
 import { animerLaSortie, estomperLaSortie } from '../util/sortie-feuille';
-import { intercepterRetourNatif } from './plateforme';
+import { intercepterRetour } from './plateforme';
 import { Confirmation, DemandeConfirmation } from '../components/ui/confirmation/confirmation';
 
 const GRAND_ECRAN = '(min-width: 40rem)';
@@ -59,9 +59,8 @@ export class DialogueService {
   }
 
   private fermerAuRetour(reference: Pick<DialogRef<unknown>, 'close' | 'closed'>): void {
-    const liberer = intercepterRetourNatif(() => {
+    const liberer = intercepterRetour(() => {
       reference.close();
-      return true;
     });
     reference.closed.subscribe(liberer);
   }

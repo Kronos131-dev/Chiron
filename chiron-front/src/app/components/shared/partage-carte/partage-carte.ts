@@ -4,7 +4,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import { phosphorShareNetwork, phosphorX } from '@ng-icons/phosphor-icons/regular';
 import { I18nService } from '../../../service/i18n.service';
 import { PartageImage } from '../../../service/partage-image';
-import { intercepterRetourNatif } from '../../../service/plateforme';
+import { intercepterRetour } from '../../../service/plateforme';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { CarteSeance } from '../../../partage/carte';
 import { Bouton } from '../../ui/bouton/bouton';
@@ -27,9 +27,8 @@ export class PartageCarte implements OnInit, OnDestroy {
   readonly message = signal<string | null>(null);
 
   private fichier: File | null = null;
-  private readonly libererLeRetour = intercepterRetourNatif(() => {
+  private readonly libererLeRetour = intercepterRetour(() => {
     this.fermer.emit();
-    return true;
   });
 
   constructor(

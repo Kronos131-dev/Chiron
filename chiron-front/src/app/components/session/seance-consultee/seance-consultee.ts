@@ -23,7 +23,7 @@ import { ExamenService } from '../../../service/examen.service';
 import { I18nService } from '../../../service/i18n.service';
 import { NotificationService } from '../../../service/notification.service';
 import { PartageSeance } from '../../../service/partage-seance';
-import { intercepterRetourNatif } from '../../../service/plateforme';
+import { intercepterRetour } from '../../../service/plateforme';
 import { SallesService } from '../../../service/salles.service';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import {
@@ -266,9 +266,8 @@ export class SeanceConsultee implements OnInit, OnDestroy, GardeUnBrouillon {
     this.brouillon.set({ titre: titre ?? '', note: note ?? '' });
     this.exercicesModifies.set(this.exercices());
     this.avantModification = this.empreinte();
-    this.libererLeRetour = intercepterRetourNatif(() => {
+    this.libererLeRetour = intercepterRetour(() => {
       void this.annuler();
-      return true;
     });
     window.scrollTo?.({ top: 0 });
   }

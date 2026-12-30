@@ -2,6 +2,7 @@ import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { AuRetour, garderLEcranAuRetour } from '../util/retour-navigateur';
 import type { Arret } from './arrets.service';
 
 interface ChironCoquillePlugin {
@@ -60,13 +61,14 @@ export function ouvrirDansUnOnglet(url: string): void {
   Browser.open({ url }).catch(() => {});
 }
 
-const retoursInterceptes: (() => boolean)[] = [];
+const retoursInterceptes: AuRetour[] = [];
 
-// WHY: le retour d'Android remonte l'historique sans demander l'avis de l'écran. Une saisie qui
-// ne vit qu'en mémoire disparaissait donc sur un simple appui ; l'écran qui en tient une reçoit
-// le retour en premier et répond true s'il l'a consommé.
-export function intercepterRetourNatif(gestionnaire: () => boolean): () => void {
+// WHY: le retour d'Android, comme celui du navigateur, remonte l'historique sans demander l'avis de
+// l'écran. Une saisie qui ne vit qu'en mémoire disparaissait donc sur un simple appui ; l'écran qui
+// en tient une reçoit le retour à la place de l'historique.
+export function intercepterRetour(gestionnaire: AuRetour): () => void {
   retoursInterceptes.push(gestionnaire);
+  if (!estNatif()) garderLEcranAuRetour(() => retoursInterceptes.at(-1));
   return () => {
     const rang = retoursInterceptes.lastIndexOf(gestionnaire);
     if (rang >= 0) retoursInterceptes.splice(rang, 1);
@@ -109,8 +111,9 @@ export function preparerCoquilleNative(
   App.addListener('appUrlOpen', ({ url }) => suivreLIcone(url, ouvrir)).catch(() => {});
 
   App.addListener('backButton', ({ canGoBack }) => {
-    if (retoursInterceptes.at(-1)?.()) return;
-    if (canGoBack) window.history.back();
+    const gestionnaire = retoursInterceptes.at(-1);
+    if (gestionnaire) gestionnaire();
+    else if (canGoBack) window.history.back();
     else quitter();
   }).catch(() => {});
 }

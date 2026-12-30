@@ -8,7 +8,7 @@ import {
   ExerciceDefinitionDto,
   Salle,
 } from '../../../service/chiron-api';
-import { intercepterRetourNatif } from '../../../service/plateforme';
+import { intercepterRetour } from '../../../service/plateforme';
 import { TranslatePipe } from '../../../service/translate.pipe';
 import { ExerciceForm } from '../../../shared/exercise-forms';
 import { Bouton } from '../../ui/bouton/bouton';
@@ -40,9 +40,8 @@ export class ExercisePickerComponent {
     effect((nettoyer) => {
       if (!this.open()) return;
       nettoyer(
-        intercepterRetourNatif(() => {
+        intercepterRetour(() => {
           this.closeRequest.emit();
-          return true;
         }),
       );
     });
