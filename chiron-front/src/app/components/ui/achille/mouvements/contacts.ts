@@ -1,4 +1,5 @@
 import type { Contact, Exigence, Geste } from '../geste';
+import { COUDES_FIXES } from './coudes-fixes';
 
 // WHY: ce sont les répétitions qu'un juge ou un entraîneur refuserait si la barre s'arrêtait avant de
 // toucher. Tout geste absent de la liste garde simplement sa distance au corps, quelle que soit la statue.
@@ -47,6 +48,7 @@ const POITRINE_SUR_LES_MAINS: Exigence = { type: 'poitrineAuxMains', garde: 0.01
 const TETE_AU_SOL: Exigence = { type: 'teteAuSol', garde: 0.01 };
 const POITRINE_ENTRE_LES_MAINS: Exigence = { type: 'poitrineAuxMains', garde: -0.045 };
 const BARRE_AUX_JAMBES: Exigence = { type: 'barreAuxJambes' };
+const BARRE_AUX_CUISSES: Exigence = { type: 'barreAuxJambes', jusquAuxGenoux: true };
 
 export const EXIGENCES = {
   traction: MENTON_PASSE,
@@ -96,8 +98,8 @@ export const EXIGENCES = {
   souleveDeTerreSumo: BARRE_AUX_JAMBES,
   souleveRoumain: BARRE_AUX_JAMBES,
   souleveRoumainEnDeficit: BARRE_AUX_JAMBES,
-  souleveJambesTendues: BARRE_AUX_JAMBES,
-  souleveJambesEcartees: BARRE_AUX_JAMBES,
+  souleveJambesTendues: BARRE_AUX_CUISSES,
+  souleveJambesEcartees: BARRE_AUX_CUISSES,
   souleveArrache: BARRE_AUX_JAMBES,
 } as const satisfies Record<string, Exigence>;
 
@@ -109,10 +111,16 @@ export function exigerLesContacts<Nom extends string>(
     const contact = (CONTACTS as Partial<Record<string, Contact>>)[nom];
     const exigence = (EXIGENCES as Partial<Record<string, Exigence>>)[nom];
     let geste: Geste | undefined;
+    const coudesFixes = COUDES_FIXES[nom];
     const lire = () =>
       (geste ??=
-        contact || exigence
-          ? { ...mouvements[nom], ...(contact && { contact }), ...(exigence && { exigence }) }
+        contact || exigence || coudesFixes
+          ? {
+              ...mouvements[nom],
+              ...(contact && { contact }),
+              ...(exigence && { exigence }),
+              ...(coudesFixes && { coudesFixes }),
+            }
           : mouvements[nom]);
     Object.defineProperty(exigeants, nom, { enumerable: true, get: lire });
   }

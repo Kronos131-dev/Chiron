@@ -68,8 +68,8 @@ const suspenduA =
   (buste: number, corps: (part: number) => Partial<Appui>) =>
   (part: number): Appui => ({
     bassin: [0, 0, 0],
-    penche: melanger(-2, buste * 0.6, part),
-    dos: melanger(0, buste * 0.4, part),
+    penche: buste * melanger(0.3, 0.6, part),
+    dos: buste * melanger(0.2, 0.4, part),
     tete: melanger(4, 6, part),
     omoplates: selon(part, -4, 6, 10, 12),
     haussement: selon(part, 8, -4, -6, -6),
@@ -193,9 +193,9 @@ const HAUT_DU_STERNUM: Sagittal = [0.12, 0.2];
 
 export const assisSousLaPoulie = (part: number): Appui => ({
   ...assis(),
-  penche: melanger(-5, -13, part),
-  dos: melanger(0, -8, part),
-  tete: melanger(2, 8, part),
+  penche: melanger(-10, -13, part),
+  dos: melanger(-5, -8, part),
+  tete: melanger(5, 8, part),
 });
 
 interface TirageHaut extends Partial<Tirage> {
@@ -264,7 +264,7 @@ const tirerDerriereLaNuque = tirerVers({
 });
 
 const POULIE_DU_PULLOVER: Triplet = [0, 2.1, 0.95];
-const COUDES_DEVERROUILLES = 0.578;
+const COUDES_DEVERROUILLES = 0.5895;
 
 const ramenerBrasTendus = (part: number): Pose => {
   const appui: Appui = {

@@ -3,6 +3,7 @@ import { Bras, Pose, Triplet, viseeDepuis } from '../pose';
 import {
   EN_DEGRES,
   EPAULE,
+  MILIEU_DU_PIED,
   Sagittal,
   leGenou,
   melanger,
@@ -145,6 +146,24 @@ export function brasTendu(epaule: Triplet, direction: Triplet, portee = BRAS_ENT
   const sens = normer(direction);
   return epaule.map((axe, rang) => axe + portee * sens[rang]) as Triplet;
 }
+
+export function epauleTournee(pose: Tronc & Pick<Pose, 'lacet'>, sens: 1 | -1): Triplet {
+  const lacet = (sens * (pose.lacet ?? 0)) / EN_DEGRES;
+  const [x, y, z] = pose.bassin;
+  const [large, haut, devant] = lEpaule({
+    ...pose,
+    bassin: [0, 0, 0],
+    torsion: sens * (pose.torsion ?? 0),
+  });
+  return [
+    sens * x + large * Math.cos(lacet) + devant * Math.sin(lacet),
+    y + haut,
+    z + devant * Math.cos(lacet) - large * Math.sin(lacet),
+  ];
+}
+
+export const brasVers = (epaule: Triplet, vise: Triplet): Triplet =>
+  brasTendu(epaule, vise.map((axe, rang) => axe - epaule[rang]) as Triplet);
 
 // WHY: le bras tendu a une longueur, la barre une position. Donner la largeur de prise et le plan où
 // se tient la barre laisse une seule hauteur possible, et c'est la vraie.
@@ -332,6 +351,16 @@ export const enTournant =
   (part: number): Omit<Pose, 'bras'> => ({ ...tronc(part), torsion: melanger(de, a, part) });
 
 export const BRAS_AU_ZENITH = 1;
+
+// WHY: au-dessus de la tête, la charge ne tient que bras verrouillés et à l'aplomb du milieu du pied.
+// Écrite dans le repère du buste, elle avancerait avec lui et les coudes plieraient à la descente.
+export const verrouillerAuZenith =
+  (ecart: number, coude: Triplet, prise: Triplet = PRONATION) =>
+  (pose: Pose): Pose => {
+    const epaule = lEpaule(pose, BRAS_AU_ZENITH);
+    const main: Triplet = [ecart, hauteurBrasTendus(epaule, ecart, MILIEU_DU_PIED), MILIEU_DU_PIED];
+    return { ...pose, bras: { main, coude, prise } };
+  };
 export const HAUTEUR_DE_LA_BARRE = 2.32;
 export const BARRE_EN_Z = 0.02;
 export const BARRE_FIXE: Decor = {
@@ -368,13 +397,25 @@ export interface Charniere {
 
 // WHY: deux mains sur une même barre ne changent pas d'écart. Le coude tourne autour de l'épaule,
 // la main autour du coude, et c'est l'avant-bras qui absorbe la différence de largeur.
+const PRESQUE_TENDU = 45;
+
+// WHY: les mains sur une barre ont une largeur imposée. Un bras tendu y va en ligne droite ; si l'humérus
+// garde son écart propre, le coude reste cassé de quinze degrés au moment où il devrait se verrouiller.
+function alignerSurLaPrise(sens: Triplet, lateral: number, flexion: number): Triplet {
+  const part = Math.max(0, 1 - flexion / PRESQUE_TENDU);
+  const vise = lateral / BRAS_ENTIER;
+  const reste = Math.sqrt(Math.max(0, 1 - vise ** 2)) / (Math.hypot(sens[1], sens[2]) || 1);
+  return normer(melangerLesAxes(sens, [vise, sens[1] * reste, sens[2] * reste], part));
+}
+
 export function plierLeCoude(
   pose: Omit<Pose, 'bras'>,
   { bras, flexion, vers = [0, 0, 1], ecart, prise = SUPINATION }: Charniere,
 ): Bras {
   const buste = (pose.penche ?? 0) + (pose.dos ?? 0);
-  const sens = normer(bras);
-  const epaule = lEpaule(pose, produit(sens, pencherAvec([0, 1, 0], buste)));
+  const libre = normer(bras);
+  const epaule = lEpaule(pose, produit(libre, pencherAvec([0, 1, 0], buste)));
+  const sens = ecart === undefined ? libre : alignerSurLaPrise(libre, ecart - epaule[0], flexion);
   const coude = epaule.map((axe, rang) => axe + BRAS_SEUL * sens[rang]) as Triplet;
   const avant = flechir(sens, flexion, vers);
   if (ecart !== undefined) {

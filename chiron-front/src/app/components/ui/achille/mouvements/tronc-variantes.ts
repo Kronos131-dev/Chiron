@@ -35,6 +35,8 @@ import {
   PRONATION,
   SUPINATION,
   balancier,
+  brasVers,
+  epauleTournee,
   lEpaule,
   melangerLesAxes,
   paumeAuSol,
@@ -230,7 +232,7 @@ const roulerDepuisLeBanc: Chemin = (part) => {
   const appui: Appui = {
     bassin: [0, bassin[1] + HAUTEUR_DU_BANC, bassin[2]],
     jambe,
-    penche: selon(part, 101, 97, 95),
+    penche: selon(part, 95, 94, 95),
     dos: melanger(14, 4, part),
     tete: -10,
   };
@@ -311,7 +313,9 @@ const RAMENE: Jambe = {
   tibia: [0, -0.35, 1],
   pointe: [0, 0.5, 1],
 };
+const MAINS_QUI_POUSSENT: Bras = { ...MAINS_LE_LONG_DU_CORPS, main: [0.3, 0.045, -0.055] };
 const FUSEE: Pose = auSol({
+  bras: MAINS_QUI_POUSSENT,
   bassin: [0, 0.36, -0.12],
   penche: -122,
   dos: 24,
@@ -319,8 +323,9 @@ const FUSEE: Pose = auSol({
   jambe: { cuisse: [0.03, 1, 0.1], tibia: [0, 1, 0.02], pointe: [0, 1, 0.25] },
 });
 const ramenerPuisPousser = (): Cle[] => {
-  const allonge = auSol({ jambe: tendues(3) });
+  const allonge = auSol({ jambe: tendues(3), bras: MAINS_QUI_POUSSENT });
   const groupe = auSol({
+    bras: MAINS_QUI_POUSSENT,
     bassin: [0, 0.15, 0],
     penche: -100,
     dos: 16,
@@ -592,11 +597,20 @@ const huitEntreLesJambes = (): Cle[] => {
   return [...moitie, ...moitie.map(enMiroir)].map((pose) => ({ duree: 0.32, pose }));
 };
 
+// WHY: d'un côté à l'autre, la charge suit un arc. Trois poses de passage le couperaient par des cordes,
+// et les bras tendus plieraient entre deux.
+const HUITIEMES = [1, 2, 3, 4, 5, 6, 7];
+const dUnCoteALAutre = (pose: (part: number) => Pose): Cle['par'] =>
+  HUITIEMES.map((rang) => ({
+    part: rang / 8,
+    pose: pose(Math.sin(Math.PI * (rang / 8 - 0.5))),
+  }));
+
 const LONGUEUR_DE_LA_BARRE = 1.94;
 const demiTourDuLandmine = (): Cle[] => {
   const pose = (cote: number): Pose => {
     const x = 0.44 * cote;
-    const y = melanger(1.42, 0.92, Math.abs(cote));
+    const y = melanger(1.42, 0.92, Math.abs(cote) ** 1.4);
     const [, socleY, socleZ] = SOCLE_DU_LANDMINE;
     const z = socleZ - Math.sqrt(LONGUEUR_DE_LA_BARRE ** 2 - x ** 2 - (y - socleY) ** 2);
     const [gauche, droite] = [Math.max(0, cote), Math.max(0, -cote)];
@@ -605,23 +619,36 @@ const demiTourDuLandmine = (): Cle[] => {
       coude: [0.8, -0.8, 0],
       prise: POUCES_EN_HAUT,
     });
+    const buste = (recul: number) => {
+      const faceALaBarre = Math.atan2(x - 0.03 * cote, z + recul) * EN_DEGRES;
+      return {
+        bassin: [0.03 * cote, melanger(0.89, 0.83, Math.abs(cote)), -recul] as Triplet,
+        lacet: 0.47 * faceALaBarre,
+        torsion: 0.53 * faceALaBarre,
+        penche: melanger(-2, 15, Math.abs(cote)),
+        dos: -3,
+      };
+    };
+    const portee = (recul: number) =>
+      Math.max(
+        ...([1, -1] as const).map((sens) => {
+          const epaule = epauleTournee(buste(recul), sens);
+          return Math.hypot(...mains(sens).main!.map((axe, rang) => axe - epaule[rang]));
+        }),
+      );
     return {
-      bassin: [0.03 * cote, melanger(0.89, 0.83, Math.abs(cote)), -0.12],
-      lacet: 30 * cote,
-      torsion: 34 * cote,
-      penche: melanger(4, 12, Math.abs(cote)),
-      dos: -3,
+      ...buste(resoudre((recul) => BRAS_TENDUS - portee(recul), 0, 0.4)),
       tete: -3,
       bras: mains(1),
       brasDroit: mains(-1),
       jambe: {
-        pied: [0.27, 0, -0.12],
+        pied: [0.27, 0, -0.16],
         ouverture: melanger(14, 34, gauche) - 26 * droite,
         talon: 22 * droite,
         genou: [0.3, 0, 1],
       },
       jambeDroite: {
-        pied: [0.27, 0, -0.12],
+        pied: [0.27, 0, -0.16],
         ouverture: melanger(14, 34, droite) - 26 * gauche,
         talon: 22 * gauche,
         genou: [0.3, 0, 1],
@@ -633,11 +660,7 @@ const demiTourDuLandmine = (): Cle[] => {
     pose: pose(cote),
     effort: 'concentrique',
     pause: 0.1,
-    par: [
-      { part: 0.3, pose: pose(-0.6 * cote) },
-      { part: 0.5, pose: pose(0) },
-      { part: 0.7, pose: pose(0.6 * cote) },
-    ],
+    par: dUnCoteALAutre((part) => pose(part * cote)),
   }));
 };
 
@@ -806,8 +829,19 @@ const lancerUnSort = (): Cle[] => {
   const pose = (cote: number): Pose => {
     const loin = Math.abs(cote);
     const centre: Triplet = [0.38 * cote, melanger(1.16, 0.92, loin), melanger(0.5, 0.26, loin)];
+    const buste = {
+      bassin: [0.04 * cote, 0.83, -0.02] as Triplet,
+      lacet: 26 * cote,
+      torsion: 36 * cote,
+      penche: 8,
+      dos: -3,
+    };
     const main = (sens: 1 | -1): Bras => ({
-      main: [sens * centre[0] + 0.13, centre[1], centre[2] + 0.1 * sens * -cote],
+      main: brasVers(epauleTournee(buste, sens), [
+        sens * centre[0] + 0.13,
+        centre[1],
+        centre[2] + 0.1 * sens * -cote,
+      ]),
       coude: [0.7, -0.7, -0.3],
       prise: [-1, 0, 0.35 * sens * cote],
     });
@@ -818,11 +852,7 @@ const lancerUnSort = (): Cle[] => {
       genou: [0.4, 0, 1],
     });
     return {
-      bassin: [0.04 * cote, 0.83, -0.02],
-      lacet: 26 * cote,
-      torsion: 36 * cote,
-      penche: 8,
-      dos: -3,
+      ...buste,
       bras: main(1),
       brasDroit: main(-1),
       jambe: pivot(1),
@@ -834,11 +864,7 @@ const lancerUnSort = (): Cle[] => {
     pose: pose(cote),
     effort: 'concentrique',
     pause: 0.12,
-    par: [
-      { part: 0.3, pose: pose(-0.55 * cote) },
-      { part: 0.5, pose: pose(0) },
-      { part: 0.7, pose: pose(0.55 * cote) },
-    ],
+    par: dUnCoteALAutre((part) => pose(part * cote)),
   }));
 };
 
@@ -1193,7 +1219,7 @@ const pallofPuisRotation = (): Cle[] => {
     torsion: -46 * tourne,
     lacet: -10 * tourne,
     bras: surLeBuste(
-      [0.05, melanger(1.24, 1.3, tendu), melanger(0.19, 0.48, tendu)],
+      [0.05, melanger(1.24, 1.36, tendu), melanger(0.19, 0.54, tendu)],
       [1, -0.7, 0],
       POUCES_EN_HAUT,
     ),

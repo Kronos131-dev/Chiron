@@ -96,6 +96,7 @@ export const auxHalteres = (
 // WHY: à la Smith machine la barre ne peut que monter droit. Elle touche le ventre là où son rail
 // passe, pas là où l'on voudrait la tirer.
 const DEPART_ETIRE = -8;
+const BRAS_SOUS_L_EPAULE = -0.45;
 const surLeRail =
   (devant: number) =>
   (pose: Appui): Triplet => {
@@ -176,6 +177,8 @@ const JAMBES_SUR_LA_PLATEFORME: Jambe = {
   talon: -62,
   genou: [0.12, 1, 0.1],
 };
+// WHY: « le buste reste immobile » : au rowing assis, un dos qui part en arrière tire à la place du dos
+// et des bras. Il ne reste que les quelques degrés que donnent la poitrine qui s'ouvre et les omoplates.
 export const assisFaceALaPoulie =
   (de: number, a: number) =>
   (part: number): Appui => {
@@ -183,7 +186,7 @@ export const assisFaceALaPoulie =
     return {
       bassin: [0, assisA(SIEGE_DU_ROWING), -0.24],
       penche,
-      dos: melanger(4, -5, part),
+      dos: melanger(1, -3, part),
       tete: -penche * 0.6,
       jambe: JAMBES_SUR_LA_PLATEFORME,
     };
@@ -265,7 +268,7 @@ function sousLaBarre(ecart: number): (part: number) => Pose {
   const main: Triplet = [ecart, HAUTEUR_DU_RACK, z];
   const enBas = resoudre(
     (degres) => {
-      const epaule = lEpaule({ ...renverse(-degres), omoplates: DEPART_ETIRE }, 0);
+      const epaule = lEpaule({ ...renverse(-degres), omoplates: DEPART_ETIRE }, BRAS_SOUS_L_EPAULE);
       return Math.hypot(...epaule.map((axe, rang) => axe - main[rang])) - BRAS_TENDU;
     },
     -89,
@@ -474,7 +477,7 @@ export const DOS = differer({
     decor: ROWING_ASSIS,
     cles: repeter(
       tirerVers({
-        tronc: assisFaceALaPoulie(16, -4),
+        tronc: assisFaceALaPoulie(2, -4),
         depart: (pose) => brasVersLAncre(pose, 0.07, POULIE_BASSE),
         arrivee: [-0.05, 0.237],
         ecart: 0.07,
@@ -495,7 +498,7 @@ export const DOS = differer({
     cles: repeter(
       dUnBras(
         tirerVers({
-          tronc: enTournant(assisFaceALaPoulie(12, -3), -7, 9),
+          tronc: enTournant(assisFaceALaPoulie(2, -3), -7, 9),
           depart: (appui) => brasVersLAncre(appui, 0.2, POIGNEE_D_UN_COTE),
           arrivee: [-0.14, 0.14],
           ecart: [0.2, 0.27],

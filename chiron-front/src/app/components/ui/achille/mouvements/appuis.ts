@@ -181,17 +181,60 @@ export interface Charniere {
   hauteur?: number;
   recul?: number;
   resserre?: number;
+  genou?: Genou;
 }
+
+type Genou = [debout: number, penche: number];
+// WHY: mesuré chez des pratiquants, le genou plie de 5° au good morning et de 15 à 33° au soulevé
+// roumain ; au soulevé jambes tendues il reste déverrouillé et ne bouge plus. Ce sont les hanches qui
+// reculent, pas les genoux qui plient. Sources : 10.1186/2052-1847-5-27, 10.1016/j.jesf.2018.08.001.
+export const GENOU_DU_ROUMAIN: Genou = [10, 20];
+export const GENOU_DEVERROUILLE: Genou = [10, 15];
+export const GENOU_DU_GOOD_MORNING: Genou = [9, 12];
+
+const RECUL_JAMBES_RAIDES = 21;
+const jambesRaides = (penche: number, [debout, penches]: Genou, ecartees: number) => {
+  const bascule = Math.sin(enRadians(Math.max(0, penche)));
+  const genou = melanger(debout, penches, bascule);
+  const cuisse = melanger(debout / 2, RECUL_JAMBES_RAIDES, bascule);
+  const deLaVerticale = Math.cos(enRadians(cuisse)) * Math.cos(enRadians(ecartees));
+  return { tibia: genou - cuisse, cuisse: Math.acos(deLaVerticale) * EN_DEGRES };
+};
 
 // WHY: le buste pèse les deux tiers du corps. S'il se penche sans que les hanches reculent, le poids
 // passe devant les orteils ; le recul est donc fonction de l'inclinaison, pas une donnée à part.
 export function enCharniere(
   penche: number,
-  { tibia = 3, ecart = 0.12, ouverture = 8, hauteur = 0, recul = 0, resserre = 0 }: Charniere = {},
+  {
+    tibia = 3,
+    ecart = 0.12,
+    ouverture = 8,
+    hauteur = 0,
+    recul = 0,
+    resserre = 0,
+    genou,
+  }: Charniere = {},
 ): Omit<Pose, 'bras'> {
-  const cuisse = RECUL_DES_HANCHES * Math.sin(enRadians(Math.max(0, penche))) + tibia * 1.1 + recul;
+  const jambes = genou
+    ? jambesRaides(penche, genou, resserre)
+    : {
+        tibia,
+        cuisse: RECUL_DES_HANCHES * Math.sin(enRadians(Math.max(0, penche))) + tibia * 1.1 + recul,
+      };
+  const { bassin, jambe } = surLesPieds({
+    ...jambes,
+    ecart,
+    ouverture,
+    hauteur,
+    resserre,
+    z: -0.02,
+  });
+  const [monte, avance] = basculer([HANCHE_SOUS_LE_BASSIN, 0], penche);
   return {
-    ...surLesPieds({ tibia, cuisse, ecart, ouverture, hauteur, resserre, z: -0.02 }),
+    bassin: genou
+      ? [bassin[0], bassin[1] - HANCHE_SOUS_LE_BASSIN + monte, bassin[2] + avance]
+      : bassin,
+    jambe,
     penche,
     tete: -penche * 0.3,
   };

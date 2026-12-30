@@ -86,12 +86,13 @@ const dansLAxeDuBuste = (part: number): Pose => ({
 });
 
 const PRISE_DES_OMOPLATES = 0.32;
+const BRAS_A_LA_VERTICALE = 0.7;
 const epaulesVersLeHaut = (part: number): Pose => {
   const pose = {
     ...installer(INCLINE, { pont: 8, omoplates: melanger(12, -16, part) }),
     haussement: 0,
   };
-  const epaule = lEpaule(pose, 0);
+  const epaule = lEpaule(pose, BRAS_A_LA_VERTICALE);
   const z = lEpaule(installer(INCLINE, { pont: 8, omoplates: 0 }), 0)[2] + 0.02;
   return {
     ...pose,
@@ -393,9 +394,9 @@ const coteCouche = (geste: (part: number) => Bras, tempo: Repetition = LEVER): C
   );
 
 const tournerCouche = (part: number): Bras => {
-  const angle = melanger(-58, 58, part) / EN_DEGRES;
+  const angle = melanger(-48, 58, part) / EN_DEGRES;
   return {
-    bras: [0.1, -1, 0.02],
+    bras: [0.26, -1, 0.14],
     avant: [Math.sin(angle), 0, Math.cos(angle)],
     coude: [0, 0, -1],
     prise: POUCES_EN_HAUT,
@@ -742,24 +743,20 @@ export const EPAULES_VARIANTES = differer({
     azimut: 66,
     disques: 0.13,
     decor: [bancVentral(VENTRAL, 48)],
-    cles: repeter(
-      (part) => ({
-        ...SUR_LE_VENTRE,
-        haussement: selon(part, 0, 0, 6),
-        bras: plierLeCoude(SUR_LE_VENTRE, {
-          bras: [
-            0,
-            -Math.cos(melanger(4, 118, part) / EN_DEGRES),
-            Math.sin(melanger(4, 118, part) / EN_DEGRES),
-          ],
+    cles: repeter((part) => {
+      const pose = { ...SUR_LE_VENTRE, haussement: selon(part, 0, 0, 6) };
+      const angle = melanger(4, 118, part) / EN_DEGRES;
+      return {
+        ...pose,
+        bras: plierLeCoude(pose, {
+          bras: [0, -Math.cos(angle), Math.sin(angle)],
           flexion: 5,
           vers: [0, 1, 0.3],
           ecart: 0.27,
           prise: PRONATION,
         }),
-      }),
-      LEVER,
-    ),
+      };
+    }, LEVER),
   }),
   oiseauCouche: () => ({
     porte: 'mains',

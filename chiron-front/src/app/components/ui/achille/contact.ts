@@ -31,6 +31,10 @@ export const tientUneCharge = ({ porte }: Geste) =>
 export const serreUnePrise = ({ paume, tendue, avecLaTete, fixe }: Bras) =>
   !paume && !tendue && !avecLaTete && !fixe;
 
+// WHY: un bras écrit par ses angles dit comment les articulations tournent : une élévation garde son coude
+// déverrouillé, un curl garde son coude au corps. Viser une distance à la poitrine les plierait autrement.
+const estEcritEnAngles = ({ bras, main }: Bras) => !!bras && !main;
+
 function distanceAuRelief(relief: Buste, contour: FaceDuBuste, hauteur: number, devant: number) {
   const dehors = dehorsDe(contour);
   return (devant - poserContre(relief[contour], hauteur, dehors)) * dehors;
@@ -82,6 +86,17 @@ export function approcher(
     contour,
     distance: distanceAuRelief(relief, contour, hauteur, devant),
   };
+}
+
+// WHY: près du buste, une main garde sa distance au corps ; loin de lui, c'est l'angle du bras qui compte.
+export function attacheAuBuste(
+  squelette: Squelette,
+  contours: Buste,
+  posee: CorpsPose,
+  cote: Cote,
+): number {
+  const { hauteur, contour, distance } = approcher(squelette, contours, posee, cote, false);
+  return presenceAuBuste(contours[contour], hauteur) * proximite(Math.max(0, distance));
 }
 
 export function viser(
@@ -159,7 +174,7 @@ export function mettreAuContact(poses: Pose[], geste: Geste, squelette: Squelett
   const posees = poses.map((pose) => squelette.poser(pose));
   const corriger = (cote: Cote): Bras[] => {
     const bras = poses.map((pose) => brasDe(pose, cote));
-    if (!bras.every(serreUnePrise)) return bras;
+    if (!bras.every(serreUnePrise) || bras.some(estEcritEnAngles)) return bras;
     const approches = posees.map((posee) =>
       approcher(squelette, contours.modele ?? contours, posee, cote, geste.contact === 'nuque'),
     );

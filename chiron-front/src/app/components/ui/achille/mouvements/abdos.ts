@@ -259,7 +259,11 @@ export const ABDOS = differer({
   }),
   hanchesHautes: () => ({
     azimut: 60,
-    cles: repeter((part) => surLesCoudes(20 * part), { aller: 1, retour: 1.4, enHaut: 0.35 }),
+    cles: repeter((part) => surLesCoudes(melanger(-16, 12, part), 0.09), {
+      aller: 1,
+      retour: 1.4,
+      enHaut: 0.35,
+    }),
   }),
   plancheAraignee: () => ({
     azimut: 48,

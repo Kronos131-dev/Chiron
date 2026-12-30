@@ -3,6 +3,9 @@ import { Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
   Charniere,
+  GENOU_DEVERROUILLE,
+  GENOU_DU_GOOD_MORNING,
+  GENOU_DU_ROUMAIN,
   Repetition,
   enCharniere,
   leGenou,
@@ -117,18 +120,22 @@ export function soulever({
   };
 }
 
+// WHY: jambes raides, les tibias partent en arrière avec les hanches. La barre ne les suit plus sous les
+// genoux : elle pend à l'aplomb des épaules et descend « au-dessus des pieds », comme le dit la consigne.
+export const AU_DESSUS_DU_COU_DE_PIED = 0.07;
+const RAIL_DEVANT_LES_CUISSES = 0.15;
+
 export const auFilDesJambes =
   (
     buste: number,
-    appui: Charniere,
-    { ecart = 0.28, devant = [DEVANT_LES_CUISSES, 0.1, 0.082], prise = PRONATION } = {},
+    appui: Charniere = {},
+    { ecart = 0.28, devant = [DEVANT_LES_CUISSES, 0.1, 0.082], prise = PRONATION, depart = 0 } = {},
   ) =>
   (part: number): Pose => {
     const pose = {
-      ...enCharniere(buste * part, {
+      ...enCharniere(melanger(depart, buste, part), {
         ...appui,
-        tibia: melanger(-3, appui.tibia ?? 0, part),
-        recul: 7 * (1 - part),
+        genou: appui.genou ?? GENOU_DU_ROUMAIN,
       }),
       dos: LOMBAIRES_NEUTRES * part,
     };
@@ -144,9 +151,9 @@ export const auFilDesJambes =
   };
 
 export const sInclinerAvec =
-  (bras: Bras, buste: number, tibia: number) =>
+  (bras: Bras, buste: number) =>
   (part: number): Pose => ({
-    ...enCharniere(buste * part, { tibia: melanger(1, tibia, part), ecart: 0.15 }),
+    ...enCharniere(melanger(4, buste, part), { genou: GENOU_DU_GOOD_MORNING, ecart: 0.15 }),
     dos: LOMBAIRES_NEUTRES * part,
     bras,
   });
@@ -228,8 +235,8 @@ export const tirerEntreLesJambes = (part: number): Pose => {
   const appui: Appui = {
     ...surLesPieds({
       ...PIEDS_LARGES,
-      tibia: melanger(7, 0, part),
-      cuisse: melanger(42, 2, part),
+      tibia: melanger(-2, 3, part),
+      cuisse: melanger(24, 8, part),
       resserre: melanger(0, 9, part),
     }),
     penche: melanger(64, -1, part),
@@ -427,18 +434,14 @@ export const CHARNIERES = differer({
     porte: 'mains',
     ancre: [0.13, 0.03, 0.05],
     azimut: 68,
-    cles: repeter(auFilDesJambes(68, { tibia: 0 }), EN_DESCENDANT_D_ABORD),
+    cles: repeter(auFilDesJambes(68), EN_DESCENDANT_D_ABORD),
   }),
   souleveRoumainHalteres: () => ({
     porte: 'mains',
     ancre: [0.13, 0.03, 0.05],
     azimut: 64,
     cles: repeter(
-      auFilDesJambes(
-        68,
-        { tibia: 4 },
-        { ecart: 0.24, devant: [0.13, 0.12, 0.115], prise: [-1, 0, 0.35] },
-      ),
+      auFilDesJambes(68, {}, { ecart: 0.24, devant: [0.13, 0.12, 0.115], prise: [-1, 0, 0.35] }),
       EN_DESCENDANT_D_ABORD,
     ),
   }),
@@ -446,7 +449,11 @@ export const CHARNIERES = differer({
     porte: 'mains',
     azimut: 68,
     cles: repeter(
-      auFilDesJambes(82, { tibia: 1 }, { devant: [DEVANT_LES_CUISSES, 0.13, 0.15] }),
+      auFilDesJambes(
+        82,
+        { genou: GENOU_DEVERROUILLE },
+        { devant: [DEVANT_LES_CUISSES, 0.1, AU_DESSUS_DU_COU_DE_PIED] },
+      ),
       EN_DESCENDANT_D_ABORD,
     ),
   }),
@@ -454,7 +461,11 @@ export const CHARNIERES = differer({
     porte: 'mains',
     azimut: 68,
     cles: repeter(
-      auFilDesJambes(76, { tibia: 1 }, { devant: [0.135, 0.135] }),
+      auFilDesJambes(
+        76,
+        { genou: GENOU_DEVERROUILLE },
+        { devant: [RAIL_DEVANT_LES_CUISSES, RAIL_DEVANT_LES_CUISSES], depart: 6 },
+      ),
       EN_DESCENDANT_D_ABORD,
     ),
   }),
@@ -466,11 +477,11 @@ export const CHARNIERES = differer({
   goodMorning: () => ({
     porte: 'dos',
     azimut: 68,
-    cles: repeter(sInclinerAvec(BARRE_SUR_LE_DOS, 66, 7), EN_DESCENDANT_D_ABORD),
+    cles: repeter(sInclinerAvec(BARRE_SUR_LE_DOS, 66), EN_DESCENDANT_D_ABORD),
   }),
   goodMorningLibre: () => ({
     azimut: 68,
-    cles: repeter(sInclinerAvec(mainsDerriereLaTete([1, 0.1, -0.1]), 70, 6), EN_DESCENDANT_D_ABORD),
+    cles: repeter(sInclinerAvec(mainsDerriereLaTete([1, 0.1, -0.1]), 70), EN_DESCENDANT_D_ABORD),
   }),
   swing: () => ({
     porte: 'jointes',

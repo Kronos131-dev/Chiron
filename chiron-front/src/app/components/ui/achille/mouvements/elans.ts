@@ -289,7 +289,7 @@ const claquerAuSol = (part: number): Pose => {
   return {
     ...appui,
     bras: {
-      main: balancier(appui, LARGEUR_DU_BALLON, angle, 0.555),
+      main: balancier(appui, LARGEUR_DU_BALLON, angle),
       coude: [1, 0.2, -0.3],
       prise: pouceEnPriseNeutre(angle),
     },

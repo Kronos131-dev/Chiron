@@ -1,5 +1,12 @@
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
-import { Appui, APPUIS_DU_MODELE, Contours, placerLaBarre, poserContre } from './contours';
+import {
+  Appui,
+  APPUIS_DU_MODELE,
+  Contours,
+  MENTON_DU_MODELE,
+  placerLaBarre,
+  poserContre,
+} from './contours';
 import { dresserLesVolumes, Obstacle, sortirDuCorps, Volume } from './volumes';
 
 export type Triplet = [number, number, number];
@@ -335,6 +342,7 @@ function accorderLesMains(bras: Bras[]): Bras[] {
   }));
 }
 
+const VISAGE_PLUS_MENU = 0.86;
 const REPERE_DE_CHAQUE_OS: Record<string, string> = {
   epaule: 'epaule',
   coude: 'coude',
@@ -393,6 +401,18 @@ export class Squelette {
 
   longueur(de: string, a: string): number {
     return this.r[de].distanceTo(this.r[a]);
+  }
+
+  // WHY: une main au front ou à la nuque est écrite sur le visage d'Achille. Les visages ne sont ni à la
+  // même place autour de l'articulation, ni de la même taille : tout se compte donc depuis le menton.
+  private surMonVisage(lieu: Vector3): Vector3 {
+    if (!this.modele) return lieu;
+    const [haut, devant] = this.repos.contours?.menton ?? MENTON_DU_MODELE;
+    return lieu
+      .clone()
+      .sub(new Vector3(0, ...MENTON_DU_MODELE))
+      .multiplyScalar(VISAGE_PLUS_MENU)
+      .add(new Vector3(0, haut, devant));
   }
 
   get contours(): Contours | undefined {
@@ -828,7 +848,11 @@ export class Squelette {
     const haut = HAUT.clone().applyQuaternion(qThorax);
     const but = bras.main && versVecteur(bras.main, signe);
     if (but && bras.avecLaTete) {
-      but.sub(this.auRepos('tete')).applyQuaternion(tete.rotation).add(tete.position);
+      but
+        .copy(this.surMonVisage(but))
+        .sub(this.auRepos('tete'))
+        .applyQuaternion(tete.rotation)
+        .add(tete.position);
     } else if (but && bras.avecLeBuste) {
       but.sub(this.auRepos('thorax')).applyQuaternion(qThorax).add(thorax);
     }

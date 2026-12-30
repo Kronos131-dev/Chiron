@@ -48,6 +48,8 @@ export const APPUIS_DU_MODELE: Record<Appui, [hauteur: number, devant: number]> 
   hanches: [0.955, 0.16],
 };
 
+export const MENTON_DU_MODELE: Contours['menton'] = [1.55, 0.1435];
+
 export const dehorsDe = (contour: NomDeContour) =>
   contour === 'dos' || contour === 'nuque' ? -1 : 1;
 export const estUnAppui = (porte?: Porte): porte is Appui => !!porte && porte in APPUIS_DU_MODELE;

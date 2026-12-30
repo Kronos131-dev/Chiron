@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
-import { Vector3 } from 'three';
+import { MathUtils, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Deroule, harmoniserLeGeste } from './deroule';
 import { estUnAppui, RAYON_DE_LA_BARRE } from './contours';
@@ -9,6 +9,7 @@ import type { Exigence, Geste } from './geste';
 import { BancDeMesure } from './mesures';
 import { MOUVEMENTS, NomDeGeste } from './mouvements';
 import { CONTACTS, EXIGENCES } from './mouvements/contacts';
+import { COUDES_FIXES } from './mouvements/coudes-fixes';
 import type { CorpsPose, Cote } from './pose';
 
 const COTES: Cote[] = ['G', 'D'];
@@ -47,9 +48,23 @@ const PRISES_A_PLEINE_MAIN = [
   'developpeCouche',
   'souleveDeTerre',
   'traction',
-  'curlBarre',
   'developpeMilitaire',
 ] satisfies NomDeGeste[];
+
+const COUDES_IMMOBILES = Object.keys(COUDES_FIXES) as NomDeGeste[];
+
+const TENUS_A_DEUX_MAINS = [
+  'curlBarre',
+  'curlBarreCoudee',
+  'curlLarge',
+  'extensionPoulie',
+  'extensionPoulieEtrier',
+  'extensionNuque',
+  'barreAuFront',
+  'landmineDemiTour',
+] satisfies NomDeGeste[];
+
+const etendue = (valeurs: number[]) => Math.max(...valeurs) - Math.min(...valeurs);
 
 const gestesOu = (convient: (geste: Geste) => boolean) =>
   (Object.keys(MOUVEMENTS) as NomDeGeste[]).filter((nom) => convient(MOUVEMENTS[nom]));
@@ -191,8 +206,15 @@ describe.each(['achille-v2', 'atalante-v1'])('les répétitions valides de %s', 
       const entreLesJambes = MAINS_ENTRE_LES_JAMBES.includes(nom);
       const largeur = entreLesJambes ? LARGEUR_JAMBES_ECARTEES : LARGEUR_DES_JAMBES;
       const auPlusLoin = entreLesJambes ? EPAISSEUR_DES_MAINS : LE_LONG_DES_JAMBES;
+      const { exigence } = MOUVEMENTS[nom];
+      const jusquAuxGenoux = exigence?.type === 'barreAuxJambes' && !!exigence.jusquAuxGenoux;
       for (const posee of rejouer(nom)) {
         const barre = milieuDesMains(posee);
+        if (jusquAuxGenoux && barre.y < posee.os.get('jambeG')!.position.y + 0.25) {
+          expect(barre.z).toBeGreaterThan(posee.chevilles.G.z);
+          expect(barre.z).toBeLessThan(posee.os.get('orteilsG')!.position.z);
+          continue;
+        }
         const distance = jusquALaPeau(posee, barre, 'jambes', largeur, 2);
         expect(distance).toBeGreaterThan(DANS_LA_CHAIR);
         expect(distance).toBeLessThan(auPlusLoin);
@@ -209,6 +231,31 @@ describe.each(['achille-v2', 'atalante-v1'])('les répétitions valides de %s', 
       const demandee = brute.bras.main!;
       expect(mains.G.prise.distanceTo(new Vector3(...demandee))).toBeLessThan(DANS_LES_DOIGTS);
     }
+  });
+
+  it.each(TENUS_A_DEUX_MAINS)('garde l’écart des deux mains dans %s', (nom) => {
+    const ecarts = rejouer(nom).map(({ mains }) => mains.G.prise.distanceTo(mains.D.prise));
+    expect(etendue(ecarts)).toBeLessThan(2 * CENTIMETRE);
+  });
+
+  it('garde les coudes immobiles contre le buste quand seul l’avant-bras travaille', () => {
+    const dAplomb = ({ os }: CorpsPose, cote: Cote) => {
+      const { rotation } = os.get('thorax')!;
+      const bras = os.get(`avantHaut${cote}`)!.position.clone();
+      return bras
+        .sub(os.get(`brasHaut${cote}`)!.position)
+        .applyQuaternion(rotation.clone().invert())
+        .normalize();
+    };
+    const quiBougent = COUDES_IMMOBILES.filter((nom) => {
+      const posees = rejouer(nom);
+      return COTES.some((cote) => {
+        const bras = posees.map((posee) => dAplomb(posee, cote));
+        const balayage = Math.max(...bras.map((direction) => direction.angleTo(bras[0])));
+        return MathUtils.radToDeg(balayage) > 1;
+      });
+    });
+    expect(quiBougent).toEqual([]);
   });
 
   it.each(SQUATS_PROFONDS)('descend les hanches sous les genoux dans %s', (nom) => {

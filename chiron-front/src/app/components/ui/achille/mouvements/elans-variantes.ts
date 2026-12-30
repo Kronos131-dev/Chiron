@@ -363,7 +363,7 @@ const balancerAuZenith = (part: number): Pose => {
   return {
     ...appui,
     bras: {
-      main: balancier(appui, 0.05, selon(part, -26, 4, 58, 122, 172), 0.555),
+      main: balancier(appui, 0.05, selon(part, -26, 4, 58, 122, 172)),
       coude: [1, -0.2, -0.2],
       prise: PRONATION,
     },

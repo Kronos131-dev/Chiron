@@ -5,6 +5,7 @@ import {
   Repetition,
   BARRE_SUR_LES_CLAVICULES,
   BARRE_SUR_LES_TRAPEZES,
+  GENOU_DEVERROUILLE,
   equilibrer,
   jalonner,
   melanger,
@@ -14,7 +15,7 @@ import {
   surLesPieds,
 } from './appuis';
 import { PETITS_DISQUES } from './bancs';
-import { EN_DESCENDANT_D_ABORD, auFilDesJambes } from './charnieres';
+import { AU_DESSUS_DU_COU_DE_PIED, EN_DESCENDANT_D_ABORD, auFilDesJambes } from './charnieres';
 import {
   Appui,
   Tenue,
@@ -499,7 +500,12 @@ const epaulerSurLeRail = (): Cle[] => {
   ];
 };
 
-const JAMBES_ECARTEES = { tibia: 1, ecart: 0.36, ouverture: 24, resserre: 19 };
+const JAMBES_ECARTEES = {
+  genou: GENOU_DEVERROUILLE,
+  ecart: 0.36,
+  ouverture: 24,
+  resserre: 19,
+};
 
 export const HALTEROPHILIE_VARIANTES = differer({
   shrugDEpaule: () => ({ porte: 'mains', azimut: 56, cles: hausserEnExtension(PRISE_D_EPAULE) }),
@@ -606,7 +612,10 @@ export const HALTEROPHILIE_VARIANTES = differer({
     porte: 'mains',
     azimut: 42,
     cles: repeter(
-      auFilDesJambes(80, JAMBES_ECARTEES, { ecart: 0.17, devant: [0.12, 0.13, 0.13] }),
+      auFilDesJambes(80, JAMBES_ECARTEES, {
+        ecart: 0.17,
+        devant: [0.12, 0.1, AU_DESSUS_DU_COU_DE_PIED],
+      }),
       EN_DESCENDANT_D_ABORD,
     ),
   }),

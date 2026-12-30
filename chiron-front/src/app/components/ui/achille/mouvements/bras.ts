@@ -30,7 +30,7 @@ type Appui = Omit<Pose, 'bras'>;
 type Prises = (part: number) => Triplet;
 
 const flexionA = (part: number) => melanger(COUDE_TENDU, COUDE_PLIE, part);
-export const coudeAuCorps = (part: number): Triplet => [0.15, -1, 0.015 + 0.13 * part ** 3];
+export const coudeAuCorps = (): Triplet => [0.15, -1, 0.015];
 
 export const EN_SUPINATION: Prises = () => SUPINATION;
 export const EN_PRONATION: Prises = () => PRONATION;
@@ -179,7 +179,7 @@ function zottman(): Cle[] {
   const lever =
     (prise: Triplet) =>
     (part: number): Pose =>
-      debout({ bras: replier(coudeAuCorps(part), flexionA(part), prise) });
+      debout({ bras: replier(coudeAuCorps(), flexionA(part), prise) });
   const [paumeDessus, paumeDessous] = [lever(SUPINATION), lever(PRONATION)];
   return [
     { duree: 0.45, pause: 0.1, effort: 'passage', pose: paumeDessus(0) },
@@ -207,7 +207,7 @@ function zottman(): Cle[] {
 }
 
 function marteauCroise(): Cle[] {
-  const bas = replier(coudeAuCorps(0), COUDE_TENDU, POUCES_DEVANT);
+  const bas = replier(coudeAuCorps(), COUDE_TENDU, POUCES_DEVANT);
   const enTravers = (part: number): Bras =>
     replier(
       [0.13, -1, 0.04 + 0.12 * part],
@@ -489,7 +489,7 @@ export const BRAS = differer({
       ferme: 103,
       ouvert: 2,
       bras: COUDE_PRES_DES_COTES,
-      ecart: 0.12,
+      ecart: 0.14,
       prise: SUR_L_ETRIER,
     }),
   }),

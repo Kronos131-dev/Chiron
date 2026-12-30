@@ -12,6 +12,7 @@ const PRESQUE_TENDU = 0.998;
 const DEBUT_DU_RACCOURCI = 0.7;
 const AU_DESSUS_DE_L_EPAULE = 0.3;
 const SUR_LA_BARRE = 0.12;
+const D_UN_SEUL_BLOC = 0.02;
 export const COTES: Cote[] = ['G', 'D'];
 const DECORS_QUI_IMPOSENT_L_ECART = new Set(['tige', 'caisson', 'paralleles', 'volant', 'chariot']);
 
@@ -65,6 +66,30 @@ const toucheUnPied = (pose: Pose): boolean =>
     );
   });
 
+export function tenueDUnSeulBloc(poses: Pose[], modele: Squelette): boolean {
+  if (!poses.some(({ brasDroit }) => brasDroit)) return false;
+  const ecarts = poses.map((pose) => {
+    const { G, D } = modele.poser(pose).mains;
+    return G.prise.distanceTo(D.prise);
+  });
+  return Math.max(...ecarts) - Math.min(...ecarts) < D_UN_SEUL_BLOC;
+}
+
+// WHY: une barre emmenée d'un côté garde sa place dans la salle. Seul l'écart des deux mains se compte
+// depuis les épaules ; leur milieu, lui, appartient à la barre.
+const resserrerAutourDuMilieu =
+  (retrait: number) =>
+  (pose: Pose): Pose => {
+    const [gauche, droite] = COTES.map((cote) => brasDe(pose, cote).main?.[0]);
+    if (gauche === undefined || droite === undefined) return pose;
+    const demi = (gauche + droite) / 2;
+    const [resserree] = resserrer(retrait)({ main: [demi, 0, 0] } as Bras).main!;
+    return remplacerLesBras(pose, (bras) => {
+      const [x, y, z] = bras.main!;
+      return { ...bras, main: [x + resserree - demi, y, z] };
+    });
+  };
+
 const resserrer =
   (retrait: number) =>
   (bras: Bras): Bras => {
@@ -82,6 +107,9 @@ export function mettreALaCarrure(geste: Geste, squelette: Squelette): Geste {
   const poses = geste.cles.flatMap(({ pose, par = [] }) => [pose, ...par.map((p) => p.pose)]);
   if (retrait < RETRAIT_NEGLIGEABLE || imposeLEcart(geste) || poses.some(toucheUnPied)) {
     return geste;
+  }
+  if (squelette.modele && tenueDUnSeulBloc(poses, squelette.modele)) {
+    return ajusterLesPoses(geste, resserrerAutourDuMilieu(retrait));
   }
   return ajusterLesPoses(geste, (pose) => remplacerLesBras(pose, resserrer(retrait)));
 }

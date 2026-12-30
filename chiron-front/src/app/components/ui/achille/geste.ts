@@ -45,7 +45,7 @@ export type Exigence =
   | { type: 'teteAuSol'; garde: number }
   | { type: 'poitrineAuxMains'; garde: number }
   | { type: 'corpsALaBarre'; endroit: Contact }
-  | { type: 'barreAuxJambes' };
+  | { type: 'barreAuxJambes'; jusquAuxGenoux?: boolean };
 
 export interface Attache {
   os: string;
@@ -127,12 +127,15 @@ export interface Leviers {
   colonne?: number;
 }
 
+export type Amplitude = [tendu: number, plie: number];
+
 export interface Geste {
   cles: Cle[];
   continu?: boolean;
   porte?: Porte;
   contact?: Contact;
   exigence?: Exigence;
+  coudesFixes?: Amplitude;
   ancre?: Triplet;
   ancreUnique?: boolean;
   sansColonne?: boolean;

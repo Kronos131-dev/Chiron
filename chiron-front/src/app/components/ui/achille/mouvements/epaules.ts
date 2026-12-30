@@ -149,7 +149,7 @@ export const ouvrirDansLeDos = (appui: Omit<Pose, 'bras'>, arc = OISEAU): Cle[] 
     OUVRIR,
   );
 
-const COUDE_CONTRE_LE_FLANC: Triplet = [0.14, -1, 0.02];
+const COUDE_CONTRE_LE_FLANC: Triplet = [0.24, -1, 0.12];
 
 export const tournerLeBras =
   (de: number, a: number) =>
@@ -418,14 +418,14 @@ export const EPAULES = differer({
     azimut: 26,
     ancre: [-0.95, 1.12, 0.25],
     ancreUnique: true,
-    cles: uneMain(DEBOUT_GAINE, tournerLeBras(-46, 56), MAIN_LIBRE, LEVER),
+    cles: uneMain(DEBOUT_GAINE, tournerLeBras(-42, 58), MAIN_LIBRE, LEVER),
   }),
   rotationInterne: () => ({
     porte: 'mains',
     azimut: 26,
     ancre: [1.1, 1.12, 0.25],
     ancreUnique: true,
-    cles: uneMain(DEBOUT_GAINE, tournerLeBras(56, -46), MAIN_LIBRE, LEVER),
+    cles: uneMain(DEBOUT_GAINE, tournerLeBras(58, -42), MAIN_LIBRE, LEVER),
   }),
   tirageMenton: () => ({
     porte: 'mains',

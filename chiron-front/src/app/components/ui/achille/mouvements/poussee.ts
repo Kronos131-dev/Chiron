@@ -36,6 +36,7 @@ import {
   PRONATION,
   coudeSous,
   enArc,
+  flechir,
   hauteurBrasTendus,
   lEpaule,
   melangerLesAxes,
@@ -123,6 +124,7 @@ interface Croisement {
   prise: Triplet | number;
 }
 
+const COUDES_SOUPLES = 18;
 export function croiser({ penche, ouvert, ferme, prise }: Croisement): Cle[] {
   const pose = fendu(penche);
   return repeter((part) => {
@@ -130,14 +132,12 @@ export function croiser({ penche, ouvert, ferme, prise }: Croisement): Cle[] {
     const vers = (rang: number) => ouvert[rang] * Math.cos(angle) + ferme[rang] * Math.sin(angle);
     const bras: Triplet = [vers(0), vers(1), vers(2)];
     const devant: Triplet = [-0.25 - 0.35 * part, bras[1] * 0.6, 1 - 0.3 * part];
-    const plie = melanger(0.5, 0.3, part);
-    const norme = Math.hypot(...bras);
     return {
       ...pose,
       omoplates: melanger(12, -8, part),
       bras: {
         bras,
-        avant: bras.map((axe, rang) => axe / norme + devant[rang] * plie) as Triplet,
+        avant: flechir(bras, COUDES_SOUPLES, devant),
         coude: [0.4, -0.3, -1],
         ...(typeof prise === 'number' ? { pronation: prise } : { prise }),
       },
@@ -569,7 +569,7 @@ export const FRONTALE = (part: number): Arc => ({
 });
 
 const PRISE_DE_L_ELEVATION = 0.3;
-const COUDES_DEVERROUILLES = 0.58;
+const COUDES_DEVERROUILLES = 0.5895;
 const leverLaBarre = (part: number): Pose => {
   const pose = { ...DERRIERE_LA_BARRE, haussement: selon(part, -4, -4, 0) };
   const [large, haut, devant] = lEpaule(pose);
@@ -766,7 +766,7 @@ export const POUSSEE = differer({
           ...pose,
           bras: plierLeCoude(pose, {
             bras: [-0.12, Math.cos(angle), -Math.sin(angle)],
-            flexion: melanger(24, 16, part),
+            flexion: 12,
             vers: [0, Math.sin(angle), Math.cos(angle)],
             ecart: 0.06,
             prise: [0, Math.sin(angle), Math.cos(angle)],

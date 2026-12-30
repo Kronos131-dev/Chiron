@@ -520,7 +520,7 @@ const coudesALaHauteurDesEpaules = (
   coude: Triplet,
 ): ((part: number) => Pose) => {
   const chemin = (part: number): Appui => ({
-    ...assisFaceALaPoulie(4, -4)(part),
+    ...assisFaceALaPoulie(1, -3)(part),
     omoplates: melanger(-10, 14, part),
   });
   const depart = brasVersLAncre(chemin(0), 0.07, ancre);
@@ -1074,7 +1074,7 @@ export const TIRAGES_VARIANTES = differer({
     decor: ROWING_ASSIS,
     cles: repeter(
       tirerVers({
-        tronc: assisFaceALaPoulie(8, -4),
+        tronc: assisFaceALaPoulie(2, -4),
         depart: (pose) => brasVersLAncre(pose, 0.38, POULIE_BASSE),
         arrivee: [-0.04, 0.2],
         ecart: 0.38,

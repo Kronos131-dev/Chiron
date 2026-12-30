@@ -17,6 +17,8 @@ const BRAS_SOUS_L_EPAULE = 0.25;
 const HAUT_DU_VENTRE = 0.06;
 const BRAS_VERROUILLE = 0.997;
 const PRESQUE_VERROUILLE = 0.0008;
+const GENOU_AU_SOL = 0.15;
+const QUITTER_LES_CUISSES = 0.25;
 
 export interface Etat {
   pose: Pose;
@@ -26,9 +28,16 @@ export interface Etat {
 const milieuDesMains = ({ mains }: CorpsPose) =>
   mains.G.prise.clone().add(mains.D.prise).multiplyScalar(0.5);
 
+// WHY: à genoux, le corps pivote sur ses genoux ; pieds dans les sangles ou sur un ballon, il pivote sur
+// ses chevilles. Genoux ramenés sous le buste, les prendre pour appui le ferait basculer la tête en bas.
+const appuiDesJambes = ({ os, chevilles }: CorpsPose): Vector3 => {
+  const genou = os.get('jambeG')!.position;
+  return genou.y < GENOU_AU_SOL ? genou : chevilles.G;
+};
+
 export function pivoterSurLAppui({ pose, posee }: Etat, descente: number): Pose {
   const { jambe, jambeDroite, bassin, penche = 0 } = pose;
-  const { y, z } = posee.os.get('jambeG')!.position;
+  const { y, z } = appuiDesJambes(posee);
   const [appuiY, appuiZ] = jambe.pied ? jambe.pied.slice(1) : [y, z];
   const angle = descente / (posee.os.get('thorax')!.position.z - appuiZ);
   const [cosinus, sinus] = [Math.cos(angle), Math.sin(angle)];
@@ -277,11 +286,22 @@ function reculerVersLesJambes(
   return barre.sub(depart);
 }
 
-function longerLesJambes(etats: Etat[], contours: Contours, squelette: Squelette): Pose[] {
+const sousLesGenoux = ({ os }: CorpsPose, barre: number): number =>
+  1 - MathUtils.smoothstep(barre - os.get('jambeG')!.position.y, 0, QUITTER_LES_CUISSES);
+
+function longerLesJambes(
+  etats: Etat[],
+  contours: Contours,
+  squelette: Squelette,
+  jusquAuxGenoux: boolean,
+): Pose[] {
   const auPlusBas = Math.min(...etats.map(({ posee }) => milieuDesMains(posee).y));
   return etats.map((etat) => {
     const { pose, posee } = etat;
     const recul = reculerVersLesJambes(etat, contours, squelette, auPlusBas);
+    if (jusquAuxGenoux) {
+      recul.multiplyScalar(1 - sousLesGenoux(posee, milieuDesMains(posee).y));
+    }
     const versLeBuste: Quaternion = posee.os.get('thorax')!.rotation.clone().invert();
     recul.applyQuaternion(versLeBuste);
     const suivre = (cote: Cote) =>
@@ -344,6 +364,6 @@ export function satisfaireLExigence(
     case 'corpsALaBarre':
       return menerLeCorpsALaBarre(etats, contours, exigence.endroit, squelette);
     case 'barreAuxJambes':
-      return longerLesJambes(etats, contours, squelette);
+      return longerLesJambes(etats, contours, squelette, !!exigence.jusquAuxGenoux);
   }
 }

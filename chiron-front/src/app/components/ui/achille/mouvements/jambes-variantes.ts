@@ -3,7 +3,9 @@ import { Cle, Decor, Geste } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
   EN_DEGRES,
+  GENOU_DU_ROUMAIN,
   Repetition,
+  Sagittal,
   enCharniere,
   jalonner,
   melanger,
@@ -59,7 +61,14 @@ import {
   squat,
   surUneJambe,
 } from './jambes';
-import { POUCES_DEVANT, POUCES_EN_HAUT, PRONATION, brasPendants, melangerLesAxes } from './membres';
+import {
+  POUCES_DEVANT,
+  POUCES_EN_HAUT,
+  PRONATION,
+  brasPendants,
+  melangerLesAxes,
+  verrouillerAuZenith,
+} from './membres';
 import {
   BRAS_CROISES,
   LE_LONG,
@@ -191,7 +200,7 @@ const mainsOuvertes = (bras: Bras): Bras => ({ ...bras, prise: undefined, paume:
 const enDiagonale: Chemin = (part) => {
   const { bras, ...appui } = auFilDesJambes(
     64,
-    { tibia: 5 },
+    {},
     { ecart: 0.2, devant: [0.14, 0.17, 0.2], prise: [-1, 0, 0.35] },
   )(part);
   const [, y, z] = bras.main!;
@@ -214,7 +223,7 @@ const roumainEnDeficit = (prise: Triplet, ecart: number, devant: number[]): Gest
   azimut: 66,
   decor: [PLATEFORME_DU_DEFICIT],
   cles: repeter(
-    auFilDesJambes(76, { tibia: 4, hauteur: PLATEFORME }, { ecart, devant, prise }),
+    auFilDesJambes(76, { hauteur: PLATEFORME }, { ecart, devant, prise }),
     EN_DESCENDANT_D_ABORD,
   ),
 });
@@ -237,7 +246,7 @@ const MAINS_DERRIERE_LA_NUQUE = mainOuverteSurLeBuste([0.2, 1.635, -0.06], [1, -
 
 const BUSTE_SUR_LES_TAQUETS = 74;
 const seRedresser: Chemin = (part) =>
-  sInclinerAvec(BARRE_SUR_LE_DOS, BUSTE_SUR_LES_TAQUETS, 8)(1 - part);
+  sInclinerAvec(BARRE_SUR_LE_DOS, BUSTE_SUR_LES_TAQUETS)(1 - part);
 const DEPUIS_LES_TAQUETS: Repetition = {
   aller: 1.3,
   retour: 2.1,
@@ -752,8 +761,22 @@ const adosseALaBarre: Chemin = (part) => ({
   jambe: PIEDS_EN_AVANT,
 });
 
-const HALTERES_AU_ZENITH = surLeBuste([0.27, 2.07, -0.03], [1, 0, -0.3], POUCES_DEVANT);
-const AU_ZENITH_D_UN_BRAS = surLeBuste([0.22, 2.08, -0.03], [1, 0, -0.3], POUCES_DEVANT);
+const brasAuZenith = (charge: Sagittal, ecart: number): Geste =>
+  surChaquePose(
+    {
+      porte: 'mains',
+      azimut: 47,
+      cles: squat({
+        bras: BRAS_PENDANTS,
+        charge,
+        tibia: [3, 39],
+        cuisse: [4, 100],
+        ecart: 0.22,
+        regard: 0.7,
+      }),
+    },
+    verrouillerAuZenith(ecart, [1, 0, -0.3], POUCES_DEVANT),
+  );
 
 const CALE_DES_TALONS: Decor = {
   type: 'caisson',
@@ -1260,20 +1283,20 @@ export const JAMBES_VARIANTES = differer({
     surChaquePose(
       {
         azimut: 66,
-        cles: repeter(auFilDesJambes(68, { tibia: 4 }, { ecart: 0.17 }), EN_DESCENDANT_D_ABORD),
+        cles: repeter(auFilDesJambes(68, {}, { ecart: 0.17 }), EN_DESCENDANT_D_ABORD),
       },
       (pose) => ({ ...pose, bras: mainsOuvertes(pose.bras) }),
     ),
   charniereMainsAuxHanches: () => ({
     azimut: 68,
-    cles: repeter(sInclinerAvec(MAIN_SUR_LA_HANCHE, 62, 4), EN_DESCENDANT_D_ABORD),
+    cles: repeter(sInclinerAvec(MAIN_SUR_LA_HANCHE, 62), EN_DESCENDANT_D_ABORD),
   }),
   charniereSuspendue: () => ({
     ...DE_FACE,
     azimut: 70,
     cles: repeter(
       seTenirAuxSangles((part) => ({
-        ...enCharniere(64 * part, { tibia: melanger(1, 3, part), ecart: 0.15 }),
+        ...enCharniere(64 * part, { genou: GENOU_DU_ROUMAIN, ecart: 0.15 }),
         dos: -4 * part,
       })),
       EN_DESCENDANT_D_ABORD,
@@ -1301,7 +1324,7 @@ export const JAMBES_VARIANTES = differer({
     cles: repeter(
       auFilDesJambes(
         64,
-        { tibia: 3, ecart: 0.36, ouverture: 30, resserre: 17 },
+        { ecart: 0.36, ouverture: 30, resserre: 17 },
         { ecart: 0.2, devant: [0.13, 0.115, 0.1] },
       ),
       EN_DESCENDANT_D_ABORD,
@@ -1313,11 +1336,7 @@ export const JAMBES_VARIANTES = differer({
     pivot: [0.36, 0.34, -1.05],
     azimut: 60,
     cles: repeter(
-      auFilDesJambes(
-        66,
-        { tibia: 4 },
-        { ecart: 0.31, devant: [0.03, 0.03, 0.03], prise: [0, 0, 1] },
-      ),
+      auFilDesJambes(66, {}, { ecart: 0.31, devant: [0.03, 0.03, 0.03], prise: [0, 0, 1] }),
       EN_DESCENDANT_D_ABORD,
     ),
   }),
@@ -1325,11 +1344,7 @@ export const JAMBES_VARIANTES = differer({
   souleveRoumainVitesse: () => ({
     ...CHARNIERES.souleveRoumainHalteres,
     cles: repeter(
-      auFilDesJambes(
-        58,
-        { tibia: 5 },
-        { ecart: 0.24, devant: [0.13, 0.12, 0.115], prise: [-1, 0, 0.35] },
-      ),
+      auFilDesJambes(58, {}, { ecart: 0.24, devant: [0.13, 0.12, 0.115], prise: [-1, 0, 0.35] }),
       {
         aller: 1.6,
         retour: 0.45,
@@ -1349,12 +1364,12 @@ export const JAMBES_VARIANTES = differer({
   goodMorningElastique: () => ({
     azimut: 62,
     decor: BANDE_SUR_LA_NUQUE,
-    cles: repeter(sInclinerAvec(MAINS_AUX_EPAULES, 62, 5), EN_DESCENDANT_D_ABORD),
+    cles: repeter(sInclinerAvec(MAINS_AUX_EPAULES, 62), EN_DESCENDANT_D_ABORD),
   }),
   goodMorningHaltere: () => ({
     azimut: 66,
     decor: haltereSur('thorax', [0, 0.265, -0.165]),
-    cles: repeter(sInclinerAvec(MAINS_DERRIERE_LA_NUQUE, 62, 6), EN_DESCENDANT_D_ABORD),
+    cles: repeter(sInclinerAvec(MAINS_DERRIERE_LA_NUQUE, 62), EN_DESCENDANT_D_ABORD),
   }),
   goodMorningAuxTaquets: () => ({
     porte: 'dos',
@@ -1599,34 +1614,13 @@ export const JAMBES_VARIANTES = differer({
     azimut: 64,
     cles: repeter(adosseALaBarre, DESCENDRE_D_ABORD),
   }),
-  squatHalteresAuDessus: () => ({
-    porte: 'mains',
-    azimut: 48,
-    cles: squat({
-      bras: HALTERES_AU_ZENITH,
-      charge: [0.76, -0.02],
-      tibia: [3, 39],
-      cuisse: [4, 100],
-      ecart: 0.22,
-      regard: 0.7,
-    }),
-  }),
+  squatHalteresAuDessus: () => brasAuZenith([0.76, -0.02], 0.27),
   squatUnBrasAuDessus: () =>
-    dUnSeulBras(
-      {
-        porte: 'mains',
-        azimut: 46,
-        cles: squat({
-          bras: AU_ZENITH_D_UN_BRAS,
-          charge: [0.6, -0.01],
-          tibia: [3, 39],
-          cuisse: [4, 100],
-          ecart: 0.22,
-          regard: 0.7,
-        }),
-      },
-      { bras: [0.95, -0.25, 0.35], avant: [0.9, -0.05, 0.5], paume: [1, 0, 0.4] },
-    ),
+    dUnSeulBras(brasAuZenith([0.6, -0.01], 0.22), {
+      bras: [0.95, -0.25, 0.35],
+      avant: [0.9, -0.05, 0.5],
+      paume: [1, 0, 0.4],
+    }),
   squatTalonsSureleves: () => talonsSureleves(CUISSES.squatChargesAuxEpaules),
   squatMachineCouchee: () => ({
     azimut: 72,

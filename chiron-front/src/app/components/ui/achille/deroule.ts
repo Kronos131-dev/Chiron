@@ -1,5 +1,6 @@
 import { Chaleurs } from '../../../shared/statue';
 import { mettreAuContact } from './contact';
+import { garderLesCoudesFixes } from './coudes';
 import { mettreALaCarrure, mettreALaPortee, poserLaBarreSurLeCorps } from './envergure';
 import { satisfaireLExigence } from './exigences';
 import { tendreCommeLeModele } from './extension';
@@ -128,8 +129,20 @@ function avecLesPoses(geste: Geste, poses: Pose[]): Geste {
   };
 }
 
+function tournerAutourDesCoudes(ecrit: Geste, geste: Geste, squelette: Squelette): Geste {
+  const [poses, ecrites] = [geste, ecrit].map((source) =>
+    squelette.harmoniser(toutesLesPoses(source)),
+  );
+  return avecLesPoses(
+    geste,
+    leverDuSol(garderLesCoudesFixes(poses, ecrites, geste.coudesFixes!, squelette), squelette),
+  );
+}
+
 export function harmoniserLeGeste(ecrit: Geste, squelette: Squelette): Geste {
-  const geste = poserLaBarreSurLeCorps(mettreALaCarrure(ecrit, squelette), squelette);
+  const aLaCarrure = mettreALaCarrure(ecrit, squelette);
+  if (ecrit.coudesFixes) return tournerAutourDesCoudes(ecrit, aLaCarrure, squelette);
+  const geste = poserLaBarreSurLeCorps(aLaCarrure, squelette);
   const harmonieuses = leverDuSol(squelette.harmoniser(toutesLesPoses(geste)), squelette);
   const auContact = mettreAuContact(harmonieuses, geste, squelette);
   const tendues = tendreCommeLeModele(auContact, toutesLesPoses(ecrit), geste, squelette);

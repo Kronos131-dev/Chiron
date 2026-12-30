@@ -16,7 +16,9 @@ import {
   surLeThorax,
   surLesPieds,
 } from './appuis';
+import { verrouillerAuZenith } from './membres';
 import { TABOURET, allonge, assis, debout, entre, surLeBuste } from './postures';
+import { surChaquePose } from './variantes';
 
 const LENT_A_LA_DESCENTE = { aller: 1.8, retour: 1.2, enBas: 0.45, enHaut: 0.12 };
 export const PIEDS_OUVERTS: Jambe = { pied: [0.2, 0, 0], ouverture: 22, genou: [0.4, 0, 1] };
@@ -28,7 +30,6 @@ export const BARRE_DEVANT: Bras = {
   poignet: -55,
 };
 export const CONTRE_LA_POITRINE = surLeBuste([0.05, 1.28, 0.2], [0.6, -1, -0.1], [0, 1, 0]);
-export const BARRE_AU_DESSUS = surLeBuste([0.5, 1.93, -0.03], [1, 0, -0.4]);
 export const BRAS_TENDUS: Bras = { bras: [0.1, 0, 1], avant: [-0.05, 0, 1], paume: [0, 0, 1] };
 export const BRAS_PENDANTS: Bras = {
   bras: [0.2, -1, 0],
@@ -472,18 +473,22 @@ export const JAMBES = differer({
   }),
   squatGobelet: () => ({ porte: 'jointes', azimut: 50, cles: squat(GOBELET) }),
   squatHalteres: () => ({ porte: 'mains', azimut: 55, cles: squat(LE_LONG_DU_CORPS) }),
-  squatAuDessus: () => ({
-    porte: 'mains',
-    azimut: 50,
-    cles: squat({
-      bras: BARRE_AU_DESSUS,
-      charge: CHARGE_AU_DESSUS_DE_LA_TETE,
-      tibia: [3, 39],
-      cuisse: [4, 103],
-      ecart: 0.22,
-      regard: 0.7,
-    }),
-  }),
+  squatAuDessus: () =>
+    surChaquePose(
+      {
+        porte: 'mains',
+        azimut: 50,
+        cles: squat({
+          bras: BRAS_PENDANTS,
+          charge: CHARGE_AU_DESSUS_DE_LA_TETE,
+          tibia: [3, 39],
+          cuisse: [4, 103],
+          ecart: 0.22,
+          regard: 0.7,
+        }),
+      },
+      verrouillerAuZenith(0.5, [1, 0, -0.4]),
+    ),
   squatLibre: () => ({ azimut: 55, cles: squat(SANS_CHARGE) }),
   squatSaute: () => ({
     azimut: 50,

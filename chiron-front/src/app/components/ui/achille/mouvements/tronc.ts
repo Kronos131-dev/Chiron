@@ -42,7 +42,7 @@ export const GENOUX_PLIES: Jambe = { pied: [0.13, 0, 0.45], genou: [0.1, 1, 0.3]
 const LENTEMENT: Repetition = { aller: 1.2, retour: 1.8, enHaut: 0.35, enBas: 0.2 };
 
 export const MAINS_LE_LONG_DU_CORPS: Bras = {
-  main: [0.3, 0.05, -0.05],
+  main: [0.3, 0.045, 0.05],
   coude: [1, 0, 0],
   paume: [0, 0, 1],
 };
@@ -119,9 +119,9 @@ const { cheville: CHEVILLE_EN_PLANCHE, jambe: JAMBE_EN_PLANCHE } = surLesOrteils
 
 // WHY: coudes et orteils sont cloués au sol. Quand l'épaule recule, la seule façon de garder le dos
 // et les jambes droits est de monter les hanches : leur hauteur se calcule, elle ne se choisit pas.
-export function surLesCoudes(recul: number): Pose {
+export function surLesCoudes(recul: number, rapproches = 0): Pose {
   const angle = recul / EN_DEGRES;
-  const coude: Triplet = [0.26, COUDE_AU_SOL, 0.36];
+  const coude: Triplet = [0.26, COUDE_AU_SOL, 0.36 - rapproches];
   const epaule = {
     y: coude[1] + BRAS_SEUL * Math.cos(angle),
     z: coude[2] - BRAS_SEUL * Math.sin(angle),
@@ -341,14 +341,14 @@ export const pendu = (tronc: Omit<Appui, 'bassin'>, recul: number): Pose =>
 const releverLesJambes = (part: number): Pose =>
   pendu(
     {
-      penche: selon(part, 2, -8, -20, -30),
-      dos: selon(part, 0, 4, 11, 20),
+      penche: selon(part, 2, -5, -12, -18),
+      dos: selon(part, 0, 3, 8, 15),
       tete: 6,
       omoplates: 4,
       haussement: melanger(4, -4, Math.min(1, part * 3)),
       jambe: {
-        cuisse: [0.05, selon(part, -1, -0.8, -0.3, 0.22), selon(part, 0.05, 0.6, 0.95, 1)],
-        tibia: [0, selon(part, -1, -0.85, -0.36, 0.16), selon(part, 0, 0.52, 0.93, 1)],
+        cuisse: [0.05, selon(part, -1, -0.8, -0.26, 0.34), selon(part, 0.05, 0.6, 0.95, 1)],
+        tibia: [0, selon(part, -1, -0.85, -0.32, 0.27), selon(part, 0, 0.52, 0.93, 1)],
         genou: [0, selon(part, 0, 0.6, 0.9, 1), selon(part, 1, 0.8, 0.4, 0)],
         pointe: [0, selon(part, -0.8, -0.5, 0.1, 0.7), 1],
       },
@@ -536,7 +536,7 @@ export const TRONC = differer({
         dos: 12,
         tete: 14,
         torsion: cote * 46,
-        bras: surLeBuste([0.05, 1.14, 0.36], [1, -0.5, 0], [0, 1, 0]),
+        bras: surLeBuste([0.05, 1.34, 0.53], [1, -0.5, 0], [0, 1, 0]),
         jambe: { cuisse: [0.08, 0.62, 0.8], tibia: [0, -0.28, 1] },
       },
     })),

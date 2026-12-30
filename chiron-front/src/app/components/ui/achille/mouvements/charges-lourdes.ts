@@ -570,7 +570,7 @@ export const TRAINEAU_A_POUSSER: Decor[] = [
 // travaillent : le pied se pose sous la hanche et repousse le sol loin derrière.
 const pousserLeTraineau = (): Cle[] => {
   const corps = {
-    bassin: [0, 0.7, -0.31] as Triplet,
+    bassin: [0, 0.7, -0.322] as Triplet,
     penche: 53,
     dos: -3,
     tete: -28,
