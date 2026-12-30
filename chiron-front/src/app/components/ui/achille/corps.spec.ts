@@ -14,7 +14,7 @@ describe("le corps d'Achille", () => {
   let squelette: Squelette;
 
   beforeAll(() => {
-    const octets = readFileSync('public/images/achille/achille-v2.bin');
+    const octets = readFileSync('public/images/achille/achille-v3.bin');
     corps = decoder(new Uint8Array(octets).buffer);
     squelette = new Squelette(corps);
   });
