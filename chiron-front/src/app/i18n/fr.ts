@@ -1957,6 +1957,8 @@ export const fr: Record<string, string> = {
   'nouveautes.titre': 'Quoi de neuf',
   'nouveautes.version': 'Version {{version}}',
   'nouveautes.depuis': '· tout ce qui a changé depuis la {{version}}',
+  'nouveautes.commencer.titre': 'Commence sans faire défiler',
+  'nouveautes.commencer.aide': 'Touche un programme : « Commencer » reste visible en bas.',
   'nouveautes.photoRepas.titre': 'Photo de repas fiable',
   'nouveautes.photoRepas.aide': "Sur le site, ta photo ne se perd plus avant l'analyse.",
   'nouveautes.filmer.titre': 'Filme tes séries',

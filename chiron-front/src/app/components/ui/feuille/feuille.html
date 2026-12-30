@@ -24,8 +24,13 @@
   <div
     #contenu
     tabindex="0"
-    class="overflow-y-auto overscroll-contain px-6 pt-3 pb-[calc(1.5rem+var(--barre-gestuelle))]"
+    class="min-h-0 overflow-y-auto overscroll-contain px-6 pt-3 pb-[calc(1.5rem+var(--barre-gestuelle))] has-[+div>*]:pb-3"
   >
     <ng-content />
+  </div>
+  <div
+    class="shrink-0 border-t border-trait px-6 pt-3 pb-[calc(1rem+var(--barre-gestuelle))] empty:hidden"
+  >
+    <ng-content select="[pied]" />
   </div>
 </div>

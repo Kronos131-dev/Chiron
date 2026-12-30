@@ -2,6 +2,7 @@ import {
   phosphorArrowUUpLeft,
   phosphorBellRinging,
   phosphorCamera,
+  phosphorPlay,
   phosphorVideoCamera,
 } from '@ng-icons/phosphor-icons/regular';
 
@@ -20,6 +21,10 @@ export interface NouveautesManquees extends Nouveautes {
 }
 
 export const NOUVEAUTES: Nouveautes[] = [
+  {
+    version: '2.2.1',
+    points: [{ cle: 'commencer', icone: phosphorPlay }],
+  },
   {
     version: '2.2.0',
     points: [

@@ -1941,6 +1941,8 @@ export const en: Record<string, string> = {
   'nouveautes.titre': "What's new",
   'nouveautes.version': 'Version {{version}}',
   'nouveautes.depuis': '· everything new since {{version}}',
+  'nouveautes.commencer.titre': 'Start without scrolling',
+  'nouveautes.commencer.aide': 'Tap a programme: “Start” stays visible at the bottom.',
   'nouveautes.photoRepas.titre': 'Reliable meal photos',
   'nouveautes.photoRepas.aide':
     'On the website, your photo no longer gets lost before the analysis.',
