@@ -1,12 +1,13 @@
 import { MathUtils, Vector3 } from 'three';
 import { centreDeMasse } from './a-la-barre';
-import type { CorpsPose, Jambe, Squelette, Triplet } from './pose';
+import type { Bras, CorpsPose, Cote, Jambe, Squelette, Triplet } from './pose';
 import { type Plan, TASSEMENT, toucher, versLeDessus } from './sellerie';
 import { type Tronc, chercher, enPose, planterLesPieds } from './sur-le-banc';
 
 export interface Installation {
   bassin: Triplet;
   jambe: Jambe;
+  jambeDroite?: Jambe;
 }
 
 export type Installer = (tronc: Tronc, squelette: Squelette) => Installation;
@@ -16,6 +17,8 @@ const HAUTEUR_DU_BASSIN = 0.15;
 const CHEVILLE = 0.0735;
 const MILIEU_DU_PIED = 0.06;
 const PIED_VERS_L_EXTERIEUR = 10;
+const BRAS_BALLANTS: Bras = { bras: [0, -1, 0], avant: [0, -1, 0] };
+const HAUTEURS_DE_HANCHE: [number, number] = [0.7, 1.1];
 
 const plusHaut = ([x, y, z]: Triplet, montee: number): Triplet => [x, y + montee, z];
 
@@ -48,10 +51,10 @@ export const assisSur =
       squelette,
     );
 
-const flexionDuGenou = (posee: CorpsPose): number => {
-  const genou = posee.os.get('jambeG')!.position;
-  const cuisse = genou.clone().sub(posee.os.get('cuisseHautG')!.position);
-  return MathUtils.radToDeg(cuisse.angleTo(posee.chevilles.G.clone().sub(genou)));
+const flexionDuGenou = (posee: CorpsPose, cote: Cote = 'G'): number => {
+  const genou = posee.os.get(`jambe${cote}`)!.position;
+  const cuisse = genou.clone().sub(posee.os.get(`cuisseHaut${cote}`)!.position);
+  return MathUtils.radToDeg(cuisse.angleTo(posee.chevilles[cote].clone().sub(genou)));
 };
 
 // WHY: au rowing assis, la plateforme ne bouge pas : c'est l'athlète qui s'assoit plus ou moins loin d'elle,
@@ -123,7 +126,46 @@ export const deboutPenche =
       ...tronc,
       bassin,
       jambe,
-      bras: { bras: [0, -1, 0], avant: [0, -1, 0] },
+      bras: BRAS_BALLANTS,
     });
     return enPlace(MILIEU_DU_PIED - centreDeMasse(posee).z);
+  };
+
+// WHY: un pied devant l'autre, les deux à plat, on ne recule pas quand le câble tire. Le bassin monte autant
+// que la jambe la plus tendue le permet, et se place au-dessus du milieu des deux pieds.
+export const unPiedDevantLAutre =
+  ({
+    entreLesPieds,
+    genou,
+    ecartDesPieds,
+  }: Omit<AppuisDebout, 'tibia'> & { entreLesPieds: number }): Installer =>
+  (tronc, squelette) => {
+    const ecart = ecartDesPieds * squelette.auRepos('epaule', 'G').x;
+    const [devant, derriere] = [1, -1].map(
+      (cote): Jambe => ({
+        pied: [ecart, 0, (cote * entreLesPieds) / 2],
+        ouverture: PIED_VERS_L_EXTERIEUR,
+        genou: [0.1, 0, 1],
+      }),
+    );
+    const a = (hauteur: number, z: number) =>
+      squelette.poser({
+        ...tronc,
+        bassin: [0, hauteur, z],
+        jambe: devant,
+        jambeDroite: derriere,
+        bras: BRAS_BALLANTS,
+      });
+    let [hauteur, z] = [1, 0];
+    for (let reprise = 0; reprise < REPRISES; reprise++) {
+      hauteur = chercher(
+        (essai) => {
+          const posee = a(essai, z);
+          return genou - Math.min(flexionDuGenou(posee, 'G'), flexionDuGenou(posee, 'D'));
+        },
+        ...HAUTEURS_DE_HANCHE,
+      );
+      z += MILIEU_DU_PIED - centreDeMasse(a(hauteur, z)).z;
+    }
+    return { bassin: [0, hauteur, z], jambe: devant, jambeDroite: derriere };
   };

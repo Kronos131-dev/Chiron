@@ -134,6 +134,7 @@ export type Attelage = 'corde' | 'etrier' | 'triangle' | 'poignees' | 'barre';
 export interface Leviers {
   forme: 'sagittal' | 'potence' | 'laterale';
   colonne?: number;
+  horsDuCoude?: number;
 }
 
 export type Amplitude = [tendu: number, plie: number];
@@ -146,9 +147,11 @@ export interface Souplesse {
   redresse?: number;
 }
 
-// WHY: une machine se règle à la taille de chacun : l'axe de ses leviers dépend donc de la statue, comme
-// les poses elles-mêmes.
-export type SurLaStatue = (squelette: Squelette) => { cles: Cle[]; pivot?: Triplet };
+// WHY: une machine se règle à la taille de chacun : l'axe de ses leviers et la hauteur de ses poulies
+// dépendent donc de la statue, comme les poses elles-mêmes.
+export type SurLaStatue = (
+  squelette: Squelette,
+) => Pick<Geste, 'cles' | 'pivot' | 'ancre' | 'leviers'>;
 
 export interface Geste {
   cles: Cle[];

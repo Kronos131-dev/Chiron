@@ -5,6 +5,7 @@ export type Bloc =
   | 'nuque'
   | 'tete'
   | 'bras'
+  | 'avantBras'
   | 'poitrine'
   | 'flancs'
   | 'jambes';
@@ -51,6 +52,8 @@ const BLOC_DE_L_OS: Record<string, Bloc> = {
   tete: 'tete',
   brasHaut: 'bras',
   brasBas: 'bras',
+  avantHaut: 'avantBras',
+  avantBas: 'avantBras',
   jambe: 'jambes',
   pied: 'jambes',
 };

@@ -1,5 +1,5 @@
 import type { Vector3 } from 'three';
-import type { CorpsPose } from './pose';
+import type { CorpsPose, Cote } from './pose';
 
 export const RAYON_DE_LA_POIGNEE = 0.0145;
 export const DEMI_POIGNEE = 0.065;
@@ -76,6 +76,27 @@ export function piecesTenues(
     { de: gauche.a, a: droite.a, rayon: RAYON_DE_LA_POIGNEE },
     cable(milieu.addScaledVector(versLAncre, HAUTEUR_DE_L_ATTACHE)),
   ];
+}
+
+export const RAYON_DU_COUSSIN = 0.036;
+const LE_LONG_DE_L_AVANT_BRAS = [-0.05, 0.2];
+
+export function repereDuCoude({ os, mains }: CorpsPose, cote: Cote) {
+  const coude = os.get(`avantHaut${cote}`)!.position;
+  const versLaMain = mains[cote].poignet.clone().sub(coude).normalize();
+  const bras = coude.clone().sub(os.get(`brasHaut${cote}`)!.position);
+  const dehors = versLaMain.clone().cross(bras).normalize();
+  return { coude, versLaMain, dehors: cote === 'G' ? dehors : dehors.negate() };
+}
+
+// WHY: à la machine à élévations, un long coussin prend le bas du bras, le coude et l'avant-bras. C'est lui
+// qui porte la charge ; la main ne fait que tenir une poignée.
+export function coussinDuCoude(corps: CorpsPose, cote: Cote, horsDuCoude: number): Piece {
+  const { coude, versLaMain, dehors } = repereDuCoude(corps, cote);
+  const [de, a] = LE_LONG_DE_L_AVANT_BRAS.map((avance) =>
+    coude.clone().addScaledVector(dehors, horsDuCoude).addScaledVector(versLaMain, avance),
+  );
+  return { de, a, rayon: RAYON_DU_COUSSIN };
 }
 
 export function jourAutourDe({ de, a, rayon, boutsPlats }: Piece): (lieu: Vector3) => number {

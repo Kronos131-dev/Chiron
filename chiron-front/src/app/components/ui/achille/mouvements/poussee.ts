@@ -49,10 +49,13 @@ import {
   plierLeCoude,
 } from './membres';
 import { debout, enPlanche, entre } from './postures';
+import { ADOSSE_A_QUINZE, selonLElevationDebout, selonLeDeveloppeAssis } from './leves';
 import {
+  DEVELOPPE_ASSIS,
   ECARTE_A_LA_MACHINE,
   ECARTE_A_LA_POULIE,
   ECARTE_AUX_HALTERES,
+  ELEVATION_AUX_HALTERES,
   MACHINE_ASSISE,
 } from './releves';
 
@@ -62,9 +65,11 @@ const VERS_LE_HAUT: Triplet = [0, 1, 0];
 export const DESCENDRE = { aller: 1.7, retour: 1.1, enBas: 0.3, enHaut: 0.15 };
 export const POUSSER: Repetition = { aller: 1.2, retour: 1.7, enHaut: 0.35, enBas: 0.25 };
 export const LEVER: Repetition = { aller: 1.15, retour: 1.8, enHaut: 0.25, enBas: 0.2 };
+export const LEVER_LENTEMENT: Repetition = { aller: 2, retour: 2, enHaut: 0.5, enBas: 0.5 };
 export const OUVRIR: Repetition = { aller: 1.2, retour: 1.9, enHaut: 0.4, enBas: 0.25 };
 
 export const BANC_DECLINE: Decor[] = dessiner(DECLINE);
+const AXE_DU_DEVELOPPE_ASSIS: Triplet = [0.6, 1.2, -0.72];
 export const ASSISE_DROITE: Dossier = { penche: 12, pied: [0, 0.42, -0.13], longueur: 0.86 };
 
 export const decline = (bras: Bras): Pose => ({ ...installer(DECLINE, { pont: 6 }), bras });
@@ -857,11 +862,15 @@ export const POUSSEE = differer({
   }),
   developpeAssisMachine: () => ({
     porte: 'mains',
-    pivot: [0.6, 1.2, -0.62],
-    leviers: { forme: 'sagittal', colonne: -0.62 },
+    pivot: AXE_DU_DEVELOPPE_ASSIS,
+    leviers: { forme: 'sagittal', colonne: AXE_DU_DEVELOPPE_ASSIS[2] },
     azimut: 38,
-    decor: dessiner(ASSISE_DROITE),
-    cles: developperAuDessus(ASSIS_ADOSSE, { bas: 34, ecartEnHaut: 0.33 }),
+    decor: dessiner(ADOSSE_A_QUINZE),
+    cles: developperAuDessus(installer(ADOSSE_A_QUINZE, { pont: 8, omoplates: 4 }), {
+      bas: 34,
+      ecartEnHaut: 0.33,
+    }),
+    pourLaStatue: selonLeDeveloppeAssis(DEVELOPPE_ASSIS, AXE_DU_DEVELOPPE_ASSIS),
   }),
   developpeAssisBarre: () => ({
     porte: 'mains',
@@ -888,6 +897,7 @@ export const POUSSEE = differer({
     ancre: [0.13, 0.03, 0],
     azimut: 20,
     cles: lateralement(PENCHE_VERS_L_AVANT, LATERALE),
+    pourLaStatue: selonLElevationDebout(ELEVATION_AUX_HALTERES, LEVER_LENTEMENT),
   }),
   elevationFrontaleHalteres: () => ({
     porte: 'mains',

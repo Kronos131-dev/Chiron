@@ -26,6 +26,7 @@ export const TASSEMENT: Record<Bloc, number> = {
   nuque: 0.006,
   tete: 0.006,
   bras: 0.012,
+  avantBras: 0.008,
   poitrine: 0.003,
   flancs: 0.003,
   jambes: 0.002,

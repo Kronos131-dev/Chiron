@@ -7,6 +7,11 @@ import {
   MILIEU_DES_PECTORAUX,
   type ReleveDeLaBarre,
 } from '../developper-la-barre';
+import type {
+  ReleveDeLElevation,
+  ReleveDeLOiseau,
+  ReleveDuDeveloppeAssis,
+} from '../lever-les-bras';
 import type { ReleveDuCorps } from '../sur-le-banc';
 import type { ReleveDuTirage } from '../tirer';
 import {
@@ -33,6 +38,9 @@ export type Lecture =
   | 'leveeDuBras'
   | 'brasSurLHorizon'
   | 'ouvertureLeLongDuBuste'
+  | 'hauteurDuBras'
+  | 'devantLesEpaules'
+  | 'avantBrasSurLHorizon'
   | 'regard';
 export type Plage = [auMoins: number, auPlus: number];
 export type Phase = 'depart' | 'milieu' | 'fin';
@@ -385,6 +393,61 @@ export const ROWING_AUX_HALTERES: ReleveDuTirage = {
   pliAuDepart: 10,
 };
 
+// WHY: sous une charge au-dessus de la tête, l'omoplate doit tourner librement. Elle n'est donc pas serrée
+// en arrière comme au développé couché : l'épaule part basse, à sa place debout. Le dos aussi garde sa
+// courbe de tous les jours, sans rien accentuer.
+export const DOS_AU_DOSSIER: ReleveDuCorps = {
+  ...ASSIS_CONTRE_LE_DOSSIER,
+  extensionThoracique: 0,
+  reculDesEpaules: 0,
+};
+
+const COUDES_DEVANT_AU_DEVELOPPE = 30;
+const DEVANT_LA_LIGNE_DES_EPAULES = 20;
+const COUDE_A_PEINE_PLIE = 15;
+
+export const DEVELOPPE_ASSIS: ReleveDuDeveloppeAssis = {
+  corps: DOS_AU_DOSSIER,
+  poitrineOuverte: PONTAGE_MARQUE.extensionThoracique,
+  coudesDevant: COUDES_DEVANT_AU_DEVELOPPE,
+  brasSousLHorizon: 50,
+  flexionALaFin: 5,
+  brasDevantLaVerticaleALaFin: 7,
+  poignet: POIGNET_SOUS_LA_CHARGE,
+};
+
+// WHY: coude plié de 15°, un bras à la verticale mettrait l'haltère devant la cuisse. L'athlète debout a le
+// coude un peu derrière lui : la charge pend alors à l'aplomb de l'épaule, le long du corps.
+export const ELEVATION_AUX_HALTERES: ReleveDeLElevation = {
+  coude: COUDE_A_PEINE_PLIE,
+  brasEnAvantAuDepart: -8,
+  brasDevantALaFin: DEVANT_LA_LIGNE_DES_EPAULES,
+  charge: 'halteres',
+};
+
+// WHY: dossier à 15°, un bras le long du buste et un avant-bras horizontal font un angle de 75°, pas de 90.
+// Les trois relevés tiennent ensemble à cinq degrés près : c'est le partage retenu.
+export const ELEVATION_A_LA_MACHINE: ReleveDeLElevation = {
+  coude: 85.5,
+  brasEnAvantAuDepart: 9,
+  brasDevantALaFin: DEVANT_LA_LIGNE_DES_EPAULES,
+  charge: 'coussins',
+};
+
+export const OISEAU_A_LA_POULIE: ReleveDeLOiseau = {
+  coude: COUDE_A_PEINE_PLIE,
+  mainsAuDepart: 'jointes',
+  brasDevantALaFin: 0,
+  avanceeDesEpaules: EPAULES_ETIREES,
+  reculDesEpaules: OMOPLATES_DU_TIRAGE,
+};
+
+export const OISEAU_A_LA_MACHINE: ReleveDeLOiseau = {
+  ...OISEAU_A_LA_POULIE,
+  mainsAuDepart: 'paralleles',
+  brasDevantALaFin: -5,
+};
+
 export const RELEVE_DU_COUCHE: Releve = {
   lectures: {
     hautDuDos: toutDuLong([21, 24]),
@@ -709,4 +772,106 @@ export const RELEVES_DES_TIRAGES = {
       FENWICK,
     ],
   ),
+} satisfies Record<string, Releve>;
+
+const LIFE_FITNESS = 'https://www.lifefitness.com/en-us/catalog/strength-training/';
+const PUREGYM_EPAULES = 'https://www.puregym.com/exercises/arms-and-shoulders/';
+const CORATELLA_ELEVATIONS = 'https://doi.org/10.3390/ijerph17176015';
+const CAMPOS = 'https://doi.org/10.2478/hukin-2020-0033';
+const LARSEN = 'https://doi.org/10.3389/fphys.2025.1611468';
+const LIU = 'https://doi.org/10.7717/peerj.17839';
+
+const fixe = (angle: number): Plage => [angle, angle];
+const DANS_L_AXE_DU_DOSSIER = 15;
+const A_L_HORIZONTALE = fixe(0);
+const DROIT_DEVANT_SOI = fixe(0);
+
+export const RELEVES_DES_EPAULES = {
+  developpeAssisMachine: {
+    lectures: {
+      devantLesEpaules: toutDuLong(fixe(DEVELOPPE_ASSIS.coudesDevant)),
+      avantBrasDeProfil: { depart: fixe(0) },
+      avantBrasDeFace: { depart: fixe(0) },
+      flexionDuCoude: { fin: fixe(DEVELOPPE_ASSIS.flexionALaFin) },
+      regard: toutDuLong(fixe(DANS_L_AXE_DU_DOSSIER)),
+    },
+    sources: [
+      `${ACE}186/seated-shoulder-press/`,
+      `${PUREGYM_EPAULES}shoulder-press/shoulder-press-machine/`,
+      `${EXRX}DeltoidAnterior/LVShoulderPress`,
+      `${STRENGTHLOG}machine-shoulder-press/`,
+      `${FITNESSVOLT}shoulder-press-machine-guide/`,
+      `${HAMMER}iso-lateral-shoulder-press`,
+      CAMPOS,
+      'https://doi.org/10.1080/14763141.2025.2590028',
+      'https://doi.org/10.2165/00007256-200939080-00004',
+    ],
+  },
+  elevationLaterale: {
+    lectures: {
+      ligneDuBuste: toutDuLong(fixe(-5)),
+      flexionDuCoude: toutDuLong(fixe(COUDE_A_PEINE_PLIE)),
+      hauteurDuBras: { fin: A_L_HORIZONTALE },
+      devantLesEpaules: { fin: fixe(DEVANT_LA_LIGNE_DES_EPAULES) },
+      regard: toutDuLong(DROIT_DEVANT_SOI),
+    },
+    sources: [
+      CORATELLA_ELEVATIONS,
+      LARSEN,
+      'https://doi.org/10.1519/JSC.0000000000000250',
+      `${EXRX}DeltoidLateral/DBLateralRaise`,
+      `${PUREGYM_EPAULES}lateral-raises/dumbbell-lateral-raise/`,
+      `${STRENGTHLOG}dumbbell-lateral-raise/`,
+      `${FITNESSVOLT}24069/dumbbell-lateral-raise/`,
+    ],
+  },
+  elevationLateraleMachine: {
+    lectures: {
+      flexionDuCoude: toutDuLong(fixe(90)),
+      avantBrasSurLHorizon: { depart: A_L_HORIZONTALE, fin: A_L_HORIZONTALE },
+      hauteurDuBras: { fin: A_L_HORIZONTALE },
+      devantLesEpaules: { fin: fixe(DEVANT_LA_LIGNE_DES_EPAULES) },
+      regard: toutDuLong(DROIT_DEVANT_SOI),
+    },
+    sources: [
+      CORATELLA_ELEVATIONS,
+      `${EXRX}DeltoidLateral/LVLateralRaise`,
+      `${STRENGTHLOG}machine-lateral-raise/`,
+      `${FITNESSVOLT}machine-lateral-raise-exercise-guide/`,
+      `${HAMMER}lateral-raise`,
+      `${LIFE_FITNESS}selectorized/insignia-series-lateral-raise`,
+    ],
+  },
+  oiseauPoulie: {
+    lectures: {
+      ligneDuBuste: toutDuLong(fixe(0)),
+      flexionDuCoude: toutDuLong(fixe(COUDE_A_PEINE_PLIE)),
+      hauteurDuBras: toutDuLong(A_L_HORIZONTALE),
+      devantLesEpaules: { depart: [90, 95], fin: fixe(OISEAU_A_LA_POULIE.brasDevantALaFin) },
+      regard: toutDuLong(DROIT_DEVANT_SOI),
+    },
+    sources: [
+      LIU,
+      `${EXRX}DeltoidPosterior/CBStandingReverseFly`,
+      `${FITNESSVOLT}cable-rear-delt-fly/`,
+      `${PUREGYM_EPAULES}rear-delt-exercises/cable-rear-delt-flyes/`,
+    ],
+  },
+  oiseauMachine: {
+    lectures: {
+      flexionDuCoude: toutDuLong(fixe(COUDE_A_PEINE_PLIE)),
+      hauteurDuBras: toutDuLong(A_L_HORIZONTALE),
+      devantLesEpaules: { fin: fixe(OISEAU_A_LA_MACHINE.brasDevantALaFin) },
+      regard: toutDuLong(DROIT_DEVANT_SOI),
+    },
+    sources: [
+      LIU,
+      'https://doi.org/10.1519/JSC.0b013e318281e1e9',
+      `${EXRX}DeltoidPosterior/LVRearLateralRaise`,
+      'https://barbend.com/reverse-pec-deck/',
+      `${STRENGTHLOG}reverse-machine-fly/`,
+      `${FITNESSVOLT}reverse-pec-deck-alternatives/`,
+      `${LIFE_FITNESS}selectorized/insignia-series-pectoral-fly-rear-deltoid`,
+    ],
+  },
 } satisfies Record<string, Releve>;

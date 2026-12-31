@@ -76,6 +76,15 @@ export const LIRE: Record<Lecture, Lecteur> = {
     const os = leBras(image);
     return enDegres(Math.atan2(Math.abs(os.x), -os.dot(axeDuBuste(image))));
   },
+  hauteurDuBras: (image) => enDegres(Math.asin(leBras(image).y)),
+  devantLesEpaules: (image) => {
+    const { x, z } = leBras(image);
+    return enDegres(Math.atan2(z, x));
+  },
+  avantBrasSurLHorizon: (image) => {
+    const os = image.posee.mains.G.poignet.clone().sub(lieuDeLOs(image, 'avantHautG'));
+    return enDegres(Math.asin(os.y / os.length()));
+  },
   regard: ({ posee }) =>
     enDegres(Math.asin(new Vector3(0, 0, 1).applyQuaternion(posee.os.get('tete')!.rotation).y)),
   ligneDuBuste: (image) => {

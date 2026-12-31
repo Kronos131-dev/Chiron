@@ -23,6 +23,8 @@ import {
   HAUTEUR_DE_L_ATTACHE,
   HAUTEUR_DU_TRIANGLE,
   RAYON_DE_LA_POIGNEE,
+  RAYON_DU_COUSSIN,
+  coussinDuCoude,
 } from './accessoires';
 import { Appui, estUnAppui, RAYON_DE_LA_BARRE, RAYON_DE_LA_BARRE_FIXE } from './contours';
 import { HAUTEUR_DE_LA_SELLERIE } from './coussin';
@@ -66,8 +68,8 @@ const RAYONS_DE_ROUE = 7;
 const DEMI_POIGNEE_DE_CORDE = 0.075;
 const ONDES_SUR_LA_CORDE = 9.5;
 const BASSIN_DE_NAGE = [1.9, 3];
-const RAYON_DU_COUSSIN = 0.036;
-const HORS_DU_COUDE = 0.112;
+const HORS_DU_COUDE = 0.092;
+const CABLES_CROISES = -0.15;
 const BRIN_DE_CORDE = 0.31;
 const DEBORD_DE_LA_BARRE = 0.1;
 const DERRIERE_LA_POULIE = 0.09;
@@ -975,8 +977,12 @@ export class Agres {
 
   // WHY: sur une vraie machine, le bras tourne à côté du corps et seule la poignée rentre vers la main.
   // Un bras tiré droit du pivot à la main passerait au travers de l'avant-bras.
-  private articulerDeCote([x, y, z]: Triplet, { forme, colonne }: Leviers, auRepos: Bras): void {
-    if (forme === 'laterale') this.articulerAuxCoudes([x, y, z]);
+  private articulerDeCote(
+    [x, y, z]: Triplet,
+    { forme, colonne, horsDuCoude }: Leviers,
+    auRepos: Bras,
+  ): void {
+    if (forme === 'laterale') this.articulerAuxCoudes([x, y, z], horsDuCoude);
     else this.articulerJusquAuxMains([x, y, z], forme, colonne === undefined, auRepos);
     if (colonne === undefined) return;
     this.tige(0.024, this.matieres.fonte)(new Vector3(-x, y, z), new Vector3(x, y, z));
@@ -1026,9 +1032,9 @@ export class Agres {
     }
   }
 
-  // WHY: à la machine à élévations, la charge appuie sur l'extérieur du bras, près du coude. Le levier
-  // tourne derrière l'épaule et passe au large ; la main tient une poignée mais ne porte rien.
-  private articulerAuxCoudes([x, y, z]: Triplet): void {
+  // WHY: à la machine à élévations, la charge appuie sur l'extérieur du bras, au coude. Le levier tourne
+  // derrière l'épaule et passe au large ; la main tient une poignée mais ne porte rien.
+  private articulerAuxCoudes([x, y, z]: Triplet, horsDuCoude = HORS_DU_COUDE): void {
     for (const cote of COTES) {
       const signe = cote === 'G' ? 1 : -1;
       const pivot = new Vector3(x * signe, y, z);
@@ -1037,18 +1043,14 @@ export class Agres {
       const coussin = this.tige(RAYON_DU_COUSSIN, this.matieres.cuir);
       const renvoi = this.tige(0.012, this.matieres.fonte);
       const poignee = this.tige(0.0165, this.matieres.acier);
-      this.suivis.push(({ mains, os }) => {
-        const coude = os.get(`avantHaut${cote}`)!.position;
-        const { x: dx, y: dy } = coude.clone().sub(os.get(`brasHaut${cote}`)!.position);
-        const dehors = new Vector3(-dy * signe, dx * signe, 0).normalize();
-        const lieu = coude.clone().addScaledVector(dehors, HORS_DU_COUDE);
-        const auPivot = lieu.clone().setZ(z);
-        const { prise, axe: pouce } = mains[cote];
-        const devant = lieu.clone().setZ(prise.z);
+      this.suivis.push((corps) => {
+        const { de, a } = coussinDuCoude(corps, cote, horsDuCoude);
+        const { prise, axe: pouce } = corps.mains[cote];
+        const auPivot = de.clone().setZ(z);
         levier(pivot, auPivot);
-        axe(auPivot, devant);
-        coussin(lieu.clone().setZ(coude.z - 0.03), lieu.clone().setZ(coude.z + 0.15));
-        renvoi(devant, prise);
+        axe(auPivot, de);
+        coussin(de, a);
+        renvoi(a, prise);
         poignee(
           prise.clone().addScaledVector(pouce, -DEMI_POIGNEE),
           prise.clone().addScaledVector(pouce, DEMI_POIGNEE),
@@ -1188,6 +1190,7 @@ export class Agres {
         ? [0.13, 0.03, 0]
         : (geste.ancre ?? [0, 2.1, 0.8]);
     const unique = geste.ancreUnique ?? false;
+    const separees = Math.abs(x) > 0.3 || (!unique && x < CABLES_CROISES);
     const elastique = charge === 'elastique';
     const parCable = charge === 'poulie';
     const matiere = elastique
@@ -1205,12 +1208,12 @@ export class Agres {
     socle.position.set(0, y, z);
     socle.visible = y > 0.05;
     if (unique) socle.position.x = x;
-    else if (Math.abs(x) > 0.3) {
+    else if (separees) {
       const second = this.piece(new BoxGeometry(0.1, 0.13, 0.1), this.matieres.fonte);
       socle.position.x = x;
       second.position.set(-x, y, z);
     }
-    const colonnes = unique ? [x] : Math.abs(x) > 0.3 ? [x, -x] : [0];
+    const colonnes = unique ? [x] : separees ? [x, -x] : [0];
     if (charge === 'poulie' && !geste.sansColonne) {
       for (const colonne of colonnes) {
         this.dresserLaColonne(new Vector3(colonne, y, z), geste.potence);
@@ -1221,7 +1224,7 @@ export class Agres {
     this.suivis.push(({ mains }) => {
       const ensemble =
         !elastique &&
-        Math.abs(x) <= 0.3 &&
+        !separees &&
         Math.abs(mains.G.axe.x) > 0.7 &&
         !COTES.some((cote) => !mains[cote].tient);
       COTES.forEach((cote, rang) => {

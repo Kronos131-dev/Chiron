@@ -10,7 +10,14 @@ import {
   selon,
   surLeThorax,
 } from './appuis';
-import { PETITS_DISQUES, dessiner } from './bancs';
+import { PETITS_DISQUES, dessiner, installer } from './bancs';
+import {
+  ADOSSE_A_QUINZE,
+  ADOSSE_JUSQU_AUX_EPAULES,
+  selonLElevationAssise,
+  selonLOiseauAssis,
+  selonLOiseauDebout,
+} from './leves';
 import {
   Arc,
   BRAS_AU_ZENITH,
@@ -41,6 +48,8 @@ import {
   lateralement,
   surParalleles,
 } from './poussee';
+import { ELEVATION_A_LA_MACHINE, OISEAU_A_LA_MACHINE, OISEAU_A_LA_POULIE } from './releves';
+import { ASSIS_D_APLOMB } from './tirants';
 
 export const FACE_A_FACE = {
   plan: 32,
@@ -244,6 +253,11 @@ const FRONT_SUR_LE_BANC: Decor[] = [
   { type: 'banc', de: [0, 0.98, 0.62], a: [0, 0.98, 1.05], largeur: 0.32 },
 ];
 
+const AXE_DE_L_ELEVATION: Triplet = [0.22, 1.05, -0.4];
+const COLONNE_DE_L_ELEVATION = -0.6;
+const AXE_DE_L_OISEAU: Triplet = [0.3, 1.9, 0.1];
+const POITRINE_AU_COUSSIN = -2;
+
 export const EPAULES = differer({
   developpeArnold: () => ({
     porte: 'mains',
@@ -274,15 +288,21 @@ export const EPAULES = differer({
   elevationLateraleMachine: () => ({
     porte: 'mains',
     azimut: 24,
-    pivot: [0.22, 1.05, -0.36],
-    leviers: { forme: 'laterale', colonne: -0.55 },
-    decor: dessiner(ASSISE_DROITE),
-    cles: lateralement(ASSIS_ADOSSE, (part) => {
+    pivot: AXE_DE_L_ELEVATION,
+    leviers: { forme: 'laterale', colonne: COLONNE_DE_L_ELEVATION },
+    decor: dessiner(ADOSSE_JUSQU_AUX_EPAULES),
+    pourLaStatue: selonLElevationAssise(
+      ELEVATION_A_LA_MACHINE,
+      AXE_DE_L_ELEVATION,
+      COLONNE_DE_L_ELEVATION,
+      { ...LEVER, enHaut: 0.5 },
+    ),
+    cles: lateralement(installer(ADOSSE_A_QUINZE, { pont: 8, omoplates: 4 }), (part) => {
       const elevation = melanger(12, 88, part);
       const angle = elevation / EN_DEGRES;
       return {
         elevation,
-        plan: 82,
+        plan: 70,
         flexion: 88,
         pli: [0, 0.12, 1],
         prise: [-Math.sin(angle), Math.cos(angle), 0],
@@ -357,7 +377,8 @@ export const EPAULES = differer({
   oiseauPoulie: () => ({
     porte: 'jointes',
     azimut: 24,
-    ancre: [-1.1, 1.62, 0.5],
+    ancre: [-0.2, 1.43, 1.15],
+    pourLaStatue: selonLOiseauDebout(OISEAU_A_LA_POULIE, OUVRIR),
     cles: repeter(
       (part) => ({
         ...DEBOUT_GAINE,
@@ -376,8 +397,15 @@ export const EPAULES = differer({
   oiseauMachine: () => ({
     porte: 'mains',
     azimut: 140,
-    pivot: [0.3, 1.9, 0.1],
+    pivot: AXE_DE_L_OISEAU,
     leviers: { forme: 'potence', colonne: 0.75 },
+    pourLaStatue: selonLOiseauAssis(
+      OISEAU_A_LA_MACHINE,
+      POITRINE_AU_COUSSIN,
+      ASSIS_D_APLOMB,
+      AXE_DE_L_OISEAU,
+      OUVRIR,
+    ),
     decor: [
       TABOURET,
       { type: 'banc', de: [0, 0.78, 0.24], a: [0, 1.12, 0.24], dossier: true, contre: 'poitrine' },

@@ -4,7 +4,9 @@ import type { AuFilDuGeste } from './developper';
 import { type Endroit, niveauDe } from './developper-la-barre';
 import type { Bloc } from './peau-d-appui';
 import type { Installer } from './installer';
+import { aEgaleDistance, surLArc } from './leviers';
 import type { CorpsPose, Pose, Squelette, Triplet } from './pose';
+import { coudeDe, enArriere, epauleDe, horsDe, ligneDuBuste, pliDuCoude } from './reperes';
 import { TASSEMENT } from './sellerie';
 import { type Tronc, chercher, enPose, serrerLesOmoplates } from './sur-le-banc';
 
@@ -77,28 +79,6 @@ const DEVANT = new Vector3(0, 0, 1);
 const VERS_LE_SOL = new Vector3(0, -1, 0);
 const DU_NOMBRIL_AUX_CLAVICULES: DuDebutALaFin = [0, 1];
 
-const ligneDuBuste = ({ os }: CorpsPose): Vector3 =>
-  os.get('cou')!.position.clone().sub(os.get('bassin')!.position).normalize();
-
-const enArriere = (posee: CorpsPose): number => {
-  const { y, z } = ligneDuBuste(posee);
-  return MathUtils.radToDeg(Math.atan2(-z, y));
-};
-
-const epauleDe = ({ os }: CorpsPose) => os.get('brasHautG')!.position;
-const coudeDe = ({ os }: CorpsPose) => os.get('avantHautG')!.position;
-
-const horsDe = (vecteur: Vector3, axe: Vector3) =>
-  vecteur.clone().addScaledVector(axe, -vecteur.dot(axe));
-
-const pliDuCoude = (posee: CorpsPose): number =>
-  MathUtils.radToDeg(
-    coudeDe(posee)
-      .clone()
-      .sub(epauleDe(posee))
-      .angleTo(posee.mains.G.poignet.clone().sub(coudeDe(posee))),
-  );
-
 const ouverture = (posee: CorpsPose): number => {
   const bras = coudeDe(posee).clone().sub(epauleDe(posee));
   return MathUtils.radToDeg(Math.atan2(bras.x, -bras.dot(ligneDuBuste(posee))));
@@ -125,24 +105,6 @@ export function jourEntre(
   }
   return jour;
 }
-
-// WHY: la machine se règle à la taille de chacun. Le levier garde sa longueur du début à la fin de la
-// répétition : son axe est donc à égale distance des deux mains, au plus près de l'endroit dessiné.
-function aEgaleDistance(centre: Vector3, depart: Vector3, fin: Vector3): Vector3 {
-  const corde = fin.clone().sub(depart).setX(0).normalize();
-  const milieu = depart.clone().add(fin).divideScalar(2);
-  return centre.clone().addScaledVector(corde, milieu.sub(centre).dot(corde));
-}
-
-const surLArc = (centre: Vector3, depart: Vector3, fin: Vector3, part: number): Vector3 => {
-  const [a, b] = [depart, fin].map((lieu) => lieu.clone().sub(centre).setX(0));
-  const angle = a.angleTo(b) * Math.sign(a.clone().cross(b).x || 1);
-  const x = MathUtils.lerp(depart.x, fin.x, part);
-  return a
-    .applyAxisAngle(DE_COTE, angle * part)
-    .add(centre)
-    .setX(x);
-};
 
 function auMoindreCout(cout: (essai: number) => number, bas: number, haut: number): number {
   let [retenu, pas] = [bas, (haut - bas) / 12];

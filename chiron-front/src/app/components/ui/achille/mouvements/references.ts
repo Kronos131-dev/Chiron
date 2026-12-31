@@ -1,6 +1,7 @@
 import { NomDeGeste } from '.';
 import {
   RELEVES_DES_DEVELOPPES as DEVELOPPES,
+  RELEVES_DES_EPAULES as EPAULES,
   RELEVES_DES_TIRAGES as TIRAGES,
   RELEVE_DE_LA_TRACTION,
   RELEVE_DU_COUCHE,
@@ -27,14 +28,12 @@ const MADSEN = 'https://pubmed.ncbi.nlm.nih.gov/6493018/';
 const DUFFEY = 'https://doi.org/10.1519/R-19885.1';
 const MAUSEHUND = 'https://doi.org/10.1519/JSC.0000000000004191';
 const SILVER = 'https://doi.org/10.1519/JSC.0b013e3181918949';
-const CORATELLA_ELEVATIONS = 'https://doi.org/10.3390/ijerph17176015';
 const DONKERS = 'https://doi.org/10.1016/0021-9290(93)90026-b';
 const MCKENZIE = 'https://doi.org/10.3390/ijerph192013211';
 const MAEO_TRICEPS = 'https://doi.org/10.1080/17461391.2022.2100279';
 const MAEO_ISCHIOS = 'https://doi.org/10.1249/MSS.0000000000002523';
 const PRINOLD = 'https://doi.org/10.1016/j.jsams.2015.08.002';
 const POULY = 'https://doi.org/10.1080/14763141.2026.2743113';
-const SCHOENFELD_OISEAU = 'https://doi.org/10.1519/JSC.0b013e318281e1e9';
 const SCHOENFELD_SQUAT = 'https://doi.org/10.1519/JSC.0b013e3181bac2d7';
 const ZABALETA = 'https://doi.org/10.5114/jhk/163561';
 const ESCAMILLA_PRESSE = 'https://doi.org/10.1097/00005768-200109000-00020';
@@ -60,14 +59,11 @@ const REP_TRICEPS =
   'https://repfitness.com/blogs/training/cable-tricep-overhead-extensions-mastering-form-benefits-and-variations';
 const REP_LEG_CURL = 'https://repfitness.com/blogs/training/seated-leg-curls';
 const REP_CRUNCH = 'https://repfitness.com/blogs/training/cable-crunches';
-const ACE_EPAULES =
-  'https://www.acefitness.org/resources/everyone/exercise-library/187/seated-machine-close-grip-shoulder-press/';
 const NASM_LEG_CURL = 'https://www.nasm.org/resource-center/exercise-library/seated-leg-curl';
 const GYMSHARK_HACK = 'https://www.gymshark.com/blog/article/the-ultimate-guide-to-hack-squats';
 const EXRX_ABDUCTEURS = 'https://exrx.net/WeightExercises/HipAbductor/LVSeatedHipAbduction';
 const PUREGYM_ADDUCTEURS =
   'https://www.puregym.com/exercises/legs/inner-outer-thigh/seated-hip-adduction/';
-const BARBEND_OISEAU = 'https://barbend.com/reverse-pec-deck/';
 const CONCEPT2_RAMEUR = 'https://www.concept2.com/technique';
 const CONCEPT2_SKI = 'https://www.concept2.com/training/skierg-technique';
 const CROSSFIT_CINDY = 'https://www.crossfit.com/cindy';
@@ -259,56 +255,62 @@ export const REFERENCES = {
   },
   developpeAssisMachine: {
     exercices: ['Machine Shoulder (Military) Press', 'Leverage Shoulder Press'],
-    depart: 'Assis, dos plaqué, poignées à hauteur des oreilles.',
-    trajet: 'Poussée verticale jusqu’aux bras tendus au-dessus de la tête.',
-    prise: 'Pronation, coudes sous les poignets.',
-    erreur: 'Creuser le bas du dos pour finir la poussée.',
+    depart: 'Assis, dos et tête contre le dossier, poignées juste au-dessus des épaules.',
+    trajet: 'Poussée vers le haut jusqu’aux bras tendus, coudes un peu devant les épaules.',
+    prise: 'Pronation, un peu plus large que les épaules, coudes sous les poignées.',
+    erreur: 'Écarter les coudes en montant, ou creuser le bas du dos pour finir.',
     immobile: TOUT_SAUF_LES_EPAULES,
-    amplitude: { coude: [5, 138], bras: [34, 161] },
-    sources: [ACE_EPAULES],
-    choix: SANS_CHIFFRE + 'poignées au niveau des épaules.',
+    amplitude: { coude: [5, 140], bras: [34, 140] },
+    sources: EPAULES.developpeAssisMachine.sources,
+    choix: 'Bras tendus en haut, avec 5° gardés dans le coude. Dossier à 15°.',
+    releve: EPAULES.developpeAssisMachine,
   },
   elevationLaterale: {
     exercices: ['Side Lateral Raise'],
-    depart: 'Debout, buste à peine penché, haltères le long des cuisses.',
-    trajet: 'Les bras montent de côté jusqu’à l’horizontale.',
-    prise: 'Neutre : le deltoïde moyen y travaille plus qu’en rotation externe.',
-    erreur: 'Prendre de l’élan avec le buste ou hausser les épaules.',
+    depart: 'Debout, buste à peine penché, haltères le long du corps.',
+    trajet: 'Les bras montent de côté, un peu devant les épaules, jusqu’à l’horizontale.',
+    prise: 'Paume vers le sol en haut, haltère horizontal.',
+    erreur: 'Prendre de l’élan avec le buste, hausser les épaules ou monter plus haut.',
     immobile: ['bassin', 'tete', 'pied'],
-    amplitude: { coude: [15, 15], bras: [13, 91] },
-    sources: [CORATELLA_ELEVATIONS],
+    amplitude: { coude: [15, 15], bras: [8, 94] },
+    sources: EPAULES.elevationLaterale.sources,
+    choix: 'Les études lèvent pile sur le côté ; 20° devant ménage l’épaule.',
+    releve: EPAULES.elevationLaterale,
   },
   elevationLateraleMachine: {
     exercices: ['Machine Lateral Raise'],
-    depart: 'Assis, coudes pliés contre les coussins.',
+    depart: 'Assis, dos au dossier, coudes le long du buste contre les coussins.',
     trajet: 'Les coudes poussent les coussins jusqu’à la hauteur des épaules.',
     prise: 'Mains relâchées sur les poignées.',
     erreur: 'Tirer avec les mains au lieu de pousser avec les coudes.',
     immobile: TOUT_SAUF_LES_EPAULES,
-    amplitude: { coude: [88, 88], bras: [16, 86] },
-    sources: [CORATELLA_ELEVATIONS],
-    choix: 'Le coude à angle droit suit les machines à coussins, les plus courantes.',
+    amplitude: { coude: [85, 85], bras: [10, 84] },
+    sources: EPAULES.elevationLateraleMachine.sources,
+    choix: 'Coude proche de l’angle droit, avant-bras à l’horizontale. Dossier à 15°.',
+    releve: EPAULES.elevationLateraleMachine,
   },
   oiseauPoulie: {
     exercices: ['Cable Rear Delt Fly'],
-    depart: 'Debout entre deux poulies, câbles croisés, bras devant soi.',
-    trajet: 'Les bras s’ouvrent à l’horizontale, coude presque tendu.',
-    prise: 'Neutre.',
+    depart: 'Debout, un pied devant, câbles croisés, mains presque jointes devant soi.',
+    trajet: 'Les bras s’ouvrent à l’horizontale, puis les omoplates se serrent.',
+    prise: 'Pouces vers le haut.',
     erreur: 'Tirer avec les coudes, comme un rowing.',
     immobile: ['bassin', 'tete', 'pied'],
-    amplitude: { coude: [12, 12], bras: [84, 88] },
-    sources: [SCHOENFELD_OISEAU],
-    choix: 'L’ouverture finale est un choix : bras dans le plan des épaules.',
+    amplitude: { coude: [15, 15], bras: [89, 90] },
+    sources: EPAULES.oiseauPoulie.sources,
+    choix: 'Poulies rapprochées, à hauteur d’épaules. Fin : bras dans la ligne des épaules.',
+    releve: EPAULES.oiseauPoulie,
   },
   oiseauMachine: {
     exercices: ['Reverse Machine Flyes'],
     depart: 'Assis face au dossier, poitrine contre le coussin, bras à hauteur d’épaules.',
-    trajet: 'Les bras s’ouvrent à l’horizontale jusqu’au plan du dos.',
+    trajet: 'Les bras s’ouvrent à l’horizontale, les coudes finissent juste derrière le dos.',
     prise: 'Neutre : le deltoïde postérieur y travaille plus qu’en pronation.',
     erreur: 'Décoller la poitrine du coussin pour prendre de l’élan.',
     immobile: TOUT_SAUF_LES_EPAULES,
-    amplitude: { coude: [14, 14], bras: [87, 90] },
-    sources: [SCHOENFELD_OISEAU, BARBEND_OISEAU],
+    amplitude: { coude: [15, 15], bras: [90, 91] },
+    sources: EPAULES.oiseauMachine.sources,
+    releve: EPAULES.oiseauMachine,
   },
   traction: {
     exercices: ['Pullups'],
