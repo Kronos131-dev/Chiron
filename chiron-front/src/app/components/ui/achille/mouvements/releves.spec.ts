@@ -6,7 +6,8 @@ import { centreDeMasse } from '../a-la-barre';
 import { RAYON_DE_LA_BARRE, RAYON_DE_LA_BARRE_FIXE } from '../contours';
 import { decoder } from '../corps';
 import type { Banc } from '../sellerie';
-import { planDe, toucher } from '../sellerie';
+import { DEMI_EPAISSEUR, planDe, toucher } from '../sellerie';
+import { creuxDeLaNuque } from '../sur-le-banc';
 import { BancDeMesure, Image, enDegres, etendue, flexionDuCoude, flexionDuGenou } from '../mesures';
 import type { Bloc } from '../peau-d-appui';
 import type { Cote } from '../pose';
@@ -38,6 +39,11 @@ const os = ({ posee }: Image, nom: string) => posee.os.get(nom)!.position;
 const barre = ({ posee: { mains } }: Image) =>
   mains.G.prise.clone().add(mains.D.prise).multiplyScalar(0.5);
 const pente = (de: Vector3, a: Vector3) => enDegres(Math.atan2(a.y - de.y, a.z - de.z));
+
+const versLeHaut = ({ posee }: Image) => {
+  const regard = new Vector3(0, 0, 1).applyQuaternion(posee.os.get('tete')!.rotation);
+  return enDegres(Math.asin(regard.y));
+};
 
 const laPlusProche = (images: Image[], ecart: (image: Image) => number) =>
   images.reduce((retenue, image) =>
@@ -182,6 +188,20 @@ describe.each(STATUES)('$statue suit ses relevés', ({ banc }) => {
       }
     });
 
+    it('rentre le menton pour ancrer la nuque dans le banc, le regard au plafond', () => {
+      expect(creuxDeLaNuque(squelette, enBas.posee, plan)).toBeLessThan(CENTIMETRE);
+      expect(versLeHaut(enBas)).toBeGreaterThan(90 - 25);
+    });
+
+    it('garde les deux épaules basses, plaquées au banc', () => {
+      const dessus = plan.origine.y + DEMI_EPAISSEUR;
+      for (const sens of [1, -1]) {
+        const omoplate = peauDe(enBas, 'haut').filter(({ auRepos: { x } }) => x * sens > 0.1);
+        expect(Math.min(...omoplate.map(({ lieu }) => lieu.y - dessus))).toBeLessThan(0);
+      }
+      expect(enBas.brute.haussement).toBeLessThan(0);
+    });
+
     it('garde au cou sa longueur naturelle', () => {
       const auRepos = squelette.auRepos('tete').distanceTo(squelette.auRepos('cou'));
       expect(os(enBas, 'tete').distanceTo(os(enBas, 'cou'))).toBeCloseTo(auRepos, 2);
@@ -234,13 +254,23 @@ describe.each(STATUES)('$statue suit ses relevés', ({ banc }) => {
       }
     });
 
-    it('monte le menton au-dessus de la barre', () => {
-      const { position, rotation } = enHaut.posee.os.get('tete')!;
-      const basDuMenton = new Vector3(0, ...menton)
+    const basDuMenton = ({ posee }: Image) => {
+      const { position, rotation } = posee.os.get('tete')!;
+      return new Vector3(0, ...menton)
         .sub(squelette.pivot('tete'))
         .applyQuaternion(rotation)
         .add(position);
-      expect(basDuMenton.y).toBeGreaterThan(hauteur + RAYON_DE_LA_BARRE_FIXE);
+    };
+
+    it('monte le menton au-dessus de la barre', () => {
+      expect(basDuMenton(enHaut).y).toBeGreaterThan(hauteur + RAYON_DE_LA_BARRE_FIXE);
+    });
+
+    it('envoie la tête en arrière, puis jette le menton par-dessus la barre', () => {
+      const auPassage = laPlusProche(montee, (image) => basDuMenton(image).y - hauteur);
+      expect(versLeHaut(auPassage)).toBeGreaterThan(versLeHaut(enBas) + 15);
+      expect(basDuMenton(enHaut).z).toBeGreaterThan(basDuMenton(auPassage).z + CENTIMETRE);
+      expect(z - basDuMenton(enHaut).z).toBeLessThan(6 * CENTIMETRE);
     });
 
     it('passe la barre devant le visage et la poitrine sans la traverser', () => {

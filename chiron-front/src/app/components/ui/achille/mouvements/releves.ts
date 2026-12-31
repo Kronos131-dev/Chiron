@@ -51,7 +51,8 @@ export const TRACTION_EN_PRONATION: ReleveDeLaTraction = {
   omoplateVersLAvant: [49, 45, 43, 41, 39.5, 37.5, 35, 32, 29, 26],
   buste: [15, 24],
   bassin: [5, 12],
-  regardVersLeHaut: [0, 13],
+  regardVersLeHaut: [0, 25],
+  couVersLAvantEnHaut: 15,
   priseEnCarrures: 1.1,
   flexionSuspendu: 6,
 };

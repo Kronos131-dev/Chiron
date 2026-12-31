@@ -307,7 +307,10 @@ export function decoderLeFichier(fichier: ArrayBuffer): CorpsDecode {
     peauDAppui: releverLaPeauDAppui(
       { position, os: osDesDeuxCotes, poids, matiere, region },
       enTete.os,
-      contours ? [contours.jalons.nombril, contours.jalons.hautDesPectoraux] : [0, 0],
+      {
+        poitrine: contours ? [contours.jalons.nombril, contours.jalons.hautDesPectoraux] : [0, 0],
+        nuque: [enTete.reperes['cou'][1], enTete.reperes['tete'][1]],
+      },
     ),
     chair: {
       ...enTete.chair,

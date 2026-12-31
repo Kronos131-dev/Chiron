@@ -12,6 +12,7 @@ export interface ReleveDeLaTraction {
   buste: [enBas: number, enHaut: number];
   bassin: [enBas: number, enHaut: number];
   regardVersLeHaut: [enBas: number, enHaut: number];
+  couVersLAvantEnHaut: number;
   priseEnCarrures: number;
   flexionSuspendu: number;
 }
@@ -34,6 +35,10 @@ const DE_L_OMOPLATE_A_L_EPAULE = 2 / 3;
 const FERMETURE_AU_PLUS = 0.12;
 const MOLLETS_TASSES = 0.002;
 const POINTE_VERS_LE_BAS = 0.15;
+// WHY: en dixièmes de montée. La tête part en arrière pour laisser passer la barre devant le visage, et ce
+// n'est qu'une fois la barre franchie que le cou avance et jette le menton par-dessus elle.
+const TETE_ENVOYEE: [depuis: number, jusque: number] = [2, 8];
+const MENTON_JETE: [depuis: number, jusque: number] = [4, 9];
 
 // WHY: parts de la masse du corps, segment par segment (de Leva 1996). Un corps suspendu sans élan a son
 // centre de masse à l'aplomb de la barre : c'est ce qui place le buste derrière elle, et pas un réglage.
@@ -107,6 +112,7 @@ function serrerLesJambes(squelette: Squelette): number {
 }
 
 interface Carrure {
+  couAuRepos: number;
   souplesse: number;
   fermeture: number;
 }
@@ -115,7 +121,7 @@ function pendre(
   releve: ReleveDeLaTraction,
   instant: number,
   elevation: number,
-  { souplesse, fermeture }: Carrure,
+  { couAuRepos, souplesse, fermeture }: Carrure,
 ): Suspendu {
   const { omoplateVersLeHaut, omoplateVersLAvant, elevation: elevations, buste } = releve;
   const lireLOmoplate = (courbe: number[]) =>
@@ -125,6 +131,9 @@ function pendre(
   const montee = Math.max(0, instant) / (elevations.length - 1);
   const enArriere = MathUtils.lerp(...releve.bassin, montee);
   const dos = (MathUtils.lerp(...buste, montee) - enArriere) / souplesse;
+  const envoyee = MathUtils.smoothstep(instant, ...TETE_ENVOYEE);
+  const tete = enArriere + dos - MathUtils.lerp(...releve.regardVersLeHaut, envoyee);
+  const avanceeDuCou = releve.couVersLAvantEnHaut - couAuRepos + enArriere + dos - tete / 2;
   return {
     bassin: [0, 0, 0],
     penche: -enArriere,
@@ -134,7 +143,8 @@ function pendre(
       (HAUSSEMENT_BRAS_AU_ZENITH * (versLeHaut - OMOPLATE_AU_REPOS.versLeHaut)) /
       (OMOPLATE_BRAS_AU_ZENITH - OMOPLATE_AU_REPOS.versLeHaut),
     omoplatesCalees: true,
-    tete: enArriere + dos - MathUtils.lerp(...releve.regardVersLeHaut, montee),
+    tete,
+    menton: Math.max(0, avanceeDuCou) * MathUtils.smoothstep(instant, ...MENTON_JETE),
     jambe: jambesDansLAxe(enArriere, fermeture),
   };
 }
@@ -181,15 +191,17 @@ export function seSuspendre(releve: ReleveDeLaTraction, barre: Barre, squelette:
     releve.priseEnCarrures * (squelette.auRepos('epaule', 'G').x + DE_L_ARTICULATION_A_L_ACROMION);
   const main: Triplet = [prise, barre.hauteur, barre.z];
   const enSuspension = (instant: number, elevation: number) =>
-    pendre(releve, instant, elevation, { souplesse, fermeture });
+    pendre(releve, instant, elevation, { couAuRepos, souplesse, fermeture });
   const fermeture = serrerLesJambes(squelette);
+  const [nuque, crane] = [squelette.auRepos('cou'), squelette.auRepos('tete')];
+  const couAuRepos = MathUtils.radToDeg(Math.atan2(crane.z - nuque.z, crane.y - nuque.y));
 
   // WHY: le buste se lit sur la ligne qui va du bassin à la nuque. Le dos se cambre par étages : un degré de
   // dos n'incline cette ligne que d'une part de degré, propre à chaque statue.
   const souplesse = (() => {
     const pencher = (dos: number) => {
       const { os } = squelette.poser({
-        ...pendre(releve, 0, releve.elevation[0], { souplesse: 1, fermeture }),
+        ...pendre(releve, 0, releve.elevation[0], { couAuRepos, souplesse: 1, fermeture }),
         penche: 0,
         dos: -dos,
         bras: { bras: [0, 1, 0], avant: [0, 1, 0] },

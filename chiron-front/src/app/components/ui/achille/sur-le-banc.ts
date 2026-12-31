@@ -1,7 +1,7 @@
 import { MathUtils, Vector3 } from 'three';
 import { RAYON_DE_LA_BARRE } from './contours';
 import type { Bras, CorpsPose, Jambe, Pose, Squelette, Triplet } from './pose';
-import { Plan, TASSEMENT, toucher } from './sellerie';
+import { DEMI_EPAISSEUR, Plan, TASSEMENT, toucher } from './sellerie';
 
 export interface ReleveDuBanc {
   inclinaisonDuHautDuDos: number;
@@ -20,8 +20,11 @@ export interface ReleveDuBanc {
 const COUCHE = -90;
 const DICHOTOMIE = 22;
 const REPRISES = 4;
-const NUQUE = { auMoins: -14, auPlus: 20 };
-const MENTON_RENTRE_AU_PLUS = 8;
+const COU_EN_ARRIERE_OU_EN_AVANT: [number, number] = [-45, 45];
+const MENTON_RENTRE_AU_PLUS = 20;
+const FINESSE_DE_LA_NUQUE = 9;
+const ETAGE_DE_LA_NUQUE = 0.025;
+const JOUR_SOUS_LA_NUQUE = 0.006;
 const PENTE_AU_PLUS = 50;
 const UN_DEGRE = 0.1;
 const DE_L_ARTICULATION_A_L_ACROMION = 0.022;
@@ -30,9 +33,14 @@ const MAIN_AU_PLUS = 0.12;
 const CHEVILLE = 0.0735;
 const PIED_VERS_L_EXTERIEUR = 10;
 
-function chercher(ecart: (essai: number) => number, bas: number, haut: number): number {
+function chercher(
+  ecart: (essai: number) => number,
+  bas: number,
+  haut: number,
+  finesse = DICHOTOMIE,
+): number {
   const croit = ecart(haut) > ecart(bas);
-  for (let reprise = 0; reprise < DICHOTOMIE; reprise++) {
+  for (let reprise = 0; reprise < finesse; reprise++) {
     const milieu = (bas + haut) / 2;
     if (ecart(milieu) > 0 === croit) haut = milieu;
     else bas = milieu;
@@ -106,18 +114,30 @@ function coucher(releve: ReleveDuBanc, plan: Plan, squelette: Squelette): Tronc 
   return couche!;
 }
 
-// WHY: un crâne plus fort que la nuque s'enfoncerait dans le banc. L'athlète avance alors la tête, puis
-// rentre un peu le menton : le cou garde sa longueur et le regard reste au plafond.
+// WHY: un cou garde son creux naturel, et la nuque flotterait. L'athlète rentre donc le menton : la tête
+// bascule vers la poitrine, le cou recule d'autant et se plaque au banc sans s'allonger. Le crâne, lui, ne
+// quitte jamais la sellerie.
 function poserLaTete(tronc: Tronc, droite: number, plan: Plan, squelette: Squelette): Nuque {
-  const vide = (tete: number, menton: number) =>
-    (toucher(squelette, squelette.poser(enPose({ ...tronc, tete, menton })), plan, 'tete')?.ecart ??
-      0) + TASSEMENT.tete;
-  const { auMoins, auPlus } = NUQUE;
-  const tete =
-    vide(droite, auPlus) < 0
-      ? chercher((essai) => vide(essai, auPlus), droite, droite + MENTON_RENTRE_AU_PLUS)
-      : droite;
-  return { tete, menton: chercher((essai) => vide(tete, essai), auMoins, auPlus) };
+  const enPosant = (nuque: Nuque) => squelette.poser(enPose({ ...tronc, ...nuque }));
+  const surLeCrane = (tete: number): Nuque => {
+    const vide = (menton: number) =>
+      (toucher(squelette, enPosant({ tete, menton }), plan, 'tete')?.ecart ?? 0) + TASSEMENT.tete;
+    return { tete, menton: chercher(vide, ...COU_EN_ARRIERE_OU_EN_AVANT, FINESSE_DE_LA_NUQUE) };
+  };
+  const flotte = (tete: number) =>
+    creuxDeLaNuque(squelette, enPosant(surLeCrane(tete)), plan) - JOUR_SOUS_LA_NUQUE;
+  if (flotte(droite) <= 0) return surLeCrane(droite);
+  return surLeCrane(chercher(flotte, droite, droite + MENTON_RENTRE_AU_PLUS, FINESSE_DE_LA_NUQUE));
+}
+
+export function creuxDeLaNuque(squelette: Squelette, posee: CorpsPose, plan: Plan): number {
+  const etages = new Map<number, number>();
+  squelette.parcourirLaPeau(posee, 'nuque', (lieu, auRepos) => {
+    const etage = Math.floor(auRepos.y / ETAGE_DE_LA_NUQUE);
+    const hauteur = lieu.y - plan.origine.y - DEMI_EPAISSEUR;
+    etages.set(etage, Math.min(etages.get(etage) ?? Infinity, hauteur));
+  });
+  return etages.size ? Math.max(...etages.values()) : 0;
 }
 
 function planterLesPieds(releve: ReleveDuBanc, tronc: Tronc, squelette: Squelette): Jambe {

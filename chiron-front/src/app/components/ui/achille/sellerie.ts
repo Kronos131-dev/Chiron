@@ -22,6 +22,7 @@ const TETE_LIBRE = 0.2;
 export const TASSEMENT: Record<Bloc, number> = {
   bassin: 0.012,
   haut: 0.01,
+  nuque: 0.006,
   tete: 0.006,
   bras: 0.012,
   poitrine: 0.003,

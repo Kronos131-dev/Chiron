@@ -38,6 +38,10 @@ export interface Chair {
 // bloc la déplacerait deux fois, de quatre centimètres sous un pont. Le tronc se dit donc au repos.
 const TRONC_AU_REPOS = [0, 0, 0];
 
+// WHY: menton rentré sur un banc, la tête se baisse plus que dans tout ce que ces correctifs ont appris.
+// Prolongés au-delà, ils plissent la gorge au lieu de l'arrondir.
+const TETE_LA_PLUS_BAISSEE_APPRISE = -0.41;
+
 // WHY: les coefficients de régression ont été appris sur ces traits, dans cet ordre exact
 // (atelier 3d/chair/c4_correctifs.py). En changer un seul déforme le corps sans lever d'erreur.
 function traitsDuHaut(pose: Pick<CorpsPose, 'os'>, cote: Cote): number[] {
@@ -47,7 +51,7 @@ function traitsDuHaut(pose: Pick<CorpsPose, 'os'>, cote: Cote): number[] {
     ...relative(pose, `brasBas${cote}`, `avantHaut${cote}`, cote).slice(3, 6),
     relative(pose, `avantHaut${cote}`, `avantBas${cote}`, cote)[2],
     ...TRONC_AU_REPOS,
-    tete[5],
+    Math.max(tete[5], TETE_LA_PLUS_BAISSEE_APPRISE),
   ];
 }
 
