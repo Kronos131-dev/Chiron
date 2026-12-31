@@ -78,7 +78,7 @@ export function piecesTenues(
   ];
 }
 
-export const RAYON_DU_COUSSIN = 0.036;
+export const RAYON_DU_COUSSIN = 0.045;
 const LE_LONG_DE_L_AVANT_BRAS = [-0.05, 0.2];
 
 export function repereDuCoude({ os, mains }: CorpsPose, cote: Cote) {

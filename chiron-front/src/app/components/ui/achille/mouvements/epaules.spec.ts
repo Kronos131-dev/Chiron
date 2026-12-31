@@ -216,6 +216,16 @@ describe.each(STATUES)('$statue, épaules', ({ banc }) => {
       expect(repereDuCoude(fin.posee, 'G').dehors.y).toBeGreaterThan(0.8);
     });
 
+    it('garde l’avant-bras à plat pendant toute la répétition, sans à-coup de la main', () => {
+      const { images } = jouer(exercice);
+      const { depart, fin } = jouer(exercice).phases;
+      for (const image of images) {
+        expect(Math.abs(LIRE.avantBrasSurLHorizon(image, {}))).toBeLessThan(5.2);
+        expect(mainG(image).x).toBeGreaterThan(mainG(depart).x - CENTIMETRE);
+        expect(mainG(image).x).toBeLessThan(mainG(fin).x + CENTIMETRE);
+      }
+    });
+
     it('garde le levier à sa longueur, son axe derrière l’épaule', () => {
       const { geste, images, phases } = jouer(exercice);
       const [x, y, z] = geste.pivot!;

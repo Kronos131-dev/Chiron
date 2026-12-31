@@ -426,10 +426,10 @@ export const ELEVATION_AUX_HALTERES: ReleveDeLElevation = {
 };
 
 // WHY: dossier à 15°, un bras le long du buste et un avant-bras horizontal font un angle de 75°, pas de 90.
-// Les trois relevés tiennent ensemble à cinq degrés près : c'est le partage retenu.
+// Le coude et l'avant-bras tiennent leur relevé à cinq degrés près, du départ à la fin : c'est le partage retenu.
 export const ELEVATION_A_LA_MACHINE: ReleveDeLElevation = {
-  coude: 85.5,
-  brasEnAvantAuDepart: 9,
+  coude: 85.2,
+  brasEnAvantAuDepart: 8,
   brasDevantALaFin: DEVANT_LA_LIGNE_DES_EPAULES,
   charge: 'coussins',
 };
@@ -828,7 +828,7 @@ export const RELEVES_DES_EPAULES = {
   elevationLateraleMachine: {
     lectures: {
       flexionDuCoude: toutDuLong(fixe(90)),
-      avantBrasSurLHorizon: { depart: A_L_HORIZONTALE, fin: A_L_HORIZONTALE },
+      avantBrasSurLHorizon: toutDuLong(A_L_HORIZONTALE),
       hauteurDuBras: { fin: A_L_HORIZONTALE },
       devantLesEpaules: { fin: fixe(DEVANT_LA_LIGNE_DES_EPAULES) },
       regard: toutDuLong(DROIT_DEVANT_SOI),

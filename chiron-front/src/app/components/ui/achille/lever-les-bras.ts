@@ -1,4 +1,4 @@
-import { MathUtils, Quaternion, Vector3 } from 'three';
+import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import {
   type Piece,
   coussinDuCoude,
@@ -280,16 +280,33 @@ const basDuBras = (posee: CorpsPose): Piece => ({
   rayon: RAYON_DU_BRAS,
 });
 
+// WHY: le levier d'une machine tourne autour d'un axe fixe et emporte le bras et l'avant-bras d'un seul bloc.
+// Il n'y a qu'un axe qui mène du départ à la fin ; c'est aussi lui qui garde l'avant-bras à plat en route.
+function surLeLevier(depart: Vector3, fin: Vector3) {
+  const repere = (bras: Vector3) => {
+    const coude = horsDe(DERRIERE, bras).normalize();
+    const cote = bras.clone().cross(coude);
+    return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(bras, coude, cote));
+  };
+  const [auDepart, aLaFin] = [depart, fin].map(repere);
+  return (part: number): [bras: Vector3, coude: Vector3] => {
+    const rotation = auDepart.clone().slerp(aLaFin, part);
+    return [new Vector3(1, 0, 0), new Vector3(0, 1, 0)].map((axe) =>
+      axe.applyQuaternion(rotation),
+    ) as [Vector3, Vector3];
+  };
+}
+
 export function elever(
   { coude, brasEnAvantAuDepart, brasDevantALaFin, charge }: ReleveDeLElevation,
   { tronc, jambe }: CorpsInstalle,
   squelette: Squelette,
 ): AuFilDuGeste {
   const pouce = charge === 'halteres' ? versLAvantDuPli : versLEpaule;
-  const poser = (bras: Vector3): Pose => ({
+  const poser = (bras: Vector3, versLeCoude = DERRIERE): Pose => ({
     ...tronc,
     jambe,
-    bras: enArche(bras, DERRIERE, coude, pouce),
+    bras: enArche(bras, versLeCoude, coude, pouce),
   });
   const enAvant = MathUtils.degToRad(brasEnAvantAuDepart);
   const leLongDuBuste = (ouverture: number) => {
@@ -325,7 +342,9 @@ export function elever(
     return coudeDe(posee).y + posee.mains.G.prise.y - 2 * epauleDe(posee).y;
   };
   const fin = enHaut(charge === 'halteres' ? chercher(auDessusDeLEpaule, 0, BRAS_LEVE_AU_PLUS) : 0);
-  return (part) => poser(tournerDe(depart, fin, part));
+  if (charge === 'halteres') return (part) => poser(tournerDe(depart, fin, part));
+  const emporter = surLeLevier(depart, fin);
+  return (part) => poser(...emporter(part));
 }
 
 export function ouvrirLesBras(
