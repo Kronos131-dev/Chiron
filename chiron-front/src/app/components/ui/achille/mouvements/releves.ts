@@ -381,7 +381,7 @@ export const ROWING_AUX_HALTERES: ReleveDuTirage = {
   brasAuDepart: -90,
   prise: { largeur: { carrures: 1 }, pouce: POUCES_DEVANT },
   accessoire: 'halteres',
-  arrivee: { type: 'contreLesCotes', recul: DERRIERE_LE_DOS },
+  arrivee: { type: 'leLongDuCorps', recul: DERRIERE_LE_DOS },
   pliAuDepart: 10,
 };
 

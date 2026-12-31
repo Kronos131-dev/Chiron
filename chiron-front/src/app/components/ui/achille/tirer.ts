@@ -14,7 +14,7 @@ export type Arrivee =
   | { type: 'contact'; endroit: Endroit }
   | { type: 'coudeDerriere'; endroit: Endroit; recul: number }
   | { type: 'surLArc'; recul: number }
-  | { type: 'contreLesCotes'; recul: number }
+  | { type: 'leLongDuCorps'; recul: number }
   | { type: 'presDeLEpaule'; plusBas: number; devant: number };
 
 // WHY: tout est lu dans les sources, en degrés et en mètres : l'inclinaison du buste, la direction du bras
@@ -51,7 +51,7 @@ interface Fin {
 const DE_L_ARTICULATION_A_L_ACROMION = 0.022;
 const REPRISES = 5;
 const OMOPLATES_D_ABORD = 0.6;
-const OUVERT_AU_PLUS_CONTRE_LES_COTES = 60;
+const OUVERT_AU_PLUS_LE_LONG_DU_CORPS = 60;
 const MI_COURSE = 0.5;
 const PREMIER_PAS = 0.02;
 const CENTIMETRE = 0.01;
@@ -336,8 +336,8 @@ export function tirer(
   };
 
   // WHY: un haltère pend sous le coude. On monte donc le coude au-dessus du dos, on laisse tomber
-  // l'avant-bras, et l'on rapproche le bras du corps jusqu'à ce que l'haltère touche les côtes.
-  const contreLesCotes = (recul: number): Fin => {
+  // l'avant-bras, et l'on rapproche le bras jusqu'à ce que l'haltère touche le corps, à la hanche.
+  const leLongDuCorps = (recul: number): Fin => {
     const l1 = squelette.longueur('epaule', 'coude');
     const l2 = squelette.longueur('coude', 'poignet');
     const epaule = epauleDe(tenue);
@@ -364,7 +364,7 @@ export function tirer(
     const jour = (ouvert: number) =>
       jourEntre(squelette, squelette.poser(pendre(ouvert).pose), accessoire, DEVANT_DU_CORPS) +
       TASSEMENT.flancs;
-    const { main } = pendre(chercher(jour, 0, OUVERT_AU_PLUS_CONTRE_LES_COTES));
+    const { main } = pendre(chercher(jour, 0, OUVERT_AU_PLUS_LE_LONG_DU_CORPS));
     return { main, sens: sousLaMain(main) };
   };
 
@@ -376,8 +376,8 @@ export function tirer(
         return devantLeCorps(arrivee.endroit, arrivee.recul);
       case 'surLArc':
         return surLArcDeLaBarre(arrivee.recul, depart);
-      case 'contreLesCotes':
-        return contreLesCotes(arrivee.recul);
+      case 'leLongDuCorps':
+        return leLongDuCorps(arrivee.recul);
       case 'presDeLEpaule': {
         const main = epauleDe(tenue)
           .clone()

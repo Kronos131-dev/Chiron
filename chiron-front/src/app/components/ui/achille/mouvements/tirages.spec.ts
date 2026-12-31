@@ -215,7 +215,7 @@ describe.each(STATUES)('$statue, tirages et rowings', ({ banc }) => {
     },
   );
 
-  it.each(quiFinit('contact', 'contreLesCotes'))('%s touche le corps à la fin', (exercice) => {
+  it.each(quiFinit('contact', 'leLongDuCorps'))('%s touche le corps à la fin', (exercice) => {
     const { fin } = jouer(exercice).phases;
     expect(jour(fin, exercice)).toBeLessThan(0.002);
   });

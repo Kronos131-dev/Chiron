@@ -536,7 +536,7 @@ export const REFERENCES = {
     depart:
       'Buste penché à 20° au-dessus de l’horizontale, dos plat, genoux à peine pliés, bras tendus sous les épaules.',
     trajet:
-      'Les omoplates se serrent, puis les coudes montent juste au-dessus du dos, haltères contre les côtes.',
+      'Les omoplates se serrent, puis les coudes montent juste au-dessus du dos, haltères le long du corps, vers la hanche.',
     prise: 'Paumes face à face.',
     erreur: 'Redresser le buste à chaque répétition.',
     immobile: TOUT_SAUF_LES_EPAULES,
