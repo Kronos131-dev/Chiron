@@ -2,6 +2,7 @@ package com.kronos.chiron.utilisateur.dto;
 
 import com.kronos.chiron.utilisateur.model.NiveauExperience;
 import com.kronos.chiron.utilisateur.model.ObjectifPrincipal;
+import com.kronos.chiron.utilisateur.model.Pratique;
 import com.kronos.chiron.utilisateur.model.Sexe;
 import com.kronos.chiron.exercice.model.TypeEquipement;
 
@@ -14,6 +15,7 @@ public record UserProfileSetupDto(
         Sexe sexe,
         Double tailleCm,
         Double poidsCorps,
+        Pratique pratique,
         NiveauExperience niveauExperience,
         ObjectifPrincipal objectifPrincipal,
         Integer frequenceVisee,

@@ -123,6 +123,11 @@
             }
             @case (2) {
               <app-options
+                [libelle]="'onboarding.pratique' | t"
+                [options]="pratiques"
+                [(choix)]="pratique"
+              />
+              <app-options
                 [libelle]="'onboarding.experience' | t"
                 [options]="niveaux"
                 [(choix)]="niveau"

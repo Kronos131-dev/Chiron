@@ -1410,12 +1410,15 @@ export type TypeEquipement =
   | 'ANNEAUX'
   | 'AUTRE';
 
+export type Pratique = 'MUSCULATION' | 'COURSE';
+
 export interface UserProfileSetup {
   isOnboarded: boolean;
   dateNaissance: string | null; // ISO YYYY-MM-DD
   sexe: Sexe | null;
   tailleCm: number | null;
   poidsCorps: number | null;
+  pratique: Pratique | null;
   niveauExperience: NiveauExperience | null;
   objectifPrincipal: ObjectifPrincipal | null;
   frequenceVisee: number | null;

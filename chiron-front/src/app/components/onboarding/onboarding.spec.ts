@@ -14,6 +14,7 @@ function profil(surcharge: Partial<UserProfileSetup> = {}): UserProfileSetup {
     sexe: null,
     tailleCm: null,
     poidsCorps: null,
+    pratique: null,
     niveauExperience: null,
     objectifPrincipal: null,
     frequenceVisee: null,
@@ -30,6 +31,7 @@ const COMPLET = profil({
   sexe: 'FEMME',
   tailleCm: 168,
   poidsCorps: 62,
+  pratique: 'COURSE',
   niveauExperience: 'INTERMEDIAIRE',
   objectifPrincipal: 'FORCE',
   frequenceVisee: 4,
@@ -124,6 +126,19 @@ describe('OnboardingComponent', () => {
       profil({ ...MESURES, isOnboarded: true, niveauExperience: 'DEBUTANT' }),
     );
     expect(router.navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('garde le profil coureur choisi, même en passant la suite', () => {
+    const element = ouvrir(profil(MESURES));
+    valider(element);
+    element.querySelector<HTMLInputElement>('input[value="COURSE"]')!.click();
+    fixture.detectChanges();
+
+    cliquer(element, 'Plus tard');
+
+    expect(chironApi.saveProfileSetup).toHaveBeenCalledWith(
+      profil({ ...MESURES, isOnboarded: true, pratique: 'COURSE' }),
+    );
   });
 
   it('enregistre tout à la dernière étape puis ouvre Aujourd hui', () => {

@@ -2,7 +2,9 @@ package com.kronos.chiron.utilisateur.controller;
 
 import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
 
+import com.kronos.chiron.programme.service.SeanceDeCourseService;
 import com.kronos.chiron.utilisateur.dto.UserProfileSetupDto;
+import com.kronos.chiron.utilisateur.model.Pratique;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 import com.kronos.chiron.utilisateur.persistence.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,7 @@ import java.util.EnumSet;
 public class ProfileSetupController {
 
     private final UtilisateurRepository utilisateurRepository;
+    private final SeanceDeCourseService seanceDeCourse;
 
     @GetMapping
     public ResponseEntity<UserProfileSetupDto> getSetup(@AuthenticationPrincipal UserDetails userDetails) {
@@ -35,10 +38,13 @@ public class ProfileSetupController {
         Utilisateur user = utilisateurRepository.findByUsername(userDetails.getUsername())
                 .orElseThrow(() -> notFound("Utilisateur introuvable"));
 
+        boolean devientCoureur = dto.pratique() == Pratique.COURSE && user.getPratique() != Pratique.COURSE;
+
         user.setDateNaissance(dto.dateNaissance());
         user.setSexe(dto.sexe());
         user.setTailleCm(dto.tailleCm());
         if (dto.poidsCorps() != null) user.setPoidsCorps(dto.poidsCorps());
+        if (dto.pratique() != null) user.setPratique(dto.pratique());
         user.setNiveauExperience(dto.niveauExperience());
         user.setObjectifPrincipal(dto.objectifPrincipal());
         user.setFrequenceVisee(dto.frequenceVisee());
@@ -51,6 +57,7 @@ public class ProfileSetupController {
         user.setIsOnboarded(true);
 
         utilisateurRepository.save(user);
+        if (devientCoureur) seanceDeCourse.offrir(user);
         return ResponseEntity.ok(toDto(user));
     }
 
@@ -61,6 +68,7 @@ public class ProfileSetupController {
                 u.getSexe(),
                 u.getTailleCm(),
                 u.getPoidsCorps(),
+                u.getPratique(),
                 u.getNiveauExperience(),
                 u.getObjectifPrincipal(),
                 u.getFrequenceVisee(),

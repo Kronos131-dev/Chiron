@@ -308,6 +308,11 @@ export const fr: Record<string, string> = {
   'onboarding.sex': 'Sexe',
   'onboarding.height': 'Taille',
   'onboarding.weight': 'Poids',
+  'onboarding.pratique': 'Ton profil',
+  'onboarding.pratique.MUSCULATION': 'Musculation',
+  'onboarding.pratique.MUSCULATION.hint': 'Charges, séries et records',
+  'onboarding.pratique.COURSE': 'Course à pied',
+  'onboarding.pratique.COURSE.hint': "Ta sortie est prête à l'accueil",
   'onboarding.experience': "Niveau d'expérience",
   'onboarding.mainGoal': 'Objectif principal',
   'onboarding.sessionsPerWeek': 'Séances par semaine',
@@ -1990,6 +1995,9 @@ export const fr: Record<string, string> = {
   'nouveautes.titre': 'Quoi de neuf',
   'nouveautes.version': 'Version {{version}}',
   'nouveautes.depuis': '· tout ce qui a changé depuis la {{version}}',
+  'nouveautes.profilCoureur.titre': 'Un profil pour courir',
+  'nouveautes.profilCoureur.aide':
+    'Dans ton profil sportif, choisis Course à pied : ta sortie est prête.',
   'nouveautes.machinesDeDos.titre': 'Huit machines de dos en plus',
   'nouveautes.machinesDeDos.aide':
     'Rowing bas, D.Y. Row, traction verticale : ajoute-les à ta séance.',

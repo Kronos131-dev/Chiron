@@ -22,6 +22,7 @@ public final class PortraitAthlete {
         if (u.getSexe() != null) traits.add(Ecrits.enClair(u.getSexe()));
         if (u.getTailleCm() != null) traits.add(Ecrits.entier(u.getTailleCm()) + " cm");
         if (u.getPoidsCorps() != null) traits.add(Ecrits.dixieme(u.getPoidsCorps()) + " kg");
+        if (u.getPratique() != null) traits.add("pratique : " + Ecrits.enClair(u.getPratique()));
         if (u.getNiveauExperience() != null) traits.add("niveau " + Ecrits.enClair(u.getNiveauExperience()));
         if (u.getObjectifPrincipal() != null) traits.add("objectif " + Ecrits.enClair(u.getObjectifPrincipal()));
         if (u.getFrequenceVisee() != null) traits.add(u.getFrequenceVisee() + " séances visées par semaine");

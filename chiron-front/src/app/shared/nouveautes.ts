@@ -6,6 +6,7 @@ import {
   phosphorChatCircleText,
   phosphorDeviceMobile,
   phosphorPersonArmsSpread,
+  phosphorPersonSimpleRun,
   phosphorPlay,
   phosphorTag,
   phosphorUserSwitch,
@@ -27,6 +28,10 @@ export interface NouveautesManquees extends Nouveautes {
 }
 
 export const NOUVEAUTES: Nouveautes[] = [
+  {
+    version: '2.10.0',
+    points: [{ cle: 'profilCoureur', icone: phosphorPersonSimpleRun }],
+  },
   {
     version: '2.9.0',
     points: [
