@@ -11,7 +11,7 @@ const DU_BASSIN_AU_FRONT = 0.65;
 const NUQUE_RELEVEE = 25;
 const MAIN_AU_SOL = 0.08;
 
-const TRONC = ['bassin', 'lombes', 'thorax', 'hancheG', 'hancheD', 'claviculeG', 'claviculeD'];
+const TRONC = ['bassin', 'lombes', 'cotes', 'thorax', 'hancheG', 'hancheD', 'claviculeG', 'claviculeD'];
 const HAUT_DU_BRAS = ['brasHaut', 'brasBas', 'coude'];
 const CUISSE = ['cuisseHaut', 'cuisseBas', 'genou'];
 const TIBIA = ['jambe', 'cheville', 'pied', 'orteils'];

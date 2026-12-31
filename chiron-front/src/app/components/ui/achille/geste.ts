@@ -1,6 +1,6 @@
 import type { FaceDuBuste, Jalon } from './contours';
 import { Chaleurs } from '../../../shared/statue';
-import { Cote, Pose, Triplet } from './pose';
+import type { Cote, Pose, Squelette, Triplet } from './pose';
 
 export type Charge =
   | 'barre'
@@ -147,6 +147,7 @@ export interface Souplesse {
 
 export interface Geste {
   cles: Cle[];
+  pourLaStatue?: (squelette: Squelette) => Cle[];
   continu?: boolean;
   porte?: Porte;
   contact?: Contact;

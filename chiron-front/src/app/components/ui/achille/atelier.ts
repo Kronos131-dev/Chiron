@@ -36,6 +36,7 @@ import { Charge, Geste } from './geste';
 import { debout } from './mouvements/postures';
 import { doserLaMain } from './mains';
 import { Barriere, Parure } from './parure';
+import { planDe } from './sellerie';
 import type { Obstacle } from './volumes';
 import { DECLARATIONS_DU_FRAGMENT, Patine } from './patine';
 import { CorpsPose, Cote, Squelette } from './pose';
@@ -69,6 +70,7 @@ const DEBORD_DE_LA_CHARGE: Partial<Record<Charge, number>> = {
 const MONTEE_EN_CHALEUR = 0.25;
 const LONGUEUR_DE_MAIN = 0.2;
 const TAILLE_REELLE = new Vector3(1, 1, 1);
+const CAGE_QUI_RESPIRE = new Set(['cotes', 'thorax']);
 const IMMOBILE = new Vector3();
 
 const GONFLEMENT = 0.0075;
@@ -348,6 +350,8 @@ export class Atelier {
     const deroule = new Deroule(harmonieux);
     this.deroule = deroule;
     this.vie = new Vie(deroule, MANIERES[this.fonderie.statue]);
+    const sieges = (harmonieux.decor ?? []).filter((decor) => decor.type === 'banc').map(planDe);
+    this.parures.forEach((parure) => parure.asseoirSur(sieges));
     this.allerA(0);
     const poses = this.posesDuGeste(deroule);
     const auPlusBas = Math.min(...poses.map(({ mains }) => mains.G.prise.y));
@@ -552,7 +556,7 @@ export class Atelier {
     this.gonflerLaPoitrine();
     for (const os of this.os) {
       const place = pose.os.get(os.name);
-      const taille = os.name === 'thorax' ? this.poitrine : TAILLE_REELLE;
+      const taille = CAGE_QUI_RESPIRE.has(os.name) ? this.poitrine : TAILLE_REELLE;
       if (place) os.matrixWorld.compose(place.position, place.rotation, taille);
     }
     for (const cote of ['G', 'D'] as const) {

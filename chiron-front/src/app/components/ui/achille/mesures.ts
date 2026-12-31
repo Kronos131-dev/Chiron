@@ -49,6 +49,7 @@ export interface Peau {
 const REGION_DE_L_OS: Record<string, string> = {
   bassin: 'tronc',
   lombes: 'tronc',
+  cotes: 'tronc',
   thorax: 'tronc',
   clavicule: 'tronc',
   cou: 'tete',

@@ -31,6 +31,7 @@ export interface Contours extends Buste, Record<NomDeContour, Contour> {
 export type Appui = Extract<Porte, 'dos' | 'nuque' | 'clavicules' | 'hanches'>;
 
 export const RAYON_DE_LA_BARRE = 0.0142;
+export const RAYON_DE_LA_BARRE_FIXE = 0.016;
 const DANS_LA_CHAIR = 0.003;
 
 const PLACE_DE_LA_BARRE: Record<Appui, { contour: NomDeContour; repere: string; hauteur: number }> =

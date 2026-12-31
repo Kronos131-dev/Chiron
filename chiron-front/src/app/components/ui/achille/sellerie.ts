@@ -24,6 +24,8 @@ export const TASSEMENT: Record<Bloc, number> = {
   haut: 0.01,
   tete: 0.006,
   bras: 0.012,
+  poitrine: 0.003,
+  jambes: 0.002,
 };
 
 export type Banc = Extract<Decor, { type: 'banc' }>;

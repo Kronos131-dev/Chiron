@@ -1,7 +1,17 @@
 import { Chaleurs } from '../../../../shared/statue';
 import { differer } from '../differe';
 import { Cle, Decor, Geste } from '../geste';
-import { duPoignetALaCharge, Bras, DU_POIGNET_A_LA_PRISE, Jambe, Pose, Triplet } from '../pose';
+import {
+  Bras,
+  DU_POIGNET_A_LA_PRISE,
+  duPoignetALaCharge,
+  Jambe,
+  Pose,
+  Squelette,
+  Triplet,
+} from '../pose';
+import { Banc, planDe } from '../sellerie';
+import { developperSurLeBanc, ReleveDuBanc } from '../sur-le-banc';
 import {
   BRAS_TENDU,
   Repetition,
@@ -22,6 +32,7 @@ import {
   lEpaule,
   melangerLesAxes,
 } from './membres';
+import { COUCHE_A_PONTAGE_MARQUE } from './releves';
 
 const DEMI_SELLERIE = 0.035;
 const FESSIER: Sagittal = [-0.05, -0.104];
@@ -277,8 +288,28 @@ const HALTERES: Developpe = {
   priseEnBas: [-1, 0, 0.5],
 };
 
+const CROCHET_VERS_LE_VISAGE = [0, 0.4, 0.72, 0.93, 1];
+const DESCENTE_REGULIERE = [0, 0.34, 0.6, 0.82, 1];
+
+const selonLeReleve =
+  (releve: ReleveDuBanc, tempo: Repetition) =>
+  (squelette: Squelette): Cle[] => {
+    const [banc] = dessiner(PLAT) as Banc[];
+    const poser = developperSurLeBanc(releve, planDe(banc), squelette);
+    return enPoussant(
+      (part, montee = true) =>
+        poser(part, selon(part, ...(montee ? CROCHET_VERS_LE_VISAGE : DESCENTE_REGULIERE))),
+      tempo,
+    );
+  };
+
 export const BANCS = differer({
-  developpeCouche: () => surLeBancAvec({ pont: PONT_DE_FORCE, arrivee: 0.03 }, {}, TEMPO_DE_FORCE),
+  developpeCouche: () =>
+    surLeBancAvec(
+      { pont: PONT_DE_FORCE, arrivee: 0.03 },
+      { pourLaStatue: selonLeReleve(COUCHE_A_PONTAGE_MARQUE, TEMPO_DE_FORCE) },
+      TEMPO_DE_FORCE,
+    ),
   developpeCoucheLarge: () =>
     surLeBancAvec({ pont: PONT_DE_FORCE, ecart: 0.5, touche: [0.02, 0.206] }, {}, TEMPO_DE_FORCE),
   developpeCoucheSerre: () =>

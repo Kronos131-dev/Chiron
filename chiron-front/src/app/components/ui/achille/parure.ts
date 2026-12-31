@@ -1,6 +1,7 @@
 import { Bone, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import type { Etoffe } from './corps';
 import type { CorpsPose, Cote, Squelette } from './pose';
+import { DEMI_EPAISSEUR, Plan } from './sellerie';
 import { dresserLesVolumes, Obstacle, enfoncement, repousser } from './volumes';
 
 const PAS = 1 / 120;
@@ -89,6 +90,7 @@ interface Chaine {
   derriere: number;
   pendLibre: number;
   etirement: number;
+  couchee: boolean;
   jeux: number[][];
   serrage: number;
 }
@@ -115,6 +117,9 @@ const DRAPE = { retombe: [0.1, 0.65], etirement: 0.42, renfort: 0.75, auPlus: 1.
 const TETE_EN_BAS: Etendue = [-0.6, 0];
 const POIDS_TETE_EN_BAS = 0.12;
 const DERRIERE: Etendue = [-0.15, 0.45];
+const PENDANTE = new Vector3(0, -1, 0);
+const ASSEZ_A_PLAT = 0.8;
+const TETE_POSEE = 0.14;
 const penchee = new Quaternion();
 const vue = new Vector3();
 const LATERAL = new Vector3(1, 0, 0);
@@ -127,6 +132,47 @@ function retenir(point: Vector3, { point: barre, versLeDehors }: Barriere): void
   const loin = ecart.addScaledVector(versLeDehors, -depasse).length();
   const trop = depasse - TOLERANCE_DE_LA_BARRE * loin * loin;
   if (trop > 0 && loin < 0.12) point.addScaledVector(versLeDehors, -trop);
+}
+
+interface Assise {
+  siege: Plan;
+  versLeCorps: number;
+  debord: number;
+}
+
+const versLeSiege = ({ origine, axe: long, travers, normale }: Plan, point: Vector3) => {
+  ecart.copy(point).sub(origine);
+  return {
+    lieu: ecart.dot(long),
+    cote: Math.abs(ecart.dot(travers)),
+    hauteur: ecart.dot(normale),
+  };
+};
+
+const surLeSiege = (siege: Plan, point: Vector3, debord = 0): boolean => {
+  const { lieu, cote } = versLeSiege(siege, point);
+  return lieu > -debord && lieu < siege.longueur + debord && cote < siege.demiLargeur;
+};
+
+// WHY: l'étoffe d'un corps assis s'étale sur le siège et pend au bord. Un maillon qui quitte le dessus ne
+// peut pas revenir par-dessous : il glisse au ras du bord au lieu de traverser l'assise.
+function etalerSur(
+  { siege, versLeCorps, debord }: Assise,
+  amont: Vector3,
+  point: Vector3,
+  jeu: number,
+) {
+  const tenuParLeSiege = surLeSiege(siege, amont);
+  if (!surLeSiege(siege, point, tenuParLeSiege ? debord : 0)) return;
+  const { lieu, hauteur } = versLeSiege(siege, point);
+  const manque = DEMI_EPAISSEUR + jeu - hauteur * versLeCorps;
+  if (manque <= 0) return;
+  if (tenuParLeSiege) {
+    point.addScaledVector(siege.normale, manque * versLeCorps);
+    return;
+  }
+  const bout = versLeSiege(siege, amont).lieu > siege.longueur / 2 ? siege.longueur + jeu : -jeu;
+  point.addScaledVector(siege.axe, bout - lieu);
 }
 
 function brider(maillon: Vector3, tenue: Vector3, debattement: number): void {
@@ -189,6 +235,7 @@ export class Parure {
   private dernier: Porteur | null = null;
   private derniersObstacles: Obstacle[] = [];
   private reliquat = 0;
+  private sieges: Plan[] = [];
 
   constructor(
     { os, chaines, ancre, volumes }: Etoffe,
@@ -227,6 +274,7 @@ export class Parure {
         ),
         pendLibre: 0,
         etirement: 1,
+        couchee: false,
         jeux: repos.map(() => []),
         serrage: 0,
       };
@@ -261,6 +309,10 @@ export class Parure {
     }
   }
 
+  asseoirSur(sieges: Plan[]): void {
+    this.sieges = sieges;
+  }
+
   // WHY: une photo, ou la première image d'un geste, n'a pas de passé. On rejoue donc un peu du mouvement
   // qui y mène pour que l'étoffe y arrive déjà posée ou déjà lancée.
   installer(
@@ -273,9 +325,15 @@ export class Parure {
     this.derniersObstacles = [];
     this.reliquat = 0;
     const depart = poses[0].os.get(this.ancre)!;
-    for (const { repos, lieux, anciens } of this.chaines) {
+    for (const chaine of this.chaines) {
+      const { repos, longueurs, lieux, anciens } = chaine;
+      this.suivreLeCorps(repos[0], depart, lieux[0]);
+      chaine.couchee = this.estCouchee(chaine);
+      vue.set(0, 1, 0).applyQuaternion(depart.rotation);
       repos.forEach((point, i) => {
-        this.suivreLeCorps(point, depart, lieux[i]);
+        if (chaine.couchee && i) {
+          lieux[i].copy(lieux[i - 1]).addScaledVector(vue, longueurs[i - 1]);
+        } else this.suivreLeCorps(point, depart, lieux[i]);
         anciens[i].copy(lieux[i]);
       });
     }
@@ -425,7 +483,7 @@ export class Parure {
     );
     for (const chaine of this.chaines) {
       const { souplesse, repos, lieux, anciens, tenues, pendantes } = chaine;
-      const { sorties, versLeDehors } = chaine;
+      const { sorties, versLeDehors, longueurs } = chaine;
       const { raideurs, frottement } = souplesse;
       const pesanteur = this.peser(souplesse, corps);
       const { orientations, pendLibre, etirement } = this.orienter(chaine, corps);
@@ -433,6 +491,8 @@ export class Parure {
       chaine.etirement = etirement;
       chaine.serrage = this.serrer(chaine, corps);
       this.suivreLeCorps(repos[0], corps, lieux[0]);
+      chaine.couchee = this.estCouchee(chaine);
+      const auDessusDeLaTete = vue.set(0, 1, 0).applyQuaternion(corps.rotation);
       for (let i = 1; i < lieux.length; i++) {
         vitesse
           .copy(lieux[i])
@@ -444,6 +504,10 @@ export class Parure {
           .sub(repos[i - 1])
           .multiplyScalar(etirement)
           .applyQuaternion(orientations[i]);
+        if (chaine.couchee) {
+          const surLeBanc = this.sieges.some((siege) => surLeSiege(siege, lieux[i - 1]));
+          tenues[i].copy(surLeBanc ? auDessusDeLaTete : PENDANTE).setLength(longueurs[i - 1]);
+        }
         sorties[i].copy(versLeDehors).applyQuaternion(orientations[i]);
         voulu.copy(tenues[i]).add(lieux[i - 1]);
         const raideur = raideurs[Math.min(i, raideurs.length) - 1];
@@ -459,23 +523,30 @@ export class Parure {
         const { souplesse, lieux, longueurs, tenues, pendantes } = chaine;
         const { anciens, sorties, pendLibre, etirement, jeux, serrage } = chaine;
         const { plis, debattement, balancement, adherence, surLaNuque } = souplesse;
+        const assises = this.sieges.map((siege) => ({
+          siege,
+          versLeCorps: versLeSiege(siege, lieux[0]).hauteur < 0 ? -1 : 1,
+          debord: chaine.couchee ? longueurs[0] : 0,
+        }));
         for (let i = 1; i < lieux.length; i++) {
           const epaisseur = epaisseurAuMaillon(souplesse, i / (lieux.length - 1));
           const longueur = longueurs[i - 1] * etirement;
           lieux[i].sub(lieux[i - 1]).clampLength(longueur * plis, longueur);
           if (debattement) brider(lieux[i], tenues[i], debattement);
-          if (balancement) {
+          if (balancement && !chaine.couchee) {
             const [racine, pointe] = balancement;
             const part = (i - 1) / Math.max(1, lieux.length - 2);
             brider(lieux[i], pendantes[i], MathUtils.lerp(racine, pointe, part));
           }
           lieux[i].add(lieux[i - 1]);
-          const sortie = surLaNuque || pendLibre < 0.5 ? sorties[i] : undefined;
+          const parLaNuque = surLaNuque && !chaine.couchee;
+          const sortie = parLaNuque || pendLibre < 0.5 ? sorties[i] : undefined;
           avantContact.copy(lieux[i]);
           obstacles.forEach((obstacle, rang) => {
             const jeu = (jeux[i][rang] ?? 0) * (1 - serrage);
             repousser(lieux[i], obstacle, epaisseur - jeu, sortie);
           });
+          assises.forEach((assise) => etalerSur(assise, lieux[i - 1], lieux[i], epaisseur));
           if (adherence && !avantContact.equals(lieux[i])) {
             anciens[i].lerp(lieux[i], adherence);
           }
@@ -489,6 +560,17 @@ export class Parure {
         }
       }
     }
+  }
+
+  // WHY: allongée, on rejette sa queue-de-cheval au-delà de la tête : dessous, on ne poserait pas la nuque.
+  private estCouchee({ souplesse, lieux: [racine] }: Chaine): boolean {
+    if (!souplesse.surLaNuque) return false;
+    return this.sieges.some(
+      (siege) =>
+        siege.normale.y > ASSEZ_A_PLAT &&
+        surLeSiege(siege, racine) &&
+        versLeSiege(siege, racine).hauteur < TETE_POSEE,
+    );
   }
 
   private garderLesPansVoisins(sens: number): void {

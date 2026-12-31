@@ -1,4 +1,5 @@
 import { NomDeGeste } from '.';
+import { RELEVE_DE_LA_TRACTION, RELEVE_DU_COUCHE, Releve } from './releves';
 
 export type Angle = 'coude' | 'bras' | 'hanche' | 'genou' | 'cuisse' | 'tronc';
 export type Repere = 'bassin' | 'epaule' | 'tete' | 'pied' | 'main';
@@ -13,6 +14,7 @@ export interface Fiche {
   amplitude: Partial<Record<Angle, [petit: number, grand: number]>>;
   sources: string[];
   choix?: string;
+  releve?: Releve;
 }
 
 const MADSEN = 'https://pubmed.ncbi.nlm.nih.gov/6493018/';
@@ -98,12 +100,13 @@ export const REFERENCES = {
     depart:
       'Omoplates serrées et basses, fessiers posés, pieds à plat, barre au-dessus des épaules.',
     trajet: 'La barre descend sur le bas des pectoraux puis remonte vers les épaules, en arc.',
-    prise: 'Pronation, avant-bras verticaux en bas.',
+    prise: 'Pronation, 1,4 fois la largeur d’épaules, pouce refermé.',
     erreur: 'Glisser sur le banc : le leg drive tend le corps, il ne le déplace pas.',
     immobile: TOUT_LE_CORPS,
     amplitude: { coude: [5, 111] },
     sources: [MADSEN, DUFFEY, MAUSEHUND, SILVER, BARBELL_LOGIC, HUMAN_KINETICS_COUCHE],
     choix: 'La flexion du coude vient du contact entre la barre et la poitrine de la statue.',
+    releve: RELEVE_DU_COUCHE,
   },
   developpeCoucheHalteres: {
     exercices: ['Dumbbell Bench Press'],
@@ -313,21 +316,25 @@ export const REFERENCES = {
     exercices: ['Pullups'],
     depart: 'Suspendu bras tendus, omoplates relâchées vers le haut.',
     trajet: 'Les omoplates s’abaissent d’abord, puis le menton passe la barre.',
-    prise: 'Pronation, un peu plus large que les épaules.',
+    prise: 'Pronation, juste en dehors des épaules, doigts et pouce refermés.',
     erreur: 'S’arrêter avant l’extension complète des bras.',
     immobile: ['main'],
-    amplitude: { coude: [9, 122], bras: [30, 156] },
+    amplitude: { coude: [6, 137], bras: [32, 144] },
     sources: [PRINOLD, POULY],
+    choix: 'La flexion du coude en haut vient du menton, qui doit passer la barre.',
+    releve: RELEVE_DE_LA_TRACTION,
   },
   tractionLestee: {
     exercices: ['Weighted Pull Ups'],
     depart: 'Suspendu bras tendus, le disque pend devant les cuisses.',
     trajet: 'Même course que la traction, sans balancer la charge.',
-    prise: 'Pronation, un peu plus large que les épaules.',
+    prise: 'Pronation, juste en dehors des épaules, doigts et pouce refermés.',
     erreur: 'Laisser la charge osciller et tirer avec l’élan.',
     immobile: ['main'],
-    amplitude: { coude: [9, 122], bras: [30, 156] },
+    amplitude: { coude: [6, 137], bras: [32, 144] },
     sources: [PRINOLD, POULY],
+    choix: 'La flexion du coude en haut vient du menton, qui doit passer la barre.',
+    releve: RELEVE_DE_LA_TRACTION,
   },
   tirageVertical: {
     exercices: ['Wide-Grip Lat Pulldown'],

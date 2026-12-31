@@ -18,7 +18,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import { Appui, estUnAppui, RAYON_DE_LA_BARRE } from './contours';
+import { Appui, estUnAppui, RAYON_DE_LA_BARRE, RAYON_DE_LA_BARRE_FIXE } from './contours';
 import { HAUTEUR_DE_LA_SELLERIE } from './coussin';
 import { Attache, Attelage, Charge, Decor, Geste, Leviers, Lieu, Porte } from './geste';
 import { Bras, Cote, CorpsPose, Squelette, Triplet } from './pose';
@@ -1264,9 +1264,12 @@ export class Agres {
       case 'barreFixe': {
         const demi = (decor.largeur ?? 1.5) / 2;
         const lieu = (cote: number, y: number) => new Vector3(cote * demi, y, decor.z);
-        this.tige(0.016, this.matieres.acier)(lieu(-1, decor.hauteur), lieu(1, decor.hauteur));
+        this.tige(RAYON_DE_LA_BARRE_FIXE, this.matieres.acier)(
+          lieu(-1, decor.hauteur),
+          lieu(1, decor.hauteur),
+        );
         for (const x of decor.poignees ? [-decor.poignees, decor.poignees] : []) {
-          this.tige(0.016, this.matieres.acier)(
+          this.tige(RAYON_DE_LA_BARRE_FIXE, this.matieres.acier)(
             new Vector3(x, decor.hauteur, decor.z - 0.13),
             new Vector3(x, decor.hauteur, decor.z + 0.13),
           );

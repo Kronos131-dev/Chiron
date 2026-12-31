@@ -255,6 +255,7 @@ export function decoderLeFichier(fichier: ArrayBuffer): CorpsDecode {
   const position = enMiroir(moitie.position, 3);
   const poids = dedouble(moitie.poids);
   const matiere = dedouble(moitie.matiere);
+  const region = dedouble(moitie.region);
   const peau: Forme = {
     attributs: [
       attribut('position', position, 3),
@@ -269,7 +270,7 @@ export function decoderLeFichier(fichier: ArrayBuffer): CorpsDecode {
         ? [attribut('teinte', dedouble(lire('teinte') as Uint8Array), 1, true)]
         : []),
       attribut('ombre', dedouble(moitie.ombre), 1, true),
-      attribut('region', dedouble(moitie.region), 1),
+      attribut('region', region, 1),
     ],
     faces: facesEnMiroir(moitie.faces, sommets),
   };
@@ -303,7 +304,11 @@ export function decoderLeFichier(fichier: ArrayBuffer): CorpsDecode {
     sol,
     volumes,
     contours,
-    peauDAppui: releverLaPeauDAppui({ position, os: osDesDeuxCotes, poids, matiere }, enTete.os),
+    peauDAppui: releverLaPeauDAppui(
+      { position, os: osDesDeuxCotes, poids, matiere, region },
+      enTete.os,
+      contours ? [contours.jalons.nombril, contours.jalons.hautDesPectoraux] : [0, 0],
+    ),
     chair: {
       ...enTete.chair,
       sommets,

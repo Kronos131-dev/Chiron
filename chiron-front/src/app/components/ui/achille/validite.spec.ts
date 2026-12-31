@@ -27,8 +27,8 @@ const LARGEUR_JAMBES_ECARTEES = 0.55;
 const UN_SOMMET_SUR = 5;
 const TOUT_UN_GESTE_MS = 20_000;
 
-const BUSTE = /^(thorax|lombes|bassin|hanche|clavicule|cou)/;
-const POITRINE = /^thorax/;
+const BUSTE = /^(thorax|cotes|lombes|bassin|hanche|clavicule|cou)/;
+const POITRINE = /^(thorax|cotes)/;
 const JAMBES = /^(bassin|hanche|cuisse|genou|jambe)/;
 
 const SQUATS_PROFONDS = [

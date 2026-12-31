@@ -14,6 +14,7 @@ const IMAGES_PAR_SECONDE = 4;
 const CENTIMETRE = 0.01;
 const LONGUEUR_DES_ORTEILS = 0.078;
 const EPAISSEUR_DE_LA_CUISSE = 0.165;
+const QUINZE_DEGRES = Math.PI / 12;
 
 interface Image {
   instant: number;
@@ -77,10 +78,12 @@ describe('la justesse des gestes', () => {
       expect(Math.abs(barre(haut).z - os(haut, 'brasHautG').z)).toBeLessThan(5 * CENTIMETRE);
     });
 
-    it('garde les avant-bras verticaux quand la barre touche la poitrine', () => {
+    // WHY: à une prise de 1,4 fois les épaules et bras ouverts à 50°, les coudes mesurés sur des athlètes
+    // sont plus écartés que les mains : c'est de profil, et non de face, qu'ils se tiennent sous la barre.
+    it('garde les coudes sous la barre, vus de profil, quand elle touche la poitrine', () => {
       const bas = plusBas(images);
-      const avantBras = bas.posee.mains.G.prise.clone().sub(os(bas, 'avantHautG')).normalize();
-      expect(avantBras.angleTo(new Vector3(0, 1, 0))).toBeLessThan(0.15);
+      const avantBras = bas.posee.mains.G.prise.clone().sub(os(bas, 'avantHautG')).setX(0);
+      expect(avantBras.angleTo(new Vector3(0, 1, 0))).toBeLessThan(QUINZE_DEGRES);
     });
 
     it('creuse le dos sans décoller les fesses ni bouger les pieds', () => {

@@ -1,6 +1,7 @@
 import { differer } from '../differe';
-import { Decor, Geste } from '../geste';
-import { Bras, Jambe, Pose, Triplet } from '../pose';
+import { ReleveDeLaTraction, seSuspendre } from '../a-la-barre';
+import { Cle, Decor, Geste } from '../geste';
+import { Bras, Jambe, Pose, Squelette, Triplet } from '../pose';
 import {
   BRAS_TENDU,
   Repetition,
@@ -32,6 +33,7 @@ import {
   pendreA,
 } from './membres';
 import { TABOURET, assis } from './postures';
+import { TRACTION_EN_PRONATION } from './releves';
 
 type Appui = Omit<Pose, 'bras'>;
 
@@ -283,16 +285,26 @@ const ramenerBrasTendus = (part: number): Pose => {
   };
 };
 
+const selonLeReleve =
+  (releve: ReleveDeLaTraction) =>
+  (squelette: Squelette): Cle[] =>
+    repeter(
+      seSuspendre(releve, { hauteur: HAUTEUR_DE_LA_BARRE, z: BARRE_EN_Z }, squelette),
+      SE_HISSER,
+    );
+
 export const TIRAGE = differer({
   traction: () => ({
     azimut: 150,
     decor: [BARRE_FIXE],
     cles: repeter(seHisser({ ecart: 0.42 }), SE_HISSER),
+    pourLaStatue: selonLeReleve(TRACTION_EN_PRONATION),
   }),
   tractionLestee: () => ({
     azimut: 72,
     decor: [BARRE_FIXE, ...DISQUE_A_LA_CEINTURE],
     cles: repeter(seHisser({ ecart: 0.42 }), SE_HISSER),
+    pourLaStatue: selonLeReleve(TRACTION_EN_PRONATION),
   }),
   tractionLarge: () => ({
     azimut: 150,

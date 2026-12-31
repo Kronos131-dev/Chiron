@@ -1,6 +1,14 @@
-import { DataTexture, Matrix4, NearestFilter, NoColorSpace, Quaternion } from 'three';
+import {
+  DataTexture,
+  MathUtils,
+  Matrix4,
+  NearestFilter,
+  NoColorSpace,
+  Quaternion,
+  Vector3,
+} from 'three';
 import { LARGEUR_DE_LA_TEXTURE, TEXELS_PAR_CORRECTIF } from './decodage';
-import { CorpsPose, Cote } from './pose';
+import type { CorpsPose, Cote } from './pose';
 
 // WHY: bras au zénith, la régression sort de ce qu'elle a appris et retourne les normales de
 // l'aisselle, qui vire au blanc. Mesuré sur la peau posée : bornées à 0,4, il en reste neuf
@@ -25,37 +33,41 @@ export interface Chair {
   correctifs: Uint8Array;
 }
 
+// WHY: ces correctifs ont été appris sur un buste d'un seul bloc. La peau du tronc suit désormais
+// vertèbre par vertèbre la répartition du squelette MHR : lui ajouter en plus la correction de l'ancien
+// bloc la déplacerait deux fois, de quatre centimètres sous un pont. Le tronc se dit donc au repos.
+const TRONC_AU_REPOS = [0, 0, 0];
+
 // WHY: les coefficients de régression ont été appris sur ces traits, dans cet ordre exact
 // (atelier 3d/chair/c4_correctifs.py). En changer un seul déforme le corps sans lever d'erreur.
-function traitsDuHaut(pose: CorpsPose, cote: Cote): number[] {
+function traitsDuHaut(pose: Pick<CorpsPose, 'os'>, cote: Cote): number[] {
   const tete = relative(pose, 'thorax', 'tete', cote);
-  const buste = relative(pose, 'bassin', 'thorax', cote);
   return [
     ...relative(pose, 'thorax', `brasBas${cote}`, cote),
     ...relative(pose, `brasBas${cote}`, `avantHaut${cote}`, cote).slice(3, 6),
     relative(pose, `avantHaut${cote}`, `avantBas${cote}`, cote)[2],
-    buste[1],
-    buste[2],
-    buste[5],
+    ...TRONC_AU_REPOS,
     tete[5],
   ];
 }
 
-function traitsDuBas(pose: CorpsPose, cote: Cote): number[] {
-  const buste = relative(pose, 'bassin', 'thorax', cote);
+function traitsDuBas(pose: Pick<CorpsPose, 'os'>, cote: Cote): number[] {
   const autre: Cote = cote === 'D' ? 'G' : 'D';
   return [
     ...relative(pose, 'bassin', `cuisseBas${cote}`, cote),
     ...relative(pose, `cuisseBas${cote}`, `jambe${cote}`, cote).slice(3, 6),
     relative(pose, `jambe${cote}`, `pied${cote}`, cote)[5],
-    buste[1],
-    buste[2],
-    buste[5],
+    ...TRONC_AU_REPOS,
     ...relative(pose, 'bassin', `cuisseBas${autre}`, cote).slice(3, 6),
   ];
 }
 
-function relative({ os }: CorpsPose, amont: string, aval: string, cote: Cote): number[] {
+function relative(
+  { os }: Pick<CorpsPose, 'os'>,
+  amont: string,
+  aval: string,
+  cote: Cote,
+): number[] {
   const rotation = new Quaternion()
     .copy(os.get(amont)!.rotation)
     .invert()
@@ -65,9 +77,9 @@ function relative({ os }: CorpsPose, amont: string, aval: string, cote: Cote): n
   return [m[0], m[4] * s, m[8] * s, m[1] * s, m[5], m[9], m[2] * s, m[6], m[10]];
 }
 
-export // WHY: ce calcul se refait à chaque image du lecteur, et c'est le plus lourd de tous. Il écrit donc dans
+// WHY: ce calcul se refait à chaque image du lecteur, et c'est le plus lourd de tous. Il écrit donc dans
 // un tableau réservé une fois pour toutes, sans rien laisser à ramasser derrière lui.
-function regresser(
+export function regresser(
   { moyenne, ecart, portee, centres, poids }: Noyaux,
   traits: number[],
   sortie: number[],
@@ -90,7 +102,7 @@ function regresser(
 
 export function calculerLesCoefficients(
   { haut, bas, composantes }: Chair,
-  pose: CorpsPose,
+  pose: Pick<CorpsPose, 'os'>,
   sortie: number[],
 ): void {
   (['D', 'G'] as const).forEach((cote, rang) => {
@@ -98,6 +110,44 @@ export function calculerLesCoefficients(
     regresser(haut, traitsDuHaut(pose, cote), sortie, depuis, composantes);
     regresser(bas, traitsDuBas(pose, cote), sortie, depuis + composantes, composantes);
   });
+}
+
+const OCTETS_PAR_CORRECTIF = 4 * TEXELS_PAR_CORRECTIF;
+const LARGEUR_DE_LA_COUTURE = 0.05;
+// WHY: les deux moitiés du corps sont corrigées en miroir. Au milieu exact, tout écart de côté se
+// contredirait d'une moitié à l'autre et tracerait un trait du sternum au nombril : il s'y éteint.
+const LARGEUR_DU_MILIEU = 0.025;
+const PLEINE_AMPLITUDE = 127;
+const ZERO_DE_L_OCTET = 128;
+
+// WHY: jumeau du nuanceur ci-dessous. Un corps s'appuie sur la peau que l'on voit, correctifs compris :
+// sans eux, une omoplate mesurée au contact du banc y entrait de trois centimètres à l'écran.
+export function corrigerUnPoint(
+  { composantes, sommets, amplitudes, correctifs }: Chair,
+  coefficients: number[],
+  { sommet, region }: { sommet: number; region: number },
+  point: Vector3,
+): void {
+  if (!region) return;
+  const gauche = sommet >= sommets;
+  const zone = region === 1 ? 0 : composantes;
+  const propre = MathUtils.smoothstep(Math.abs(point.x), 0, LARGEUR_DE_LA_COUTURE) * 0.5 + 0.5;
+  const ecart = [0, 0, 0];
+  for (let k = 0; k < composantes; k++) {
+    const droite = coefficients[zone + k];
+    const autre = coefficients[composantes * 2 + zone + k];
+    const coefficient = gauche
+      ? MathUtils.lerp(droite, autre, propre)
+      : MathUtils.lerp(autre, droite, propre);
+    const pas = (coefficient * amplitudes[zone + k]) / PLEINE_AMPLITUDE;
+    const lieu = ((sommet % sommets) * composantes + k) * OCTETS_PAR_CORRECTIF;
+    for (let axe = 0; axe < 3; axe++)
+      ecart[axe] += (correctifs[lieu + axe] - ZERO_DE_L_OCTET) * pas;
+  }
+  const loinDuMilieu = MathUtils.smoothstep(Math.abs(point.x), 0, LARGEUR_DU_MILIEU);
+  point.x += (gauche ? -ecart[0] : ecart[0]) * loinDuMilieu;
+  point.y += ecart[1];
+  point.z += ecart[2];
 }
 
 export function textureDesCorrectifs({ correctifs }: Chair): DataTexture {
@@ -125,7 +175,7 @@ void corriger(inout vec3 lieu, inout vec3 normale) {
   int rang = gl_VertexID % ${sommets};
   bool gauche = gl_VertexID >= ${sommets};
   int zone = region < 1.5 ? 0 : ${composantes};
-  float propre = smoothstep(0., .05, abs(position.x)) * .5 + .5;
+  float propre = smoothstep(0., ${LARGEUR_DE_LA_COUTURE}, abs(position.x)) * .5 + .5;
   vec3 dl = vec3(0.);
   vec3 dn = vec3(0.);
   for (int k = 0; k < ${composantes}; k++) {
@@ -139,7 +189,7 @@ void corriger(inout vec3 lieu, inout vec3 normale) {
     dl += a.xyz * (c * amplitudes[zone + k] / 127.);
     dn += vec3(a.w, b.xy) * (c * pentes[zone + k] / 127.);
   }
-  float miroir = gauche ? -1. : 1.;
+  float miroir = (gauche ? -1. : 1.) * smoothstep(0., ${LARGEUR_DU_MILIEU}, abs(position.x));
   lieu += dl * vec3(miroir, 1., 1.);
   float ampleur = length(dn);
   dn *= ampleur > 0. ? ${REDRESSEMENT_MAX.toFixed(2)} * tanh(ampleur / ${REDRESSEMENT_MAX.toFixed(2)}) / ampleur : 0.;

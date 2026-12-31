@@ -7,6 +7,7 @@ import {
   placerLaBarre,
   poserContre,
 } from './contours';
+import { calculerLesCoefficients, Chair, corrigerUnPoint } from './chair';
 import type { Bloc, PeauDAppui } from './peau-d-appui';
 import { dresserLesVolumes, Obstacle, sortirDuCorps, Volume } from './volumes';
 
@@ -64,6 +65,7 @@ export interface Pose {
   poitrine?: number;
   haussement?: number;
   omoplates?: number;
+  omoplatesCalees?: boolean;
   bras: Bras;
   brasDroit?: Bras;
   jambe: Jambe;
@@ -83,6 +85,7 @@ export interface Repos {
   contours?: Contours;
   os?: string[];
   peauDAppui?: PeauDAppui;
+  chair?: Chair;
 }
 
 export type Cote = 'G' | 'D';
@@ -361,6 +364,7 @@ function accorderLesMains(bras: Bras[]): Bras[] {
 
 const VISAGE_PLUS_MENU = 0.86;
 const REPERE_DE_CHAQUE_OS: Record<string, string> = {
+  cotes: 'thorax',
   epaule: 'epaule',
   coude: 'coude',
   hanche: 'hanche',
@@ -415,7 +419,8 @@ export class Squelette {
   pivot(nom: string): Vector3 {
     const cote = nom.endsWith('G') ? 'G' : nom.endsWith('D') ? 'D' : '';
     if (nom.startsWith('clavicule')) return new Vector3(cote === 'G' ? 0.03 : -0.03, 1.44, 0.01);
-    return this.auRepos(cote ? REPERE_DE_CHAQUE_OS[nom.slice(0, -1)] : nom, cote);
+    const os = cote ? nom.slice(0, -1) : nom;
+    return this.auRepos(REPERE_DE_CHAQUE_OS[os] ?? os, cote);
   }
 
   longueur(de: string, a: string): number {
@@ -446,24 +451,34 @@ export class Squelette {
     return !!this.repos.peauDAppui && !!this.repos.os;
   }
 
-  parcourirLaPeau({ os }: Pick<CorpsPose, 'os'>, bloc: Bloc, lire: (lieu: Vector3) => void): void {
-    const { peauDAppui, os: noms } = this.repos;
+  parcourirLaPeau(
+    { os }: Pick<CorpsPose, 'os'>,
+    bloc: Bloc,
+    lire: (lieu: Vector3, auRepos: Vector3) => void,
+  ): void {
+    const { peauDAppui, os: noms, chair } = this.repos;
     if (!peauDAppui || !noms) return;
-    const { blocs, lieux, os: osDesPoints, poids } = peauDAppui;
+    const { blocs, lieux, os: osDesPoints, poids, sommets, regions } = peauDAppui;
     this.pivots ??= noms.map((nom) => this.pivot(nom));
+    const coefficients = new Array<number>((chair?.composantes ?? 0) * 4).fill(0);
+    if (chair) calculerLesCoefficients(chair, { os }, coefficients);
     const places = noms.map((nom) => os.get(nom));
-    const [point, lieu, part] = [new Vector3(), new Vector3(), new Vector3()];
+    const [auRepos, point, lieu, part] = Array.from({ length: 4 }, () => new Vector3());
     blocs.forEach((leSien, rang) => {
       if (leSien !== bloc) return;
       lieu.set(0, 0, 0);
-      point.fromArray(lieux, rang * 3);
+      point.copy(auRepos.fromArray(lieux, rang * 3));
+      if (chair) {
+        const place = { sommet: sommets[rang], region: regions[rang] };
+        corrigerUnPoint(chair, coefficients, place, point);
+      }
       for (let i = rang * 4; i < rang * 4 + 4; i++) {
         const place = places[osDesPoints[i]];
         if (!poids[i] || !place) continue;
         part.copy(point).sub(this.pivots![osDesPoints[i]]).applyQuaternion(place.rotation);
         lieu.addScaledVector(part.add(place.position), poids[i]);
       }
-      lire(lieu);
+      lire(lieu, auRepos);
     });
   }
 
@@ -526,11 +541,12 @@ export class Squelette {
     const lombes = this.suivre(bassin, qBassin, 'bassin', 'lombes');
     const qLombes = qBassin.clone().multiply(demi);
     os.set('lombes', { position: lombes, rotation: qLombes });
-    const thorax = this.suivre(lombes, qLombes, 'lombes', 'thorax');
-    const qThorax = qLombes
-      .clone()
-      .multiply(demi)
-      .multiply(tourner(DROITE, pose.poitrine ?? 0));
+    const cotes = this.suivre(lombes, qLombes, 'lombes', 'thorax');
+    const qCotes = qLombes.clone().multiply(demi);
+    os.set('cotes', { position: cotes, rotation: qCotes });
+    const dorsales = this.suivre(cotes, qCotes, 'thorax', 'dorsales');
+    const qThorax = qCotes.clone().multiply(tourner(DROITE, pose.poitrine ?? 0));
+    const thorax = this.suivre(dorsales, qThorax, 'dorsales', 'thorax');
     os.set('thorax', { position: thorax, rotation: qThorax });
     const cou = this.suivre(thorax, qThorax, 'thorax', 'cou');
     const demiTete = tourner(HAUT, (pose.regard ?? 0) / 2)
@@ -880,7 +896,7 @@ export class Squelette {
     corps: Obstacle[],
     vuDuCorps: Bras,
     cote: Cote,
-    tronc: Pick<Pose, 'haussement' | 'omoplates'>,
+    tronc: Pick<Pose, 'haussement' | 'omoplates' | 'omoplatesCalees'>,
   ): MainPosee {
     const tete = os.get('tete')!;
     const { position: thorax, rotation: qThorax } = os.get('thorax')!;
@@ -914,6 +930,7 @@ export class Squelette {
     const naturel = (axe: Vector3) => coudeNaturel(axe, qThorax, signe);
 
     if (but) but.add(this.sortirLaMain(corps, bras, but, signe));
+    const reprisesDeLOmoplate = tronc.omoplatesCalees ? 0 : REPRISES_DE_L_OMOPLATE;
     let montee = haussement;
     let rotation = qThorax;
     let epaule = new Vector3();
@@ -937,7 +954,7 @@ export class Squelette {
       allonge.identity();
       situer();
       if (but && vise) {
-        for (let reprise = 0; reprise < REPRISES_DE_L_OMOPLATE; reprise++) {
+        for (let reprise = 0; reprise < reprisesDeLOmoplate; reprise++) {
           this.allonger(allonge, epaule, lieuDeRacine, vise, l1 + l2 + portee);
           situer();
         }
@@ -974,7 +991,8 @@ export class Squelette {
         this.ecarterDuCorps(corps, { epaule, coude, poignet }, bras);
       }
       const elevation = coude.clone().sub(epaule).normalize().dot(haut);
-      montee = haussement + MathUtils.clamp((elevation + 0.35) / 1.3, 0, 1) * MONTEE_DE_L_EPAULE;
+      const suivi = tronc.omoplatesCalees ? 0 : MathUtils.clamp((elevation + 0.35) / 1.3, 0, 1);
+      montee = haussement + suivi * MONTEE_DE_L_EPAULE;
     }
 
     const u = coude.clone().sub(epaule).normalize();
