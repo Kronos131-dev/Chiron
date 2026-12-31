@@ -72,12 +72,12 @@ describe('Catalogue', () => {
 
     getSexe.mockReturnValue(of('FEMME'));
     ouvrir();
-    expect(premiereTuile()).toBe('Fessiers');
+    expect(premiereTuile()).toBe('Quadriceps');
 
     element.querySelector<HTMLElement>('button[aria-label^="Filtrer les exercices"]')!.click();
     TestBed.tick();
     const muscle = document.querySelector<HTMLInputElement>('app-filtres-catalogue input');
-    expect(muscle?.value).toBe('FESSIERS');
+    expect(muscle?.value).toBe('QUADRICEPS');
   });
 
   it('se limite aux exercices de la salle, et revient à tous', () => {

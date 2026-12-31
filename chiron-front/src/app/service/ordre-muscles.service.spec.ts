@@ -28,7 +28,7 @@ describe('OrdreMuscles', () => {
 
     ordre.charger();
 
-    expect(ordre.groupes()[0]).toBe('FESSIERS');
+    expect(ordre.groupes()[0]).toBe('QUADRICEPS');
   });
 
   it("garde l'ordre connu quand le profil ne répond plus", () => {
@@ -36,7 +36,7 @@ describe('OrdreMuscles', () => {
     getSexe.mockReturnValue(throwError(() => new Error('503')));
     ordre.charger();
 
-    expect(ordre.groupes()[0]).toBe('FESSIERS');
+    expect(ordre.groupes()[0]).toBe('QUADRICEPS');
   });
 
   it("ne montre jamais à un athlète l'ordre du précédent", () => {

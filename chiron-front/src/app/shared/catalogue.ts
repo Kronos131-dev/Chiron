@@ -22,12 +22,12 @@ export const GROUPES = [
 ] as const;
 
 const BAS_DU_CORPS: readonly string[] = [
-  'FESSIERS',
   'QUADRICEPS',
   'ISCHIO_JAMBIERS',
+  'FESSIERS',
+  'MOLLETS',
   'ADDUCTEURS',
   'ABDUCTEURS',
-  'MOLLETS',
 ];
 
 export const MATERIELS = [

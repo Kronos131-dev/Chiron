@@ -47,12 +47,12 @@ describe('catalogue', () => {
     const groupes = groupesPour('FEMME');
 
     expect(groupes.slice(0, 7)).toEqual([
-      'FESSIERS',
       'QUADRICEPS',
       'ISCHIO_JAMBIERS',
+      'FESSIERS',
+      'MOLLETS',
       'ADDUCTEURS',
       'ABDUCTEURS',
-      'MOLLETS',
       'PECTORAUX',
     ]);
     expect([...groupes].sort()).toEqual([...GROUPES].sort());
