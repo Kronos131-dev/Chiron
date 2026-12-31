@@ -81,6 +81,43 @@ class ExerciceRepositoryTest {
                 .isEmpty();
     }
 
+    @Test
+    void findPratiques_memeExerciceDeuxFoisDansUneSeance_compteLesSeancesDeLAthlete() {
+        // Given
+        ExerciceDefinition dips = em.persist(ExerciceDefinition.builder().nomEn("Dips").build());
+        ExerciceDefinition squat = em.persist(ExerciceDefinition.builder().nomEn("Squat").build());
+        ExerciceDefinition curl = em.persist(ExerciceDefinition.builder().nomEn("Curl").build());
+        ExerciceDefinition rowing = em.persist(ExerciceDefinition.builder().nomEn("Row").build());
+        Seance recente = seance(user, 2);
+        Seance ancienne = seance(user, 120);
+        Utilisateur voisin = em.persist(
+                Utilisateur.builder().username("voisin").password("p").role(Role.USER).isPublic(true).build());
+        List.of(squat, squat, dips).forEach(fiche -> relier(fiche, historicSession));
+        List.of(dips, squat).forEach(fiche -> relier(fiche, recente));
+        relier(dips, seance(user, 30));
+        relier(rowing, ancienne);
+        relier(curl, templateSession);
+        relier(curl, seance(voisin, 1));
+
+        // When
+        List<ExercicePratique> pratiques = exerciceRepository.findPratiques("athlete",
+                LocalDateTime.now().minusMonths(3));
+
+        // Then
+        assertThat(pratiques).extracting(ExercicePratique::getDefinitionId)
+                .containsExactly(dips.getId(), squat.getId());
+        assertThat(pratiques).extracting(ExercicePratique::getFois).containsExactly(3L, 2L);
+    }
+
+    private Seance seance(Utilisateur utilisateur, int ilYAJours) {
+        Seance seance = new Seance();
+        seance.setHistorique(true);
+        seance.setWeekNumber(1);
+        seance.setStartTime(LocalDateTime.now().minusDays(ilYAJours));
+        seance.setUtilisateur(utilisateur);
+        return em.persist(seance);
+    }
+
     private void relier(ExerciceDefinition definition, Seance seance) {
         makeExercice(definition.getNomEn(), seance, seance.getStartTime()).setDefinition(definition);
         em.flush();

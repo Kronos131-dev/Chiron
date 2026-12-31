@@ -1,33 +1,32 @@
 import {
   Component,
   ElementRef,
+  Injector,
   OnInit,
-  afterRenderEffect,
+  afterNextRender,
   booleanAttribute,
   computed,
+  effect,
   input,
-  linkedSignal,
+  model,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
-  phosphorCheck,
   phosphorMagnifyingGlass,
   phosphorMapPin,
-  phosphorPlus,
   phosphorSlidersHorizontal,
   phosphorX,
 } from '@ng-icons/phosphor-icons/regular';
-import { phosphorPlayFill } from '@ng-icons/phosphor-icons/fill';
 import { CatalogueService } from '../../../service/catalogue.service';
 import { ExerciceCatalogue, Salle } from '../../../service/chiron-api';
 import { DialogueService } from '../../../service/dialogue.service';
 import { ExamenService } from '../../../service/examen.service';
+import { I18nService } from '../../../service/i18n.service';
 import { OrdreMuscles } from '../../../service/ordre-muscles.service';
+import { intercepterRetour } from '../../../service/plateforme';
+import { PratiquesService } from '../../../service/pratiques.service';
 import { LocalizePipe, TranslatePipe } from '../../../service/translate.pipe';
 import {
   AUCUN_FILTRE,
@@ -35,18 +34,25 @@ import {
   basculer,
   estVide,
   filtrer,
-  imageDuMuscle,
   nombreDeFiltres,
 } from '../../../shared/catalogue';
-import { demonstrationDe, mouvementDuJour } from '../../../shared/gestes';
+import { mouvementDuJour } from '../../../shared/gestes';
+import {
+  ACCUEIL,
+  Ligne,
+  Place,
+  enLigne,
+  estLAccueil,
+  placeParente,
+  selonLaPratique,
+} from '../../../shared/rangement';
+import { Trouvaille } from '../../../util/recherche';
 import { EstradeAchille } from '../../ui/achille/estrade/estrade';
 import { Bouton } from '../../ui/bouton/bouton';
 import { Etat } from '../../ui/etat/etat';
 import { FiltresCatalogue, ReglageFiltres } from '../filtres-catalogue/filtres-catalogue';
-import { VignetteExercice } from '../vignette-exercice/vignette-exercice';
-
-const PAR_PALIER = 30;
-const AVANCE_DE_CHARGEMENT = '600px';
+import { LignesExercices } from './lignes-exercices/lignes-exercices';
+import { Rayons } from './rayons/rayons';
 
 @Component({
   selector: 'app-catalogue',
@@ -54,20 +60,16 @@ const AVANCE_DE_CHARGEMENT = '600px';
     Bouton,
     EstradeAchille,
     Etat,
+    LignesExercices,
     LocalizePipe,
     NgIcon,
-    NgTemplateOutlet,
-    RouterLink,
+    Rayons,
     TranslatePipe,
-    VignetteExercice,
   ],
   providers: [
     provideIcons({
-      phosphorCheck,
       phosphorMagnifyingGlass,
       phosphorMapPin,
-      phosphorPlayFill,
-      phosphorPlus,
       phosphorSlidersHorizontal,
       phosphorX,
     }),
@@ -79,11 +81,10 @@ export class Catalogue implements OnInit {
   readonly selection = input(false, { transform: booleanAttribute });
   readonly choisis = input<number[]>([]);
   readonly salle = input<Salle | null>(null);
+  readonly place = model<Place>(ACCUEIL);
   readonly choisir = output<ExerciceCatalogue>();
 
   protected readonly filtres = signal<Filtres>(AUCUN_FILTRE);
-  protected readonly imageDuMuscle = imageDuMuscle;
-
   protected readonly dansLaSalle = signal(false);
   protected readonly fiches = computed(() => {
     const salle = this.dansLaSalle() ? this.salle() : null;
@@ -91,42 +92,44 @@ export class Catalogue implements OnInit {
     const faisables = new Set(salle.exercices.map(({ definitionId }) => definitionId));
     return this.catalogue.fiches().filter(({ element }) => faisables.has(element.id));
   });
-  protected readonly resultats = computed(() => filtrer(this.fiches(), this.filtres()));
+  protected readonly resultats = computed<Ligne[]>(() => {
+    const trouvailles = filtrer(this.fiches(), this.filtres());
+    if (this.filtres().texte.trim())
+      return trouvailles.map((trouvaille) => this.nommer(trouvaille));
+    const exercices = trouvailles.map(({ element }) => element);
+    return selonLaPratique(exercices, this.pratiques.fois()).map(enLigne);
+  });
   protected readonly total = computed(() => this.resultats().length);
-  protected readonly accueil = computed(() => estVide(this.filtres()) && !this.dansLaSalle());
+  protected readonly parcourt = computed(() => estVide(this.filtres()) && !this.dansLaSalle());
+  protected readonly accueil = computed(() => this.parcourt() && estLAccueil(this.place()));
+  protected readonly pret = computed(() => this.catalogue.exercices().etat === 'pret');
   protected readonly nombreDeFiltres = computed(() => nombreDeFiltres(this.filtres()));
-  protected readonly affiches = computed(() => this.resultats().slice(0, this.limite()));
 
   protected readonly duJour = computed(() => {
     const exercices = this.catalogue.exercices();
     return exercices.etat === 'pret' ? mouvementDuJour(exercices.valeur, new Date()) : null;
   });
 
-  private readonly limite = linkedSignal({ source: this.resultats, computation: () => PAR_PALIER });
-  private readonly fin = viewChild<ElementRef<HTMLElement>>('fin');
+  private readonly peutReculer = computed(() => this.selection() && !this.accueil());
 
   constructor(
     protected readonly catalogue: CatalogueService,
-    protected readonly ordre: OrdreMuscles,
+    private pratiques: PratiquesService,
+    private ordre: OrdreMuscles,
     private dialogue: DialogueService,
     private examen: ExamenService,
+    private i18n: I18nService,
+    private element: ElementRef<HTMLElement>,
+    private injecteur: Injector,
   ) {
-    afterRenderEffect((nettoyer) => {
-      const fin = this.fin()?.nativeElement;
-      if (!fin || typeof IntersectionObserver === 'undefined') return;
-      const guetteur = new IntersectionObserver(
-        (entrees) => {
-          if (entrees.at(-1)!.isIntersecting) this.limite.update((limite) => limite + PAR_PALIER);
-        },
-        { rootMargin: AVANCE_DE_CHARGEMENT },
-      );
-      guetteur.observe(fin);
-      nettoyer(() => guetteur.disconnect());
+    effect((nettoyer) => {
+      if (this.peutReculer()) nettoyer(intercepterRetour(() => this.reculer()));
     });
   }
 
   ngOnInit(): void {
     this.catalogue.charger();
+    this.pratiques.charger();
     this.ordre.charger();
   }
 
@@ -143,6 +146,16 @@ export class Catalogue implements OnInit {
     this.dansLaSalle.set(false);
   }
 
+  // WHY: sur la page, le routeur remet lui-même le défilement en place. Dans un panneau, la liste
+  // garderait sinon la hauteur où l'on a touché le muscle, et le mouvement s'ouvrirait par le milieu.
+  protected aller(place: Place): void {
+    this.place.set(place);
+    if (!this.selection()) return;
+    afterNextRender(() => this.element.nativeElement.scrollIntoView?.({ block: 'start' }), {
+      injector: this.injecteur,
+    });
+  }
+
   protected ouvrirFiltres(): void {
     this.dialogue.ouvrirFeuille<unknown, ReglageFiltres>(FiltresCatalogue, {
       filtres: this.filtres,
@@ -150,15 +163,17 @@ export class Catalogue implements OnInit {
     });
   }
 
-  protected estDemontrable(exercice: ExerciceCatalogue): boolean {
-    return !!demonstrationDe(exercice);
-  }
-
   protected examiner(exercice: ExerciceCatalogue): void {
     void this.examen.ouvrir([exercice]);
   }
 
-  protected estChoisi(id: number): boolean {
-    return this.choisis().includes(id);
+  private reculer(): void {
+    if (this.parcourt()) this.aller(placeParente(this.place()));
+    else this.toutEffacer();
+  }
+
+  private nommer({ element, noms }: Trouvaille<ExerciceCatalogue>): Ligne {
+    const affiche = this.i18n.pick(element.nomFr, element.nomEn);
+    return { ...enLigne(element), autreNom: noms.includes(affiche) ? null : noms[0] };
   }
 }

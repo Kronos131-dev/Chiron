@@ -79,7 +79,12 @@
                 <a
                   [routerLink]="section.chemin"
                   routerLinkActive
-                  [routerLinkActiveOptions]="{ exact: true }"
+                  [routerLinkActiveOptions]="{
+                    paths: 'exact',
+                    queryParams: 'ignored',
+                    matrixParams: 'ignored',
+                    fragment: 'ignored',
+                  }"
                   #actif="routerLinkActive"
                   ariaCurrentWhenActive="page"
                   class="flex min-h-10 items-center rounded-xl px-3 text-[0.9375rem] transition-colors"

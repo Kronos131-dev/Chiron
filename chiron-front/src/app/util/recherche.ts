@@ -9,8 +9,10 @@ const MOTS_EPARS = 15;
 const BONUS_COUVERTURE = 20;
 const BONUS_NOM_PRINCIPAL = 3;
 const MALUS_FAUTE = 12;
+const SANS_RAPPORT = -1;
 
 interface Forme {
+  nom: string;
   texte: string;
   mots: string[];
   principale: boolean;
@@ -20,6 +22,11 @@ export interface Fiche<T> {
   element: T;
   formes: Forme[];
   mots: string[];
+}
+
+export interface Trouvaille<T> {
+  element: T;
+  noms: string[];
 }
 
 export function normaliser(texte: string): string {
@@ -39,7 +46,7 @@ function motsUtiles(normalise: string): string[] {
 export function indexer<T>(element: T, noms: string[], alias: string[]): Fiche<T> {
   const forme = (nom: string, principale: boolean): Forme => {
     const texte = normaliser(nom);
-    return { texte, mots: motsUtiles(texte), principale };
+    return { nom, texte, mots: motsUtiles(texte), principale };
   };
   const formes = [...noms.map((nom) => forme(nom, true)), ...alias.map((nom) => forme(nom, false))];
   return { element, formes, mots: [...new Set(formes.flatMap(({ mots }) => mots))] };
@@ -74,29 +81,44 @@ function fautes(cherches: string[], mots: string[]): number {
   return total;
 }
 
-function noter<T>(fiche: Fiche<T>, requete: string, cherches: string[]): number {
-  let meilleure = -1;
-  for (const { texte, mots, principale } of fiche.formes) {
-    const bonus = principale ? BONUS_NOM_PRINCIPAL : 0;
-    if (texte === requete || mots.join(' ') === cherches.join(' ')) return NOM_IDENTIQUE + bonus;
-    const erreurs = fautes(cherches, mots);
-    if (erreurs < 0) continue;
-    const base = texte.startsWith(requete) ? NOM_COMMENCE : MOTS_REUNIS;
-    const couverture = BONUS_COUVERTURE * Math.min(1, cherches.length / mots.length);
-    meilleure = Math.max(meilleure, base + couverture + bonus - MALUS_FAUTE * erreurs);
-  }
-  if (meilleure >= 0) return meilleure;
-  const erreurs = fautes(cherches, fiche.mots);
-  return erreurs < 0 ? -1 : Math.max(0, MOTS_EPARS - MALUS_FAUTE * erreurs);
+function noterLaForme(
+  { texte, mots, principale }: Forme,
+  requete: string,
+  cherches: string[],
+): number {
+  const bonus = principale ? BONUS_NOM_PRINCIPAL : 0;
+  if (texte === requete || mots.join(' ') === cherches.join(' ')) return NOM_IDENTIQUE + bonus;
+  const erreurs = fautes(cherches, mots);
+  if (erreurs < 0) return SANS_RAPPORT;
+  const base = texte.startsWith(requete) ? NOM_COMMENCE : MOTS_REUNIS;
+  const couverture = BONUS_COUVERTURE * Math.min(1, cherches.length / mots.length);
+  return base + couverture + bonus - MALUS_FAUTE * erreurs;
 }
 
-export function rechercher<T>(fiches: Fiche<T>[], saisie: string): T[] {
+function noter<T>(
+  fiche: Fiche<T>,
+  requete: string,
+  cherches: string[],
+): { note: number; noms: string[] } {
+  const reconnues = fiche.formes
+    .map((forme) => ({ nom: forme.nom, note: noterLaForme(forme, requete, cherches) }))
+    .filter(({ note }) => note >= 0)
+    .sort((a, b) => b.note - a.note);
+  if (reconnues.length) {
+    return { note: reconnues[0].note, noms: reconnues.map(({ nom }) => nom) };
+  }
+  const erreurs = fautes(cherches, fiche.mots);
+  const note = erreurs < 0 ? SANS_RAPPORT : Math.max(0, MOTS_EPARS - MALUS_FAUTE * erreurs);
+  return { note, noms: [] };
+}
+
+export function rechercher<T>(fiches: Fiche<T>[], saisie: string): Trouvaille<T>[] {
   const requete = normaliser(saisie);
   const cherches = motsUtiles(requete);
-  if (!cherches.length) return fiches.map(({ element }) => element);
+  if (!cherches.length) return fiches.map(({ element }) => ({ element, noms: [] }));
   return fiches
-    .map((fiche, rang) => ({ element: fiche.element, rang, note: noter(fiche, requete, cherches) }))
+    .map((fiche, rang) => ({ element: fiche.element, rang, ...noter(fiche, requete, cherches) }))
     .filter(({ note }) => note >= 0)
     .sort((a, b) => b.note - a.note || a.rang - b.rang)
-    .map(({ element }) => element);
+    .map(({ element, noms }) => ({ element, noms }));
 }

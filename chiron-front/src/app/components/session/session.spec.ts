@@ -64,6 +64,7 @@ describe('Session', () => {
     getPassagePrecedent: passagePrecedent,
     getPassageAAfficher: passagePrecedent,
     getSexe: () => of(null),
+    getPratiques: () => of([]),
     getCatalogue: vi.fn(),
     getProfile: () => EMPTY,
     getReposPrefs: () => EMPTY,

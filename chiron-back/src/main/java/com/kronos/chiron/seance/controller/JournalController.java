@@ -1,6 +1,7 @@
 package com.kronos.chiron.seance.controller;
 
 import com.kronos.chiron.seance.dto.ExerciceDto;
+import com.kronos.chiron.seance.dto.ExercicePratiqueDto;
 import com.kronos.chiron.seance.dto.JournalDuMoisDto;
 import com.kronos.chiron.seance.dto.PassagePrecedentDto;
 import com.kronos.chiron.seance.dto.RattachementVideoDto;
@@ -41,6 +42,11 @@ public class JournalController {
     public ResponseEntity<JournalDuMoisDto> getMois(@RequestParam(required = false) YearMonth mois,
             Authentication auth) {
         return ResponseEntity.ok(journalService.getMois(auth.getName(), mois));
+    }
+
+    @GetMapping("/pratiques")
+    public ResponseEntity<List<ExercicePratiqueDto>> getPratiques(Authentication auth) {
+        return ResponseEntity.ok(journalService.getPratiques(auth.getName()));
     }
 
     @GetMapping("/passage-precedent")
