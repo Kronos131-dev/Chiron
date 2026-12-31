@@ -11,7 +11,10 @@ import {
   Triplet,
 } from '../pose';
 import { Banc, planDe } from '../sellerie';
-import { developperSurLeBanc, ReleveDuBanc } from '../sur-le-banc';
+import type { AuFilDuGeste, ReleveDuDeveloppe } from '../developper';
+import { TETE_D_HALTERE, developper } from '../developper';
+import { type ReleveDeLaBarre, developperLaBarre } from '../developper-la-barre';
+import type { Sellerie } from '../sur-le-banc';
 import {
   BRAS_TENDU,
   Repetition,
@@ -32,7 +35,13 @@ import {
   lEpaule,
   melangerLesAxes,
 } from './membres';
-import { COUCHE_A_PONTAGE_MARQUE } from './releves';
+import {
+  COUCHE_A_PONTAGE_MARQUE,
+  COUCHE_AUX_HALTERES,
+  DECLINE_GUIDE,
+  INCLINE_AUX_HALTERES,
+  INCLINE_GUIDE,
+} from './releves';
 
 const DEMI_SELLERIE = 0.035;
 const FESSIER: Sagittal = [-0.05, -0.104];
@@ -70,6 +79,7 @@ const ajouter = (a: Sagittal, b: Sagittal): Sagittal => [a[0] + b[0], a[1] + b[1
 
 export const PLAT: Dossier = { penche: 90, pied: [0, 0.4, 0.2], longueur: 1.2 };
 export const INCLINE: Dossier = { penche: 58, pied: [0, 0.42, -0.13], longueur: 0.92 };
+export const INCLINE_A_TRENTE: Dossier = { ...INCLINE, penche: 60 };
 export const TRES_INCLINE: Dossier = { penche: 42, pied: [0, 0.42, -0.13], longueur: 0.9 };
 export const DECLINE: Dossier = { penche: 105, pied: [0, 0.5, 0.18], longueur: 1.12 };
 export const AU_SOL: Dossier = { penche: 90, pied: [0, -DEMI_SELLERIE, 0.2], longueur: 0 };
@@ -291,11 +301,22 @@ const HALTERES: Developpe = {
 const CROCHET_VERS_LE_VISAGE = [0, 0.4, 0.72, 0.93, 1];
 const DESCENTE_REGULIERE = [0, 0.34, 0.6, 0.82, 1];
 
-const selonLeReleve =
-  (releve: ReleveDuBanc, tempo: Repetition) =>
-  (squelette: Squelette): Cle[] => {
-    const [banc] = dessiner(PLAT) as Banc[];
-    const poser = developperSurLeBanc(releve, planDe(banc), squelette);
+type SurLaStatue = (squelette: Squelette) => Cle[];
+
+export const sellerieDe = (dossier: Dossier): Sellerie => {
+  const bancs = dessiner(dossier).filter((decor): decor is Banc => decor.type === 'banc');
+  const plans = bancs.map(planDe);
+  return { dossier: plans.at(-1)!, ...(plans.length > 1 && { assise: plans[0] }) };
+};
+
+const jambesAccrocheesSur = (dossier: Dossier) =>
+  dossier === DECLINE ? JAMBES_ACCROCHEES : undefined;
+
+export const selonLaBarre =
+  (releve: ReleveDeLaBarre, dossier: Dossier, tempo: Repetition = {}): SurLaStatue =>
+  (squelette) => {
+    const accrochees = jambesAccrocheesSur(dossier);
+    const poser = developperLaBarre(releve, sellerieDe(dossier), squelette, accrochees);
     return enPoussant(
       (part, montee = true) =>
         poser(part, selon(part, ...(montee ? CROCHET_VERS_LE_VISAGE : DESCENTE_REGULIERE))),
@@ -303,11 +324,18 @@ const selonLeReleve =
     );
   };
 
+export const selonLeDeveloppe =
+  (releve: ReleveDuDeveloppe, dossier: Dossier, tempo: Repetition = {}): SurLaStatue =>
+  (squelette) => {
+    const poser: AuFilDuGeste = developper(releve, sellerieDe(dossier), squelette);
+    return enPoussant((part) => poser(part), tempo);
+  };
+
 export const BANCS = differer({
   developpeCouche: () =>
     surLeBancAvec(
       { pont: PONT_DE_FORCE, arrivee: 0.03 },
-      { pourLaStatue: selonLeReleve(COUCHE_A_PONTAGE_MARQUE, TEMPO_DE_FORCE) },
+      { pourLaStatue: selonLaBarre(COUCHE_A_PONTAGE_MARQUE, PLAT, TEMPO_DE_FORCE) },
       TEMPO_DE_FORCE,
     ),
   developpeCoucheLarge: () =>
@@ -319,7 +347,11 @@ export const BANCS = differer({
       touche: [-0.035, 0.202],
       coudes: [0.6, -0.5, 0.8],
     }),
-  developpeCoucheHalteres: () => surLeBancAvec(HALTERES),
+  developpeCoucheHalteres: () =>
+    surLeBancAvec(HALTERES, {
+      disques: TETE_D_HALTERE.rayon,
+      pourLaStatue: selonLeDeveloppe(COUCHE_AUX_HALTERES, PLAT),
+    }),
   developpeCoucheGuide: () =>
     surLeBancAvec({
       pont: 18,
@@ -346,13 +378,18 @@ export const BANCS = differer({
     ),
   developpeInclineHalteres: () =>
     surLeBancAvec(
-      { ...HALTERES, dossier: INCLINE, pont: 12, touche: [0.12, 0.19] },
-      { azimut: 60, ancre: [1.05, 0.2, -0.35] },
+      { ...HALTERES, dossier: INCLINE_A_TRENTE, pont: 12, touche: [0.12, 0.19] },
+      {
+        azimut: 60,
+        ancre: [1.05, 0.2, -0.35],
+        disques: TETE_D_HALTERE.rayon,
+        pourLaStatue: selonLeDeveloppe(INCLINE_AUX_HALTERES, INCLINE_A_TRENTE),
+      },
     ),
   developpeInclineGuide: () =>
     surLeBancAvec(
-      { dossier: INCLINE, pont: 10, touche: [0.17, 0.206], verticale: true },
-      { azimut: 64 },
+      { dossier: INCLINE_A_TRENTE, pont: 10, touche: [0.17, 0.206], verticale: true },
+      { azimut: 64, pourLaStatue: selonLaBarre(INCLINE_GUIDE, INCLINE_A_TRENTE) },
     ),
   developpeDecline: () =>
     surLeBancAvec({
@@ -375,12 +412,10 @@ export const BANCS = differer({
       touche: [0.03, 0.2],
     }),
   developpeDeclineGuide: () =>
-    surLeBancAvec({
-      dossier: DECLINE,
-      pont: 10,
-      touche: [0.05, 0.206],
-      verticale: true,
-    }),
+    surLeBancAvec(
+      { dossier: DECLINE, pont: 10, touche: [0.05, 0.206], verticale: true },
+      { pourLaStatue: selonLaBarre(DECLINE_GUIDE, DECLINE) },
+    ),
   developpeALaGorge: () =>
     surLeBancAvec({
       pont: 8,

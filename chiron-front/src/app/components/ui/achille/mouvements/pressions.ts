@@ -15,6 +15,7 @@ import {
   enPoussant,
   installer,
   presser,
+  selonLeDeveloppe,
 } from './bancs';
 import {
   BRAS_JUSQU_A_LA_PAUME,
@@ -52,6 +53,7 @@ import {
   pompeAuxSangles,
   tenirLaSangle,
 } from './sangles';
+import { MACHINE_COUCHEE, MACHINE_INCLINEE } from './releves';
 import { PLANCHE_SUR_LES_COUDES } from './tronc';
 import {
   CHAINES,
@@ -552,7 +554,7 @@ const machineInclinee = (): Geste => ({
     arrivee: [0.27, 1.64, 0.54],
   }),
 });
-const LEVIER_COUCHE: Dossier = PLAT;
+const LEVIER_COUCHE: Dossier = { ...PLAT, penche: 85 };
 
 export const PRESSIONS = differer({
   developpeCoucheChaines: () => avecDecor(parLaDescente(BANCS.developpeCouche), ...CHAINES),
@@ -655,7 +657,10 @@ export const PRESSIONS = differer({
   }),
   developpeMachineInclineUnBras: () =>
     pousserUnBras(machineInclinee(), { ...POIGNEE_AU_REPOS, main: DEPART_INCLINE }),
-  developpeMachineIncline: machineInclinee,
+  developpeMachineIncline: () => ({
+    ...machineInclinee(),
+    pourLaStatue: selonLeDeveloppe(MACHINE_INCLINEE, ASSISE_DROITE, POUSSER),
+  }),
   developpeMachineDecline: () => ({
     porte: 'mains',
     pivot: [0.56, 2.02, 0.1],
@@ -673,9 +678,10 @@ export const PRESSIONS = differer({
     leviers: { forme: 'sagittal' },
     azimut: 62,
     decor: dessiner(LEVIER_COUCHE),
-    cles: parLaDescente({
+    ...parLaDescente({
       cles: enPoussant(presser({ pont: 18, ecart: [0.44, 0.36], touche: [0.05, 0.215] })),
-    }).cles,
+      pourLaStatue: selonLeDeveloppe(MACHINE_COUCHEE, LEVIER_COUCHE),
+    }),
   }),
   ecarteUnBras: () => parLaDescente(dUnSeulBras(ecarte({}), MAIN_SUR_LE_VENTRE)),
   ecarteInclineTourne: () =>

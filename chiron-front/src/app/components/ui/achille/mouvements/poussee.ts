@@ -1,6 +1,7 @@
 import { differer } from '../differe';
 import { Cle, Decor, Geste } from '../geste';
-import { Bras, Pose, Triplet } from '../pose';
+import { ReleveDeLEcarte, TETE_D_HALTERE, ecarter } from '../developper';
+import { Bras, Pose, Squelette, Triplet } from '../pose';
 import {
   Repetition,
   BARRE_SUR_LES_CLAVICULES,
@@ -18,13 +19,15 @@ import {
   Dossier,
   AU_SOL,
   DECLINE,
-  INCLINE,
+  INCLINE_A_TRENTE,
   PETITS_DISQUES,
   PLAT,
   dessiner,
   enPoussant,
   installer,
   presser,
+  sellerieDe,
+  selonLeDeveloppe,
 } from './bancs';
 import {
   Arc,
@@ -45,6 +48,12 @@ import {
   plierLeCoude,
 } from './membres';
 import { debout, enPlanche, entre } from './postures';
+import {
+  ECARTE_A_LA_MACHINE,
+  ECARTE_A_LA_POULIE,
+  ECARTE_AUX_HALTERES,
+  MACHINE_ASSISE,
+} from './releves';
 
 const EPAULE_AU_REPOS: Triplet = [0.263, 1.4287, -0.041];
 const VERS_LE_HAUT: Triplet = [0, 1, 0];
@@ -110,6 +119,11 @@ export function etreindre({
     { ...OUVRIR, retour: 2 },
   );
 }
+
+export const selonLEcarte =
+  (releve: ReleveDeLEcarte, dossier: Dossier) =>
+  (squelette: Squelette): Cle[] =>
+    repeter(ecarter(releve, sellerieDe(dossier), squelette), { ...OUVRIR, retour: 2 });
 
 export const ecarte = (etreinte: Etreinte, reste: Partial<Geste> = {}): Geste => ({
   porte: 'mains',
@@ -648,6 +662,7 @@ export const POUSSEE = differer({
       depart: [0.43, 1.28, 0.21],
       arrivee: [0.3, 1.3, 0.57],
     }),
+    pourLaStatue: selonLeDeveloppe(MACHINE_ASSISE, ASSISE_DROITE, POUSSER),
   }),
   developpePoulie: () => ({
     porte: 'jointes',
@@ -702,8 +717,23 @@ export const POUSSEE = differer({
     decor: [{ type: 'caisson', lieu: [0, 1.15, -0.2], taille: [1.2, 2.3, 0.08] }],
     cles: repeter(enPoirier, POUSSER),
   }),
-  ecarteCouche: () => ecarte({}, { ancre: [1.15, 0.2, -0.45] }),
-  ecarteIncline: () => ecarte({ dossier: INCLINE }, { ancre: [1.15, 0.15, -0.35] }),
+  ecarteCouche: () =>
+    ecarte(
+      {},
+      {
+        ancre: [1.15, 0.2, -0.45],
+        disques: TETE_D_HALTERE.rayon,
+        pourLaStatue: selonLEcarte(ECARTE_AUX_HALTERES, PLAT),
+      },
+    ),
+  ecarteIncline: () =>
+    ecarte(
+      { dossier: INCLINE_A_TRENTE },
+      {
+        ancre: [1.15, 0.15, -0.35],
+        pourLaStatue: selonLEcarte(ECARTE_A_LA_POULIE, INCLINE_A_TRENTE),
+      },
+    ),
   ecarteDecline: () => ecarte({ dossier: DECLINE }),
   ecartePoulie: () => ({
     porte: 'jointes',
@@ -748,6 +778,7 @@ export const POUSSEE = differer({
         }),
       };
     }, OUVRIR),
+    pourLaStatue: selonLEcarte(ECARTE_A_LA_MACHINE, ASSISE_DROITE),
   }),
   dips: () => ({
     azimut: 62,

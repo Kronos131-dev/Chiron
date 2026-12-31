@@ -1,4 +1,13 @@
-export type Bloc = 'bassin' | 'reins' | 'haut' | 'nuque' | 'tete' | 'bras' | 'poitrine' | 'jambes';
+export type Bloc =
+  | 'bassin'
+  | 'reins'
+  | 'haut'
+  | 'nuque'
+  | 'tete'
+  | 'bras'
+  | 'poitrine'
+  | 'flancs'
+  | 'jambes';
 
 export interface PeauDAppui {
   blocs: Bloc[];
@@ -20,6 +29,9 @@ interface PeauLue {
 const MAILLE = 0.022;
 const MAILLE_DE_LA_POITRINE = 0.007;
 const DEMI_POITRINE = 0.2;
+const MAILLE_DES_FLANCS = 0.01;
+const LARGEUR_DES_FLANCS = [0.1, 0.27];
+const SOUS_LA_POITRINE = 0.08;
 const MAILLE_DE_LA_NUQUE = 0.01;
 const DEMI_NUQUE = 0.04;
 const OS_PAR_SOMMET = 4;
@@ -54,6 +66,16 @@ const surLaPoitrine = (position: ArrayLike<number>, sommet: number, bas: number,
   position[sommet * 3 + 1] > bas &&
   position[sommet * 3 + 1] < haut &&
   position[sommet * 3 + 2] > 0;
+
+const surLesFlancs = (position: ArrayLike<number>, sommet: number, bas: number, haut: number) => {
+  const large = Math.abs(position[sommet * 3]);
+  return (
+    large > LARGEUR_DES_FLANCS[0] &&
+    large < LARGEUR_DES_FLANCS[1] &&
+    position[sommet * 3 + 1] > bas - SOUS_LA_POITRINE &&
+    position[sommet * 3 + 1] < haut
+  );
+};
 
 export interface Regions {
   poitrine: [bas: number, haut: number];
@@ -99,6 +121,9 @@ export function releverLaPeauDAppui(
     const bloc = blocDe(nom);
     if (bloc === 'haut' && surLaPoitrine(peau.position, sommet, ...poitrine)) {
       releverAuPlusFin(sommet, 'poitrine', MAILLE_DE_LA_POITRINE);
+    }
+    if ((bloc === 'haut' || bloc === 'reins') && surLesFlancs(peau.position, sommet, ...poitrine)) {
+      releverAuPlusFin(sommet, 'flancs', MAILLE_DES_FLANCS);
     }
     if (surLaNuque(peau.position, sommet, ...nuque)) {
       releverAuPlusFin(sommet, 'nuque', MAILLE_DE_LA_NUQUE);

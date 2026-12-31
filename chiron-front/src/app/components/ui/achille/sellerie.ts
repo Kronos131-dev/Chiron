@@ -27,6 +27,7 @@ export const TASSEMENT: Record<Bloc, number> = {
   tete: 0.006,
   bras: 0.012,
   poitrine: 0.003,
+  flancs: 0.003,
   jambes: 0.002,
 };
 
@@ -66,6 +67,10 @@ export function planDe({ de, a, largeur = LARGEUR_USUELLE }: Banc): Plan {
     demiLargeur: largeur / 2,
   };
 }
+
+// WHY: selon le sens où l'on trace une planche, son dessus et son dessous s'échangent.
+export const versLeDessus = (plan: Plan): Plan =>
+  plan.normale.y < 0 ? { ...plan, normale: plan.normale.clone().negate() } : plan;
 
 const duCoteDuCorps = (plan: Plan, bassin: Vector3): Plan => {
   const dessus = bassin.clone().sub(plan.origine).dot(plan.normale) >= 0;

@@ -8,13 +8,19 @@ import { decoder } from '../corps';
 import type { Banc } from '../sellerie';
 import { DEMI_EPAISSEUR, planDe, toucher } from '../sellerie';
 import { creuxDeLaNuque } from '../sur-le-banc';
-import { BancDeMesure, Image, enDegres, etendue, flexionDuCoude, flexionDuGenou } from '../mesures';
+import { BancDeMesure, Image, enDegres, etendue, flexionDuGenou } from '../mesures';
 import type { Bloc } from '../peau-d-appui';
 import type { Cote } from '../pose';
 import {
-  Lecture,
+  LIRE,
+  ecartsAuReleve,
+  laPlusProche,
+  lieuDeLOs as os,
+  milieuDeLaCharge as barre,
+  troisPhases,
+} from './lectures';
+import {
   Phase,
-  Plage,
   RELEVE_DE_LA_TRACTION,
   RELEVE_DU_COUCHE,
   Releve,
@@ -36,20 +42,10 @@ const STATUES = ['achille-v4', 'atalante-v2'].map((statue) => {
   return { statue, banc: new BancDeMesure(decoder(new Uint8Array(octets).buffer)) };
 });
 
-const os = ({ posee }: Image, nom: string) => posee.os.get(nom)!.position;
-const barre = ({ posee: { mains } }: Image) =>
-  mains.G.prise.clone().add(mains.D.prise).multiplyScalar(0.5);
-const pente = (de: Vector3, a: Vector3) => enDegres(Math.atan2(a.y - de.y, a.z - de.z));
-
 const versLeHaut = ({ posee }: Image) => {
   const regard = new Vector3(0, 0, 1).applyQuaternion(posee.os.get('tete')!.rotation);
   return enDegres(Math.asin(regard.y));
 };
-
-const laPlusProche = (images: Image[], ecart: (image: Image) => number) =>
-  images.reduce((retenue, image) =>
-    Math.abs(ecart(image)) < Math.abs(ecart(retenue)) ? image : retenue,
-  );
 
 describe.each(STATUES)('$statue suit ses relevés', ({ banc }) => {
   const { squelette } = banc;
@@ -64,53 +60,16 @@ describe.each(STATUES)('$statue suit ses relevés', ({ banc }) => {
     return peau;
   };
 
-  const brasDansLeBuste = (image: Image) =>
-    os(image, 'avantHautG')
-      .clone()
-      .sub(os(image, 'brasHautG'))
-      .applyQuaternion(image.posee.os.get('thorax')!.rotation.clone().invert())
-      .normalize();
-
-  const LIRE: Record<Lecture, (image: Image) => number> = {
-    hautDuDos: (image) => pente(os(image, 'cou'), os(image, 'cotes')),
-    cuisse: (image) => pente(os(image, 'cuisseHautG'), os(image, 'jambeG')),
-    tibia: (image) => {
-      const os1 = os(image, 'jambeG').clone().sub(image.posee.chevilles.G);
-      return enDegres(Math.atan2(os1.z, os1.y));
-    },
-    ouvertureDuBras: (image) => {
-      const bras = os(image, 'avantHautG').clone().sub(os(image, 'brasHautG'));
-      return enDegres(Math.atan2(Math.abs(bras.x), bras.z));
-    },
-    flexionDuCoude: ({ posee }) => flexionDuCoude(posee, 'G'),
-    elevationDuBras: (image) => enDegres(Math.acos(-brasDansLeBuste(image).y)),
-    planDuBras: (image) => {
-      const { x, z } = brasDansLeBuste(image);
-      return enDegres(Math.atan2(z, x));
-    },
-    ligneDuBuste: (image) => {
-      const ligne = os(image, 'cou').clone().sub(os(image, 'bassin'));
-      return enDegres(Math.atan2(-ligne.z, ligne.y));
-    },
-  };
-
   const suivre = (releve: Releve, phases: Record<Phase, Image>) => {
-    for (const [lecture, plages] of Object.entries(releve.lectures) as [
-      Lecture,
-      Partial<Record<Phase, Plage>>,
-    ][]) {
-      for (const [phase, [auMoins, auPlus]] of Object.entries(plages) as [Phase, Plage][]) {
-        const lu = LIRE[lecture](phases[phase]);
-        const ecart = Math.max(auMoins - lu, lu - auPlus, 0);
-        expect(ecart, `${lecture}, ${phase} : ${lu.toFixed(1)}`).toBeLessThan(JEU_EN_DEGRES);
-      }
+    for (const { ou, lu, ecart } of ecartsAuReleve(releve, phases)) {
+      expect(ecart, `${ou} : ${lu.toFixed(1)}`).toBeLessThan(JEU_EN_DEGRES);
     }
   };
 
   const mainsPosees = (images: Image[], releve: Releve) => {
     for (const image of images) {
       const { G, D } = image.posee.mains;
-      const [auMoins, auPlus] = releve.priseEnCarrures;
+      const [auMoins, auPlus] = releve.priseEnCarrures!;
       expect(G.prise.x / carrure).toBeGreaterThan(auMoins - JEU_DE_LA_PRISE);
       expect(G.prise.x / carrure).toBeLessThan(auPlus + JEU_DE_LA_PRISE);
       expect(G.prise.x + D.prise.x).toBeCloseTo(0, 3);
@@ -120,14 +79,8 @@ describe.each(STATUES)('$statue suit ses relevés', ({ banc }) => {
 
   describe('au développé couché', () => {
     const images = banc.rejouer(MOUVEMENTS.developpeCouche);
-    const hauteurs = images.map((image) => barre(image).y);
-    const [auPlusBas, auPlusHaut] = [Math.min(...hauteurs), Math.max(...hauteurs)];
-    const enBas = laPlusProche(images, (image) => barre(image).y - auPlusBas);
-    const enHaut = laPlusProche(images, (image) => barre(image).y - auPlusHaut);
-    const aMiCourse = laPlusProche(
-      images.filter(({ instant }) => instant < enHaut.instant),
-      (image) => barre(image).y - (auPlusBas + auPlusHaut) / 2,
-    );
+    const phases = troisPhases(images, (image) => barre(image).y);
+    const { depart: enBas, fin: enHaut } = phases;
     const plan = planDe(
       MOUVEMENTS.developpeCouche.decor!.find(({ type }) => type === 'banc') as Banc,
     );
@@ -147,12 +100,12 @@ describe.each(STATUES)('$statue suit ses relevés', ({ banc }) => {
     });
 
     it('marque l’arrêt sur la poitrine', () => {
-      const poses = images.filter((image) => barre(image).y - auPlusBas < MILLIMETRE);
+      const poses = images.filter((image) => barre(image).y - barre(enBas).y < MILLIMETRE);
       expect(etendue(poses.map(({ instant }) => instant))).toBeGreaterThan(0.2);
     });
 
     it('suit les angles relevés sur les athlètes', () => {
-      suivre(RELEVE_DU_COUCHE, { depart: enBas, milieu: aMiCourse, fin: enHaut });
+      suivre(RELEVE_DU_COUCHE, phases);
     });
 
     it('verrouille la barre au-dessus des épaules', () => {
@@ -219,7 +172,7 @@ describe.each(STATUES)('$statue suit ses relevés', ({ banc }) => {
     const montee = images.filter(
       ({ instant }) => instant >= enBas.instant && instant <= enHaut.instant,
     );
-    const milieu = laPlusProche(montee, (image) => LIRE.elevationDuBras(image) - 60);
+    const milieu = laPlusProche(montee, (image) => LIRE.elevationDuBras(image, {}) - 60);
     const { hauteur, z } = MOUVEMENTS.traction.decor!.find(({ type }) => type === 'barreFixe') as {
       hauteur: number;
       z: number;
@@ -244,16 +197,16 @@ describe.each(STATUES)('$statue suit ses relevés', ({ banc }) => {
     it('ouvre les bras comme les athlètes mesurés, du premier au dernier dixième', () => {
       const { elevation, plan } = TRACTION_EN_PRONATION;
       const instants = montee.filter((image) => {
-        const leve = LIRE.elevationDuBras(image);
+        const leve = LIRE.elevationDuBras(image, {});
         return leve < elevation[0] && leve > 34;
       });
       expect(instants.length).toBeGreaterThan(3);
       for (const image of instants) {
-        const leve = LIRE.elevationDuBras(image);
+        const leve = LIRE.elevationDuBras(image, {});
         const rang = elevation.findIndex((valeur) => valeur <= leve);
         const lieu = (elevation[rang - 1] - leve) / (elevation[rang - 1] - elevation[rang]);
         const attendu = plan[rang - 1] + (plan[rang] - plan[rang - 1]) * lieu;
-        expect(Math.abs(LIRE.planDuBras(image) - attendu)).toBeLessThan(JEU_EN_DEGRES);
+        expect(Math.abs(LIRE.planDuBras(image, {}) - attendu)).toBeLessThan(JEU_EN_DEGRES);
       }
     });
 

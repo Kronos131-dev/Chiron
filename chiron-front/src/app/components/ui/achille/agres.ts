@@ -548,14 +548,16 @@ export class Agres {
   }
 
   // WHY: un haltère posé au sol, sous une pompe ou un rowing, a la main à quelques centimètres du
-  // tapis. De grands disques le traverseraient : ils se réduisent à la place qu'il reste. Et la scène
+  // tapis. De grands disques le traverseraient : ils se réduisent à la place qu'il reste. Un haltère qui
+  // touche la poitrine garde de même le rayon avec lequel ce contact a été cherché. Et la scène
   // passe d'un exercice à l'autre avant de changer de charge : des disques de barre peuvent y traîner.
   private haltereCharge(disques: number[]): Group {
     const haltere = new Group();
     this.groupe.add(haltere);
     const connus = disques.flatMap((poids) => DISQUES_D_HALTERE[poids] ?? []);
     const plusGrand = Math.max(...connus.map(({ rayon }) => rayon), 0);
-    const reduction = plusGrand ? Math.min(1, this.gardeAuSol / plusGrand) : 1;
+    const auPlus = Math.min(this.gardeAuSol, this.rayonDesDisques);
+    const reduction = plusGrand ? Math.min(1, auPlus / plusGrand) : 1;
     const enfiles = connus.map(({ rayon, epaisseur }) => ({ rayon: rayon * reduction, epaisseur }));
     const tete = enfiles.reduce(
       (longueur, { epaisseur }) => longueur + epaisseur + JEU_ENTRE_DISQUES,

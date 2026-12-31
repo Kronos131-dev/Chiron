@@ -42,17 +42,13 @@ import { TIRAGE } from './tirage';
 import { TIRAGES_VARIANTES } from './tirages-variantes';
 import { TRONC } from './tronc';
 import { TRONC_VARIANTES } from './tronc-variantes';
-
-const commencerEnHaut = (geste: Geste): Geste => {
-  const [bas, ...suite] = geste.cles;
-  return { ...geste, cles: [...suite, bas] };
-};
+import { parLaDescente } from './variantes';
 
 function depuisLeHaut<Nom extends string>(
   gestes: Record<Nom, Geste>,
   noms: Nom[],
 ): Record<Nom, Geste> {
-  const retournes = noms.map((nom) => [nom, () => commencerEnHaut(gestes[nom])] as const);
+  const retournes = noms.map((nom) => [nom, () => parLaDescente(gestes[nom])] as const);
   return reunir(gestes, differer(Object.fromEntries(retournes)));
 }
 

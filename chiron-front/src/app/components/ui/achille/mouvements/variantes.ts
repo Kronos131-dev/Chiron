@@ -1,11 +1,29 @@
 import { Cle, Decor, Geste, Lieu, Matiere } from '../geste';
-import { Bras, Pose, Triplet } from '../pose';
+import type { Bras, Pose, Squelette, Triplet } from '../pose';
+
+// WHY: un geste piloté par un relevé se calcule sur la statue elle-même. Sa variante change donc les deux
+// écritures, sans quoi un développé à un bras se jouerait à deux.
+const surLesCles = (
+  geste: Geste,
+  changer: (cles: Cle[]) => Cle[],
+  reste: Partial<Geste> = {},
+): Geste => {
+  const { cles, pourLaStatue } = geste;
+  return {
+    ...geste,
+    ...(pourLaStatue && {
+      pourLaStatue: (squelette: Squelette) => changer(pourLaStatue(squelette)),
+    }),
+    ...reste,
+    cles: changer(cles),
+  };
+};
 
 export const surChaquePose = (
   geste: Geste,
   changer: (pose: Pose) => Pose,
   reste: Partial<Geste> = {},
-): Geste => ({ ...geste, ...reste, cles: geste.cles.map((cle) => changerLaCle(cle, changer)) });
+): Geste => surLesCles(geste, (cles) => cles.map((cle) => changerLaCle(cle, changer)), reste);
 
 const changerLaCle = (cle: Cle, changer: (pose: Pose) => Pose): Cle => ({
   ...cle,
@@ -57,20 +75,20 @@ export const enMiroir = (pose: Pose): Pose => {
 
 // WHY: un côté puis l'autre. La première clé est la position commune aux deux côtés : on y revient par
 // le chemin du côté qu'on quitte, jamais par celui du côté qui vient.
-export function unCotePuisLAutre(geste: Geste, reste: Partial<Geste> = {}): Geste {
-  const [commune, ...suite] = geste.cles;
-  const miroir = changerLaCle(commune, enMiroir);
-  return {
-    ...geste,
-    ...reste,
-    cles: [
-      { ...commune, par: miroir.par },
-      ...suite,
-      { ...miroir, par: commune.par },
-      ...suite.map((cle) => changerLaCle(cle, enMiroir)),
-    ],
-  };
-}
+export const unCotePuisLAutre = (geste: Geste, reste: Partial<Geste> = {}): Geste =>
+  surLesCles(
+    geste,
+    ([commune, ...suite]) => {
+      const miroir = changerLaCle(commune, enMiroir);
+      return [
+        { ...commune, par: miroir.par },
+        ...suite,
+        { ...miroir, par: commune.par },
+        ...suite.map((cle) => changerLaCle(cle, enMiroir)),
+      ];
+    },
+    reste,
+  );
 
 // WHY: le chemin du retour appartient au geste qui vient de finir. Mettre deux gestes bout à bout sans
 // échanger leurs retours fait changer de geste en une image, en plein milieu de la descente.
@@ -86,10 +104,8 @@ export const enAlternance = (geste: Geste, reste: Partial<Geste> = {}): Geste =>
   return unCotePuisLAutre(dUnSeulBras(geste, { ...bras, omoplates, haussement }), reste);
 };
 
-export const parLaDescente = (geste: Geste): Geste => {
-  const [bas, ...suite] = geste.cles;
-  return { ...geste, cles: [...suite, bas] };
-};
+export const parLaDescente = (geste: Geste): Geste =>
+  surLesCles(geste, ([bas, ...suite]) => [...suite, bas]);
 
 export const avecDecor = (geste: Geste, ...decor: Decor[]): Geste => ({
   ...geste,
