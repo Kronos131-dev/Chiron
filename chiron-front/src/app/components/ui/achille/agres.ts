@@ -18,6 +18,12 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import {
+  DEMI_POIGNEE,
+  HAUTEUR_DE_L_ATTACHE,
+  HAUTEUR_DU_TRIANGLE,
+  RAYON_DE_LA_POIGNEE,
+} from './accessoires';
 import { Appui, estUnAppui, RAYON_DE_LA_BARRE, RAYON_DE_LA_BARRE_FIXE } from './contours';
 import { HAUTEUR_DE_LA_SELLERIE } from './coussin';
 import { Attache, Attelage, Charge, Decor, Geste, Leviers, Lieu, Porte } from './geste';
@@ -28,7 +34,6 @@ const HAUT = new Vector3(0, 1, 0);
 const BAS = new Vector3(0, -1, 0);
 const DROITE = new Vector3(1, 0, 0);
 const COTES: readonly Cote[] = ['G', 'D'];
-const RAYON_DE_LA_POIGNEE = 0.0145;
 const DISQUES_DE_COMPETITION = 0.225;
 const DISQUE_OLYMPIQUE_LE_PLUS_LEGER = 10;
 const PETITS_DISQUES: Record<number, number> = { 5: 0.6, 2.5: 0.5, 1.25: 0.42 };
@@ -61,13 +66,19 @@ const RAYONS_DE_ROUE = 7;
 const DEMI_POIGNEE_DE_CORDE = 0.075;
 const ONDES_SUR_LA_CORDE = 9.5;
 const BASSIN_DE_NAGE = [1.9, 3];
-const DEMI_POIGNEE = 0.065;
 const RAYON_DU_COUSSIN = 0.036;
 const HORS_DU_COUDE = 0.112;
 const BRIN_DE_CORDE = 0.31;
-const HAUTEUR_DU_TRIANGLE = 0.13;
-const HAUTEUR_DES_POIGNEES = 0.11;
 const DEBORD_DE_LA_BARRE = 0.1;
+const DERRIERE_LA_POULIE = 0.09;
+const RAYON_DU_BOUDIN = 0.052;
+const BOUDIN_ENFONCE = 0.006;
+const SUR_LE_BAS_DES_CUISSES = 0.9;
+const DEVANT_LES_GENOUX = 0.95;
+const ECART_DES_MONTANTS = 0.1;
+const PRESQUE_DROIT = 0.95;
+const DERRIERE_LE_DOSSIER = 0.12;
+const HAUTEUR_DE_LA_COLONNE = 2.25;
 
 const DEMI_BARRE_EZ: readonly [number, number][] = [
   [0.06, 0],
@@ -656,7 +667,7 @@ export class Agres {
       return;
     }
     if (charge === 'landmine') {
-      this.ancrerLaBarre(geste.ancre ?? [0, 0.03, -1.05]);
+      this.ancrerLaBarre(geste.ancre ?? [0, 0.03, -1.05], geste.barreSousLesMains);
       return;
     }
     if (porte === 'cheville' || porte === 'chevilles') {
@@ -679,7 +690,7 @@ export class Agres {
       charge === 'anneaux'
     ) {
       if (charge === 'poulie' && geste.attelage) {
-        this.atteler(geste.attelage, geste.ancre ?? [0, 2.1, 0.8], !!geste.sansColonne);
+        this.atteler(geste.attelage, geste);
         return;
       }
       this.relier(charge, porte, geste);
@@ -733,23 +744,43 @@ export class Agres {
     this.suivis.push(({ mains }) => bande(mains.D.prise, mains.G.prise));
   }
 
-  private ancrerLaBarre([x, y, z]: Triplet): void {
+  // WHY: sous un coussin de poitrine, la barre ne peut pas passer entre les mains : les poignées remontent de
+  // chaque côté du coussin, et les disques se chargent plus loin, au-delà de son bord.
+  private ancrerLaBarre([x, y, z]: Triplet, sousLesMains = 0): void {
     const socle = new Vector3(x, y, z);
+    const remonter = sousLesMains
+      ? COTES.map((cote) => ({
+          cote,
+          poignee: this.tige(RAYON_DE_LA_POIGNEE, this.matieres.acier),
+          montant: this.tige(RAYON_DE_LA_POIGNEE, this.matieres.acier),
+        }))
+      : [];
     const barre = this.tige(0.0142, this.matieres.acier);
     const manchon = this.tige(0.025, this.matieres.acier);
     const disques = [0, 1].map(() =>
       this.piece(new CylinderGeometry(0.17, 0.17, 0.035, 40), this.matieres.fonte),
     );
-    const pied = this.piece(new BoxGeometry(0.16, 0.06, 0.16), this.matieres.fonte);
-    pied.position.copy(socle);
-    const versLeBout = z < 0 ? 0.16 : -0.34;
+    const hauteurDuPied = y + 0.03;
+    const pied = this.piece(new BoxGeometry(0.16, hauteurDuPied, 0.16), this.matieres.fonte);
+    pied.position.copy(socle).setY(hauteurDuPied / 2);
+    const auDela = sousLesMains ? 0.18 : 0;
+    const versLeBout = z < 0 ? 0.16 + auDela : -0.34;
     this.suivis.push(({ mains }) => {
       const tenues = COTES.filter((cote) => mains[cote].tient).map((cote) => mains[cote].prise);
       const main = tenues
         .reduce((somme, prise) => somme.add(prise), new Vector3())
         .divideScalar(tenues.length);
+      if (sousLesMains) main.copy(this.descendreSousLesMains(main, socle, sousLesMains));
+      remonter.forEach(({ cote, poignee, montant }) => {
+        const { prise, axe } = mains[cote];
+        const [dedans, dehors] = [-1, 1].map((sens) =>
+          prise.clone().addScaledVector(axe, sens * Math.sign(axe.x * prise.x) * DEMI_POIGNEE),
+        );
+        poignee(dedans, dehors);
+        montant(dedans, main);
+      });
       const axe = main.clone().sub(socle).normalize();
-      const bout = main.clone().addScaledVector(axe, z < 0 ? 0.36 : 0.05);
+      const bout = main.clone().addScaledVector(axe, z < 0 ? 0.36 + auDela : 0.05);
       barre(socle, bout);
       manchon(main.clone().addScaledVector(axe, versLeBout - 0.05), bout);
       disques.forEach((disque, rang) => {
@@ -757,6 +788,15 @@ export class Agres {
         disque.quaternion.setFromUnitVectors(HAUT, axe);
       });
     });
+  }
+
+  private descendreSousLesMains(main: Vector3, socle: Vector3, hauteur: number): Vector3 {
+    const rayon = main.clone().sub(socle);
+    const angle = Math.asin(hauteur / rayon.length());
+    return rayon
+      .multiplyScalar(Math.cos(angle))
+      .applyAxisAngle(DROITE, Math.sign(rayon.z) * angle)
+      .add(socle);
   }
 
   private attacherLesPieds(charge: Charge, porte: Porte, [x, y, z]: Triplet): void {
@@ -1019,16 +1059,26 @@ export class Agres {
 
   // WHY: une poulie n'a qu'un câble. Il s'arrête à un mousqueton, et c'est l'accessoire (corde,
   // étrier en V, triangle ou barre) qui rejoint les deux mains.
-  private atteler(attelage: Attelage, [x, y, z]: Triplet, sansColonne: boolean): void {
-    const ancre = new Vector3(x, y, z);
+  // WHY: au tirage assis, la poulie est au-dessus des mains et la colonne derrière les genoux de l'athlète,
+  // hors de ses jambes : une potence relie l'une à l'autre.
+  private dresserLaColonne(ancre: Vector3, potence = 0): void {
+    const pied = ancre
+      .clone()
+      .setZ(ancre.z + Math.sign(ancre.z || 1) * (DERRIERE_LA_POULIE + potence));
+    this.tige(0.028, this.matieres.fonte)(
+      pied.clone().setY(0),
+      pied.clone().setY(potence ? ancre.y : HAUTEUR_DE_LA_COLONNE),
+    );
+    if (potence) this.tige(0.028, this.matieres.fonte)(pied.clone().setY(ancre.y), ancre);
+  }
+
+  private atteler(attelage: Attelage, geste: Geste): void {
+    const ancre = new Vector3(...(geste.ancre ?? [0, 2.1, 0.8]));
     const cable = this.tige(0.006, this.matieres.acier);
     const mousqueton = this.piece(new SphereGeometry(0.014, 14, 10), this.matieres.acier);
     const socle = this.piece(new BoxGeometry(0.1, 0.13, 0.1), this.matieres.fonte);
     socle.position.copy(ancre);
-    if (!sansColonne) {
-      const colonne = ancre.clone().setZ(z + Math.sign(z || 1) * 0.09);
-      this.tige(0.028, this.matieres.fonte)(colonne.clone().setY(0), colonne.clone().setY(2.25));
-    }
+    if (!geste.sansColonne) this.dresserLaColonne(ancre, geste.potence);
     const suivre = {
       corde: () => this.nouerLaCorde(),
       etrier: () => this.poserLEtrier(),
@@ -1094,16 +1144,22 @@ export class Agres {
     };
   }
 
+  // WHY: une barre à prise neutre est un cadre : deux rails, l'un contre la poitrine, l'autre devant, et les
+  // poignées entre eux. Un rail placé au-dessus des mains les ferait finir trop bas, coudes derrière le dos.
   private suspendreLesPoignees(): Accessoire {
-    const poignees = COTES.map(() => this.fabriquerUnePoigneeFermee());
-    const barre = this.tige(RAYON_DE_LA_POIGNEE, this.matieres.acier);
+    const poignees = COTES.map(() => this.tige(RAYON_DE_LA_POIGNEE, this.matieres.acier));
+    const rails = [1, -1].map(() => this.tige(RAYON_DE_LA_POIGNEE, this.matieres.acier));
+    const traverse = this.tige(RAYON_DE_LA_POIGNEE, this.matieres.acier);
     return (mains, milieu, versLAncre) => {
-      const attaches = COTES.map((cote) =>
-        mains[cote].prise.clone().addScaledVector(versLAncre, HAUTEUR_DES_POIGNEES),
-      );
-      COTES.forEach((cote, rang) => poignees[rang](mains[cote], attaches[rang]));
-      barre(attaches[0], attaches[1]);
-      return milieu.addScaledVector(versLAncre, HAUTEUR_DES_POIGNEES);
+      const boutDe = (cote: Cote, sens: number) =>
+        mains[cote].prise.clone().addScaledVector(mains[cote].axe, sens * DEMI_POIGNEE);
+      COTES.forEach((cote, rang) => poignees[rang](boutDe(cote, 1), boutDe(cote, -1)));
+      const milieux = [1, -1].map((sens, rang) => {
+        rails[rang](boutDe('G', sens), boutDe('D', sens));
+        return boutDe('G', sens).add(boutDe('D', sens)).divideScalar(2);
+      });
+      traverse(milieux[0], milieux[1]);
+      return milieu.addScaledVector(versLAncre, HAUTEUR_DE_L_ATTACHE);
     };
   }
 
@@ -1122,7 +1178,7 @@ export class Agres {
     return ({ G, D }, milieu, versLAncre) => {
       const debord = G.prise.clone().sub(D.prise).setLength(DEBORD_DE_LA_BARRE);
       barre(D.prise.clone().sub(debord), G.prise.clone().add(debord));
-      return milieu.addScaledVector(versLAncre, 0.03);
+      return milieu.addScaledVector(versLAncre, HAUTEUR_DE_L_ATTACHE);
     };
   }
 
@@ -1157,11 +1213,7 @@ export class Agres {
     const colonnes = unique ? [x] : Math.abs(x) > 0.3 ? [x, -x] : [0];
     if (charge === 'poulie' && !geste.sansColonne) {
       for (const colonne of colonnes) {
-        const vers = Math.sign(z || 1) * 0.09;
-        this.tige(0.028, this.matieres.fonte)(
-          new Vector3(colonne, 0, z + vers),
-          new Vector3(colonne, 2.25, z + vers),
-        );
+        this.dresserLaColonne(new Vector3(colonne, y, z), geste.potence);
       }
     }
     const barreCommune =
@@ -1262,6 +1314,8 @@ export class Agres {
         break;
       case 'banc':
         this.poserUnBanc(decor.de, decor.a, decor.largeur ?? 0.3, decor.dossier ?? false);
+        if (decor.contre === 'poitrine') this.porterLeCoussin(decor.de, decor.a);
+        if (decor.contre === 'dos') this.porterLeDossier(decor.de, decor.a);
         break;
       case 'barreFixe': {
         const demi = (decor.largeur ?? 1.5) / 2;
@@ -1315,11 +1369,15 @@ export class Agres {
         break;
       }
       case 'boudin': {
+        const surLesCuisses = decor.membre === 'cuisses';
+        const longueur = surLesCuisses ? 0.52 : 0.36;
         const boudin = this.rouler(
-          this.piece(new CapsuleGeometry(0.052, 0.36, 8, 20), this.matieres.cuir),
+          this.piece(new CapsuleGeometry(RAYON_DU_BOUDIN, longueur, 8, 20), this.matieres.cuir),
           0,
         );
-        this.suivis.push((corps) => this.caler(boudin, corps, decor.membre, decor.devant));
+        const devant = surLesCuisses ? this.contreLesCuisses() : decor.devant;
+        this.suivis.push((corps) => this.caler(boudin, corps, decor.membre, devant));
+        if (surLesCuisses) this.porterDevantLesGenoux(() => boudin.position);
         break;
       }
       case 'plateau': {
@@ -1490,10 +1548,18 @@ export class Agres {
     });
   }
 
+  // WHY: le boudin bloque les cuisses, il ne flotte pas au-dessus. Deux statues n'ont pas la même épaisseur de
+  // cuisse : il se règle sur le relief de chacune.
+  private contreLesCuisses(): number {
+    const { bas, pas, z } = this.squelette.contours!.cuisse;
+    const lieu = SUR_LE_BAS_DES_CUISSES * this.squelette.longueur('hanche', 'genou');
+    return z[Math.round((lieu - bas) / pas)] + RAYON_DU_BOUDIN - BOUDIN_ENFONCE;
+  }
+
   private caler(boudin: Mesh, corps: CorpsPose, membre: string, devant: number): void {
     const [haut, bas, part] = {
       chevilles: ['jambeG', 'piedG', 0.9],
-      cuisses: ['cuisseBasG', 'jambeG', 0.8],
+      cuisses: ['cuisseHautG', 'jambeG', SUR_LE_BAS_DES_CUISSES],
       genoux: ['cuisseBasG', 'jambeG', 0.95],
     }[membre] as [string, string, number];
     const a = corps.os.get(haut)!;
@@ -1503,6 +1569,39 @@ export class Agres {
       .lerp(b.position, part)
       .add(new Vector3(0, 0, devant).applyQuaternion(a.rotation))
       .setX(0);
+  }
+
+  // WHY: un coussin de poitrine droit est porté par un mât, devant les genoux de l'athlète assis. Penché, il
+  // l'est par deux montants : la barre passe entre eux.
+  private porterLeCoussin(de: Triplet, a: Triplet): void {
+    const [bas, haut] = [new Vector3(...de), new Vector3(...a)];
+    if (haut.clone().sub(bas).normalize().y > PRESQUE_DROIT) {
+      const milieu = bas.lerp(haut, 0.5);
+      this.porterDevantLesGenoux(() => milieu);
+      return;
+    }
+    for (const x of [-ECART_DES_MONTANTS, ECART_DES_MONTANTS]) {
+      const tete = bas.clone().setX(x);
+      this.tige(0.02, this.matieres.fonte)(tete, tete.clone().setY(0));
+    }
+  }
+
+  private porterLeDossier(de: Triplet, a: Triplet): void {
+    const milieu = new Vector3(...de).lerp(new Vector3(...a), 0.5);
+    const tete = milieu.clone().setZ(milieu.z - DERRIERE_LE_DOSSIER);
+    this.tige(0.02, this.matieres.fonte)(milieu, tete);
+    this.tige(0.028, this.matieres.fonte)(tete, tete.clone().setY(0));
+  }
+
+  private porterDevantLesGenoux(piece: (corps: CorpsPose) => Vector3): void {
+    const bras = this.tige(0.02, this.matieres.fonte);
+    const mat = this.tige(0.028, this.matieres.fonte);
+    this.suivis.push((corps) => {
+      const lieu = piece(corps);
+      const tete = lieu.clone().setZ(DEVANT_LES_GENOUX);
+      bras(lieu, tete);
+      mat(tete, tete.clone().setY(0));
+    });
   }
 
   private poserUnBanc(de: Triplet, a: Triplet, largeur: number, dossier: boolean): void {

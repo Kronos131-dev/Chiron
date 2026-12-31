@@ -59,6 +59,8 @@ import {
   versLaPoulie,
 } from './membres';
 import { MAIN_SUR_LA_HANCHE, TABOURET, assis, bancVentral, renverse } from './postures';
+import { TBAR_ALLONGE } from './releves';
+import { HAUTEUR_DU_REPOSE_PIEDS, PENCHE_SUR_LE_COUSSIN, selonLeTirage } from './tirants';
 import { DEBOUT_GAINE, DERRIERE_LA_BARRE, LEVER, fendu } from './poussee';
 import {
   Tenue,
@@ -613,7 +615,17 @@ const POIGNEE_EN_TRAVERS: Decor = {
   a: { os: 'mainD', ecart: [-0.05, 0, 0] },
   rayon: 0.0145,
 };
-const LEVIER_SOUS_LE_COUSSIN: Triplet = [0, 0.16, -0.95];
+const LEVIER_SOUS_LE_COUSSIN: Triplet = [0, 0.35, -1.2];
+const COUSSIN_A_QUARANTE_CINQ: Decor[] = [
+  {
+    type: 'banc',
+    de: [0, 0.98, 0.03],
+    a: [0, 1.26, 0.31],
+    dossier: true,
+    contre: 'poitrine',
+  },
+  { type: 'caisson', lieu: [0, HAUTEUR_DU_REPOSE_PIEDS / 2, -0.26], taille: [0.6, 0.06, 0.36] },
+];
 
 const BARRE_DEPUIS_LE_COTE: Triplet = [2, 0.03, 0.2];
 const fendueDeProfil = (part: number): Appui => ({
@@ -1109,6 +1121,7 @@ export const TIRAGES_VARIANTES = differer({
   rowingHautMachineUnBras: () => dUnSeulBras(TIRAGE.rowingHautMachine, CADRE_DE_LA_MACHINE),
   rowingMachineSupination: () => ({
     ...DOS.rowingMachine,
+    pourLaStatue: undefined,
     cles: repeter(
       contreLeCoussin({ ecart: [0.22, 0.24], arrivee: [-0.13, 0.1], prise: SUPINATION }),
       TIRER,
@@ -1232,7 +1245,14 @@ export const TIRAGES_VARIANTES = differer({
     porte: 'jointes',
     azimut: 62,
     ancre: LEVIER_SOUS_LE_COUSSIN,
-    decor: [bancVentral([0, 0.82, -0.2], 50, 0.16, 0.5, 0.222), POIGNEE_EN_TRAVERS],
+    barreSousLesMains: 0.2,
+    decor: COUSSIN_A_QUARANTE_CINQ,
+    pourLaStatue: selonLeTirage(
+      TBAR_ALLONGE,
+      PENCHE_SUR_LE_COUSSIN,
+      { type: 'barreAncree', centre: LEVIER_SOUS_LE_COUSSIN },
+      TIRER,
+    ),
     cles: repeter(
       rowing({
         ecart: 0.28,

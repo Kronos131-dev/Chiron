@@ -1,4 +1,5 @@
 import { MathUtils, Vector3 } from 'three';
+import { jourAutourDe, piecesTenues } from './accessoires';
 import { type Endroit, niveauDe } from './developper-la-barre';
 import type { Bras, Jambe, Pose, Squelette, Triplet } from './pose';
 import { TASSEMENT, versLeDessus } from './sellerie';
@@ -10,10 +11,6 @@ import {
   chercher,
   enPose,
 } from './sur-le-banc';
-
-// WHY: un haltère de musculation montre deux têtes de part et d'autre de la main. Ces cotes sont celles que
-// dessinent les agrès : c'est la tête, et non la main, qui vient toucher la poitrine.
-export const TETE_D_HALTERE = { rayon: 0.056, demiLongueur: 0.0375, ecartDeLaMain: 0.1 };
 
 export interface ReleveDuDeveloppe {
   corps: ReleveDuCorps;
@@ -75,24 +72,12 @@ export function devantDeLaPoitrine(
   return devant;
 }
 
-const horsDeLaTete = (point: Vector3, centre: Vector3, axe: Vector3): number => {
-  const { rayon, demiLongueur } = TETE_D_HALTERE;
-  const depuis = point.clone().sub(centre);
-  const long = depuis.dot(axe);
-  const autour = depuis.addScaledVector(axe, -long).length() - rayon;
-  const auBout = Math.abs(long) - demiLongueur;
-  return autour > 0 && auBout > 0 ? Math.hypot(autour, auBout) : Math.max(autour, auBout);
-};
-
 export function jourSousLHaltere(squelette: Squelette, pose: Pose): number {
   const posee = squelette.poser(pose);
-  const { prise, axe } = posee.mains.G;
-  const centres = [-1, 1].map((cote) =>
-    prise.clone().addScaledVector(axe, cote * TETE_D_HALTERE.ecartDeLaMain),
-  );
+  const jours = piecesTenues('halteres', posee.mains).map(jourAutourDe);
   let jour = Infinity;
   squelette.parcourirLaPeau(posee, 'flancs', (lieu) => {
-    for (const centre of centres) jour = Math.min(jour, horsDeLaTete(lieu, centre, axe));
+    for (const jourDe of jours) jour = Math.min(jour, jourDe(lieu));
   });
   return jour;
 }

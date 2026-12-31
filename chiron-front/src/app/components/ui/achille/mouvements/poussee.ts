@@ -1,7 +1,8 @@
 import { differer } from '../differe';
-import { Cle, Decor, Geste } from '../geste';
-import { ReleveDeLEcarte, TETE_D_HALTERE, ecarter } from '../developper';
-import { Bras, Pose, Squelette, Triplet } from '../pose';
+import { Cle, Decor, Geste, SurLaStatue } from '../geste';
+import { TETE_D_HALTERE } from '../accessoires';
+import { ReleveDeLEcarte, ecarter } from '../developper';
+import { Bras, Pose, Triplet } from '../pose';
 import {
   Repetition,
   BARRE_SUR_LES_CLAVICULES,
@@ -121,9 +122,10 @@ export function etreindre({
 }
 
 export const selonLEcarte =
-  (releve: ReleveDeLEcarte, dossier: Dossier) =>
-  (squelette: Squelette): Cle[] =>
-    repeter(ecarter(releve, sellerieDe(dossier), squelette), { ...OUVRIR, retour: 2 });
+  (releve: ReleveDeLEcarte, dossier: Dossier): SurLaStatue =>
+  (squelette) => ({
+    cles: repeter(ecarter(releve, sellerieDe(dossier), squelette), { ...OUVRIR, retour: 2 }),
+  });
 
 export const ecarte = (etreinte: Etreinte, reste: Partial<Geste> = {}): Geste => ({
   porte: 'mains',

@@ -1,6 +1,7 @@
 import { NomDeGeste } from '.';
 import {
   RELEVES_DES_DEVELOPPES as DEVELOPPES,
+  RELEVES_DES_TIRAGES as TIRAGES,
   RELEVE_DE_LA_TRACTION,
   RELEVE_DU_COUCHE,
   Releve,
@@ -31,11 +32,8 @@ const DONKERS = 'https://doi.org/10.1016/0021-9290(93)90026-b';
 const MCKENZIE = 'https://doi.org/10.3390/ijerph192013211';
 const MAEO_TRICEPS = 'https://doi.org/10.1080/17461391.2022.2100279';
 const MAEO_ISCHIOS = 'https://doi.org/10.1249/MSS.0000000000002523';
-const ANDERSEN = 'https://doi.org/10.1097/JSC.0000000000000232';
-const LUSK = 'https://doi.org/10.1519/JSC.0b013e3181ddb0ab';
 const PRINOLD = 'https://doi.org/10.1016/j.jsams.2015.08.002';
 const POULY = 'https://doi.org/10.1080/14763141.2026.2743113';
-const FENWICK = 'https://doi.org/10.1519/JSC.0b013e3181942019';
 const SCHOENFELD_OISEAU = 'https://doi.org/10.1519/JSC.0b013e318281e1e9';
 const SCHOENFELD_SQUAT = 'https://doi.org/10.1519/JSC.0b013e3181bac2d7';
 const ZABALETA = 'https://doi.org/10.5114/jhk/163561';
@@ -64,9 +62,6 @@ const REP_LEG_CURL = 'https://repfitness.com/blogs/training/seated-leg-curls';
 const REP_CRUNCH = 'https://repfitness.com/blogs/training/cable-crunches';
 const ACE_EPAULES =
   'https://www.acefitness.org/resources/everyone/exercise-library/187/seated-machine-close-grip-shoulder-press/';
-const ACE_TIRAGE =
-  'https://www.acefitness.org/resources/everyone/exercise-library/158/seated-lat-pulldown/';
-const ACE_ROWING = 'https://www.acefitness.org/exerciselibrary/48/seated-row';
 const NASM_LEG_CURL = 'https://www.nasm.org/resource-center/exercise-library/seated-leg-curl';
 const GYMSHARK_HACK = 'https://www.gymshark.com/blog/article/the-ultimate-guide-to-hack-squats';
 const EXRX_ABDUCTEURS = 'https://exrx.net/WeightExercises/HipAbductor/LVSeatedHipAbduction';
@@ -77,22 +72,7 @@ const CONCEPT2_RAMEUR = 'https://www.concept2.com/technique';
 const CONCEPT2_SKI = 'https://www.concept2.com/training/skierg-technique';
 const CROSSFIT_CINDY = 'https://www.crossfit.com/cindy';
 
-const EXRX_TIRAGE_AUX_LEVIERS =
-  'https://exrx.net/WeightExercises/LatissimusDorsi/LVFrontPulldownPL';
-const HAMMER_TIRAGE_DEVANT =
-  'https://www.lifefitness.com/en-eu/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-front-lat-pulldown';
-const HAMMER_ROWING_BAS =
-  'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-low-row';
-const HAMMER_DY =
-  'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-d-y-row';
-const NIKOS_DY = 'https://nikostrainer.com/exercises/hammer-strength-iso-lateral-d-y-row/';
-const STRONGER_ROWING_BAS = 'https://www.strongermobileapp.com/exercises/iso-lateral-low-row';
-const TECHNOGYM_TRACTION =
-  'https://www.technogym.com/en-GB/product/selection-700-vertical-traction_MNGC.html';
-const INTERVAL_TRACTION = 'https://www.interval.fr/machine/vertical-traction/';
-const SPODI_ROWING_LARGE = 'https://spodi.ru/en/exercises/wide-grip-chest-supported-machine-row';
-
-const BANC: Repere[] = ['bassin', 'tete', 'pied'];
+const TOUT_SAUF_LES_EPAULES: Repere[] = ['bassin', 'tete', 'pied'];
 const TOUT_LE_CORPS: Repere[] = ['bassin', 'epaule', 'tete', 'pied'];
 
 const SANS_CHIFFRE = 'Aucune source ne chiffre cette amplitude. Fin de course : ';
@@ -272,7 +252,7 @@ export const REFERENCES = {
     trajet: 'Poussée vers le bas jusqu’aux bras tendus.',
     prise: 'Neutre.',
     erreur: 'Se pencher pour pousser avec le poids du corps.',
-    immobile: BANC,
+    immobile: TOUT_SAUF_LES_EPAULES,
     amplitude: { coude: [9, 116] },
     sources: [MCKENZIE],
     choix: 'Les machines varient d’une marque à l’autre.',
@@ -283,7 +263,7 @@ export const REFERENCES = {
     trajet: 'Poussée verticale jusqu’aux bras tendus au-dessus de la tête.',
     prise: 'Pronation, coudes sous les poignets.',
     erreur: 'Creuser le bas du dos pour finir la poussée.',
-    immobile: BANC,
+    immobile: TOUT_SAUF_LES_EPAULES,
     amplitude: { coude: [5, 138], bras: [34, 161] },
     sources: [ACE_EPAULES],
     choix: SANS_CHIFFRE + 'poignées au niveau des épaules.',
@@ -304,7 +284,7 @@ export const REFERENCES = {
     trajet: 'Les coudes poussent les coussins jusqu’à la hauteur des épaules.',
     prise: 'Mains relâchées sur les poignées.',
     erreur: 'Tirer avec les mains au lieu de pousser avec les coudes.',
-    immobile: BANC,
+    immobile: TOUT_SAUF_LES_EPAULES,
     amplitude: { coude: [88, 88], bras: [16, 86] },
     sources: [CORATELLA_ELEVATIONS],
     choix: 'Le coude à angle droit suit les machines à coussins, les plus courantes.',
@@ -326,7 +306,7 @@ export const REFERENCES = {
     trajet: 'Les bras s’ouvrent à l’horizontale jusqu’au plan du dos.',
     prise: 'Neutre : le deltoïde postérieur y travaille plus qu’en pronation.',
     erreur: 'Décoller la poitrine du coussin pour prendre de l’élan.',
-    immobile: BANC,
+    immobile: TOUT_SAUF_LES_EPAULES,
     amplitude: { coude: [14, 14], bras: [87, 90] },
     sources: [SCHOENFELD_OISEAU, BARBEND_OISEAU],
   },
@@ -356,148 +336,214 @@ export const REFERENCES = {
   },
   tirageVertical: {
     exercices: ['Wide-Grip Lat Pulldown'],
-    depart: 'Assis, cuisses calées, bras tendus, buste à peine incliné vers l’arrière.',
-    trajet: 'La barre descend devant le visage jusqu’au haut de la poitrine.',
+    depart:
+      'Assis, cuisses calées sous les boudins, bras tendus, buste 15° en arrière, regard vers la barre.',
+    trajet:
+      'Les omoplates descendent, puis les coudes le long du buste, jusqu’à la barre au contact du haut de la poitrine.',
     prise: 'Pronation, une fois et demie la largeur des épaules.',
-    erreur: 'Se coucher en arrière pour finir le tirage.',
-    immobile: ['bassin', 'pied'],
-    amplitude: { coude: [5, 106], tronc: [12, 17] },
-    sources: [ANDERSEN, LUSK, ACE_TIRAGE],
-    choix: 'Aucune source ne chiffre l’inclinaison du buste : 17° au plus.',
+    erreur: 'Se balancer en arrière, ou arrêter la barre avant la poitrine.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 126] },
+    sources: TIRAGES.tirageVertical.sources,
+    choix: 'L’inclinaison du buste est un choix : 15°, au milieu de ce que montrent les guides.',
+    releve: TIRAGES.tirageVertical,
   },
   tirageNeutre: {
     exercices: ['Shoulder-Width Neutral-Grip Bar Lat Pulldown'],
-    depart: 'Assis, cuisses calées, bras tendus.',
-    trajet: 'Les coudes descendent devant le corps, la barre arrive au haut de la poitrine.',
-    prise: 'Neutre, mains à la largeur des épaules.',
-    erreur: 'Se coucher en arrière pour finir le tirage.',
-    immobile: ['bassin', 'pied'],
-    amplitude: { coude: [5, 114], tronc: [12, 17] },
-    sources: [ANDERSEN, LUSK, ACE_TIRAGE],
-    choix: 'Aucune source ne chiffre l’inclinaison du buste : 17° au plus.',
+    depart:
+      'Assis, cuisses calées sous les boudins, bras tendus, buste 15° en arrière, regard vers la barre.',
+    trajet:
+      'Les coudes descendent devant puis le long du buste, jusqu’à la barre au contact du haut de la poitrine.',
+    prise: 'Paumes face à face, mains à la largeur des épaules.',
+    erreur: 'Se balancer en arrière, ou arrêter la barre avant la poitrine.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 124] },
+    sources: TIRAGES.tirageNeutre.sources,
+    choix: 'L’inclinaison du buste est un choix : 15°, au milieu de ce que montrent les guides.',
+    releve: TIRAGES.tirageNeutre,
   },
   tirageTriangle: {
     exercices: ['V-Bar Pulldown'],
-    depart: 'Assis, cuisses calées, bras tendus, mains jointes sur le triangle.',
-    trajet: 'Le triangle descend jusqu’au haut de la poitrine, coudes le long du corps.',
-    prise: 'Neutre, mains serrées.',
-    erreur: 'Se coucher en arrière pour finir le tirage.',
-    immobile: ['bassin', 'pied'],
-    amplitude: { coude: [5, 94], tronc: [12, 17] },
-    sources: [ANDERSEN, LUSK, ACE_TIRAGE],
+    depart:
+      'Assis, cuisses calées sous les boudins, bras tendus, buste 15° en arrière, mains jointes sur le triangle.',
+    trajet:
+      'Les coudes descendent près du corps, jusqu’au triangle au contact du haut de la poitrine.',
+    prise: 'Paumes face à face, mains jointes sur le triangle.',
+    erreur: 'Se balancer en arrière, ou arrêter le triangle avant la poitrine.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 104] },
+    sources: TIRAGES.tirageTriangle.sources,
     choix: 'Le triangle s’arrête contre la poitrine de la statue, d’où un coude moins fléchi.',
-  },
-  tirageHorizontal: {
-    exercices: ['Seated Cable Rows'],
-    depart: 'Assis, genoux à peine pliés, bras tendus, buste droit.',
-    trajet: 'Le buste ne bouge pas, le triangle vient contre le bas des côtes.',
-    prise: 'Neutre, mains serrées sur le triangle.',
-    erreur: 'Se pencher en arrière pour finir la traction.',
-    immobile: ['bassin', 'pied'],
-    amplitude: { coude: [5, 84], genou: [13, 15], tronc: [0, 5] },
-    sources: [ACE_ROWING, FENWICK],
-    choix:
-      'Certains avancent le buste au départ ; ici il reste droit, comme le demande la consigne.',
+    releve: TIRAGES.tirageTriangle,
   },
   rowingHautMachine: {
     exercices: ['Leverage High Row'],
-    depart: 'Assis face au coussin, bras tendus en haut et devant.',
-    trajet: 'Les coudes descendent vers les hanches en suivant l’arc du levier.',
-    prise: 'Pronation.',
-    erreur: 'Décoller la poitrine du coussin.',
-    immobile: BANC,
-    amplitude: { coude: [7, 121] },
-    sources: [ACE_ROWING, ANDERSEN],
-    choix: 'Les machines varient d’une marque à l’autre.',
+    depart:
+      'Assis, poitrine au coussin, cuisses calées, bras tendus vers les poignées à 40° au-dessus des épaules.',
+    trajet:
+      'Les omoplates se serrent, puis les coudes descendent jusque derrière le dos, mains devant la poitrine.',
+    prise: 'Pronation, un peu plus large que les épaules.',
+    erreur: 'Décoller la poitrine du coussin pour finir le tirage.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 140] },
+    sources: TIRAGES.rowingHautMachine.sources,
+    choix:
+      'Les machines varient d’une marque à l’autre : le modèle retenu pivote derrière la tête.',
+    releve: TIRAGES.rowingHautMachine,
   },
   rowingMachine: {
     exercices: ['Leverage Iso Row'],
-    depart: 'Assis, poitrine contre le coussin, bras tendus devant.',
-    trajet: 'Les coudes passent derrière le buste, omoplates serrées.',
-    prise: 'Neutre.',
+    depart: 'Assis, poitrine contre le coussin, bras tendus devant, épaules étirées vers l’avant.',
+    trajet:
+      'Les omoplates se serrent, puis les coudes passent près du corps jusque derrière le dos.',
+    prise: 'Paumes face à face.',
     erreur: 'Décoller la poitrine du coussin.',
-    immobile: BANC,
-    amplitude: { coude: [5, 114] },
-    sources: [ACE_ROWING, FENWICK],
-    choix: 'Les machines varient d’une marque à l’autre.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 134] },
+    sources: TIRAGES.rowingMachine.sources,
+    choix:
+      'Les machines varient d’une marque à l’autre : le modèle retenu pivote au-dessus de la tête.',
+    releve: TIRAGES.rowingMachine,
   },
   tirageMachineDevant: {
-    exercices: ['Iso-Lateral Front Lat Pulldown', 'Machine Lat Pulldown'],
-    depart: 'Assis face à la machine, cuisses sous les boudins, bras tendus vers le haut.',
-    trajet: 'Les coudes descendent devant puis le long du buste, poignées à hauteur de clavicules.',
+    exercices: ['Iso-Lateral Front Lat Pulldown'],
+    depart:
+      'Assis, poitrine au coussin, cuisses calées, bras tendus vers les poignées à 70° au-dessus des épaules.',
+    trajet:
+      'Les coudes descendent devant puis le long du buste, jusqu’aux mains devant les épaules.',
+    prise: 'Supination, mains à la largeur des épaules.',
+    erreur: 'Décoller la poitrine du coussin ou hausser les épaules.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 135] },
+    sources: TIRAGES.tirageMachineDevant.sources,
+    choix:
+      'Les machines varient d’une marque à l’autre : le modèle retenu pivote derrière la tête.',
+    releve: TIRAGES.tirageMachineDevant,
+  },
+  tirageMachine: {
+    exercices: ['Machine Lat Pulldown'],
+    depart:
+      'Assis, cuisses calées sous les boudins, bras tendus, buste 15° en arrière, regard vers les poignées.',
+    trajet:
+      'Les coudes descendent le long du buste, jusqu’aux poignées sous le menton, au niveau du haut de la poitrine.',
     prise: 'Pronation, un peu plus large que les épaules.',
-    erreur: 'Se pencher en arrière pour finir la traction.',
-    immobile: ['bassin', 'pied'],
-    amplitude: { coude: [5, 118], bras: [13, 140] },
-    sources: [EXRX_TIRAGE_AUX_LEVIERS, HAMMER_TIRAGE_DEVANT, ANDERSEN],
+    erreur: 'Se balancer en arrière pour finir le tirage.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 143] },
+    sources: TIRAGES.tirageMachine.sources,
     choix: 'Les machines varient d’une marque à l’autre.',
+    releve: TIRAGES.tirageMachine,
   },
   tirageMachineAdosse: {
     exercices: ['Machine Vertical Traction'],
     depart: 'Assis dos contre le dossier, bras tendus vers les poignées au-dessus de la tête.',
-    trajet: 'Les coudes descendent sur les côtés jusqu’aux flancs, poignées à hauteur d’épaules.',
-    prise: 'Pronation large ; certaines machines offrent aussi une prise neutre.',
+    trajet: 'Les coudes descendent sur les côtés, jusqu’aux mains de chaque côté des épaules.',
+    prise: 'Pronation, une fois et demie la largeur des épaules.',
     erreur: 'Décoller le dos du dossier.',
-    immobile: BANC,
-    amplitude: { coude: [5, 127], bras: [12, 148] },
-    sources: [TECHNOGYM_TRACTION, INTERVAL_TRACTION, LUSK],
-    choix: 'Les machines varient d’une marque à l’autre.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 138] },
+    sources: TIRAGES.tirageMachineAdosse.sources,
+    choix:
+      'Les machines varient d’une marque à l’autre : certaines offrent aussi une prise neutre.',
+    releve: TIRAGES.tirageMachineAdosse,
+  },
+  tirageHorizontal: {
+    exercices: ['Seated Cable Rows'],
+    depart:
+      'Assis, pieds sur la plateforme, genoux à peine pliés, buste droit, bras tendus, épaules étirées vers l’avant.',
+    trajet:
+      'Le buste ne bouge pas : les omoplates se serrent, puis le triangle vient toucher le ventre.',
+    prise: 'Paumes face à face, mains rapprochées sur le triangle.',
+    erreur: 'Se pencher en arrière pour finir le tirage.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 74], genou: [20, 20] },
+    sources: TIRAGES.tirageHorizontal.sources,
+    choix:
+      'Certains avancent le buste au départ ; ici il reste droit, comme le demande la consigne.',
+    releve: TIRAGES.tirageHorizontal,
+  },
+  tirageHorizontalSureleve: {
+    exercices: ['Elevated Cable Rows'],
+    depart:
+      'Assis sur un siège rehaussé, genoux à peine pliés, buste droit, bras tendus vers le bas.',
+    trajet:
+      'Le buste ne bouge pas : les omoplates se serrent, puis le triangle vient toucher le ventre.',
+    prise: 'Paumes face à face, mains rapprochées sur le triangle.',
+    erreur: 'Se pencher en arrière pour finir le tirage.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 73], genou: [20, 20] },
+    sources: TIRAGES.tirageHorizontalSureleve.sources,
+    choix: 'Le même geste qu’au rowing assis, sur un siège plus haut de 12 cm.',
+    releve: TIRAGES.tirageHorizontalSureleve,
   },
   rowingBasMachine: {
     exercices: ['Iso-Lateral Low Row'],
-    depart: 'Assis, poitrine contre le coussin, bras tendus vers le bas et l’avant.',
-    trajet: 'Les coudes remontent le long du corps, poignées vers le bas des côtes.',
-    prise: 'Neutre.',
+    depart:
+      'Assis, poitrine contre le coussin, bras tendus vers les poignées à 30° sous les épaules.',
+    trajet:
+      'Les omoplates se serrent, puis les coudes remontent derrière le dos, poignées à la taille.',
+    prise: 'Pronation.',
     erreur: 'Décoller la poitrine du coussin.',
-    immobile: BANC,
-    amplitude: { coude: [6, 118], bras: [2, 52] },
-    sources: [HAMMER_ROWING_BAS, STRONGER_ROWING_BAS, FENWICK],
-    choix: 'Les machines varient d’une marque à l’autre.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 107] },
+    sources: TIRAGES.rowingBasMachine.sources,
+    choix:
+      'Les machines varient d’une marque à l’autre : la prise retenue est celle du modèle Hammer Strength.',
+    releve: TIRAGES.rowingBasMachine,
   },
   rowingYatesMachine: {
     exercices: ['Iso-Lateral D.Y. Row'],
     depart: 'Assis, poitrine contre le coussin, bras tendus devant, paumes vers le haut.',
-    trajet: 'Les poignées descendent vers le nombril en arc, coudes serrés derrière le buste.',
-    prise: 'Supination.',
+    trajet:
+      'Les coudes passent serrés contre le corps jusque derrière le dos, mains au bas des côtes.',
+    prise: 'Supination, mains à la largeur des épaules.',
     erreur: 'Finir le mouvement avec les biceps, coudes devant le buste.',
-    immobile: BANC,
-    amplitude: { coude: [5, 106], bras: [3, 72] },
-    sources: [HAMMER_DY, NIKOS_DY, FENWICK],
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 115] },
+    sources: TIRAGES.rowingYatesMachine.sources,
     choix: 'Les machines varient d’une marque à l’autre.',
+    releve: TIRAGES.rowingYatesMachine,
   },
   rowingLargeMachine: {
     exercices: ['Machine Wide-Grip Row'],
     depart:
-      'Assis, poitrine contre le coussin, bras tendus devant, mains plus larges que les épaules.',
-    trajet: 'Les coudes s’ouvrent et reculent presque à hauteur d’épaules.',
-    prise: 'Pronation.',
+      'Assis, poitrine contre le coussin, bras tendus devant, à hauteur des épaules, mains larges.',
+    trajet:
+      'Les omoplates se serrent, puis les coudes s’ouvrent à 75° et passent juste derrière les épaules.',
+    prise: 'Pronation, plus large que les épaules.',
     erreur: 'Décoller la poitrine du coussin ou hausser les épaules.',
-    immobile: BANC,
-    amplitude: { coude: [5, 119], bras: [70, 87] },
-    sources: [SPODI_ROWING_LARGE, ANDERSEN],
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 110] },
+    sources: TIRAGES.rowingLargeMachine.sources,
     choix: 'Les machines varient d’une marque à l’autre.',
+    releve: TIRAGES.rowingLargeMachine,
   },
   rowingTBarAllonge: {
     exercices: ['Lying T-Bar Row'],
-    depart: 'Poitrine sur le banc incliné, bras tendus sous les épaules.',
-    trajet: 'La barre monte vers le bas de la poitrine, coudes au-dessus du dos.',
-    prise: 'Pronation.',
-    erreur: 'Redresser le buste pour finir la traction.',
-    immobile: BANC,
-    amplitude: { coude: [5, 84] },
-    sources: [FENWICK],
-    choix: SANS_CHIFFRE + 'la barre contre le banc.',
+    depart:
+      'Bas de la poitrine sur le coussin à 45°, pieds sur les cale-pieds, bras tendus sous les épaules.',
+    trajet: 'Les omoplates se serrent, puis les coudes montent juste au-dessus du dos.',
+    prise: 'Pronation, un peu plus large que les épaules.',
+    erreur: 'Décoller la poitrine du coussin ou relever la tête.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 131] },
+    sources: TIRAGES.rowingTBarAllonge.sources,
+    choix: 'Aucune source ne chiffre la hauteur des coudes : juste au-dessus du dos.',
+    releve: TIRAGES.rowingTBarAllonge,
   },
   rowingHalteres: {
     exercices: ['Bent Over Two-Dumbbell Row'],
-    depart: 'Buste penché, dos plat, genoux fléchis, haltères pendants.',
-    trajet: 'Les coudes montent au-dessus du dos, haltères vers les hanches.',
-    prise: 'Neutre.',
+    depart:
+      'Buste penché à 20° au-dessus de l’horizontale, dos plat, genoux à peine pliés, bras tendus sous les épaules.',
+    trajet:
+      'Les omoplates se serrent, puis les coudes montent juste au-dessus du dos, haltères contre les côtes.',
+    prise: 'Paumes face à face.',
     erreur: 'Redresser le buste à chaque répétition.',
-    immobile: BANC,
-    amplitude: { coude: [5, 90], tronc: [61, 61] },
-    sources: [FENWICK],
-    choix: 'L’inclinaison du buste est un choix : 60°, entre 45° et l’horizontale.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 103], genou: [18, 18] },
+    sources: TIRAGES.rowingHalteres.sources,
+    choix: 'L’inclinaison du buste est un choix : les guides vont de 45° à l’horizontale.',
+    releve: TIRAGES.rowingHalteres,
   },
   curl: {
     exercices: ['Dumbbell Bicep Curl'],

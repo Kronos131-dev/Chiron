@@ -19,6 +19,12 @@ const versLaCharge = ({ poussee = VERTICALE }: Repere): Vector3 => {
   return new Vector3(0, Math.sin(angle), Math.cos(angle));
 };
 
+const leBras = (image: Image): Vector3 =>
+  lieuDeLOs(image, 'avantHautG').clone().sub(lieuDeLOs(image, 'brasHautG')).normalize();
+
+export const axeDuBuste = (image: Image): Vector3 =>
+  lieuDeLOs(image, 'cou').clone().sub(lieuDeLOs(image, 'bassin')).setX(0).normalize();
+
 const dansLeDossier = (image: Image, { pente = 0 }: Repere): Vector3 =>
   lieuDeLOs(image, 'avantHautG')
     .clone()
@@ -62,6 +68,16 @@ export const LIRE: Record<Lecture, Lecteur> = {
     const { x, z } = dansLeBuste(image);
     return enDegres(Math.atan2(z, x));
   },
+  brasSurLHorizon: (image) => {
+    const { y, z } = leBras(image);
+    return enDegres(Math.atan2(y, Math.abs(z)));
+  },
+  ouvertureLeLongDuBuste: (image) => {
+    const os = leBras(image);
+    return enDegres(Math.atan2(Math.abs(os.x), -os.dot(axeDuBuste(image))));
+  },
+  regard: ({ posee }) =>
+    enDegres(Math.asin(new Vector3(0, 0, 1).applyQuaternion(posee.os.get('tete')!.rotation).y)),
   ligneDuBuste: (image) => {
     const ligne = lieuDeLOs(image, 'cou').clone().sub(lieuDeLOs(image, 'bassin'));
     return enDegres(Math.atan2(-ligne.z, ligne.y));

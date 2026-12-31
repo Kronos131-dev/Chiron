@@ -12,7 +12,10 @@ const surLesCles = (
   return {
     ...geste,
     ...(pourLaStatue && {
-      pourLaStatue: (squelette: Squelette) => changer(pourLaStatue(squelette)),
+      pourLaStatue: (squelette: Squelette) => {
+        const { cles: calculees, ...reglage } = pourLaStatue(squelette);
+        return { ...reglage, cles: changer(calculees) };
+      },
     }),
     ...reste,
     cles: changer(cles),

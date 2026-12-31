@@ -216,7 +216,7 @@ const REGLES: Regle[] = [
   [nommes('Underhand Cable Pulldowns'), 'tirageVerticalSerre', CABLE],
   [nommes('One Arm Lat Pulldown'), 'tirageUnBras', CABLE],
   [nommes('Seated One-arm Cable Pulley Rows'), 'tirageHorizontalUnBras', CABLE],
-  [nommes('Elevated Cable Rows'), 'tirageHorizontal', CABLE],
+  [nommes('Elevated Cable Rows'), 'tirageHorizontalSureleve', CABLE],
   [nommes('Cable Row Bar Standing Row', 'Band Row'), 'rowingPoulieDebout', CABLE],
   [nommes('Cable Single Arm Neutral Grip Row', 'Shotgun Row'), 'rowingPoulieUnBras', CABLE],
   [nommes('Straight Bar Bench Mid Rows'), 'rowingDeboutSurBanc', BARRE],

@@ -305,7 +305,7 @@ export const VARIANTES: Record<string, [Demonstration['geste'], Demonstration['c
   'Lever Lateral Wide Pulldown': ['tirageMachineLarge', 'levier'],
   'Iso-Lateral Front Lat Pulldown': ['tirageMachineDevant', 'levier'],
   'Single-Arm Iso-Lateral Front Lat Pulldown': ['tirageMachineDevantUnBras', 'levier'],
-  'Machine Lat Pulldown': ['tirageMachineDevant', 'levier'],
+  'Machine Lat Pulldown': ['tirageMachine', 'levier'],
   'Machine Vertical Traction': ['tirageMachineAdosse', 'levier'],
   'Iso-Lateral Low Row': ['rowingBasMachine', 'levier'],
   'Single-Arm Iso-Lateral Low Row': ['rowingBasMachineUnBras', 'levier'],

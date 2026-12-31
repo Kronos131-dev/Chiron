@@ -1,5 +1,6 @@
 import type { ReleveDeLaTraction } from '../a-la-barre';
-import { type ReleveDeLEcarte, type ReleveDuDeveloppe, TETE_D_HALTERE } from '../developper';
+import { TETE_D_HALTERE } from '../accessoires';
+import type { ReleveDeLEcarte, ReleveDuDeveloppe } from '../developper';
 import {
   BAS_DES_PECTORAUX,
   type Endroit,
@@ -7,7 +8,16 @@ import {
   type ReleveDeLaBarre,
 } from '../developper-la-barre';
 import type { ReleveDuCorps } from '../sur-le-banc';
-import { POIGNET_SOUS_LA_CHARGE, VERROUILLE } from './membres';
+import type { ReleveDuTirage } from '../tirer';
+import {
+  PAUMES_FACE_A_FACE,
+  POIGNET_SOUS_LA_CHARGE,
+  POUCES_DEVANT,
+  POUCES_EN_HAUT,
+  PRONATION,
+  SUPINATION,
+  VERROUILLE,
+} from './membres';
 
 export type Lecture =
   | 'hautDuDos'
@@ -20,7 +30,10 @@ export type Lecture =
   | 'ligneDuBuste'
   | 'avantBrasDeProfil'
   | 'avantBrasDeFace'
-  | 'leveeDuBras';
+  | 'leveeDuBras'
+  | 'brasSurLHorizon'
+  | 'ouvertureLeLongDuBuste'
+  | 'regard';
 export type Plage = [auMoins: number, auPlus: number];
 export type Phase = 'depart' | 'milieu' | 'fin';
 
@@ -190,6 +203,186 @@ export const TRACTION_EN_PRONATION: ReleveDeLaTraction = {
   couVersLAvantEnHaut: 15,
   priseEnCarrures: 1.1,
   flexionSuspendu: 6,
+};
+
+// WHY: tiré jusqu'à la poitrine, l'omoplate tourne de 15° vers l'arrière depuis sa place debout (Prinold et
+// Bull 2016). Les deux tiers passent par la clavicule : l'épaule recule de deux centimètres et demi.
+const OMOPLATES_DU_TIRAGE = 0.026;
+
+// WHY: « le haut de la poitrine » s'arrête aux clavicules. Plus bas, l'avant-bras se couche et les coudes
+// d'Atalante passent derrière son dos ; à mi-chemin des deux, ils restent le long du buste.
+const SOUS_LES_CLAVICULES: Endroit = { du: 'hautDesPectoraux', vers: 'clavicules', part: 0.5 };
+
+// WHY: aucune étude ne chiffre l'inclinaison du buste au tirage à la poulie. Quinze degrés, fixes, c'est ce
+// que montrent les athlètes filmés par Padovan 2024 et ce que les guides appellent « à peine en arrière ».
+const SOUS_LA_POULIE = {
+  buste: 15,
+  poitrineOuverte: 6,
+  regardVersLeHaut: [35, 0],
+  avanceeDesEpaules: 0,
+  reculDesEpaules: OMOPLATES_DU_TIRAGE,
+  brasAuDepart: 'versLaPoulie',
+  flexionAuDepart: 5,
+  arrivee: { type: 'contact', endroit: SOUS_LES_CLAVICULES },
+  coudes: 'sousLaCharge',
+} satisfies Partial<ReleveDuTirage>;
+
+export const POULIE_LARGE: ReleveDuTirage = {
+  ...SOUS_LA_POULIE,
+  prise: { largeur: { carrures: 1.5 }, pouce: PRONATION },
+  accessoire: 'barre',
+  pliAuDepart: 60,
+};
+
+export const POULIE_NEUTRE: ReleveDuTirage = {
+  ...SOUS_LA_POULIE,
+  prise: { largeur: { carrures: 1 }, pouce: PAUMES_FACE_A_FACE },
+  accessoire: 'poignees',
+  pliAuDepart: 20,
+};
+
+const ENTRE_LES_POIGNEES_DU_TRIANGLE = 0.075;
+
+export const POULIE_TRIANGLE: ReleveDuTirage = {
+  ...POULIE_NEUTRE,
+  prise: { largeur: { ecart: ENTRE_LES_POIGNEES_DU_TRIANGLE }, pouce: PAUMES_FACE_A_FACE },
+  accessoire: 'triangle',
+  arrivee: { type: 'contact', endroit: HAUT_DES_PECTORAUX },
+};
+
+const DERRIERE_LE_DOS = 0.13;
+const LE_LONG_DU_BUSTE = 0.02;
+const JUSTE_DERRIERE_LES_EPAULES = 0.06;
+
+const AUX_LEVIERS = {
+  buste: 0,
+  poitrineOuverte: 6,
+  regardVersLeHaut: [0, 0],
+  avanceeDesEpaules: 0,
+  reculDesEpaules: OMOPLATES_DU_TIRAGE,
+  flexionAuDepart: 5,
+  accessoire: 'leviers',
+  coudes: 'sousLaCharge',
+  pliAuDepart: 45,
+} satisfies Partial<ReleveDuTirage>;
+
+export const ROWING_HAUT: ReleveDuTirage = {
+  ...AUX_LEVIERS,
+  brasAuDepart: 40,
+  prise: { largeur: { carrures: 1.2 }, pouce: PRONATION },
+  arrivee: { type: 'coudeDerriere', endroit: MILIEU_DES_PECTORAUX, recul: DERRIERE_LE_DOS },
+};
+
+export const TIRAGE_DEVANT: ReleveDuTirage = {
+  ...AUX_LEVIERS,
+  brasAuDepart: 70,
+  prise: { largeur: { carrures: 1 }, pouce: SUPINATION },
+  arrivee: { type: 'coudeDerriere', endroit: SOUS_LES_CLAVICULES, recul: LE_LONG_DU_BUSTE },
+  pliAuDepart: 10,
+};
+
+export const TIRAGE_CLASSIQUE: ReleveDuTirage = {
+  ...AUX_LEVIERS,
+  buste: SOUS_LA_POULIE.buste,
+  regardVersLeHaut: [35, 0],
+  brasAuDepart: 70,
+  prise: { largeur: { carrures: 1.2 }, pouce: PRONATION },
+  arrivee: { type: 'coudeDerriere', endroit: SOUS_LES_CLAVICULES, recul: LE_LONG_DU_BUSTE },
+};
+
+export const TIRAGE_ADOSSE: ReleveDuTirage = {
+  ...AUX_LEVIERS,
+  buste: 7,
+  brasAuDepart: 82,
+  prise: { largeur: { carrures: 1.5 }, pouce: PRONATION },
+  arrivee: { type: 'presDeLEpaule', plusBas: 0, devant: 0.14 },
+  pliAuDepart: 60,
+};
+
+// WHY: au rowing, l'épaule s'étire vers la charge de trois centimètres, puis recule de quatre : les deux
+// bouts de ce qu'une omoplate parcourt sur la cage (Ludewig 2009, Peeters 2023).
+const EPAULES_ETIREES = 0.03;
+
+const EN_RAMANT = {
+  ...AUX_LEVIERS,
+  avanceeDesEpaules: EPAULES_ETIREES,
+  reculDesEpaules: PONTAGE_MARQUE.reculDesEpaules,
+} satisfies Partial<ReleveDuTirage>;
+
+const LE_VENTRE: Endroit = { du: 'nombril', vers: 'basDesPectoraux', part: 0.1 };
+const LA_TAILLE: Endroit = { du: 'nombril', vers: 'basDesPectoraux', part: 0.2 };
+const BAS_DES_COTES: Endroit = { du: 'nombril', vers: 'basDesPectoraux', part: 0.6 };
+
+export const ROWING_ASSIS_A_LA_POULIE: ReleveDuTirage = {
+  ...EN_RAMANT,
+  brasAuDepart: 'versLaPoulie',
+  prise: { largeur: { ecart: ENTRE_LES_POIGNEES_DU_TRIANGLE }, pouce: POUCES_EN_HAUT },
+  accessoire: 'triangle',
+  arrivee: { type: 'contact', endroit: LE_VENTRE },
+  coudes: 8,
+  pliAuDepart: 20,
+};
+
+export const ROWING_NEUTRE: ReleveDuTirage = {
+  ...EN_RAMANT,
+  brasAuDepart: -8,
+  prise: { largeur: { carrures: 1.15 }, pouce: POUCES_EN_HAUT },
+  arrivee: { type: 'coudeDerriere', endroit: BAS_DES_PECTORAUX, recul: DERRIERE_LE_DOS },
+  coudes: 15,
+  pliAuDepart: 20,
+};
+
+export const ROWING_BAS: ReleveDuTirage = {
+  ...EN_RAMANT,
+  brasAuDepart: -30,
+  prise: { largeur: { carrures: 1.2 }, pouce: PRONATION },
+  arrivee: { type: 'coudeDerriere', endroit: LA_TAILLE, recul: DERRIERE_LE_DOS },
+  coudes: 25,
+};
+
+export const ROWING_YATES: ReleveDuTirage = {
+  ...EN_RAMANT,
+  brasAuDepart: -6,
+  prise: { largeur: { carrures: 1 }, pouce: SUPINATION },
+  arrivee: { type: 'coudeDerriere', endroit: BAS_DES_COTES, recul: DERRIERE_LE_DOS },
+  coudes: 15,
+  pliAuDepart: 10,
+};
+
+export const ROWING_LARGE: ReleveDuTirage = {
+  ...EN_RAMANT,
+  brasAuDepart: 0,
+  prise: { largeur: { carrures: 1.6 }, pouce: PRONATION },
+  arrivee: {
+    type: 'coudeDerriere',
+    endroit: MILIEU_DES_PECTORAUX,
+    recul: JUSTE_DERRIERE_LES_EPAULES,
+  },
+  coudes: 75,
+  pliAuDepart: 75,
+};
+
+export const TBAR_ALLONGE: ReleveDuTirage = {
+  ...EN_RAMANT,
+  buste: -45,
+  poitrineOuverte: 8,
+  regardVersLeHaut: [-45, -45],
+  brasAuDepart: -80,
+  prise: { largeur: { carrures: 1.2 }, pouce: PRONATION },
+  arrivee: { type: 'surLArc', recul: DERRIERE_LE_DOS },
+  coudes: 40,
+};
+
+export const ROWING_AUX_HALTERES: ReleveDuTirage = {
+  ...EN_RAMANT,
+  buste: -70,
+  poitrineOuverte: 0,
+  regardVersLeHaut: [-55, -55],
+  brasAuDepart: -90,
+  prise: { largeur: { carrures: 1 }, pouce: POUCES_DEVANT },
+  accessoire: 'halteres',
+  arrivee: { type: 'contreLesCotes', recul: DERRIERE_LE_DOS },
+  pliAuDepart: 10,
 };
 
 export const RELEVE_DU_COUCHE: Releve = {
@@ -368,4 +561,152 @@ export const RELEVES_DES_DEVELOPPES = {
     `${STRENGTHLOG}pec-deck/`,
     'https://barbend.com/chest-flye-machine/',
   ]),
+} satisfies Record<string, Releve>;
+
+interface AngleDuTirage {
+  buste: Plage;
+  brasAuDepart?: Plage;
+  brasALaFin?: Plage;
+  coudesALaFin?: Plage;
+  regard: { depart: Plage; fin: Plage };
+  priseEnCarrures?: Plage;
+}
+
+const TENDU: Plage = [0, 10];
+const PRES_DU_CORPS: Plage = [0, 30];
+const DROIT_DEVANT = { depart: [0, 0] as Plage, fin: [0, 0] as Plage };
+const DE_LA_BARRE_A_DROIT_DEVANT = { depart: [25, 45] as Plage, fin: [0, 0] as Plage };
+
+const enTirant = (angles: AngleDuTirage, sources: string[]): Releve => ({
+  lectures: {
+    ligneDuBuste: toutDuLong(angles.buste),
+    flexionDuCoude: { depart: TENDU },
+    brasSurLHorizon: {
+      ...(angles.brasAuDepart && { depart: angles.brasAuDepart }),
+      ...(angles.brasALaFin && { fin: angles.brasALaFin }),
+    },
+    ouvertureLeLongDuBuste: { fin: angles.coudesALaFin ?? PRES_DU_CORPS },
+    regard: angles.regard,
+  },
+  ...(angles.priseEnCarrures && { priseEnCarrures: angles.priseEnCarrures }),
+  sources,
+});
+
+const HAMMER =
+  'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-';
+const FITNESSVOLT = 'https://fitnessvolt.com/';
+const ANDERSEN = 'https://doi.org/10.1097/JSC.0000000000000232';
+const BUONSENSO = 'https://doi.org/10.3390/jfmk10030345';
+const PADOVAN = 'https://doi.org/10.5114/jhk/185211';
+const LEHMAN = 'https://doi.org/10.1186/1476-5918-3-4';
+const FENWICK = 'https://doi.org/10.1519/JSC.0b013e3181942019';
+const VASCONCELOS = 'https://doi.org/10.47206/ijsc.v3i1.190';
+const TIRAGE_ACE = `${ACE}158/seated-lat-pulldown/`;
+const ROWING_ACE = `${ACE}168/seated-row/`;
+const ROWING_ASSIS_ACE = `${ACE}48/seated-row/`;
+
+const ROWING_A_LA_POULIE = enTirant({ buste: [0, 0], regard: DROIT_DEVANT }, [
+  ROWING_ASSIS_ACE,
+  VASCONCELOS,
+  LEHMAN,
+  `${EXRX}BackGeneral/CBStraightBackSeatedRow`,
+  `${STRENGTHLOG}cable-close-grip-seated-row/`,
+  `${FITNESSVOLT}seated-cable-row/`,
+]);
+
+export const RELEVES_DES_TIRAGES = {
+  tirageVertical: enTirant(
+    { buste: [15, 15], regard: DE_LA_BARRE_A_DROIT_DEVANT, priseEnCarrures: [1.5, 1.5] },
+    [
+      TIRAGE_ACE,
+      ANDERSEN,
+      BUONSENSO,
+      PADOVAN,
+      `${EXRX}LatissimusDorsi/CBFrontPulldown`,
+      `${STRENGTHLOG}lat-pulldown-with-pronated-grip/`,
+    ],
+  ),
+  tirageNeutre: enTirant(
+    { buste: [15, 15], regard: DE_LA_BARRE_A_DROIT_DEVANT, priseEnCarrures: [1, 1] },
+    [
+      TIRAGE_ACE,
+      BUONSENSO,
+      `${EXRX}LatissimusDorsi/CBParallelGripPulldown`,
+      `${STRENGTHLOG}lat-pulldown-with-neutral-grip/`,
+    ],
+  ),
+  tirageTriangle: enTirant({ buste: [15, 15], regard: DE_LA_BARRE_A_DROIT_DEVANT }, [
+    TIRAGE_ACE,
+    `${EXRX}LatissimusDorsi/CBCloseGripPulldown`,
+    `${STRENGTHLOG}neutral-close-grip-lat-pulldown/`,
+  ]),
+  rowingHautMachine: enTirant({ buste: [0, 0], brasAuDepart: [40, 40], regard: DROIT_DEVANT }, [
+    `${HAMMER}iso-lateral-high-row`,
+    `${EXRX}BackGeneral/LVSeatedHighRowPL`,
+    `${FITNESSVOLT}machine-high-row/`,
+  ]),
+  tirageMachineDevant: enTirant({ buste: [0, 0], brasAuDepart: [65, 75], regard: DROIT_DEVANT }, [
+    `${HAMMER}iso-lateral-front-lat-pulldown`,
+    `${EXRX}LatissimusDorsi/LVFrontPulldown`,
+  ]),
+  tirageMachine: enTirant(
+    { buste: [15, 15], regard: DE_LA_BARRE_A_DROIT_DEVANT, priseEnCarrures: [1.1, 1.3] },
+    [`${STRENGTHLOG}machine-lat-pulldown/`, `${EXRX}LatissimusDorsi/LVFrontPulldown`, TIRAGE_ACE],
+  ),
+  tirageMachineAdosse: enTirant(
+    {
+      buste: [5, 10],
+      brasAuDepart: [75, 90],
+      regard: DROIT_DEVANT,
+      priseEnCarrures: [1.4, 1.6],
+    },
+    [`${EXRX}LatissimusDorsi/LVPulldown`, `${EXRX}LatissimusDorsi/LVPulldownH`],
+  ),
+  tirageHorizontal: ROWING_A_LA_POULIE,
+  tirageHorizontalSureleve: ROWING_A_LA_POULIE,
+  rowingMachine: enTirant({ buste: [0, 0], brasAuDepart: [-10, 0], regard: DROIT_DEVANT }, [
+    ROWING_ACE,
+    `${EXRX}BackGeneral/LVSeatedRow`,
+    `${STRENGTHLOG}seated-machine-row/`,
+    `${HAMMER}iso-lateral-row`,
+  ]),
+  rowingBasMachine: enTirant(
+    { buste: [0, 0], brasAuDepart: [-30, -30], coudesALaFin: [20, 30], regard: DROIT_DEVANT },
+    [`${HAMMER}iso-lateral-low-row`, `${EXRX}BackGeneral/LVSeatedLowRow`, ROWING_ACE],
+  ),
+  rowingYatesMachine: enTirant({ buste: [0, 0], brasAuDepart: [-10, 0], regard: DROIT_DEVANT }, [
+    `${HAMMER}iso-lateral-d-y-row`,
+    `${EXRX}BackGeneral/LVSeatedUnderhandRow`,
+    ROWING_ACE,
+  ]),
+  rowingLargeMachine: enTirant(
+    { buste: [0, 0], brasAuDepart: [0, 0], coudesALaFin: [75, 75], regard: DROIT_DEVANT },
+    [`${EXRX}BackGeneral/LVWideGripSeatedRow`, VASCONCELOS, `${ACE}169/seated-high-back-rows/`],
+  ),
+  rowingTBarAllonge: enTirant(
+    {
+      buste: [-45, -45],
+      coudesALaFin: [30, 45],
+      regard: { depart: [-45, -45], fin: [-45, -45] },
+    },
+    [
+      `${EXRX}BackGeneral/LVTBarRow`,
+      `${STRENGTHLOG}chest-supported-dumbbell-row/`,
+      `${FITNESSVOLT}chest-supported-t-bar-row-guide/`,
+      'https://barbend.com/chest-supported-row/',
+    ],
+  ),
+  rowingHalteres: enTirant(
+    {
+      buste: [-70, -70],
+      brasALaFin: [0, 15],
+      regard: { depart: [-70, -50], fin: [-70, -50] },
+    },
+    [
+      `${EXRX}BackGeneral/DBBentOverRow`,
+      `${STRENGTHLOG}dumbbell-row/`,
+      'https://www.puregym.com/exercises/back/rows/dumbbell-bent-over-row/',
+      FENWICK,
+    ],
+  ),
 } satisfies Record<string, Releve>;

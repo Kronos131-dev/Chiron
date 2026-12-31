@@ -107,6 +107,7 @@ describe('demonstrationDe', () => {
     const geste = (nomEn: string) => demontrer(nomEn, 'MACHINE', 'TIRAGE');
 
     expect(geste('Iso-Lateral Front Lat Pulldown')?.geste).toBe('tirageMachineDevant');
+    expect(geste('Machine Lat Pulldown')?.geste).toBe('tirageMachine');
     expect(geste('Lever Lateral Wide Pulldown')?.geste).toBe('tirageMachineLarge');
     expect(geste('Machine Vertical Traction')?.geste).toBe('tirageMachineAdosse');
     expect(geste('Iso-Lateral Low Row')?.geste).toBe('rowingBasMachine');

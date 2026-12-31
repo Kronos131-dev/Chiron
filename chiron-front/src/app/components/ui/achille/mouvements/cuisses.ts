@@ -691,7 +691,7 @@ export const CUISSES = differer({
   }),
   molletsAssisMachine: () => ({
     azimut: 62,
-    decor: [TABOURET, CALE_ASSISE, { type: 'boudin', membre: 'cuisses', devant: 0.13 }],
+    decor: [TABOURET, CALE_ASSISE, { type: 'boudin', membre: 'cuisses' }],
     cles: repeter(
       (part) =>
         assis({

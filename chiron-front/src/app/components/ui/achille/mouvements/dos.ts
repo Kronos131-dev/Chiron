@@ -1,5 +1,5 @@
 import { differer } from '../differe';
-import { Decor } from '../geste';
+import { Decor, Geste, SurLaStatue } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
   BRAS_TENDU,
@@ -41,7 +41,16 @@ import {
   enPlanche,
   renverse,
 } from './postures';
+import type { Banc } from '../sellerie';
+import type { ReleveDuTirage } from '../tirer';
 import { DERRIERE_LA_BARRE } from './poussee';
+import { ROWING_ASSIS_A_LA_POULIE, ROWING_AUX_HALTERES, ROWING_NEUTRE } from './releves';
+import {
+  ASSIS_D_APLOMB,
+  PENCHE_EN_EQUILIBRE,
+  jambesSurLaPlateforme,
+  selonLeTirage,
+} from './tirants';
 import { enchainer } from './variantes';
 
 type Appui = Omit<Pose, 'bras'>;
@@ -168,10 +177,16 @@ export const fenduPenche = (): Appui => ({
 
 const SIEGE_DU_ROWING = 0.385;
 export const POULIE_BASSE: Triplet = [0, 0.62, 1.4];
-export const ROWING_ASSIS: Decor[] = [
-  { type: 'banc', de: [0, 0.35, 0.12], a: [0, 0.35, -0.55] },
-  { type: 'plateau', incline: 0.49, fixe: true },
-];
+const siegeFaceALaPoulie = (hauteur: number): Banc => ({
+  type: 'banc',
+  de: [0, hauteur, 0.12],
+  a: [0, hauteur, -0.55],
+});
+const PLATEFORME: Decor = { type: 'plateau', incline: 0.49, fixe: true };
+const SIEGE_BAS = 0.35;
+// WHY: la fiche de l'exercice demande un siège rehaussé de quatre à six pouces.
+const SIEGE_REHAUSSE = SIEGE_BAS + 0.12;
+export const ROWING_ASSIS: Decor[] = [siegeFaceALaPoulie(SIEGE_BAS), PLATEFORME];
 const JAMBES_SUR_LA_PLATEFORME: Jambe = {
   pied: [0.15, 0.27, 0.53],
   talon: -62,
@@ -207,6 +222,9 @@ export const POITRINE_CALEE: Decor[] = [
   TABOURET,
   { type: 'banc', de: [0, 0.76, 0.24], a: [0, 1.12, 0.24], dossier: true, contre: 'poitrine' },
 ];
+const AXE_DU_ROWING: Triplet = [0.42, 1.95, 0.42];
+export const ramerAuxLeviers = (releve: ReleveDuTirage, axe: Triplet): SurLaStatue =>
+  selonLeTirage(releve, ASSIS_D_APLOMB, { type: 'levier', centre: axe }, TIRER);
 const LEVIERS: Triplet = [0.28, 1.02, 1.6];
 export const caleContreLeCoussin = (): Appui => ({ ...assis(), penche: 1, dos: -3 });
 export const contreLeCoussin = (reste: Partial<Tirage> = {}): ((part: number) => Pose) =>
@@ -341,6 +359,36 @@ export const hausser =
 
 export const BANC_SOUS_LES_PIEDS = 0.415;
 
+const ramerFaceALaPoulie = (hauteurDuSiege: number): Geste => {
+  const siege = siegeFaceALaPoulie(hauteurDuSiege);
+  return {
+    porte: 'mains',
+    azimut: 62,
+    ancre: POULIE_BASSE,
+    attelage: 'triangle',
+    decor: [siege, PLATEFORME],
+    pourLaStatue: selonLeTirage(
+      ROWING_ASSIS_A_LA_POULIE,
+      jambesSurLaPlateforme(siege, JAMBES_SUR_LA_PLATEFORME),
+      { type: 'cable', centre: POULIE_BASSE },
+      TIRER,
+    ),
+    cles: repeter(
+      tirerVers({
+        tronc: assisFaceALaPoulie(2, -4),
+        depart: (pose) => brasVersLAncre(pose, 0.07, POULIE_BASSE),
+        arrivee: [-0.05, 0.237],
+        ecart: 0.07,
+        charge: () => COUDES_DE_CHAQUE_COTE,
+        prise: POUCES_EN_HAUT,
+        coudes: [0.8, -1, -0.2],
+        omoplates: [-11, 14],
+      }),
+      TIRER,
+    ),
+  };
+};
+
 export const DOS = differer({
   rowingBarre: () => ({
     porte: 'mains',
@@ -363,6 +411,7 @@ export const DOS = differer({
   rowingHalteres: () => ({
     porte: 'mains',
     azimut: 60,
+    pourLaStatue: selonLeTirage(ROWING_AUX_HALTERES, PENCHE_EN_EQUILIBRE, undefined, TIRER),
     cles: repeter(auxHalteres(buste(76, { tibia: 12 }), COUDES_AU_DESSUS_DU_DOS, 0.31), TIRER),
   }),
   rowingYates: () => ({
@@ -469,26 +518,8 @@ export const DOS = differer({
       TIRER,
     ),
   }),
-  tirageHorizontal: () => ({
-    porte: 'mains',
-    azimut: 62,
-    ancre: POULIE_BASSE,
-    attelage: 'triangle',
-    decor: ROWING_ASSIS,
-    cles: repeter(
-      tirerVers({
-        tronc: assisFaceALaPoulie(2, -4),
-        depart: (pose) => brasVersLAncre(pose, 0.07, POULIE_BASSE),
-        arrivee: [-0.05, 0.237],
-        ecart: 0.07,
-        charge: () => COUDES_DE_CHAQUE_COTE,
-        prise: POUCES_EN_HAUT,
-        coudes: [0.8, -1, -0.2],
-        omoplates: [-11, 14],
-      }),
-      TIRER,
-    ),
-  }),
+  tirageHorizontal: () => ramerFaceALaPoulie(SIEGE_BAS),
+  tirageHorizontalSureleve: () => ramerFaceALaPoulie(SIEGE_REHAUSSE),
   tirageHorizontalUnBras: () => ({
     porte: 'mains',
     azimut: 62,
@@ -555,9 +586,10 @@ export const DOS = differer({
   rowingMachine: () => ({
     porte: 'mains',
     azimut: 140,
-    pivot: [0.42, 1.95, 0.55],
+    pivot: AXE_DU_ROWING,
     leviers: { forme: 'sagittal', colonne: 0.95 },
     decor: POITRINE_CALEE,
+    pourLaStatue: ramerAuxLeviers(ROWING_NEUTRE, AXE_DU_ROWING),
     cles: repeter(contreLeCoussin(), TIRER),
   }),
   rowingUnBrasMachine: () => ({

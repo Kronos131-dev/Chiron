@@ -164,7 +164,7 @@ function longerPuisTendre(poses: Pose[], ecrit: Geste, geste: Geste, squelette: 
 
 export const harmoniserLeGeste = (ecrit: Geste, squelette: Squelette): Geste =>
   ecrit.pourLaStatue && squelette.aUnePeau
-    ? { ...ecrit, cles: ecrit.pourLaStatue(squelette) }
+    ? { ...ecrit, ...ecrit.pourLaStatue(squelette) }
     : reglerLePupitre(harmoniserLeCorps(ecrit, squelette), squelette);
 
 function harmoniserLeCorps(ecrit: Geste, squelette: Squelette): Geste {

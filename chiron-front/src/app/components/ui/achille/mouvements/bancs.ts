@@ -1,18 +1,11 @@
 import { Chaleurs } from '../../../../shared/statue';
 import { differer } from '../differe';
-import { Cle, Decor, Geste } from '../geste';
-import {
-  Bras,
-  DU_POIGNET_A_LA_PRISE,
-  duPoignetALaCharge,
-  Jambe,
-  Pose,
-  Squelette,
-  Triplet,
-} from '../pose';
+import { Cle, Decor, Geste, SurLaStatue } from '../geste';
+import { Bras, DU_POIGNET_A_LA_PRISE, duPoignetALaCharge, Jambe, Pose, Triplet } from '../pose';
 import { Banc, planDe } from '../sellerie';
 import type { AuFilDuGeste, ReleveDuDeveloppe } from '../developper';
-import { TETE_D_HALTERE, developper } from '../developper';
+import { TETE_D_HALTERE } from '../accessoires';
+import { developper } from '../developper';
 import { type ReleveDeLaBarre, developperLaBarre } from '../developper-la-barre';
 import type { Sellerie } from '../sur-le-banc';
 import {
@@ -301,8 +294,6 @@ const HALTERES: Developpe = {
 const CROCHET_VERS_LE_VISAGE = [0, 0.4, 0.72, 0.93, 1];
 const DESCENTE_REGULIERE = [0, 0.34, 0.6, 0.82, 1];
 
-type SurLaStatue = (squelette: Squelette) => Cle[];
-
 export const sellerieDe = (dossier: Dossier): Sellerie => {
   const bancs = dessiner(dossier).filter((decor): decor is Banc => decor.type === 'banc');
   const plans = bancs.map(planDe);
@@ -317,18 +308,19 @@ export const selonLaBarre =
   (squelette) => {
     const accrochees = jambesAccrocheesSur(dossier);
     const poser = developperLaBarre(releve, sellerieDe(dossier), squelette, accrochees);
-    return enPoussant(
+    const cles = enPoussant(
       (part, montee = true) =>
         poser(part, selon(part, ...(montee ? CROCHET_VERS_LE_VISAGE : DESCENTE_REGULIERE))),
       tempo,
     );
+    return { cles };
   };
 
 export const selonLeDeveloppe =
   (releve: ReleveDuDeveloppe, dossier: Dossier, tempo: Repetition = {}): SurLaStatue =>
   (squelette) => {
     const poser: AuFilDuGeste = developper(releve, sellerieDe(dossier), squelette);
-    return enPoussant((part) => poser(part), tempo);
+    return { cles: enPoussant((part) => poser(part), tempo) };
   };
 
 export const BANCS = differer({

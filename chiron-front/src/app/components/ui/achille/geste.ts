@@ -81,7 +81,8 @@ export type Decor =
   | { type: 'cone'; lieu: Triplet; hauteur: number }
   | { type: 'tige'; de: Lieu; a: Lieu; rayon: number; matiere?: Matiere }
   | { type: 'boucle'; autour: 'cuisseBas' | 'jambe'; hauteur: number; rayon: number }
-  | { type: 'boudin'; membre: 'chevilles' | 'cuisses' | 'genoux'; devant: number }
+  | { type: 'boudin'; membre: 'chevilles' | 'genoux'; devant: number }
+  | { type: 'boudin'; membre: 'cuisses' }
   | { type: 'plateau'; incline: number; fixe?: boolean }
   | { type: 'roue' }
   | { type: 'volant'; lieu: Triplet; rayon: number; rapport?: number; jante?: boolean }
@@ -145,9 +146,13 @@ export interface Souplesse {
   redresse?: number;
 }
 
+// WHY: une machine se règle à la taille de chacun : l'axe de ses leviers dépend donc de la statue, comme
+// les poses elles-mêmes.
+export type SurLaStatue = (squelette: Squelette) => { cles: Cle[]; pivot?: Triplet };
+
 export interface Geste {
   cles: Cle[];
-  pourLaStatue?: (squelette: Squelette) => Cle[];
+  pourLaStatue?: SurLaStatue;
   continu?: boolean;
   porte?: Porte;
   contact?: Contact;
@@ -158,6 +163,8 @@ export interface Geste {
   ancre?: Triplet;
   ancreUnique?: boolean;
   sansColonne?: boolean;
+  potence?: number;
+  barreSousLesMains?: number;
   sousLesPieds?: boolean;
   attelage?: Attelage;
   pivot?: Triplet;

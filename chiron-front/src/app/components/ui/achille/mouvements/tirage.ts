@@ -1,7 +1,8 @@
 import { differer } from '../differe';
 import { ReleveDeLaTraction, seSuspendre } from '../a-la-barre';
-import { Cle, Decor, Geste } from '../geste';
-import { Bras, Jambe, Pose, Squelette, Triplet } from '../pose';
+import { Decor, Geste, SurLaStatue } from '../geste';
+import type { Trajet } from '../tirer';
+import { Bras, Jambe, Pose, Triplet } from '../pose';
 import {
   BRAS_TENDU,
   Repetition,
@@ -33,7 +34,14 @@ import {
   pendreA,
 } from './membres';
 import { TABOURET, assis } from './postures';
-import { TRACTION_EN_PRONATION } from './releves';
+import {
+  POULIE_LARGE,
+  POULIE_NEUTRE,
+  POULIE_TRIANGLE,
+  ROWING_HAUT,
+  TRACTION_EN_PRONATION,
+} from './releves';
+import { ASSIS_D_APLOMB, selonLeTirage } from './tirants';
 
 type Appui = Omit<Pose, 'bras'>;
 
@@ -179,8 +187,15 @@ export const abaisserLesOmoplates = (part: number): Pose =>
 
 export const SIEGE_A_BOUDIN: Decor[] = [
   { type: 'banc', de: [0, 0.4, 0.2], a: [0, 0.4, -0.22] },
-  { type: 'boudin', membre: 'cuisses', devant: 0.15 },
+  { type: 'boudin', membre: 'cuisses' },
 ];
+export const POITRINE_ET_CUISSES_CALEES: Decor[] = [
+  ...SIEGE_A_BOUDIN,
+  { type: 'banc', de: [0, 0.76, 0.24], a: [0, 1.06, 0.24], dossier: true, contre: 'poitrine' },
+];
+// WHY: sur les machines Hammer Strength à tirer d'en haut, l'axe des leviers est au-dessus et derrière la
+// tête : la main décrit un arc qui part devant soi et revient vers la poitrine.
+export const LEVIERS_DERRIERE_LA_TETE: Triplet = [0.42, 1.74, -0.28];
 export const TIRER: Repetition = {
   aller: 1.2,
   retour: 1.9,
@@ -190,7 +205,9 @@ export const TIRER: Repetition = {
   effortAller: 'concentrique',
   effortRetour: 'excentrique',
 };
+const DEVANT_LES_GENOUX = 0.62;
 export const POULIE_HAUTE: Triplet = [0, 2.35, 0.24];
+const SOUS_LA_POULIE: Trajet = { type: 'cable', centre: POULIE_HAUTE };
 const HAUT_DU_STERNUM: Sagittal = [0.12, 0.2];
 
 export const assisSousLaPoulie = (part: number): Appui => ({
@@ -222,6 +239,7 @@ export const tirageHaut = (tirage: TirageHaut): Geste => ({
   porte: 'mains',
   azimut: 145,
   ancre: POULIE_HAUTE,
+  potence: DEVANT_LES_GENOUX,
   decor: SIEGE_A_BOUDIN,
   cles: repeter(tirerSousLaPoulie(tirage), TIRER),
 });
@@ -286,12 +304,13 @@ const ramenerBrasTendus = (part: number): Pose => {
 };
 
 const selonLeReleve =
-  (releve: ReleveDeLaTraction) =>
-  (squelette: Squelette): Cle[] =>
-    repeter(
+  (releve: ReleveDeLaTraction): SurLaStatue =>
+  (squelette) => ({
+    cles: repeter(
       seSuspendre(releve, { hauteur: HAUTEUR_DE_LA_BARRE, z: BARRE_EN_Z }, squelette),
       SE_HISSER,
-    );
+    ),
+  });
 
 export const TIRAGE = differer({
   traction: () => ({
@@ -342,7 +361,11 @@ export const TIRAGE = differer({
     decor: [BARRE_FIXE],
     cles: [{ duree: 1, pose: seHisser({ ecart: 0.42 })(0) }],
   }),
-  tirageVertical: () => tirageHaut({ ecart: 0.46 }),
+  tirageVertical: () => ({
+    ...tirageHaut({ ecart: 0.46 }),
+    attelage: 'barre',
+    pourLaStatue: selonLeTirage(POULIE_LARGE, ASSIS_D_APLOMB, SOUS_LA_POULIE, TIRER),
+  }),
   tirageVerticalSerre: () =>
     tirageHaut({
       ecart: 0.2,
@@ -360,6 +383,7 @@ export const TIRAGE = differer({
       charge: () => [-0.3, 0.8, 0.5],
     }),
     attelage: 'poignees',
+    pourLaStatue: selonLeTirage(POULIE_NEUTRE, ASSIS_D_APLOMB, SOUS_LA_POULIE, TIRER),
   }),
   tirageTriangle: () => ({
     ...tirageHaut({
@@ -370,6 +394,7 @@ export const TIRAGE = differer({
       charge: () => [-0.75, 0.95, 0.6],
     }),
     attelage: 'triangle',
+    pourLaStatue: selonLeTirage(POULIE_TRIANGLE, ASSIS_D_APLOMB, SOUS_LA_POULIE, TIRER),
   }),
   tirageNuque: () => ({
     porte: 'mains',
@@ -390,12 +415,15 @@ export const TIRAGE = differer({
   rowingHautMachine: () => ({
     porte: 'mains',
     azimut: 140,
-    pivot: [0.52, 2.15, 0.85],
-    leviers: { forme: 'sagittal', colonne: 1.1 },
-    decor: [
-      TABOURET,
-      { type: 'banc', de: [0, 0.76, 0.24], a: [0, 1.06, 0.24], dossier: true, contre: 'poitrine' },
-    ],
+    pivot: LEVIERS_DERRIERE_LA_TETE,
+    leviers: { forme: 'sagittal', colonne: -0.8 },
+    decor: POITRINE_ET_CUISSES_CALEES,
+    pourLaStatue: selonLeTirage(
+      ROWING_HAUT,
+      ASSIS_D_APLOMB,
+      { type: 'levier', centre: LEVIERS_DERRIERE_LA_TETE },
+      TIRER,
+    ),
     cles: repeter(
       tirerVers({
         tronc: (part) => ({ ...assis(), penche: 1, dos: melanger(-1, -4, part), tete: -4 }),

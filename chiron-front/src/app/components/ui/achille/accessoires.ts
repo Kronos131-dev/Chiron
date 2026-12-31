@@ -1,0 +1,97 @@
+import type { Vector3 } from 'three';
+import type { CorpsPose } from './pose';
+
+export const RAYON_DE_LA_POIGNEE = 0.0145;
+export const DEMI_POIGNEE = 0.065;
+export const HAUTEUR_DU_TRIANGLE = 0.13;
+export const HAUTEUR_DE_L_ATTACHE = 0.03;
+const RAYON_DU_POING = 0.036;
+const RAYON_DU_MONTANT = 0.008;
+const RAYON_DU_CABLE = 0.006;
+
+// WHY: un haltère de musculation montre deux têtes de part et d'autre de la main : c'est la tête, et non la
+// main, qui vient toucher le corps.
+export const TETE_D_HALTERE = { rayon: 0.056, demiLongueur: 0.0375, ecartDeLaMain: 0.1 };
+
+export type Accessoire = 'barre' | 'poignees' | 'triangle' | 'leviers' | 'halteres';
+
+export interface Piece {
+  de: Vector3;
+  a: Vector3;
+  rayon: number;
+  boutsPlats?: boolean;
+}
+
+// WHY: ce n'est pas la main qui touche la poitrine, c'est ce qu'elle tient : une barre droite, l'arceau qui
+// relie deux poignées, l'angle d'un triangle. Ces pièces ont les cotes que dessinent les agrès.
+export function piecesTenues(
+  accessoire: Accessoire,
+  { G, D }: CorpsPose['mains'],
+  ancre?: Vector3,
+): Piece[] {
+  const mains = [G, D];
+  const poings = mains.map(({ poignet, prise }) => ({
+    de: poignet,
+    a: prise,
+    rayon: RAYON_DU_POING,
+  }));
+  const poignees = mains.map(({ prise, axe }) => ({
+    de: prise.clone().addScaledVector(axe, DEMI_POIGNEE),
+    a: prise.clone().addScaledVector(axe, -DEMI_POIGNEE),
+    rayon: RAYON_DE_LA_POIGNEE,
+  }));
+  if (accessoire === 'halteres') {
+    const { rayon, demiLongueur, ecartDeLaMain } = TETE_D_HALTERE;
+    return mains.flatMap(({ prise, axe }) =>
+      [1, -1].map((sens) => {
+        const centre = prise.clone().addScaledVector(axe, sens * ecartDeLaMain);
+        return {
+          de: centre.clone().addScaledVector(axe, demiLongueur),
+          a: centre.addScaledVector(axe, -demiLongueur),
+          rayon,
+          boutsPlats: true,
+        };
+      }),
+    );
+  }
+  if (!ancre) return [...poings, ...poignees];
+  const milieu = G.prise.clone().add(D.prise).divideScalar(2);
+  const versLAncre = ancre.clone().sub(milieu).normalize();
+  const cable = (depuis: Vector3) => ({ de: depuis, a: ancre, rayon: RAYON_DU_CABLE });
+  if (accessoire === 'barre') {
+    return [...poings, { de: G.prise, a: D.prise, rayon: RAYON_DE_LA_POIGNEE }, cable(milieu)];
+  }
+  if (accessoire === 'triangle') {
+    const noeud = milieu.addScaledVector(versLAncre, HAUTEUR_DU_TRIANGLE);
+    const montants = poignees.flatMap(({ de, a }) =>
+      [de, a].map((bout) => ({ de: noeud, a: bout, rayon: RAYON_DU_MONTANT })),
+    );
+    return [...poings, ...poignees, ...montants, cable(noeud)];
+  }
+  const [gauche, droite] = poignees;
+  return [
+    ...poings,
+    ...poignees,
+    { de: gauche.de, a: droite.de, rayon: RAYON_DE_LA_POIGNEE },
+    { de: gauche.a, a: droite.a, rayon: RAYON_DE_LA_POIGNEE },
+    cable(milieu.addScaledVector(versLAncre, HAUTEUR_DE_L_ATTACHE)),
+  ];
+}
+
+export function jourAutourDe({ de, a, rayon, boutsPlats }: Piece): (lieu: Vector3) => number {
+  const axe = a.clone().sub(de);
+  const longueur = Math.max(axe.length(), 1e-6);
+  axe.divideScalar(longueur);
+  const depuis = axe.clone();
+  return (lieu) => {
+    depuis.copy(lieu).sub(de);
+    if (boutsPlats) {
+      const long = depuis.dot(axe);
+      const autour = depuis.addScaledVector(axe, -long).length() - rayon;
+      const auBout = Math.max(-long, long - longueur);
+      return autour > 0 && auBout > 0 ? Math.hypot(autour, auBout) : Math.max(autour, auBout);
+    }
+    const long = Math.min(longueur, Math.max(0, depuis.dot(axe)));
+    return depuis.addScaledVector(axe, -long).length() - rayon;
+  };
+}
