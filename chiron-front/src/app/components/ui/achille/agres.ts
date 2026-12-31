@@ -21,6 +21,7 @@ import {
 import { Appui, estUnAppui, RAYON_DE_LA_BARRE } from './contours';
 import { HAUTEUR_DE_LA_SELLERIE } from './coussin';
 import { Attache, Attelage, Charge, Decor, Geste, Leviers, Lieu, Porte } from './geste';
+import { pliDeLaHanche } from './pli-de-la-hanche';
 import { Bras, Cote, CorpsPose, Squelette, Triplet } from './pose';
 
 const A_PORTEE_DU_CORPS = 1.9;
@@ -1211,6 +1212,7 @@ export class Agres {
       mainD: () => mains.D.prise.clone(),
       chevilles: () => milieu(chevilles.G, chevilles.D),
       objet: () => objet.clone(),
+      pliDeLaHanche: () => pliDeLaHanche(corps, this.squelette),
     };
     const point = reperes[nom]?.() ?? os.get(nom)!.position.clone();
     const decalage = new Vector3(...ecart);

@@ -118,6 +118,26 @@ describe('demonstrationDe', () => {
     });
   });
 
+  it('montre chaque machine hors dos avec son propre trajet', () => {
+    const geste = (nomEn: string) => demontrer(nomEn, 'MACHINE')?.geste;
+
+    expect(geste('Machine Kneeling Leg Curl')).toBe('legCurlAGenoux');
+    expect(geste('Machine Standing Hip Thrust')).toBe('hipThrustDebout');
+    expect(geste('Machine Standing Hip Abduction')).toBe('abductionMachineDebout');
+    expect(geste('Vertical Leg Press')).toBe('presseVerticale');
+    expect(geste('Machine Tibialis Raise')).toBe('releveDesPointesMachine');
+    expect(geste('V-Squat')).toBe('squatEnV');
+    expect(geste('Machine Assisted Dip')).toBe('dipsAssistes');
+    expect(geste('Single-Arm Machine Chest Press')).toBe('developpeMachineUnBras');
+    expect(geste('Single-Arm Machine Shoulder Press')).toBe('developpeAssisMachineUnBras');
+    expect(geste('Wide-Grip Leverage Chest Press')).toBe('developpeIsoLateralLarge');
+    expect(geste('Super Incline Leverage Press')).toBe('developpeMachineTresIncline');
+    expect(demontrer('Viking Press', 'MACHINE')).toEqual({
+      geste: 'vikingPress',
+      charge: 'levier',
+    });
+  });
+
   it("ne montre pas un geste avec un matériel qu'il ne connaît pas", () => {
     expect(demontrer('Plank', 'SANGLES')).toBeNull();
   });

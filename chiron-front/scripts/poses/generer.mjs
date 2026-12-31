@@ -5,7 +5,7 @@ import { dresser, publics, repartir } from './serveur.mjs';
 
 const COTE = 416;
 const QUALITE = 0.52;
-const BUDGET_MO = 12;
+const BUDGET_MO = 13;
 const OUVRIERS = 4;
 
 const STATUES = { achille: 'images/poses', atalante: 'images/poses-atalante' };

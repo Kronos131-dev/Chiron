@@ -228,7 +228,7 @@ function tourneeVersLAvant({ os }: CorpsPose, membre: string): number {
   return Math.sqrt(1 - x * x);
 }
 
-function flexionDeLaHanche({ os }: CorpsPose, cote: Cote): number {
+export function flexionDeLaHanche({ os }: CorpsPose, cote: Cote): number {
   const versLeBas = new Vector3(0, -1, 0).applyQuaternion(os.get('bassin')!.rotation).setX(0);
   const cuisse = os
     .get(`jambe${cote}`)!
