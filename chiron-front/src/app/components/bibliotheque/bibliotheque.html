@@ -2,5 +2,9 @@
 <main
   class="mx-auto max-w-6xl px-5 pt-[calc(var(--hauteur-entete)-var(--encoche))] pb-[calc(var(--hauteur-barre-onglets)+2rem)] lg:px-12"
 >
-  <app-catalogue [style.--haut-du-catalogue]="'var(--hauteur-entete)'" />
+  <app-catalogue
+    [style.--haut-du-catalogue]="'var(--hauteur-entete)'"
+    [place]="place()"
+    (placeChange)="aller($event)"
+  />
 </main>

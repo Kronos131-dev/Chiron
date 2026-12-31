@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ExerciceCatalogue } from '../service/chiron-api';
-import { indexer } from '../util/recherche';
+import { Trouvaille, indexer } from '../util/recherche';
 import {
   AUCUN_FILTRE,
   GROUPES,
@@ -41,6 +41,8 @@ const TOUS = [COUCHE, HALTERES, INCLINE, DIPS, ROWING];
 const FICHES = TOUS.map((e) => indexer(e, [e.nomFr!], e.alias));
 
 const ids = (exercices: ExerciceCatalogue[]) => exercices.map(({ id }) => id);
+const trouves = (trouvailles: Trouvaille<ExerciceCatalogue>[]) =>
+  ids(trouvailles.map(({ element }) => element));
 
 describe('catalogue', () => {
   it('montre le bas du corps en premier aux femmes, sans perdre un muscle', () => {
@@ -67,13 +69,13 @@ describe('catalogue', () => {
   it('cumule les filtres de familles différentes et additionne ceux de la même', () => {
     const filtres = { ...AUCUN_FILTRE, muscles: ['PECTORAUX'], materiels: ['HALTERES', 'BARRE'] };
 
-    expect(ids(filtrer(FICHES, filtres))).toEqual([1, 2, 3]);
-    expect(ids(filtrer(FICHES, { ...filtres, niveaux: ['AVANCE'] }))).toEqual([]);
+    expect(trouves(filtrer(FICHES, filtres))).toEqual([1, 2, 3]);
+    expect(trouves(filtrer(FICHES, { ...filtres, niveaux: ['AVANCE'] }))).toEqual([]);
   });
 
   it('montre les exercices de chacun des muscles choisis', () => {
-    expect(ids(filtrer(FICHES, { ...AUCUN_FILTRE, muscles: ['DOS'] }))).toEqual([5]);
-    expect(ids(filtrer(FICHES, { ...AUCUN_FILTRE, muscles: ['DOS', 'PECTORAUX'] }))).toEqual([
+    expect(trouves(filtrer(FICHES, { ...AUCUN_FILTRE, muscles: ['DOS'] }))).toEqual([5]);
+    expect(trouves(filtrer(FICHES, { ...AUCUN_FILTRE, muscles: ['DOS', 'PECTORAUX'] }))).toEqual([
       1, 2, 3, 4, 5,
     ]);
   });
@@ -97,6 +99,19 @@ describe('catalogue', () => {
 
   it('propose en premier les variantes avec un autre matériel, jamais un autre mouvement', () => {
     expect(ids(variantes(COUCHE, TOUS))).toEqual([2, 4, 3]);
+  });
+
+  it('propose les options de la même fiche, puis le reste du mouvement, jamais un autre', () => {
+    const rowing = { famille: 'ROWING', musclePrincipal: 'DOS', mouvement: 'TIRAGE' };
+    const machine = exercice(10, { ...rowing, typeEquipement: 'MACHINE' });
+    const barre = exercice(11, rowing);
+    const autreMachine = exercice(12, { ...rowing, typeEquipement: 'MACHINE' });
+    const unBras = exercice(13, { ...rowing, typeEquipement: 'MACHINE', varianteDe: 10 });
+    const traction = exercice(14, { ...rowing, famille: 'TRACTION' });
+    const tous = [machine, barre, autreMachine, unBras, traction, ROWING];
+
+    expect(ids(variantes(machine, tous))).toEqual([13, 11, 12]);
+    expect(ids(variantes(unBras, tous))).toEqual([10, 11, 12]);
   });
 
   it('retombe sur une image neutre pour un muscle inconnu', () => {
