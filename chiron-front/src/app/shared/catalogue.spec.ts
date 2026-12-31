@@ -3,7 +3,6 @@ import { ExerciceCatalogue } from '../service/chiron-api';
 import { indexer } from '../util/recherche';
 import {
   AUCUN_FILTRE,
-  GROUPES,
   basculer,
   estVide,
   filtrer,
@@ -40,28 +39,30 @@ const ROWING = exercice(5, { musclePrincipal: 'DOS', mouvement: 'TIRAGE' });
 const TOUS = [COUCHE, HALTERES, INCLINE, DIPS, ROWING];
 const FICHES = TOUS.map((e) => indexer(e, [e.nomFr!], e.alias));
 
+const HAUT = [
+  'PECTORAUX',
+  'DOS',
+  'EPAULES',
+  'BICEPS',
+  'TRICEPS',
+  'ABDOMINAUX',
+  'AVANT_BRAS',
+  'TRAPEZES',
+  'LOMBAIRES',
+];
+const BAS = ['QUADRICEPS', 'ISCHIO_JAMBIERS', 'FESSIERS', 'MOLLETS', 'ADDUCTEURS', 'ABDUCTEURS'];
+
 const ids = (exercices: ExerciceCatalogue[]) => exercices.map(({ id }) => id);
 
 describe('catalogue', () => {
-  it('montre le bas du corps en premier aux femmes, sans perdre un muscle', () => {
-    const groupes = groupesPour('FEMME');
-
-    expect(groupes.slice(0, 7)).toEqual([
-      'QUADRICEPS',
-      'ISCHIO_JAMBIERS',
-      'FESSIERS',
-      'MOLLETS',
-      'ADDUCTEURS',
-      'ABDUCTEURS',
-      'PECTORAUX',
-    ]);
-    expect([...groupes].sort()).toEqual([...GROUPES].sort());
+  it('montre le bas du corps en premier aux femmes', () => {
+    expect(groupesPour('FEMME')).toEqual([...BAS, ...HAUT, 'CARDIO']);
   });
 
-  it("garde l'ordre habituel pour les autres athlètes", () => {
-    expect(groupesPour('HOMME')).toEqual(GROUPES);
-    expect(groupesPour('AUTRE')).toEqual(GROUPES);
-    expect(groupesPour(null)).toEqual(GROUPES);
+  it('montre le haut du corps en premier aux autres athlètes', () => {
+    for (const sexe of ['HOMME', 'AUTRE', null] as const) {
+      expect(groupesPour(sexe)).toEqual([...HAUT, ...BAS, 'CARDIO']);
+    }
   });
 
   it('cumule les filtres de familles différentes et additionne ceux de la même', () => {

@@ -87,8 +87,9 @@ export const AUCUN_FILTRE: Filtres = {
 const VARIANTES_MAX = 8;
 
 export function groupesPour(sexe: Sexe | null): readonly string[] {
-  if (sexe !== 'FEMME') return GROUPES;
-  return [...BAS_DU_CORPS, ...GROUPES.filter((groupe) => !BAS_DU_CORPS.includes(groupe))];
+  const haut = GROUPES.filter((groupe) => groupe !== 'CARDIO' && !BAS_DU_CORPS.includes(groupe));
+  const corps = sexe === 'FEMME' ? [...BAS_DU_CORPS, ...haut] : [...haut, ...BAS_DU_CORPS];
+  return [...corps, 'CARDIO'];
 }
 
 export function nombreDeFiltres({ muscles, materiels, mouvements, niveaux }: Filtres): number {

@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { GROUPES } from '../shared/catalogue';
 import { AuthService } from './auth.service';
 import { ChironApi, Sexe } from './chiron-api';
 import { OrdreMuscles } from './ordre-muscles.service';
@@ -24,7 +23,7 @@ describe('OrdreMuscles', () => {
   });
 
   it('met le bas du corps en tête pour une femme', () => {
-    expect(ordre.groupes()).toEqual(GROUPES);
+    expect(ordre.groupes()[0]).toBe('PECTORAUX');
 
     ordre.charger();
 
@@ -48,6 +47,6 @@ describe('OrdreMuscles', () => {
     ordre.charger();
     enRetard.next('FEMME');
 
-    expect(ordre.groupes()).toEqual(GROUPES);
+    expect(ordre.groupes()[0]).toBe('PECTORAUX');
   });
 });

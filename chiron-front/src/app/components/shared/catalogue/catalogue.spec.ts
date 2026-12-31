@@ -65,7 +65,7 @@ describe('Catalogue', () => {
     expect(liens).toEqual(['/exercice/1', '/exercice/2']);
   });
 
-  it('range les tuiles et les filtres selon le sexe du profil', () => {
+  it('range les tuiles selon le sexe du profil, pas les filtres', () => {
     const premiereTuile = () => element.querySelector('ul button')?.textContent?.trim();
     ouvrir();
     expect(premiereTuile()).toBe('Pectoraux');
@@ -77,7 +77,7 @@ describe('Catalogue', () => {
     element.querySelector<HTMLElement>('button[aria-label^="Filtrer les exercices"]')!.click();
     TestBed.tick();
     const muscle = document.querySelector<HTMLInputElement>('app-filtres-catalogue input');
-    expect(muscle?.value).toBe('QUADRICEPS');
+    expect(muscle?.value).toBe('PECTORAUX');
   });
 
   it('se limite aux exercices de la salle, et revient à tous', () => {

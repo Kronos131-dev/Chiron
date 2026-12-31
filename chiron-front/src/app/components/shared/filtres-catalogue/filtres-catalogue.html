@@ -4,7 +4,7 @@
       disposition="puces"
       multiple
       [libelle]="'catalogue.muscle' | t"
-      [options]="muscles()"
+      [options]="muscles"
       [choix]="reglage.filtres().muscles"
       (choixChange)="regler({ muscles: $event })"
     />
