@@ -172,7 +172,11 @@ public class ExerciceDefinitionServiceImpl implements ExerciceDefinitionService 
                 e.getCharges(),
                 e.getGifPath() != null,
                 e.getCardioType(),
-                e.getWodType());
+                e.getWodType(),
+                e.getFamille(),
+                e.getVarianteDe(),
+                e.getOptionFr(),
+                e.getOptionEn());
     }
 
     private record CatalogueGarde(List<ExerciceCatalogueDto> fiches, Instant expire) {

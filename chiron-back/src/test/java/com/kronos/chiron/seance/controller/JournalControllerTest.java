@@ -1,5 +1,6 @@
 package com.kronos.chiron.seance.controller;
 
+import com.kronos.chiron.seance.dto.ExercicePratiqueDto;
 import com.kronos.chiron.seance.dto.JournalDuMoisDto;
 import com.kronos.chiron.seance.dto.PassagePrecedentDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
@@ -103,6 +104,16 @@ class JournalControllerTest {
                 .andExpect(jsonPath("$.mois").value("2026-11"))
                 .andExpect(jsonPath("$.premierMois").value("2025-01"))
                 .andExpect(jsonPath("$.seances[0].titre").value("Push Day"));
+    }
+
+    @Test
+    void getPratiques_unAutreNomDemande_litLeCompteDuJeton() throws Exception {
+        when(journalService.getPratiques("alice")).thenReturn(List.of(new ExercicePratiqueDto(748L, 19)));
+
+        mockMvc.perform(get("/api/journal/pratiques").param("username", "bob").principal(ALICE))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].definitionId").value(748))
+                .andExpect(jsonPath("$[0].fois").value(19));
     }
 
     @Test

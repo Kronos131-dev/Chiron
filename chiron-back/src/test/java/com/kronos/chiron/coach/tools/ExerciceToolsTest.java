@@ -58,7 +58,7 @@ class ExerciceToolsTest {
 
     private static ExerciceCatalogueDto machine(long id, String nomFr, String nomEn, TypeEquipement materiel) {
         return new ExerciceCatalogueDto(id, nomFr, nomEn, List.of(), MuscleGroup.PECTORAUX, List.of(), materiel,
-                MouvementType.POUSSEE, NiveauDifficulte.DEBUTANT, false, 1, false, null, null);
+                MouvementType.POUSSEE, NiveauDifficulte.DEBUTANT, false, 1, false, null, null, null, null, null, null);
     }
 
     @Test

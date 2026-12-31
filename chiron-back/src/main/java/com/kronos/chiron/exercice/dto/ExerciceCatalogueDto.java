@@ -1,5 +1,6 @@
 package com.kronos.chiron.exercice.dto;
 
+import com.kronos.chiron.exercice.model.Famille;
 import com.kronos.chiron.exercice.model.MouvementType;
 import com.kronos.chiron.exercice.model.MuscleGroup;
 import com.kronos.chiron.exercice.model.NiveauDifficulte;
@@ -23,5 +24,9 @@ public record ExerciceCatalogueDto(
         int charges,
         boolean photo,
         CardioType cardioType,
-        WodType wodType) {
+        WodType wodType,
+        Famille famille,
+        Long varianteDe,
+        String optionFr,
+        String optionEn) {
 }

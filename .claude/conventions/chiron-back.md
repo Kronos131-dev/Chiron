@@ -170,11 +170,18 @@ One catalogue of tools, two callers: the coach in the app and an external assist
 
 ## Database
 
-Migrations in `src/main/resources/db/migration/`, named `V<n>__snake_case.sql`, currently V0 to V92.
+Migrations in `src/main/resources/db/migration/`, named `V<n>__snake_case.sql`, currently V0 to V97.
 `ddl-auto: validate` — an entity field without a migration fails startup. V34 to V36 were deleted
 after having run in production, which is why `spring.flyway.ignore-migration-patterns: "*:missing"` is
 set. **An applied migration is never edited**; a hook blocks it. Apply the `add-flyway-migration`
 skill.
+
+A new exercise is filed when it is created, or athletes cannot find it: `famille` holds the movement,
+one of `exercice/model/Famille`, and stays empty for stretches, mobility, cardio and explosive work,
+which are listed apart. Another path or another support deserves its own row. When only the grip or
+the number of arms changes, the row points at the main one through `variante_de`, with the same
+`famille` and equipment and a short `option_fr` / `option_en`. When only the brand changes, there is
+no new row: the name on the machine joins the aliases of the existing one, and never its title.
 
 The exercise photos, V11 to V15 (197 MB of SQL), live in `photos-exercices/`, outside the jar: the
 production database already holds them, and Flyway used to read them all at every start. A new

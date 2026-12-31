@@ -66,6 +66,19 @@ public class ExerciceDefinition {
     @Column(length = 32)
     private MouvementType mouvement;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 32)
+    private Famille famille;
+
+    @Column(name = "variante_de")
+    private Long varianteDe;
+
+    @Column(length = 60)
+    private String optionFr;
+
+    @Column(length = 60)
+    private String optionEn;
+
     @Column(nullable = false)
     @Builder.Default
     private boolean unilateral = false;
