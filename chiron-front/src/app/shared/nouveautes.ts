@@ -5,7 +5,6 @@ import {
   phosphorCamera,
   phosphorChatCircleText,
   phosphorDeviceMobile,
-  phosphorMagnifyingGlass,
   phosphorPersonArmsSpread,
   phosphorPlay,
   phosphorTag,
@@ -34,10 +33,6 @@ export const NOUVEAUTES: Nouveautes[] = [
       { cle: 'machinesDeDos', icone: phosphorBarbell },
       { cle: 'nomDeLaMachine', icone: phosphorTag },
     ],
-  },
-  {
-    version: '2.8.0',
-    points: [{ cle: 'basDuCorps', icone: phosphorMagnifyingGlass }],
   },
   {
     version: '2.7.0',

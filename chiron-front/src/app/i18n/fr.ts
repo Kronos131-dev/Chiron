@@ -1996,9 +1996,6 @@ export const fr: Record<string, string> = {
   'nouveautes.nomDeLaMachine.titre': "Cherche par l'étiquette",
   'nouveautes.nomDeLaMachine.aide':
     'Tape le nom écrit sur la machine, comme Hammer Strength ou Technogym.',
-  'nouveautes.basDuCorps.titre': "Le bas du corps d'abord",
-  'nouveautes.basDuCorps.aide':
-    "Tu es une femme ? La recherche d'exercices commence par les fessiers.",
   'nouveautes.seanceEssai.titre': 'Une séance pour commencer',
   'nouveautes.seanceEssai.aide': "Journal vide ? « Full body test » t'attend dans Programmes.",
   'nouveautes.choixStatue.titre': 'Atalante entre en scène',
