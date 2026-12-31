@@ -85,6 +85,7 @@ const GONFLEMENT = 0.0075;
 const VOLUME_DU_CORPS = new Sphere(new Vector3(0, 1, 0), 1.5);
 const EPAISSEUR_DE_LA_BARRE = 0.022;
 const HALTERE_CONTRE_LA_JUPE = { demiLongueur: 0.085, rayon: 0.06 };
+const CREUX_DE_LA_BARRE_COUDEE = 0.034;
 const LOIN_DES_CUISSES = 0.3;
 const ECHANTILLONS_DU_GESTE = 32;
 const PART_DU_CHEMIN_PARCOURU = 0.8;
@@ -200,6 +201,7 @@ export class Atelier {
   private cadence = CADENCE_VISEE;
   private chaleursDuGeste: Chaleurs = {};
   private enBarre = false;
+  private reculDeLaBarre = EPAISSEUR_DE_LA_BARRE;
   private enHalteres = false;
   private enBalancier = false;
 
@@ -359,7 +361,10 @@ export class Atelier {
   }
 
   private monter(geste: Geste, charge: Charge): { deroule: Deroule; poses: CorpsPose[] } {
-    this.enBarre = !!geste.porte && (charge === 'barre' || charge === 'guidee');
+    this.enBarre =
+      !!geste.porte && (charge === 'barre' || charge === 'guidee' || geste.attelage === 'barre');
+    this.reculDeLaBarre =
+      EPAISSEUR_DE_LA_BARRE + (geste.barreCoudee ? CREUX_DE_LA_BARRE_COUDEE : 0);
     this.enHalteres = charge === 'haltere' || charge === 'halteres';
     this.enBalancier = charge === 'kettlebell' || charge === 'kettlebells';
     const harmonieux = harmoniserLeGeste(geste, this.squelette);
@@ -568,7 +573,7 @@ export class Atelier {
       .add(point);
     if (versLeDehors.length() > LOIN_DES_CUISSES) return null;
     versLeDehors.setX(0).normalize();
-    return { point: point.addScaledVector(versLeDehors, -EPAISSEUR_DE_LA_BARRE), versLeDehors };
+    return { point: point.addScaledVector(versLeDehors, -this.reculDeLaBarre), versLeDehors };
   }
 
   // WHY: aux fentes, la jupe s'évase jusqu'aux mains. La main et son haltère la plaquent contre la cuisse.

@@ -151,7 +151,7 @@ export interface Souplesse {
 // dépendent donc de la statue, comme les poses elles-mêmes.
 export type SurLaStatue = (
   squelette: Squelette,
-) => Pick<Geste, 'cles' | 'pivot' | 'ancre' | 'leviers'>;
+) => Pick<Geste, 'cles' | 'pivot' | 'ancre' | 'leviers' | 'decor'>;
 
 export interface Geste {
   cles: Cle[];

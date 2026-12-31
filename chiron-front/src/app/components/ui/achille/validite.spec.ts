@@ -238,7 +238,7 @@ describe.each(['achille-v4', 'atalante-v2'])('les répétitions valides de %s', 
     expect(etendue(ecarts)).toBeLessThan(2 * CENTIMETRE);
   });
 
-  it('garde les coudes immobiles contre le buste quand seul l’avant-bras travaille', () => {
+  it.each(COUDES_IMMOBILES)('garde les coudes immobiles contre le buste dans %s', (nom) => {
     const dAplomb = ({ os }: CorpsPose, cote: Cote) => {
       const { rotation } = os.get('thorax')!;
       const bras = os.get(`avantHaut${cote}`)!.position.clone();
@@ -247,15 +247,12 @@ describe.each(['achille-v4', 'atalante-v2'])('les répétitions valides de %s', 
         .applyQuaternion(rotation.clone().invert())
         .normalize();
     };
-    const quiBougent = COUDES_IMMOBILES.filter((nom) => {
-      const posees = rejouer(nom);
-      return COTES.some((cote) => {
-        const bras = posees.map((posee) => dAplomb(posee, cote));
-        const balayage = Math.max(...bras.map((direction) => direction.angleTo(bras[0])));
-        return MathUtils.radToDeg(balayage) > 1;
-      });
-    });
-    expect(quiBougent).toEqual([]);
+    const posees = rejouer(nom);
+    for (const cote of COTES) {
+      const bras = posees.map((posee) => dAplomb(posee, cote));
+      const balayage = Math.max(...bras.map((direction) => direction.angleTo(bras[0])));
+      expect(MathUtils.radToDeg(balayage)).toBeLessThan(1);
+    }
   });
 
   it.each(SQUATS_PROFONDS)('descend les hanches sous les genoux dans %s', (nom) => {

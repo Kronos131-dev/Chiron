@@ -12,8 +12,9 @@ import { aEgaleDistance, surLArc } from './leviers';
 import type { Bloc } from './peau-d-appui';
 import type { Bras, CorpsPose, Jambe, Pose, Squelette, Triplet } from './pose';
 import { coudeDe, enArriere, epauleDe, horsDe, pliDuCoude } from './reperes';
-import { type Plan, TASSEMENT, toucher } from './sellerie';
+import { type Plan, TASSEMENT, toucher, versLeDessus } from './sellerie';
 import {
+  type Nuque,
   type ReleveDuCorps,
   type Sellerie,
   type Tronc,
@@ -68,6 +69,7 @@ const JUPE_ET_SHORT = 0.012;
 const RAYON_DU_BRAS = 0.045;
 const UN_POING = 0.045;
 const UN_CHEVEU = 0.004;
+const DOS_DANS_LE_COUSSIN = 0.018;
 const OMOPLATES_A_LA_FIN: [number, number] = [0.4, 1];
 const LE_LONG_DU_CORPS: Bloc[] = ['bassin', 'flancs', 'haut', 'jambes'];
 const VERS_LE_HAUT = new Vector3(0, 1, 0);
@@ -84,7 +86,7 @@ const devantLaLigne = (degres: number): Vector3 => {
 const regard = ({ os }: CorpsPose): number =>
   MathUtils.radToDeg(Math.asin(DEVANT.clone().applyQuaternion(os.get('tete')!.rotation).y));
 
-const regarderA = (hauteur: number, tronc: Tronc, squelette: Squelette): Tronc => {
+export const regarderA = (hauteur: number, tronc: Tronc, squelette: Squelette): Tronc => {
   const tourner = (tete: number): Tronc => ({ ...tronc, tete, menton: 0 });
   return tourner(
     chercher((tete) => regard(squelette.poser(enPose(tourner(tete)))) - hauteur, ...TETE_AU_PLUS),
@@ -104,12 +106,16 @@ function poserLaTeteDansLAxe(tronc: Tronc, dossier: Plan, squelette: Squelette):
   return { ...dansLAxe, menton: chercher(vide, ...COU_AU_PLUS) };
 }
 
+// WHY: assis, la tête se règle une fois le dos en place. La poser sur le dossier à chaque reprise du pont
+// coûterait des centaines de calculs pour rien.
+const dansLAxeDuDos = (_: Tronc, inclinaison: number): Nuque => ({ tete: inclinaison, menton: 0 });
+
 const adosserLeDos = (
   releve: ReleveDuCorps,
   sellerie: Sellerie,
   squelette: Squelette,
 ): CorpsInstalle => {
-  const { tronc, jambe } = allonger(releve, sellerie, squelette);
+  const { tronc, jambe } = allonger(releve, sellerie, squelette, undefined, dansLAxeDuDos);
   return { tronc: { ...tronc, omoplatesCalees: false }, jambe };
 };
 
@@ -122,6 +128,15 @@ export function adosseLaTeteLibre(
 ): CorpsInstalle {
   const { tronc, jambe } = adosserLeDos(releve, sellerie, squelette);
   return { tronc: regarderDevant(tronc, squelette), jambe };
+}
+
+// WHY: bras pendants ou tirés derrière le buste, les omoplates ressortent et s'enfoncent dans le dossier. Le corps
+// s'en écarte alors du peu qu'il faut, comme on se cale contre un coussin.
+export function caleContreLeDossier(pose: Pose, dossier: Plan, squelette: Squelette): Triplet {
+  const dos = toucher(squelette, squelette.poser(pose), dossier, 'haut');
+  const enTrop = Math.max(0, -(dos?.ecart ?? 0) - DOS_DANS_LE_COUSSIN);
+  const { normale } = versLeDessus(dossier);
+  return triplet(new Vector3(...pose.bassin).addScaledVector(normale, enTrop));
 }
 
 // WHY: un haut du dos épais tient la tête loin du dossier. Plutôt que de forcer sur le cou, l'athlète ouvre
@@ -141,11 +156,17 @@ export function adosseLaTetePosee(
   return forcee ? installer(poitrineOuverte) : naturel;
 }
 
-export const droit = (buste: number, installer: Installer, squelette: Squelette): CorpsInstalle => {
+export const droit = (
+  buste: number,
+  installer: Installer,
+  squelette: Squelette,
+  allure: Pick<Pose, 'omoplates' | 'dos'> = {},
+): CorpsInstalle => {
   const pencher = (penche: number): Tronc => ({
     bassin: [0, 0, 0],
     penche,
     haussement: EPAULES_BASSES,
+    ...allure,
   });
   const penche = enArriere(squelette.poser(enPose(pencher(0)))) - buste;
   const tronc = regarderDevant(pencher(penche), squelette);

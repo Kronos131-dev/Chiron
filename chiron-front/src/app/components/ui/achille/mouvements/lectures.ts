@@ -87,6 +87,14 @@ export const LIRE: Record<Lecture, Lecteur> = {
   },
   regard: ({ posee }) =>
     enDegres(Math.asin(new Vector3(0, 0, 1).applyQuaternion(posee.os.get('tete')!.rotation).y)),
+  brasDeProfil: (image) => {
+    const { y, z } = leBras(image);
+    return enDegres(Math.atan2(z, -y));
+  },
+  avantBrasVuDeDessus: (image) => {
+    const { x, z } = avantBras(image);
+    return enDegres(Math.atan2(x, z));
+  },
   ligneDuBuste: (image) => {
     const ligne = lieuDeLOs(image, 'cou').clone().sub(lieuDeLOs(image, 'bassin'));
     return enDegres(Math.atan2(-ligne.z, ligne.y));

@@ -41,7 +41,9 @@ export type Lecture =
   | 'hauteurDuBras'
   | 'devantLesEpaules'
   | 'avantBrasSurLHorizon'
-  | 'regard';
+  | 'regard'
+  | 'brasDeProfil'
+  | 'avantBrasVuDeDessus';
 export type Plage = [auMoins: number, auPlus: number];
 export type Phase = 'depart' | 'milieu' | 'fin';
 
@@ -57,7 +59,7 @@ export interface Releve {
   sources: string[];
 }
 
-const toutDuLong = (plage: Plage): Record<Phase, Plage> => ({
+export const toutDuLong = (plage: Plage): Record<Phase, Plage> => ({
   depart: plage,
   milieu: plage,
   fin: plage,
@@ -402,13 +404,15 @@ export const DOS_AU_DOSSIER: ReleveDuCorps = {
   reculDesEpaules: 0,
 };
 
+export const POITRINE_OUVERTE = PONTAGE_MARQUE.extensionThoracique;
+
 const COUDES_DEVANT_AU_DEVELOPPE = 30;
 const DEVANT_LA_LIGNE_DES_EPAULES = 20;
 const COUDE_A_PEINE_PLIE = 15;
 
 export const DEVELOPPE_ASSIS: ReleveDuDeveloppeAssis = {
   corps: DOS_AU_DOSSIER,
-  poitrineOuverte: PONTAGE_MARQUE.extensionThoracique,
+  poitrineOuverte: POITRINE_OUVERTE,
   coudesDevant: COUDES_DEVANT_AU_DEVELOPPE,
   brasSousLHorizon: 50,
   flexionALaFin: 5,
@@ -486,9 +490,9 @@ export const RELEVE_DE_LA_TRACTION: Releve = {
   ],
 };
 
-const EXRX = 'https://exrx.net/WeightExercises/';
-const STRENGTHLOG = 'https://www.strengthlog.com/';
-const ACE = 'https://www.acefitness.org/resources/everyone/exercise-library/';
+export const EXRX = 'https://exrx.net/WeightExercises/';
+export const STRENGTHLOG = 'https://www.strengthlog.com/';
+export const ACE = 'https://www.acefitness.org/resources/everyone/exercise-library/';
 const NASM_COUDES =
   'https://www.nasm.org/resource-center/blog/recovery/bench-press-elbow-pain-how-trainers-should-assess-and-adjust';
 const RODRIGUEZ_RIDAO = 'https://doi.org/10.3390/ijerph17197339';
@@ -657,7 +661,7 @@ const enTirant = (angles: AngleDuTirage, sources: string[]): Releve => ({
 
 const HAMMER =
   'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-';
-const FITNESSVOLT = 'https://fitnessvolt.com/';
+export const FITNESSVOLT = 'https://fitnessvolt.com/';
 const ANDERSEN = 'https://doi.org/10.1097/JSC.0000000000000232';
 const BUONSENSO = 'https://doi.org/10.3390/jfmk10030345';
 const PADOVAN = 'https://doi.org/10.5114/jhk/185211';
@@ -774,17 +778,17 @@ export const RELEVES_DES_TIRAGES = {
   ),
 } satisfies Record<string, Releve>;
 
-const LIFE_FITNESS = 'https://www.lifefitness.com/en-us/catalog/strength-training/';
+export const LIFE_FITNESS = 'https://www.lifefitness.com/en-us/catalog/strength-training/';
 const PUREGYM_EPAULES = 'https://www.puregym.com/exercises/arms-and-shoulders/';
 const CORATELLA_ELEVATIONS = 'https://doi.org/10.3390/ijerph17176015';
 const CAMPOS = 'https://doi.org/10.2478/hukin-2020-0033';
 const LARSEN = 'https://doi.org/10.3389/fphys.2025.1611468';
 const LIU = 'https://doi.org/10.7717/peerj.17839';
 
-const fixe = (angle: number): Plage => [angle, angle];
+export const fixe = (angle: number): Plage => [angle, angle];
 const DANS_L_AXE_DU_DOSSIER = 15;
 const A_L_HORIZONTALE = fixe(0);
-const DROIT_DEVANT_SOI = fixe(0);
+export const DROIT_DEVANT_SOI = fixe(0);
 
 export const RELEVES_DES_EPAULES = {
   developpeAssisMachine: {

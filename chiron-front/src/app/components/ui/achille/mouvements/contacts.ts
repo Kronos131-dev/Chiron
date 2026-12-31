@@ -42,6 +42,7 @@ export const CONTACTS = {
 } as const satisfies Record<string, Contact>;
 
 const MENTON_PASSE: Exigence = { type: 'mentonAuDessus', marge: 0.055 };
+const POITRINE_CONTRE_LE_SOL: Exigence = { type: 'poitrineAuSol', garde: 0 };
 const POITRINE_AU_SOL: Exigence = { type: 'poitrineAuSol', garde: 0.03 };
 const POITRINE_PRES_DU_SOL: Exigence = { type: 'poitrineAuSol', garde: 0.08 };
 const POITRINE_SUR_LA_BARRE: Exigence = { type: 'poitrineAuxMains', garde: 0 };
@@ -66,7 +67,7 @@ export const EXIGENCES = {
   tractionGironda: { type: 'corpsALaBarre', endroit: 'basDesPectoraux' },
   tractionNuque: { type: 'corpsALaBarre', endroit: 'nuque' },
   rowingInverse: { type: 'corpsALaBarre', endroit: 'milieuDesPectoraux' },
-  pompe: POITRINE_AU_SOL,
+  pompe: POITRINE_CONTRE_LE_SOL,
   pompeGenoux: POITRINE_AU_SOL,
   pompeLarge: POITRINE_AU_SOL,
   pompeSerree: POITRINE_AU_SOL,

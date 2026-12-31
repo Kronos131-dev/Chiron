@@ -5,6 +5,8 @@ export const RAYON_DE_LA_POIGNEE = 0.0145;
 export const DEMI_POIGNEE = 0.065;
 export const HAUTEUR_DU_TRIANGLE = 0.13;
 export const HAUTEUR_DE_L_ATTACHE = 0.03;
+export const RAYON_DE_LA_CORDE = 0.0125;
+const BRIN_DE_CORDE = 0.31;
 const RAYON_DU_POING = 0.036;
 const RAYON_DU_MONTANT = 0.008;
 const RAYON_DU_CABLE = 0.006;
@@ -13,7 +15,14 @@ const RAYON_DU_CABLE = 0.006;
 // main, qui vient toucher le corps.
 export const TETE_D_HALTERE = { rayon: 0.056, demiLongueur: 0.0375, ecartDeLaMain: 0.1 };
 
-export type Accessoire = 'barre' | 'poignees' | 'triangle' | 'leviers' | 'halteres';
+export type Accessoire =
+  | 'barre'
+  | 'corde'
+  | 'etrier'
+  | 'poignees'
+  | 'triangle'
+  | 'leviers'
+  | 'halteres';
 
 export interface Piece {
   de: Vector3;
@@ -22,13 +31,26 @@ export interface Piece {
   boutsPlats?: boolean;
 }
 
+type Mains = CorpsPose['mains'];
+
+export function noeudDeLaCorde({ G, D }: Mains, milieu: Vector3, versLAncre: Vector3): Vector3 {
+  const ecart = G.prise.distanceTo(D.prise) / 2;
+  const montee = Math.sqrt(Math.max(0.01, BRIN_DE_CORDE ** 2 - ecart ** 2));
+  return milieu.clone().addScaledVector(versLAncre, montee);
+}
+
+export function sommetDeLEtrier(
+  { G: { prise, axe } }: Mains,
+  milieu: Vector3,
+  versLAncre: Vector3,
+): Vector3 {
+  const montee = (Math.abs(prise.x) * Math.hypot(axe.y, axe.z)) / Math.max(0.3, Math.abs(axe.x));
+  return milieu.clone().addScaledVector(versLAncre, montee);
+}
+
 // WHY: ce n'est pas la main qui touche la poitrine, c'est ce qu'elle tient : une barre droite, l'arceau qui
 // relie deux poignées, l'angle d'un triangle. Ces pièces ont les cotes que dessinent les agrès.
-export function piecesTenues(
-  accessoire: Accessoire,
-  { G, D }: CorpsPose['mains'],
-  ancre?: Vector3,
-): Piece[] {
+export function piecesTenues(accessoire: Accessoire, { G, D }: Mains, ancre?: Vector3): Piece[] {
   const mains = [G, D];
   const poings = mains.map(({ poignet, prise }) => ({
     de: poignet,
@@ -60,6 +82,13 @@ export function piecesTenues(
   const cable = (depuis: Vector3) => ({ de: depuis, a: ancre, rayon: RAYON_DU_CABLE });
   if (accessoire === 'barre') {
     return [...poings, { de: G.prise, a: D.prise, rayon: RAYON_DE_LA_POIGNEE }, cable(milieu)];
+  }
+  if (accessoire === 'corde' || accessoire === 'etrier') {
+    const attacher = accessoire === 'corde' ? noeudDeLaCorde : sommetDeLEtrier;
+    const rayon = accessoire === 'corde' ? RAYON_DE_LA_CORDE : RAYON_DE_LA_POIGNEE;
+    const noeud = attacher({ G, D }, milieu, versLAncre);
+    const brins = mains.map(({ prise }) => ({ de: noeud, a: prise, rayon }));
+    return [...(accessoire === 'corde' ? [] : poings), ...brins, cable(noeud)];
   }
   if (accessoire === 'triangle') {
     const noeud = milieu.addScaledVector(versLAncre, HAUTEUR_DU_TRIANGLE);

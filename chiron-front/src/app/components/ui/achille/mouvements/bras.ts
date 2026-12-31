@@ -2,7 +2,7 @@ import { differer } from '../differe';
 import { Cle, Decor } from '../geste';
 import { Bras, Pose, Triplet } from '../pose';
 import { Repetition, enCharniere, jalonner, melanger, repeter, selon } from './appuis';
-import { DECLINE, Dossier, INCLINE, PETITS_DISQUES, PLAT, dessiner, installer } from './bancs';
+import { DECLINE, type Dossier, INCLINE, PETITS_DISQUES, PLAT, dessiner, installer } from './bancs';
 import {
   Charniere,
   POUCES_DEVANT,
@@ -18,9 +18,38 @@ import {
   replier,
 } from './membres';
 import { FENDU, MAIN_LIBRE, TABOURET, assis, bancVentral, debout } from './postures';
+import {
+  A_CINQUANTE_DU_SOL,
+  ADOSSE_PRESQUE_DROIT,
+  DEBOUT,
+  DOS_A_LA_POULIE,
+  FACE_A_LA_POULIE_AU_SOL,
+  SOUS_LA_POULIE_HAUTE,
+  avecLEtrier,
+  avecLaCorde,
+  selonLesCoudes,
+  selonLesCoudesAdosse,
+  selonLesCoudesAuPupitre,
+  selonLesCoudesDevantLesCuisses,
+} from './flexions';
+import {
+  CURL_A_LA_BARRE_COUDEE,
+  CURL_A_LA_CORDE,
+  CURL_A_LA_POULIE,
+  CURL_AU_PUPITRE,
+  CURL_AUX_HALTERES,
+  CURL_INTERIEUR,
+  CURL_MARTEAU,
+  EXTENSION_A_LA_CORDE,
+  EXTENSION_AU_DESSUS_DE_LA_TETE,
+  EXTENSION_AU_V,
+} from './releves-des-bras';
 import { ASSISE_DROITE, ASSIS_ADOSSE, DEBOUT_GAINE, DERRIERE_LA_BARRE, fendu } from './poussee';
 
 export const FLECHIR: Repetition = { aller: 1.1, retour: 1.9, enHaut: 0.3, enBas: 0.2 };
+const MONTER_PUIS_FREINER: Repetition = { aller: 1, retour: 2, enHaut: 0.3, enBas: 0.2 };
+export const AVEC_UNE_PAUSE_EN_HAUT: Repetition = { ...MONTER_PUIS_FREINER, enHaut: 0.6 };
+const SANS_ELAN_NI_PAUSE: Repetition = { aller: 1.1, retour: 1.7, enHaut: 0.1, enBas: 0.1 };
 export const ETENDRE: Repetition = { aller: 1.1, retour: 1.7, enHaut: 0.4, enBas: 0.2 };
 const COUDE_TENDU = 7;
 const COUDE_PLIE = 138;
@@ -121,8 +150,6 @@ export const flechirDevantSoi = (
 const ouvertVersLExterieur = (part: number): Bras =>
   replier([0.22, -1, 0.02 + 0.08 * part], flexionA(part), [0.7, 0, -0.7], [0.85, 0, 1]);
 
-const CURL_INCLINE: Dossier = { penche: 42, pied: [0, 0.42, -0.13], longueur: 0.9 };
-
 const BRAS_LE_LONG_DU_DOSSIER: Triplet = [0.24, -1, 0.04];
 const AVANT_LES_PECTORAUX = 124;
 const A_COTE_DU_BUSTE: Triplet = [0.22, 0, 1];
@@ -130,7 +157,7 @@ const A_COTE_DU_BUSTE: Triplet = [0.22, 0, 1];
 // WHY: sur banc incliné, tout l'intérêt est l'épaule en extension : le bras pend derrière le buste et
 // n'avance pas. L'avant-bras s'arrête avant que l'haltère ne touche la poitrine.
 const flechirIncline = (prises: Prises): Cle[] => {
-  const appui = installer(CURL_INCLINE, { pont: 6, omoplates: 8 });
+  const appui = installer(A_CINQUANTE_DU_SOL, { pont: 6, omoplates: 8 });
   return repeter((part) => {
     const flexion = melanger(COUDE_TENDU, AVANT_LES_PECTORAUX, part);
     return {
@@ -295,7 +322,7 @@ const COUDE_DEVANT_LES_COTES: Triplet = [0.03, -1, 0.2];
 const COUDE_PRES_DES_COTES: Triplet = [0.03, -1, 0.18];
 const POULIE_DEVANT_LE_VISAGE: Triplet = [0, 2.1, 0.56];
 const SUR_L_ETRIER: Triplet = [-0.8, 0.6, 0.1];
-const DOS_A_LA_POULIE: Appui = fendu(24, { bassin: [0, 0.862, 0.02], dos: -4 });
+const LE_DOS_A_LA_POULIE: Appui = fendu(24, { bassin: [0, 0.862, 0.02], dos: -4 });
 
 const auFront = (dossier: Dossier, ecart: number, prise: Extension['prise'] = PRONATION): Cle[] => {
   const pose = installer(dossier, { pont: dossier === DECLINE ? 6 : 12, omoplates: 2 });
@@ -317,7 +344,12 @@ const auFront = (dossier: Dossier, ecart: number, prise: Extension['prise'] = PR
 export const PENCHE_EN_AVANT: Appui = { ...enCharniere(66, { tibia: 8 }), dos: -4, tete: -16 };
 
 export const BRAS = differer({
-  curl: () => ({ porte: 'mains', azimut: 38, cles: flechirLibre(DEBOUT_GAINE, EN_TOURNANT) }),
+  curl: () => ({
+    porte: 'mains',
+    azimut: 38,
+    cles: flechirLibre(DEBOUT_GAINE, EN_TOURNANT),
+    pourLaStatue: selonLesCoudes(CURL_AUX_HALTERES, DEBOUT, MONTER_PUIS_FREINER),
+  }),
   curlBarre: () => ({
     porte: 'mains',
     azimut: 50,
@@ -335,6 +367,7 @@ export const BRAS = differer({
     ancre: [0, 0.12, 0.62],
     azimut: 38,
     cles: flechirLibre(DEBOUT_GAINE, EN_MARTEAU),
+    pourLaStatue: selonLesCoudes(CURL_MARTEAU, DEBOUT, MONTER_PUIS_FREINER),
   }),
   curlBarreCoudee: () => ({
     porte: 'mains',
@@ -342,6 +375,11 @@ export const BRAS = differer({
     disques: PETITS_DISQUES,
     barreCoudee: true,
     cles: flechirDevantSoi(DERRIERE_LA_BARRE, 0.24, enDemiSupination),
+    pourLaStatue: selonLesCoudesDevantLesCuisses(
+      CURL_A_LA_BARRE_COUDEE,
+      DEBOUT,
+      MONTER_PUIS_FREINER,
+    ),
   }),
   curlMarteauCorde: () => ({
     porte: 'mains',
@@ -350,6 +388,11 @@ export const BRAS = differer({
     azimut: 50,
     cles: flechirDevantSoi(DERRIERE_LA_BARRE, 0.215, (flexion, bras) =>
       pouceNeutre(bras, flexion, DEVANT),
+    ),
+    pourLaStatue: selonLesCoudesDevantLesCuisses(
+      CURL_A_LA_CORDE,
+      avecLaCorde(FACE_A_LA_POULIE_AU_SOL),
+      MONTER_PUIS_FREINER,
     ),
   }),
   curlInverse: () => ({
@@ -365,18 +408,29 @@ export const BRAS = differer({
     ancre: POULIE_AU_SOL,
     attelage: 'barre',
     cles: flechirDevantSoi(DERRIERE_LA_BARRE, 0.24, () => SUPINATION),
+    pourLaStatue: selonLesCoudesDevantLesCuisses(
+      CURL_A_LA_POULIE,
+      FACE_A_LA_POULIE_AU_SOL,
+      MONTER_PUIS_FREINER,
+    ),
   }),
   curlIncline: () => ({
     porte: 'mains',
     azimut: 56,
-    decor: dessiner(CURL_INCLINE),
+    decor: dessiner(A_CINQUANTE_DU_SOL),
     cles: flechirIncline(EN_TOURNANT),
+    pourLaStatue: selonLesCoudesAdosse(
+      CURL_AUX_HALTERES,
+      A_CINQUANTE_DU_SOL,
+      AVEC_UNE_PAUSE_EN_HAUT,
+    ),
   }),
   curlInclineMarteau: () => ({
     porte: 'mains',
     azimut: 56,
-    decor: dessiner(CURL_INCLINE),
+    decor: dessiner(A_CINQUANTE_DU_SOL),
     cles: flechirIncline(EN_MARTEAU),
+    pourLaStatue: selonLesCoudesAdosse(CURL_MARTEAU, A_CINQUANTE_DU_SOL, AVEC_UNE_PAUSE_EN_HAUT),
   }),
   curlPupitre: () => ({
     porte: 'mains',
@@ -387,6 +441,7 @@ export const BRAS = differer({
     disques: 0.13,
     decor: PUPITRE,
     cles: tenirUneBarre(AU_PUPITRE, 0.2, EN_SUPINATION, { bras: SUR_LE_PUPITRE }, 119),
+    pourLaStatue: selonLesCoudesAuPupitre(CURL_AU_PUPITRE, TABOURET, MONTER_PUIS_FREINER),
   }),
   curlAssis: () => ({
     porte: 'mains',
@@ -397,8 +452,13 @@ export const BRAS = differer({
   curlInterieurAssis: () => ({
     porte: 'mains',
     azimut: 25,
-    decor: dessiner(ASSISE_DROITE),
+    decor: dessiner(ADOSSE_PRESQUE_DROIT),
     cles: repeter((part) => ({ ...ASSIS_ADOSSE, bras: ouvertVersLExterieur(part) }), FLECHIR),
+    pourLaStatue: selonLesCoudesAdosse(
+      CURL_INTERIEUR,
+      ADOSSE_PRESQUE_DROIT,
+      AVEC_UNE_PAUSE_EN_HAUT,
+    ),
   }),
   curlInterieur: () => ({
     porte: 'mains',
@@ -497,6 +557,11 @@ export const BRAS = differer({
       ecart: [0.075, 0.23],
       prise: 'neutre',
     }),
+    pourLaStatue: selonLesCoudesDevantLesCuisses(
+      EXTENSION_A_LA_CORDE,
+      avecLaCorde(SOUS_LA_POULIE_HAUTE),
+      SANS_ELAN_NI_PAUSE,
+    ),
   }),
   extensionPoulieEtrier: () => ({
     porte: 'mains',
@@ -510,6 +575,11 @@ export const BRAS = differer({
       ecart: 0.14,
       prise: SUR_L_ETRIER,
     }),
+    pourLaStatue: selonLesCoudesDevantLesCuisses(
+      EXTENSION_AU_V,
+      avecLEtrier(SOUS_LA_POULIE_HAUTE),
+      SANS_ELAN_NI_PAUSE,
+    ),
   }),
   extensionPoulieInversee: () => ({
     porte: 'mains',
@@ -587,7 +657,7 @@ export const BRAS = differer({
     azimut: 70,
     ancre: [0, 0.14, -0.95],
     attelage: 'corde',
-    cles: etendre(DOS_A_LA_POULIE, {
+    cles: etendre(LE_DOS_A_LA_POULIE, {
       ferme: 138,
       ouvert: 3,
       bras: pencherAvec([-0.1, 1, 0.14], 20),
@@ -595,6 +665,11 @@ export const BRAS = differer({
       ecart: [0.08, 0.15],
       prise: 'neutre',
     }),
+    pourLaStatue: selonLesCoudes(
+      EXTENSION_AU_DESSUS_DE_LA_TETE,
+      DOS_A_LA_POULIE,
+      SANS_ELAN_NI_PAUSE,
+    ),
   }),
   barreAuFront: () => ({
     porte: 'mains',

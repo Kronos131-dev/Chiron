@@ -147,6 +147,7 @@ export function allonger(
   { dossier, assise }: Sellerie,
   squelette: Squelette,
   accrochees?: Jambe,
+  tenirLaTete = poserLaTete,
 ): CorpsAllonge {
   const sellerie = {
     dossier: versLeDessus(dossier),
@@ -156,7 +157,7 @@ export function allonger(
   let jambe = accrochees;
   for (let reprise = 0; reprise < REPRISES; reprise++) {
     const { tronc, inclinaison } = faireLePont(releve, sellerie, squelette, allonge, jambe);
-    allonge = { ...tronc, ...poserLaTete(tronc, inclinaison, sellerie.dossier, squelette) };
+    allonge = { ...tronc, ...tenirLaTete(tronc, inclinaison, sellerie.dossier, squelette) };
     jambe = accrochees ?? planterLesPieds(releve, allonge, squelette);
   }
   return { tronc: allonge, jambe: jambe! };

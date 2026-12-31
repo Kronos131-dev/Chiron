@@ -5,6 +5,7 @@ import { EN_DEGRES, Repetition, jalonner, melanger, repeter, resoudre, selon } f
 import { AU_SOL, DECLINE, PETITS_DISQUES, PLAT, dessiner, installer } from './bancs';
 import {
   AU_PUPITRE,
+  AVEC_UNE_PAUSE_EN_HAUT,
   BRAS,
   BANC_BAS,
   COUDE_SUR_LA_CUISSE,
@@ -23,6 +24,8 @@ import {
   tenirUneBarre,
   pouceNeutre,
 } from './bras';
+import { A_CINQUANTE_DU_SOL, selonLesCoudesAdosse } from './flexions';
+import { CURL_INTERIEUR } from './releves-des-bras';
 import {
   Charniere,
   PAUMES_FACE_A_FACE,
@@ -657,6 +660,9 @@ export const BRAS_VARIANTES = differer({
   }),
   extensionTraineau: () => ({
     ...BRAS.extensionNuqueCorde,
+    pourLaStatue: (squelette) => ({
+      cles: BRAS.extensionNuqueCorde.pourLaStatue!(squelette).cles,
+    }),
     ancre: [0, 0.14, -1.9],
     sansColonne: true,
     decor: [
@@ -760,6 +766,7 @@ export const BRAS_VARIANTES = differer({
       ...BRAS.curlIncline.cles[0].pose,
       bras: pose.bras,
     })).cles,
+    pourLaStatue: selonLesCoudesAdosse(CURL_INTERIEUR, A_CINQUANTE_DU_SOL, AVEC_UNE_PAUSE_EN_HAUT),
   }),
   curlGobelet: () => ({
     porte: 'jointes',

@@ -1,6 +1,7 @@
 import { EN_DEGRES } from './appuis';
 import { Cle, Decor } from '../geste';
 import { Bras, Jambe, Pose, Triplet } from '../pose';
+import type { Banc } from '../sellerie';
 
 const HANCHE_EPAULE = 0.53;
 const CHEVILLE_AU_REPOS = { haut: 0.0889, derriereLesOrteils: 0.1419 };
@@ -212,7 +213,7 @@ export function bancVentral(
 }
 
 export const BANC_PLAT: Decor = { type: 'banc', de: [0, 0.4, 0.2], a: [0, 0.4, -0.98] };
-export const TABOURET: Decor = { type: 'banc', de: [0, 0.4, 0.22], a: [0, 0.4, -0.24] };
+export const TABOURET: Banc = { type: 'banc', de: [0, 0.4, 0.22], a: [0, 0.4, -0.24] };
 
 export function bancIncline(degres: number): Decor[] {
   const angle = degres / EN_DEGRES;

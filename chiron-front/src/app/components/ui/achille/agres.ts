@@ -22,9 +22,12 @@ import {
   DEMI_POIGNEE,
   HAUTEUR_DE_L_ATTACHE,
   HAUTEUR_DU_TRIANGLE,
+  RAYON_DE_LA_CORDE,
   RAYON_DE_LA_POIGNEE,
   RAYON_DU_COUSSIN,
   coussinDuCoude,
+  noeudDeLaCorde,
+  sommetDeLEtrier,
 } from './accessoires';
 import { Appui, estUnAppui, RAYON_DE_LA_BARRE, RAYON_DE_LA_BARRE_FIXE } from './contours';
 import { HAUTEUR_DE_LA_SELLERIE } from './coussin';
@@ -70,7 +73,6 @@ const ONDES_SUR_LA_CORDE = 9.5;
 const BASSIN_DE_NAGE = [1.9, 3];
 const HORS_DU_COUDE = 0.092;
 const CABLES_CROISES = -0.15;
-const BRIN_DE_CORDE = 0.31;
 const DEBORD_DE_LA_BARRE = 0.1;
 const DERRIERE_LA_POULIE = 0.09;
 const RAYON_DU_BOUDIN = 0.052;
@@ -1098,17 +1100,13 @@ export class Agres {
   }
 
   private nouerLaCorde(): Accessoire {
-    const brins = COTES.map(() => this.tige(0.0125, this.matieres.toile));
+    const brins = COTES.map(() => this.tige(RAYON_DE_LA_CORDE, this.matieres.toile));
     const poignees = COTES.map(() => this.tige(0.0135, this.matieres.toile));
     const boules = COTES.map(() =>
       this.piece(new SphereGeometry(0.024, 20, 14), this.matieres.cuir),
     );
     return (mains, milieu, versLAncre) => {
-      const ecart = mains.G.prise.distanceTo(mains.D.prise) / 2;
-      const noeud = milieu.addScaledVector(
-        versLAncre,
-        Math.sqrt(Math.max(0.01, BRIN_DE_CORDE ** 2 - ecart ** 2)),
-      );
+      const noeud = noeudDeLaCorde(mains, milieu, versLAncre);
       COTES.forEach((cote, rang) => {
         const { prise, axe } = mains[cote];
         const demi = axe.clone().multiplyScalar(DEMI_POIGNEE * 0.8);
@@ -1125,10 +1123,7 @@ export class Agres {
   private poserLEtrier(): Accessoire {
     const branches = COTES.map(() => this.tige(RAYON_DE_LA_POIGNEE, this.matieres.acier));
     return (mains, milieu, versLAncre) => {
-      const { prise, axe } = mains.G;
-      const montee =
-        (Math.abs(prise.x) * Math.hypot(axe.y, axe.z)) / Math.max(0.3, Math.abs(axe.x));
-      const noeud = milieu.addScaledVector(versLAncre, montee);
+      const noeud = sommetDeLEtrier(mains, milieu, versLAncre);
       COTES.forEach((cote, rang) => {
         const versLeBout = mains[cote].prise.clone().sub(noeud).setLength(DEMI_POIGNEE);
         branches[rang](noeud, mains[cote].prise.clone().add(versLeBout));

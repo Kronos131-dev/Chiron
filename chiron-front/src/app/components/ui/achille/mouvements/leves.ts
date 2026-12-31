@@ -27,7 +27,11 @@ const BUSTE_DROIT = 0;
 const POULIES_RAPPROCHEES = -0.2;
 const LOIN_DEVANT = 1.15;
 
-const DEBOUT_GENOUX_SOUPLES: Installer = deboutPenche({ tibia: 4, genou: 8, ecartDesPieds: 0.8 });
+export const DEBOUT_GENOUX_SOUPLES: Installer = deboutPenche({
+  tibia: 4,
+  genou: 8,
+  ecartDesPieds: 0.8,
+});
 export const UN_PIED_DEVANT: Installer = unPiedDevantLAutre({
   entreLesPieds: 0.36,
   genou: 8,

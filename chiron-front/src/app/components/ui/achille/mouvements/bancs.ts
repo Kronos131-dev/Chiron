@@ -53,6 +53,7 @@ export interface Dossier {
   penche: number;
   pied: Triplet;
   longueur: number;
+  largeur?: number;
 }
 
 // WHY: assis droit, on repose sur les ischions, au plus bas du bassin. Penché en arrière, on roule sur
@@ -77,7 +78,7 @@ export const TRES_INCLINE: Dossier = { penche: 42, pied: [0, 0.42, -0.13], longu
 export const DECLINE: Dossier = { penche: 105, pied: [0, 0.5, 0.18], longueur: 1.12 };
 export const AU_SOL: Dossier = { penche: 90, pied: [0, -DEMI_SELLERIE, 0.2], longueur: 0 };
 
-export function dessiner({ penche, pied, longueur }: Dossier): Decor[] {
+export function dessiner({ penche, pied, longueur, largeur }: Dossier): Decor[] {
   if (!longueur) return [];
   const angle = penche / EN_DEGRES;
   const bout: Triplet = [
@@ -90,7 +91,7 @@ export function dessiner({ penche, pied, longueur }: Dossier): Decor[] {
   if (penche >= 80) return [banc];
   return [
     { type: 'banc', de: [0, 0.4, 0.24], a: [0, 0.4, -0.14] },
-    { type: 'banc', de: pied, a: bout, dossier: true },
+    { type: 'banc', de: pied, a: bout, dossier: true, ...(largeur && { largeur }) },
   ];
 }
 

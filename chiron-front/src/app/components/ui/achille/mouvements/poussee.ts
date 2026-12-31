@@ -49,6 +49,8 @@ import {
   plierLeCoude,
 } from './membres';
 import { debout, enPlanche, entre } from './postures';
+import { selonLaPompe, selonLeDip } from './appuis-du-corps';
+import { DIPS_POITRINE, DIPS_TRICEPS, POMPE_AU_SOL } from './releves-des-bras';
 import { ADOSSE_A_QUINZE, selonLElevationDebout, selonLeDeveloppeAssis } from './leves';
 import {
   DEVELOPPE_ASSIS,
@@ -332,28 +334,27 @@ export const surParalleles = (hauteur: number, buste: number): Pose => ({
 });
 
 const BARRES_PARALLELES = 1.18;
+const AUX_BARRES: Repetition = { ...POUSSER, aller: 1.15, retour: 1.7 };
+const DESCENDRE_ET_POUSSER: Repetition = { aller: 1.5, retour: 1.5, enHaut: 0.2, enBas: 0.1 };
 
 export function plonger(buste: [number, number], coude: Triplet, fond = 0.2): Cle[] {
-  return repeter(
-    (part) => {
-      const penche = melanger(...buste, part);
-      const main: Triplet = [0.31, BARRES_PARALLELES, 0.02];
-      const haussement = selon(part, 6, 0, -4, -10);
-      const vide = { bassin: [0, 0, 0] as Triplet, penche, haussement };
-      const [, epauleY, epauleZ] = lEpaule(vide);
-      const hauteurDEpaule = selon(part, fond, 0.36, 0.5, hauteurBrasTendus([0.26, 0, 0], 0.31, 0));
-      const devant = selon(part, 0.15, 0.1, 0.05, 0.0);
-      return {
-        ...vide,
-        bassin: [0, main[1] + hauteurDEpaule - epauleY, main[2] + devant - epauleZ],
-        tete: -penche * 0.55,
-        omoplates: melanger(10, -2, part),
-        bras: { main, coude, prise: POUCES_DEVANT },
-        jambe: { cuisse: [0.05, -1, 0.02], tibia: [0.0, -0.55, -0.85] },
-      };
-    },
-    { ...POUSSER, aller: 1.15, retour: 1.7 },
-  );
+  return repeter((part) => {
+    const penche = melanger(...buste, part);
+    const main: Triplet = [0.31, BARRES_PARALLELES, 0.02];
+    const haussement = selon(part, 6, 0, -4, -10);
+    const vide = { bassin: [0, 0, 0] as Triplet, penche, haussement };
+    const [, epauleY, epauleZ] = lEpaule(vide);
+    const hauteurDEpaule = selon(part, fond, 0.36, 0.5, hauteurBrasTendus([0.26, 0, 0], 0.31, 0));
+    const devant = selon(part, 0.15, 0.1, 0.05, 0.0);
+    return {
+      ...vide,
+      bassin: [0, main[1] + hauteurDEpaule - epauleY, main[2] + devant - epauleZ],
+      tete: -penche * 0.55,
+      omoplates: melanger(10, -2, part),
+      bras: { main, coude, prise: POUCES_DEVANT },
+      jambe: { cuisse: [0.05, -1, 0.02], tibia: [0.0, -0.55, -0.85] },
+    };
+  }, AUX_BARRES);
 }
 
 export const REBORD: Decor = { type: 'banc', de: [-0.5, 0.4, -0.06], a: [0.5, 0.4, -0.06] };
@@ -692,7 +693,7 @@ export const POUSSEE = differer({
       arrivee: [0.18, 1.36, 0.545],
     }),
   }),
-  pompe: () => POMPE,
+  pompe: () => ({ ...POMPE, pourLaStatue: selonLaPompe(POMPE_AU_SOL, DESCENDRE_ET_POUSSER) }),
   pompeSerree: () => pomper({ ecart: 0.17, bas: 0.25 }),
   pompeLarge: () => pomper({ ecart: 0.48 }),
   pompeInclinee: () =>
@@ -791,11 +792,13 @@ export const POUSSEE = differer({
     azimut: 62,
     decor: [{ type: 'paralleles', hauteur: BARRES_PARALLELES, z: 0, ecart: 0.62 }],
     cles: plonger([36, 22], [0.75, 0.25, -1]),
+    pourLaStatue: selonLeDip(DIPS_POITRINE, BARRES_PARALLELES, AUX_BARRES),
   }),
   dipsTriceps: () => ({
     azimut: 62,
     decor: [{ type: 'paralleles', hauteur: BARRES_PARALLELES, z: 0, ecart: 0.62 }],
     cles: plonger([18, 5], [0.12, 0.25, -1], 0.25),
+    pourLaStatue: selonLeDip(DIPS_TRICEPS, BARRES_PARALLELES, AUX_BARRES),
   }),
   dipsAnneaux: () => ({
     porte: 'jointes',

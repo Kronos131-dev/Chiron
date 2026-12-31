@@ -404,6 +404,8 @@ export class Squelette {
   private squeletteDuModele?: Squelette;
 
   private pivots?: Vector3[];
+  private readonly points = new Map<Bloc, number[]>();
+  private readonly coefficients = new WeakMap<CorpsPose['os'], number[]>();
 
   constructor(private readonly repos: Repos) {
     this.r = Object.fromEntries(
@@ -460,14 +462,12 @@ export class Squelette {
   ): void {
     const { peauDAppui, os: noms, chair } = this.repos;
     if (!peauDAppui || !noms) return;
-    const { blocs, lieux, os: osDesPoints, poids, sommets, regions } = peauDAppui;
-    this.pivots ??= noms.map((nom) => this.pivot(nom));
-    const coefficients = new Array<number>((chair?.composantes ?? 0) * 4).fill(0);
-    if (chair) calculerLesCoefficients(chair, { os }, coefficients);
+    const { lieux, os: osDesPoints, poids, sommets, regions } = peauDAppui;
+    const pivots = (this.pivots ??= noms.map((nom) => this.pivot(nom)));
+    const coefficients = this.coefficientsDe(os);
     const places = noms.map((nom) => os.get(nom));
     const [auRepos, point, lieu, part] = Array.from({ length: 4 }, () => new Vector3());
-    blocs.forEach((leSien, rang) => {
-      if (leSien !== bloc) return;
+    for (const rang of this.pointsDe(bloc, peauDAppui.blocs)) {
       lieu.set(0, 0, 0);
       point.copy(auRepos.fromArray(lieux, rang * 3));
       if (chair) {
@@ -477,11 +477,32 @@ export class Squelette {
       for (let i = rang * 4; i < rang * 4 + 4; i++) {
         const place = places[osDesPoints[i]];
         if (!poids[i] || !place) continue;
-        part.copy(point).sub(this.pivots![osDesPoints[i]]).applyQuaternion(place.rotation);
+        part.copy(point).sub(pivots[osDesPoints[i]]).applyQuaternion(place.rotation);
         lieu.addScaledVector(part.add(place.position), poids[i]);
       }
       lire(lieu, auRepos);
-    });
+    }
+  }
+
+  private pointsDe(bloc: Bloc, blocs: Bloc[]): number[] {
+    let points = this.points.get(bloc);
+    if (!points) {
+      points = blocs.flatMap((leSien, rang) => (leSien === bloc ? [rang] : []));
+      this.points.set(bloc, points);
+    }
+    return points;
+  }
+
+  // WHY: les contacts lisent plusieurs blocs d'une même pose à la suite. La chair n'y est calculée qu'une fois.
+  private coefficientsDe(os: CorpsPose['os']): number[] {
+    const { chair } = this.repos;
+    let coefficients = this.coefficients.get(os);
+    if (!coefficients) {
+      coefficients = new Array<number>((chair?.composantes ?? 0) * 4).fill(0);
+      if (chair) calculerLesCoefficients(chair, { os }, coefficients);
+      this.coefficients.set(os, coefficients);
+    }
+    return coefficients;
   }
 
   get modele(): Squelette | undefined {
@@ -990,7 +1011,7 @@ export class Squelette {
         versLePli = dit ?? naturel(versLeBas);
         coude = versLeBas.setLength(l1).add(epaule);
         poignet = versVecteur(bras.avant!, signe).setLength(l2).add(coude);
-        this.ecarterDuCorps(corps, { epaule, coude, poignet }, bras);
+        if (!bras.fixe) this.ecarterDuCorps(corps, { epaule, coude, poignet }, bras);
       }
       const elevation = coude.clone().sub(epaule).normalize().dot(haut);
       const suivi = tronc.omoplatesCalees ? 0 : MathUtils.clamp((elevation + 0.35) / 1.3, 0, 1);

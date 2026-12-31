@@ -65,6 +65,8 @@ import {
   surChaquePose,
   unCotePuisLAutre,
 } from './variantes';
+import { ADOSSE_DROIT, selonLeDipALaMachine } from './appuis-du-corps';
+import { DIPS_A_LA_MACHINE } from './releves-des-bras';
 
 type Appui = Omit<Pose, 'bras'>;
 
@@ -97,6 +99,7 @@ const surLeBanc = (developpe: Developpe, reste: Partial<Geste> = {}, tempo?: Rep
   });
 
 const COUCHE: Developpe = { pont: 26 };
+const AXE_DE_LA_MACHINE_A_DIPS: Triplet = [0.36, 0.45, -0.68];
 const EPAISSEUR_DES_PLANCHES = 0.115;
 
 // WHY: les planches sur la poitrine et les butées du rack n'accourcissent pas la barre, elles
@@ -989,9 +992,9 @@ export const PRESSIONS = differer({
 
   dipsMachine: () => ({
     porte: 'mains',
-    pivot: [0.33, 0.95, 0.62],
+    pivot: AXE_DE_LA_MACHINE_A_DIPS,
     azimut: 60,
-    decor: dessiner(ASSISE_DROITE),
+    decor: dessiner(ADOSSE_DROIT),
     cles: repeter((part) => {
       const pose = { ...ASSIS_ADOSSE, haussement: melanger(4, -10, part) };
       const [, y, z] = lEpaule(pose);
@@ -1002,6 +1005,7 @@ export const PRESSIONS = differer({
       ];
       return { ...pose, bras: { main, coude: [0.25, 0.3, -1], prise: [0, 0, 1] } };
     }, POUSSER),
+    pourLaStatue: selonLeDipALaMachine(DIPS_A_LA_MACHINE, AXE_DE_LA_MACHINE_A_DIPS, POUSSER),
   }),
   dipsDeuxBancs: () => ({
     azimut: 66,
