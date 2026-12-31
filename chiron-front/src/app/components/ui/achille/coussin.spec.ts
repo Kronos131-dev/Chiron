@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { calculerLesCoefficients, corrigerUnPoint } from './chair';
 import { decoder } from './corps';
 import { HAUTEUR_DE_LA_SELLERIE, reglerLesCoussins } from './coussin';
 import { BancDeMesure } from './mesures';
@@ -28,7 +29,7 @@ describe.each(['achille-v4', 'atalante-v2'])('les coussins réglés pour %s', (s
   const octets = readFileSync(`public/images/achille/${statue}.bin`);
   const corps = decoder(new Uint8Array(octets).buffer);
   const banc = new BancDeMesure(corps);
-  const { position, skinIndex, skinWeight } = corps.peau.attributes;
+  const { position, skinIndex, skinWeight, region } = corps.peau.attributes;
   const pivots = corps.os.map((nom) => banc.squelette.pivot(nom));
   const buste = Array.from({ length: position.count }, (_, sommet) => sommet).filter(
     (sommet) =>
@@ -37,19 +38,24 @@ describe.each(['achille-v4', 'atalante-v2'])('les coussins réglés pour %s', (s
       position.getY(sommet) < HAUTEUR_DU_TRONC[1],
   );
 
-  const peauDuBuste = ({ os }: CorpsPose): Vector3[] =>
-    buste.map((sommet) => {
+  const peauDuBuste = ({ os }: CorpsPose): Vector3[] => {
+    const coefficients = new Array<number>(corps.chair.composantes * 4).fill(0);
+    calculerLesCoefficients(corps.chair, { os }, coefficients);
+    return buste.map((sommet) => {
       const lieu = new Vector3();
+      const chair = new Vector3().fromBufferAttribute(position, sommet);
+      corrigerUnPoint(corps.chair, coefficients, { sommet, region: region.getX(sommet) }, chair);
       for (let k = 0; k < 4; k++) {
         const poids = skinWeight.getComponent(sommet, k);
         if (!poids) continue;
         const rang = skinIndex.getComponent(sommet, k);
         const place = os.get(corps.os[rang])!;
-        const point = new Vector3().fromBufferAttribute(position, sommet).sub(pivots[rang]);
+        const point = chair.clone().sub(pivots[rang]);
         lieu.addScaledVector(point.applyQuaternion(place.rotation).add(place.position), poids);
       }
       return lieu;
     });
+  };
 
   const videEntre = (points: Vector3[], de: Triplet, a: Triplet, dehors: 1 | -1): number => {
     const pied = new Vector3(...de);

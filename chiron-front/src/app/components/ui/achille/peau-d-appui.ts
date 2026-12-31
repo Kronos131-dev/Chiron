@@ -1,4 +1,4 @@
-export type Bloc = 'bassin' | 'haut' | 'nuque' | 'tete' | 'bras' | 'poitrine' | 'jambes';
+export type Bloc = 'bassin' | 'reins' | 'haut' | 'nuque' | 'tete' | 'bras' | 'poitrine' | 'jambes';
 
 export interface PeauDAppui {
   blocs: Bloc[];
@@ -31,6 +31,7 @@ const BLOC_DE_L_OS: Record<string, Bloc> = {
   bassin: 'bassin',
   hanche: 'bassin',
   cuisseHaut: 'bassin',
+  lombes: 'reins',
   cotes: 'haut',
   thorax: 'haut',
   clavicule: 'haut',

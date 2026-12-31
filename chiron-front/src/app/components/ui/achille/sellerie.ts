@@ -21,6 +21,7 @@ const REGARD_DEVANT = 0.4;
 const TETE_LIBRE = 0.2;
 export const TASSEMENT: Record<Bloc, number> = {
   bassin: 0.012,
+  reins: 0.01,
   haut: 0.01,
   nuque: 0.006,
   tete: 0.006,
