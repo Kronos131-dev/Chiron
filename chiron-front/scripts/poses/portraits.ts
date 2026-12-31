@@ -29,7 +29,7 @@ import { CADRES, Cadre, Muscle } from '../../src/app/shared/statue';
 
 const FINESSE = 2;
 const CHAMP = 16;
-const SOCLE = { largeur: 0.66, hauteur: 0.11, profondeur: 0.5, tour: 20 };
+const SOCLE = { largeur: 0.72, hauteur: 0.11, profondeur: 0.72, tour: 20 };
 const LANCE = { rayon: 0.0115, haut: 2.5, pointe: 0.27 };
 
 const CONTRAPPOSTO: Pose = debout({
@@ -45,11 +45,10 @@ const CONTRAPPOSTO: Pose = debout({
   jambe: { pied: [0.1, 0, -0.17], talon: 38, genou: [0.3, 0, 1] },
   jambeDroite: { pied: [0.085, 0, 0.03], ouverture: 16 },
   bras: {
-    main: [0.4, 1.81, 0.14],
-    coude: [1, -0.35, 0],
+    main: [0.4, 1.42, 0.29],
+    coude: [0.7, -1, -0.5],
     prise: [0, 1, 0],
     saisie: 1,
-    haussement: 10,
   },
   brasDroit: { ...MAIN_SUR_LA_HANCHE, main: [0.285, 1.0, 0.085], avecLeBuste: false },
 });
@@ -125,7 +124,7 @@ function enMarbre(forme: BufferGeometry): Mesh {
 function dresserLeSocle(): Mesh {
   const { largeur, hauteur, profondeur, tour } = SOCLE;
   const socle = enMarbre(new BoxGeometry(largeur, hauteur, profondeur));
-  socle.position.set(0.08, -hauteur / 2, -0.02);
+  socle.position.set(0.08, -hauteur / 2, 0.06);
   socle.rotation.y = MathUtils.degToRad(tour);
   return socle;
 }
