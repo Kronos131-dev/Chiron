@@ -2077,6 +2077,11 @@ export const fr: Record<string, string> = {
   'nouveautes.titre': 'Quoi de neuf',
   'nouveautes.version': 'Version {{version}}',
   'nouveautes.depuis': '· tout ce qui a changé depuis la {{version}}',
+  'nouveautes.rangement.titre': 'Retrouve vite ton exercice',
+  'nouveautes.rangement.aide': "Tes exercices d'abord, puis chaque muscle rangé par mouvement.",
+  'nouveautes.optionsExercice.titre': 'Un bras ou prise serrée ?',
+  'nouveautes.optionsExercice.aide':
+    "La prise et le nombre de bras se choisissent sous l'exercice.",
   'nouveautes.machinesDeDos.titre': 'Huit machines de dos en plus',
   'nouveautes.machinesDeDos.aide':
     'Rowing bas, D.Y. Row, traction verticale : ajoute-les à ta séance.',

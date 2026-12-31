@@ -2060,6 +2060,10 @@ export const en: Record<string, string> = {
   'nouveautes.titre': "What's new",
   'nouveautes.version': 'Version {{version}}',
   'nouveautes.depuis': '· everything new since {{version}}',
+  'nouveautes.rangement.titre': 'Find your exercise faster',
+  'nouveautes.rangement.aide': 'Yours come first, then every muscle is sorted by movement.',
+  'nouveautes.optionsExercice.titre': 'One arm or close grip?',
+  'nouveautes.optionsExercice.aide': 'Pick the grip and number of arms right under the exercise.',
   'nouveautes.machinesDeDos.titre': 'Eight more back machines',
   'nouveautes.machinesDeDos.aide':
     'Low row, D.Y. row, vertical traction: add them to your session.',
