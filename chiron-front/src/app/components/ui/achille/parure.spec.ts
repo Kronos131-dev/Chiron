@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { MathUtils, Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { mesurerLaCeinture, plafondSousLaCeinture } from './ceinture';
 import { decoder } from './corps';
 import { Deroule, harmoniserLeGeste } from './deroule';
 import { MOUVEMENTS, NomDeGeste } from './mouvements';
@@ -23,6 +24,7 @@ describe.each(['achille-v4', 'atalante-v2'])('la jupe de %s', (statue) => {
   const corps = decoder(new Uint8Array(octets).buffer);
   const squelette = new Squelette(corps);
   const jupe = corps.parures.find(({ os }) => os.some((nom) => nom.startsWith('pan')))!;
+  const ceinture = mesurerLaCeinture(corps.peau)!;
 
   const basDuShort = () => {
     const { position, matiere } = corps.peau.attributes;
@@ -39,7 +41,7 @@ describe.each(['achille-v4', 'atalante-v2'])('la jupe de %s', (statue) => {
     const poses = Array.from({ length: IMAGES }, (_, rang) =>
       squelette.poser(deroule.poseA(rang * intervalle)),
     );
-    const parure = new Parure(jupe, squelette);
+    const parure = new Parure(jupe, squelette, ceinture);
     parure.installer([poses[0]], 0, [null]);
     return poses.map((pose) => {
       parure.suivre(pose, intervalle);
@@ -58,6 +60,25 @@ describe.each(['achille-v4', 'atalante-v2'])('la jupe de %s', (statue) => {
   it('porte un short opaque dessous', () => {
     expect(basDuShort()).toBeLessThan(0.8);
   });
+
+  it.each<NomDeGeste>(['developpeMachine', 'ecarteMachine', 'developpeMilitaire'])(
+    'reste sous la ceinture, dans %s, même quand la cuisse remonte plus haut qu’elle',
+    (nom) => {
+      for (const { pose, pans } of jouer(nom)) {
+        const { position, rotation } = pose.os.get('bassin')!;
+        const versLeRepos = rotation.clone().invert();
+        jupe.os.forEach((os, rang) => {
+          if (!/^pan\d+_[1-3]$/.test(os)) return;
+          const { x, y, z } = lieu(pans[rang])
+            .sub(position)
+            .applyQuaternion(versLeRepos)
+            .add(squelette.pivot('bassin'));
+          const depasse = y - plafondSousLaCeinture(ceinture, x, z);
+          expect(depasse, os).toBeLessThan(CENTIMETRE);
+        });
+      }
+    },
+  );
 
   it('descend plus bas que le short', () => {
     jupe.geometrie.computeBoundingBox();

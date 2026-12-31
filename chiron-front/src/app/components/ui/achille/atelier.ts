@@ -26,6 +26,12 @@ import {
 import { Chaleurs, Statue } from '../../../shared/statue';
 import { Agres, MatieresDesAgres, ligneDeLaBarre } from './agres';
 import { BRONZE } from './bronze';
+import {
+  type Ceinture,
+  mesurerLaCeinture,
+  nuanceurDeLaCeinture,
+  tenueDeLaCeinture,
+} from './ceinture';
 import { calculerLesCoefficients, nuanceurDeLaChair } from './chair';
 import { Contraction } from './contraction';
 import type { Corps, Etoffe } from './corps';
@@ -128,6 +134,12 @@ if (pagne) {
   gl_Position.z = avancee.z / avancee.w * gl_Position.w;
 }`;
 
+const PASSER_SOUS_LA_CEINTURE = `
+if (matiere > .5 && matiere < 1.5 && position.y < 1.02) passerSousLaCeinture(transformed, position.y);`;
+
+const RENTRER_LA_CUISSE = `
+if (region > 1.5 && (matiere > 5.5 || matiere < .5) && position.y < .92) passerSousLaCeinture(transformed, position.y);`;
+
 const PATINES: Record<Statue, Patine> = { achille: BRONZE, atalante: MARBRE };
 const MANIERES: Record<Statue, Maniere> = {
   achille: MANIERE_D_ACHILLE,
@@ -155,6 +167,9 @@ export class Atelier {
   private readonly chaleurs = { value: new Array<number>(16).fill(0) };
   private readonly tensions = { value: new Array<number>(32).fill(0) };
   private readonly jambesSerrees = { value: 1 };
+  private readonly auBassin = { value: new Matrix4() };
+  private readonly tenue = { value: 1 };
+  private readonly ceinture: Ceinture | null;
   private readonly contraction: Contraction;
   private readonly squelette: Squelette;
   private readonly os: Bone[];
@@ -191,6 +206,7 @@ export class Atelier {
   constructor(private readonly fonderie: Fonderie) {
     const { corps, rendu, environnement } = fonderie;
     this.corps = corps;
+    this.ceinture = mesurerLaCeinture(corps.peau);
     this.patine = PATINES[fonderie.statue];
     const { ciel, soleil, reflets } = this.patine.lumieres;
     this.rendu = rendu;
@@ -433,7 +449,7 @@ export class Atelier {
   }
 
   private vetir(etoffe: Etoffe): Parure {
-    const parure = new Parure(etoffe, this.squelette);
+    const parure = new Parure(etoffe, this.squelette, this.ceinture);
     const forme = new SkinnedMesh(etoffe.geometrie, this.matiereDesEtoffes);
     forme.frustumCulled = false;
     forme.boundingSphere = VOLUME_DU_CORPS;
@@ -481,18 +497,25 @@ export class Atelier {
       nuanceur.uniforms['chaleurs'] = this.chaleurs;
       nuanceur.uniforms['tensions'] = this.tensions;
       nuanceur.uniforms['jambesSerrees'] = this.jambesSerrees;
+      nuanceur.uniforms['auBassin'] = this.auBassin;
+      nuanceur.uniforms['tenue'] = this.tenue;
       nuanceur.uniforms['metal'] = { value: this.fonderie.metal };
       nuanceur.vertexShader = nuanceur.vertexShader
         .replace(
           '#include <common>',
-          DECLARATIONS_DU_SOMMET + (vivante ? nuanceurDeLaChair(this.corps.chair) : ''),
+          DECLARATIONS_DU_SOMMET +
+            nuanceurDeLaCeinture(this.ceinture) +
+            (vivante ? nuanceurDeLaChair(this.corps.chair) : ''),
         )
         .replace(
           '#include <beginnormal_vertex>',
           `#include <beginnormal_vertex>\nvec3 lieuVivant = position;${vivante ? '\ncorriger(lieuVivant, objectNormal);' : ''}`,
         )
         .replace('#include <begin_vertex>', CHAUFFER_LE_SOMMET)
-        .replace('#include <project_vertex>', PORTER_L_ETOFFE_DEVANT);
+        .replace(
+          '#include <project_vertex>',
+          (vivante ? RENTRER_LA_CUISSE : PASSER_SOUS_LA_CEINTURE) + PORTER_L_ETOFFE_DEVANT,
+        );
       nuanceur.fragmentShader = nuanceur.fragmentShader
         .replace('#include <common>', DECLARATIONS_DU_FRAGMENT)
         .replace('#include <map_fragment>', patine.peindre)
@@ -509,6 +532,17 @@ export class Atelier {
     return Array.from({ length: ECHANTILLONS_DU_GESTE }, (_, i) =>
       this.squelette.poser(deroule.poseA((i * deroule.duree) / ECHANTILLONS_DU_GESTE)),
     );
+  }
+
+  private suivreLeBassin({ os }: CorpsPose): void {
+    const { position, rotation } = os.get('bassin')!;
+    const pivot = this.squelette.pivot('bassin');
+    const cuisses = [os.get('cuisseBasG')!.rotation, os.get('cuisseBasD')!.rotation];
+    this.tenue.value = tenueDeLaCeinture(cuisses, rotation);
+    this.auBassin.value
+      .compose(position, rotation, TAILLE_REELLE)
+      .multiply(new Matrix4().makeTranslation(pivot.negate()))
+      .invert();
   }
 
   private tendre(pose: CorpsPose): void {
@@ -552,6 +586,7 @@ export class Atelier {
   private appliquer(pose: CorpsPose): void {
     calculerLesCoefficients(this.corps.chair, pose, this.coefficients.value);
     this.tendre(pose);
+    this.suivreLeBassin(pose);
     this.jambesSerrees.value = 1 - MathUtils.smoothstep(ouvertureDesCuisses(pose), 0.45, 0.95);
     this.gonflerLaPoitrine();
     for (const os of this.os) {

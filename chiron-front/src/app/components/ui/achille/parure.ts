@@ -1,4 +1,5 @@
 import { Bone, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { type Ceinture, passerSousLaCeinture, tenueDeLaCeinture } from './ceinture';
 import type { Etoffe } from './corps';
 import type { CorpsPose, Cote, Squelette } from './pose';
 import { DEMI_EPAISSEUR, Plan } from './sellerie';
@@ -120,6 +121,8 @@ const DERRIERE: Etendue = [-0.15, 0.45];
 const PENDANTE = new Vector3(0, -1, 0);
 const ASSEZ_A_PLAT = 0.8;
 const TETE_POSEE = 0.14;
+const ANGLE_DU_DOSSIER = 0.05;
+const SOUS_LE_DOSSIER = 0.14;
 const penchee = new Quaternion();
 const vue = new Vector3();
 const LATERAL = new Vector3(1, 0, 0);
@@ -154,6 +157,16 @@ const surLeSiege = (siege: Plan, point: Vector3, debord = 0): boolean => {
   return lieu > -debord && lieu < siege.longueur + debord && cote < siege.demiLargeur;
 };
 
+// WHY: assis contre un dossier, l'étoffe est pincée entre les fesses et la mousse. Elle reste donc sur
+// l'assise, même là où le dossier la recouvre, au lieu de tomber derrière.
+function prolongerSousLeDossier(siege: Plan, sieges: Plan[]): Plan {
+  const bout = siege.origine.clone().addScaledVector(siege.axe, siege.longueur);
+  const adosse = sieges.some(
+    (voisin) => voisin !== siege && voisin.origine.distanceTo(bout) < ANGLE_DU_DOSSIER,
+  );
+  return adosse ? { ...siege, longueur: siege.longueur + SOUS_LE_DOSSIER } : siege;
+}
+
 // WHY: l'étoffe d'un corps assis s'étale sur le siège et pend au bord. Un maillon qui quitte le dessus ne
 // peut pas revenir par-dessous : il glisse au ras du bord au lieu de traverser l'assise.
 function etalerSur(
@@ -171,7 +184,16 @@ function etalerSur(
     point.addScaledVector(siege.normale, manque * versLeCorps);
     return;
   }
-  const bout = versLeSiege(siege, amont).lieu > siege.longueur / 2 ? siege.longueur + jeu : -jeu;
+  const venuDe = versLeSiege(siege, amont);
+  if (venuDe.cote >= siege.demiLargeur) {
+    const flanc = Math.sign(ecart.dot(siege.travers)) * (siege.demiLargeur + jeu);
+    point.addScaledVector(
+      siege.travers,
+      flanc - ecart.copy(point).sub(siege.origine).dot(siege.travers),
+    );
+    return;
+  }
+  const bout = venuDe.lieu > siege.longueur / 2 ? siege.longueur + jeu : -jeu;
   point.addScaledVector(siege.axe, bout - lieu);
 }
 
@@ -240,6 +262,7 @@ export class Parure {
   constructor(
     { os, chaines, ancre, volumes }: Etoffe,
     private readonly squelette: Squelette,
+    private readonly ceinture: Ceinture | null = null,
   ) {
     this.ancre = ancre;
     this.volumes = volumes;
@@ -310,7 +333,7 @@ export class Parure {
   }
 
   asseoirSur(sieges: Plan[]): void {
-    this.sieges = sieges;
+    this.sieges = sieges.map((siege) => prolongerSousLeDossier(siege, sieges));
   }
 
   // WHY: une photo, ou la première image d'un geste, n'a pas de passé. On rejoue donc un peu du mouvement
@@ -517,6 +540,7 @@ export class Parure {
         lieux[i].y -= pesanteur * PAS * PAS;
       }
     }
+    const tenue = tenueDeLaCeinture([corps.cuisses.G, corps.cuisses.D], corps.rotation);
     for (let reprise = 0; reprise < REPRISES; reprise++) {
       this.garderLesPansVoisins(reprise % 2 ? -1 : 1);
       for (const chaine of this.chaines) {
@@ -555,6 +579,9 @@ export class Parure {
             charges.forEach((charge, rang) =>
               repousser(lieux[i], charge, epaisseur, versLeCorps[rang]),
             );
+          }
+          if (this.ceinture && souplesse.suitLesCuisses) {
+            passerSousLaCeinture(lieux[i], this.ceinture, corps, this.pivot, tenue);
           }
           lieux[i].y = Math.max(lieux[i].y, AU_DESSUS_DU_SOL + epaisseur);
         }
