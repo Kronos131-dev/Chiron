@@ -28,7 +28,8 @@ const SORTIE_EN_BIAIS = 0.05;
 // WHY: ce calcul revient plus de mille fois par image. Il écrit dans des vecteurs réservés une fois pour
 // toutes, sans rien laisser à ramasser derrière lui.
 // Un point peut se trouver plus près de l'autre face du volume que de la sienne : un pan de jupe pris dans
-// la cuisse ressortirait dessous. Le sens de sortie dit alors de quel côté est le dehors.
+// la cuisse ressortirait dessous. Le sens de sortie dit alors de quel côté est le dehors : en travers du
+// volume, ou droit devant quand le point en a déjà passé le bout.
 export function repousser(
   point: Vector3,
   { de, a, rayons }: Obstacle,
@@ -39,7 +40,11 @@ export function repousser(
   const longueur = axe.lengthSq() || 1;
   const part = Math.min(1, Math.max(0, ecart.copy(point).sub(de).dot(axe) / longueur));
   const ouvert = rayons[0] + (rayons[1] - rayons[0]) * part + epaisseur;
-  if (sortie) dehors.copy(sortie).addScaledVector(axe, -sortie.dot(axe) / longueur);
+  if (sortie) {
+    const leLong = sortie.dot(axe);
+    const parLeBout = (part === 0 && leLong < 0) || (part === 1 && leLong > 0);
+    dehors.copy(sortie).addScaledVector(axe, parLeBout ? 0 : -leLong / longueur);
+  }
   axe.multiplyScalar(part).add(de);
   ecart.copy(point).sub(axe);
   const distance = ecart.length();

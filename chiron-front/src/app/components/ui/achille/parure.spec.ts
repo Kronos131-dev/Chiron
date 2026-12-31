@@ -8,10 +8,12 @@ import { Deroule, harmoniserLeGeste } from './deroule';
 import { MOUVEMENTS, NomDeGeste } from './mouvements';
 import { Parure } from './parure';
 import { Squelette } from './pose';
+import { type Banc, type Plan, planDe } from './sellerie';
 
 const SHORT = 6;
 const IMAGES = 40;
 const CENTIMETRE = 0.01;
+const DEMI_SIEGE = 0.15;
 const TOUT_UN_GESTE_MS = 20_000;
 const LARGEUR_DU_DEVANT = 0.18;
 const PENTE_D_UNE_POINTE = 45;
@@ -35,13 +37,14 @@ describe.each(['achille-v4', 'atalante-v2'])('la jupe de %s', (statue) => {
     return bas;
   };
 
-  const jouer = (nom: NomDeGeste) => {
+  const jouer = (nom: NomDeGeste, sieges: Plan[] = []) => {
     const deroule = new Deroule(harmoniserLeGeste(MOUVEMENTS[nom], squelette));
     const intervalle = deroule.duree / IMAGES;
     const poses = Array.from({ length: IMAGES }, (_, rang) =>
       squelette.poser(deroule.poseA(rang * intervalle)),
     );
     const parure = new Parure(jupe, squelette, ceinture);
+    parure.asseoirSur(sieges);
     parure.installer([poses[0]], 0, [null]);
     return poses.map((pose) => {
       parure.suivre(pose, intervalle);
@@ -56,6 +59,25 @@ describe.each(['achille-v4', 'atalante-v2'])('la jupe de %s', (statue) => {
       const [ceinture, ourlet] = [0, 3].map((rang) => lieu(pans[jupe.os.indexOf(`${nom}${rang}`)]));
       return ourlet.sub(ceinture).normalize();
     });
+
+  it.each<NomDeGeste>(['rowingMachine', 'tirageVertical', 'developpeMachine'])(
+    'reste sous les fesses au lieu de glisser par le côté du siège, dans %s',
+    (nom) => {
+      const { z: milieu } = squelette.pivot('bassin');
+      const auMilieuDuDos = nomsDesPans.filter((pan) => {
+        const [[x, , z]] = jupe.chaines[pan];
+        return z < milieu && Math.abs(x) < LARGEUR_DU_DEVANT / 3;
+      });
+      const sieges = MOUVEMENTS[nom].decor!.filter(({ type }) => type === 'banc') as Banc[];
+      expect(auMilieuDuDos.length).toBeGreaterThan(1);
+      for (const { pans } of jouer(nom, sieges.map(planDe))) {
+        for (const pan of auMilieuDuDos) {
+          const maillons = [1, 2, 3].map((rang) => lieu(pans[jupe.os.indexOf(`${pan}${rang}`)]));
+          for (const { x } of maillons) expect(Math.abs(x), pan).toBeLessThan(DEMI_SIEGE);
+        }
+      }
+    },
+  );
 
   it('porte un short opaque dessous', () => {
     expect(basDuShort()).toBeLessThan(0.8);
