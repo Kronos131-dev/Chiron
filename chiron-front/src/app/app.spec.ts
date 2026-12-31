@@ -13,6 +13,7 @@ class Page {}
 describe('App', () => {
   beforeEach(async () => {
     localStorage.clear();
+    history.replaceState(null, '', '/');
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
