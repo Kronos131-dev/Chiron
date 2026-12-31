@@ -114,6 +114,7 @@ export interface CorpsPose {
   epaulee: number;
 }
 
+export const RACINE_DE_LA_CLAVICULE: Triplet = [0.03, 1.44, 0.01];
 export const DU_POIGNET_A_LA_PRISE = 0.0815;
 const PAUME_VERS_LES_DOIGTS = 0.037;
 
@@ -418,7 +419,8 @@ export class Squelette {
 
   pivot(nom: string): Vector3 {
     const cote = nom.endsWith('G') ? 'G' : nom.endsWith('D') ? 'D' : '';
-    if (nom.startsWith('clavicule')) return new Vector3(cote === 'G' ? 0.03 : -0.03, 1.44, 0.01);
+    if (nom.startsWith('clavicule'))
+      return versVecteur(RACINE_DE_LA_CLAVICULE, cote === 'G' ? 1 : -1);
     const os = cote ? nom.slice(0, -1) : nom;
     return this.auRepos(REPERE_DE_CHAQUE_OS[os] ?? os, cote);
   }
@@ -904,7 +906,7 @@ export class Squelette {
     const haussement = bras.haussement ?? tronc.haussement ?? 0;
     const omoplates = bras.omoplates ?? tronc.omoplates ?? 0;
     const signe = cote === 'G' ? 1 : -1;
-    const racine = new Vector3(0.03 * signe, 1.44, 0.01);
+    const racine = versVecteur(RACINE_DE_LA_CLAVICULE, signe);
     const lieuDeRacine = racine
       .clone()
       .sub(this.auRepos('thorax'))

@@ -18,7 +18,7 @@ export type Phase = 'depart' | 'milieu' | 'fin';
 // sur la page « Planches de référence ». Les solveurs partent de ces angles ; les tests y ramènent la statue.
 export interface Releve {
   lectures: Partial<Record<Lecture, Partial<Record<Phase, Plage>>>>;
-  priseEnCarrures: number;
+  priseEnCarrures: Plage;
   sources: string[];
 }
 
@@ -28,17 +28,22 @@ const toutDuLong = (plage: Plage): Record<Phase, Plage> => ({
   fin: plage,
 });
 
+const PRISE_DU_COUCHE: Plage = [1.4, 1.5];
+const COUDE_EN_BAS: Plage = [103, 125];
+
 // WHY: omoplates serrées à fond, la clavicule recule de 9° et l'omoplate de 6° de plus (Peeters 2023). Ici
-// un seul os, plus long que la clavicule, porte l'épaule : 10° la reculent des mêmes quatre centimètres.
+// un seul os porte l'épaule, d'une longueur propre à chaque statue : c'est donc le recul qui compte, quatre
+// centimètres, et non l'angle.
 export const COUCHE_A_PONTAGE_MARQUE: ReleveDuBanc = {
   inclinaisonDuHautDuDos: 22.5,
   extensionThoracique: 17,
   extensionLombaireAuPlus: 31,
-  omoplatesSerrees: 10,
+  reculDesEpaules: 0.041,
   omoplatesBasses: 4,
   tibia: 22,
   ecartDesPieds: 1.1,
-  priseEnCarrures: 1.4,
+  priseEnCarrures: PRISE_DU_COUCHE,
+  coudeEnBasAuPlus: COUDE_EN_BAS[1],
   ouverture: [48, 68, 75],
   verrou: VERROUILLE.verrou!,
   poignet: POIGNET_SOUS_LA_CHARGE,
@@ -63,9 +68,9 @@ export const RELEVE_DU_COUCHE: Releve = {
     cuisse: toutDuLong([-26, -12]),
     tibia: toutDuLong([20, 24]),
     ouvertureDuBras: { depart: [47, 53], milieu: [57, 70], fin: [67, 80] },
-    flexionDuCoude: { depart: [103, 125], milieu: [78, 95], fin: [0, 6] },
+    flexionDuCoude: { depart: COUDE_EN_BAS, milieu: [78, 95], fin: [0, 6] },
   },
-  priseEnCarrures: 1.4,
+  priseEnCarrures: PRISE_DU_COUCHE,
   sources: [
     'https://www.irishpowerliftingfederation.com/wp-content/uploads/2026/03/2026-IPF-Technical-Rulebook-effective-01-March-2026-v3.pdf',
     'https://www.strongerbyscience.com/how-to-bench/',
@@ -86,7 +91,7 @@ export const RELEVE_DE_LA_TRACTION: Releve = {
     elevationDuBras: { fin: [32, 32] },
     planDuBras: { fin: [-18.7, -18.7] },
   },
-  priseEnCarrures: 1.1,
+  priseEnCarrures: [1.1, 1.1],
   sources: [
     'https://doi.org/10.1016/j.jsams.2015.08.002',
     'https://streetlifting.pro/legacy/uploads/isf-documents/isf-technical-rules-v6-1-en.pdf',

@@ -1,17 +1,26 @@
 import { MathUtils, Vector3 } from 'three';
 import { RAYON_DE_LA_BARRE } from './contours';
-import type { Bras, CorpsPose, Jambe, Pose, Squelette, Triplet } from './pose';
+import {
+  type Bras,
+  type CorpsPose,
+  type Jambe,
+  type Pose,
+  RACINE_DE_LA_CLAVICULE,
+  type Squelette,
+  type Triplet,
+} from './pose';
 import { DEMI_EPAISSEUR, Plan, TASSEMENT, toucher } from './sellerie';
 
 export interface ReleveDuBanc {
   inclinaisonDuHautDuDos: number;
   extensionThoracique: number;
   extensionLombaireAuPlus: number;
-  omoplatesSerrees: number;
+  reculDesEpaules: number;
   omoplatesBasses: number;
   tibia: number;
   ecartDesPieds: number;
-  priseEnCarrures: number;
+  priseEnCarrures: [usuelle: number, auPlus: number];
+  coudeEnBasAuPlus: number;
   ouverture: [enBas: number, aMiCourse: number, enHaut: number];
   verrou: number;
   poignet: number;
@@ -57,6 +66,13 @@ const enPose = (tronc: Tronc, bras = BRAS_AU_ZENITH): Pose => ({
   jambe: { cuisse: [0.2, -0.3, 1], tibia: [0, -1, 0] },
 });
 
+const serrerLesOmoplates = ({ reculDesEpaules }: ReleveDuBanc, squelette: Squelette): number => {
+  const clavicule = squelette
+    .auRepos('epaule', 'G')
+    .distanceTo(new Vector3(...RACINE_DE_LA_CLAVICULE));
+  return MathUtils.radToDeg(Math.asin(reculDesEpaules / clavicule));
+};
+
 // WHY: l'inclinaison relevée sur les athlètes est celle de la ligne qui va de la nuque au bas des côtes.
 // Le dos thoracique est ouvert à fond, il ne reste donc qu'une inconnue, le creux lombaire : une seule
 // valeur pose à la fois les fessiers et les omoplates sur le banc. Le pontage se calcule, il ne se règle
@@ -73,7 +89,7 @@ function faireLePont(
     penche: COUCHE - inclinaison + extensionThoracique + creux,
     dos: -creux,
     poitrine: -extensionThoracique,
-    omoplates: releve.omoplatesSerrees,
+    omoplates: serrerLesOmoplates(releve, squelette),
     haussement: -releve.omoplatesBasses,
     omoplatesCalees: true,
     ...nuque,
@@ -238,8 +254,7 @@ export function developperSurLeBanc(
 ): ALaBarre {
   const tronc = coucher(releve, plan, squelette);
   const jambe = planterLesPieds(releve, tronc, squelette);
-  const prise =
-    releve.priseEnCarrures * (squelette.auRepos('epaule', 'G').x + DE_L_ARTICULATION_A_L_ACROMION);
+  const carrure = squelette.auRepos('epaule', 'G').x + DE_L_ARTICULATION_A_L_ACROMION;
   const longueurs: [number, number] = [
     squelette.longueur('epaule', 'coude'),
     squelette.longueur('coude', 'poignet'),
@@ -268,13 +283,24 @@ export function developperSurLeBanc(
     hauteur: epaule.y + 0.15,
     devant: epaule.z + 0.13,
   };
+  const plier = (main: Triplet, ouverture: number) => {
+    const { os, mains } = squelette.poser(poser(main, ouverture));
+    const coude = os.get('avantHautG')!.position;
+    const bras = coude.clone().sub(os.get('brasHautG')!.position);
+    return MathUtils.radToDeg(bras.angleTo(mains.G.poignet.clone().sub(coude)));
+  };
+  // WHY: à prise égale, une poitrine moins épaisse plie davantage les coudes. On écarte alors les mains, sans
+  // jamais dépasser la largeur au-delà de laquelle l'épaule souffre, pour rendre les avant-bras à la verticale.
+  const [usuelle, auPlus] = releve.priseEnCarrures;
+  const enBas = (carrures: number) =>
+    plier([carrures * carrure, contact.hauteur, contact.devant], releve.ouverture[0]);
+  const prise =
+    carrure *
+    (enBas(usuelle) <= releve.coudeEnBasAuPlus
+      ? usuelle
+      : chercher((essai) => enBas(essai) - releve.coudeEnBasAuPlus, usuelle, auPlus));
   const enHaut = chercher(
-    (hauteur) => {
-      const { os, mains } = squelette.poser(poser([prise, hauteur, epaule.z], releve.ouverture[2]));
-      const coude = os.get('avantHautG')!.position;
-      const bras = coude.clone().sub(os.get('brasHautG')!.position);
-      return releve.verrou - MathUtils.radToDeg(bras.angleTo(mains.G.poignet.clone().sub(coude)));
-    },
+    (hauteur) => releve.verrou - plier([prise, hauteur, epaule.z], releve.ouverture[2]),
     epaule.y + (longueurs[0] + longueurs[1]) * 0.8,
     epaule.y + longueurs[0] + longueurs[1] + MAIN_AU_PLUS,
   );

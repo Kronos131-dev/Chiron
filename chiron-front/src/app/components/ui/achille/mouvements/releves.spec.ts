@@ -29,6 +29,7 @@ const COTES: Cote[] = ['G', 'D'];
 const DE_L_ARTICULATION_A_L_ACROMION = 0.022;
 const ENTRE_LES_INDEX = 0.81;
 const LARGEUR_DE_LA_PAUME = 0.08;
+const JEU_DE_LA_PRISE = 0.01;
 
 const STATUES = ['achille-v4', 'atalante-v2'].map((statue) => {
   const octets = readFileSync(`public/images/achille/${statue}.bin`);
@@ -109,7 +110,9 @@ describe.each(STATUES)('$statue suit ses relevés', ({ banc }) => {
   const mainsPosees = (images: Image[], releve: Releve) => {
     for (const image of images) {
       const { G, D } = image.posee.mains;
-      expect(G.prise.x / carrure).toBeCloseTo(releve.priseEnCarrures, 1);
+      const [auMoins, auPlus] = releve.priseEnCarrures;
+      expect(G.prise.x / carrure).toBeGreaterThan(auMoins - JEU_DE_LA_PRISE);
+      expect(G.prise.x / carrure).toBeLessThan(auPlus + JEU_DE_LA_PRISE);
       expect(G.prise.x + D.prise.x).toBeCloseTo(0, 3);
       expect(G.prise.y).toBeCloseTo(D.prise.y, 3);
     }
