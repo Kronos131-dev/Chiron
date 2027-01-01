@@ -50,7 +50,12 @@ import {
 } from './membres';
 import { debout, enPlanche, entre } from './postures';
 import { selonLaPompe, selonLeDip } from './appuis-du-corps';
-import { DIPS_POITRINE, DIPS_TRICEPS, POMPE_AU_SOL } from './releves-des-bras';
+import {
+  DIPS_POITRINE,
+  DIPS_TRICEPS,
+  POMPE_AU_SOL,
+  POMPE_SUR_LES_GENOUX,
+} from './releves-des-bras';
 import { ADOSSE_A_QUINZE, selonLElevationDebout, selonLeDeveloppeAssis } from './leves';
 import {
   DEVELOPPE_ASSIS,
@@ -693,7 +698,10 @@ export const POUSSEE = differer({
       arrivee: [0.18, 1.36, 0.545],
     }),
   }),
-  pompe: () => ({ ...POMPE, pourLaStatue: selonLaPompe(POMPE_AU_SOL, DESCENDRE_ET_POUSSER) }),
+  pompe: () => ({
+    ...POMPE,
+    pourLaStatue: selonLaPompe(POMPE_AU_SOL, DESCENDRE_ET_POUSSER),
+  }),
   pompeSerree: () => pomper({ ecart: 0.17, bas: 0.25 }),
   pompeLarge: () => pomper({ ecart: 0.48 }),
   pompeInclinee: () =>
@@ -718,7 +726,10 @@ export const POUSSEE = differer({
         taille: [0.24, 0.18, 0.34],
       })),
     }),
-  pompeGenoux: () => pomper({ corps: surLesGenoux, bas: 0.24 }),
+  pompeGenoux: () => ({
+    ...pomper({ corps: surLesGenoux, bas: 0.24 }),
+    pourLaStatue: selonLaPompe(POMPE_SUR_LES_GENOUX, DESCENDRE_ET_POUSSER),
+  }),
   pompePique: () => ({ azimut: 66, cles: repeter(enPique, POUSSER) }),
   pompePoirier: () => ({
     azimut: 48,

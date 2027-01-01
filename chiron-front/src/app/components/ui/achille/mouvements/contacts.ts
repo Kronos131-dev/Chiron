@@ -68,7 +68,7 @@ export const EXIGENCES = {
   tractionNuque: { type: 'corpsALaBarre', endroit: 'nuque' },
   rowingInverse: { type: 'corpsALaBarre', endroit: 'milieuDesPectoraux' },
   pompe: POITRINE_CONTRE_LE_SOL,
-  pompeGenoux: POITRINE_AU_SOL,
+  pompeGenoux: POITRINE_CONTRE_LE_SOL,
   pompeLarge: POITRINE_AU_SOL,
   pompeSerree: POITRINE_AU_SOL,
   pompeArcher: POITRINE_AU_SOL,

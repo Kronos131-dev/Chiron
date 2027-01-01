@@ -351,7 +351,7 @@ const ramer = ({ assise, buste, dos, tire }: CoupDeRame): Pose => {
   const [, epauleY, epauleZ] = lEpaule(appui);
   const angle = (Math.atan2(VOLANT[2] - epauleZ, epauleY - VOLANT[1]) * 180) / Math.PI;
   const tendue = balancier(appui, 0.18, angle);
-  const contreLeVentre: Triplet = [0.18, ...surLeThorax(appui, [-0.05, 0.2])];
+  const contreLeVentre: Triplet = [0.18, ...surLeThorax(appui, [-0.07, 0.19])];
   const main = melangerLesAxes(tendue, contreLeVentre, tire);
   return {
     ...appui,

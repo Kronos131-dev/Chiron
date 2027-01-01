@@ -115,6 +115,8 @@ export const POMPE_AU_SOL: ReleveDeLaPompe = {
   teteRelevee: 10,
 };
 
+export const POMPE_SUR_LES_GENOUX: ReleveDeLaPompe = { ...POMPE_AU_SOL, surLesGenoux: true };
+
 const PUREGYM = 'https://www.puregym.com/exercises/';
 const BARBEND = 'https://barbend.com/';
 const CORATELLA_CURL = 'https://doi.org/10.3390/jfmk8010013';

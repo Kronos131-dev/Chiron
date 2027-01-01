@@ -385,7 +385,7 @@ export const enroulerSousLaPoulie = (part: number): Pose => ({
 
 export const enroulerLaCorde = (part: number): Pose => ({
   ...enroulerSousLaPoulie(part),
-  bras: surLeBuste([0.155, 1.69, 0.16], [0.6, -1, 0.45], POUCES_EN_HAUT),
+  bras: surLeBuste([0.155, 1.67, 0.16], [0.6, -1, 0.45], POUCES_EN_HAUT),
 });
 
 const MAINS_AU_SOL: Bras = { ...EN_APPUI_BRAS_TENDUS.bras, coude: [0.8, 0.2, -0.6] };

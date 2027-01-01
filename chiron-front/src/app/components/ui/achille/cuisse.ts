@@ -1,12 +1,15 @@
 import { MathUtils, Vector3 } from 'three';
 import { resoudre } from './mouvements/appuis';
-import type { CorpsPose, Cote, Pose, Squelette } from './pose';
+import type { Bras, CorpsPose, Cote, Pose, Squelette } from './pose';
 import { dresserLesVolumes } from './volumes';
 
 const PRES_DU_GENOU = 0.8;
 const EPAISSEUR_DU_TRICEPS = 0.034;
 const ENROULEMENT = { min: -26, max: 42 };
 const PART_DU_DOS = 0.45;
+// WHY: une main qui vise une barre trop basse entraîne l'épaule avec elle. Le buste se règle donc bras pendants,
+// comme il sera une fois le coude calé, sinon il croit toucher et s'arrête dix centimètres trop haut.
+const BRAS_PENDANTS: Bras = { bras: [0, -1, 0.1], avant: [0, -1, 0.1] };
 
 export interface Calage {
   poses: Pose[];
@@ -44,14 +47,22 @@ export function seCalerSurLesCuisses(poses: Pose[], cotes: Cote[], squelette: Sq
     penche: (pose.penche ?? 0) + angle * (1 - PART_DU_DOS),
     dos: (pose.dos ?? 0) + angle * PART_DU_DOS,
   });
+  const poserBrasPendants = (pose: Pose) =>
+    squelette.poser({
+      ...pose,
+      bras: cotes.includes('G') ? BRAS_PENDANTS : pose.bras,
+      ...(pose.brasDroit && {
+        brasDroit: cotes.includes('D') ? BRAS_PENDANTS : pose.brasDroit,
+      }),
+    });
   const manque = (angle: number) => {
-    const posee = squelette.poser(enrouler(poses[0], angle));
+    const posee = poserBrasPendants(enrouler(poses[0], angle));
     const distances = cotes.map((cote) => versLAppui(posee, cote).length());
     return distances.reduce((somme, distance) => somme + distance, 0) / cotes.length - bras;
   };
   const angle = resoudre(manque, ENROULEMENT.min, ENROULEMENT.max);
   const calees = poses.map((pose) => enrouler(pose, angle));
-  const posee = squelette.poser(calees[0]);
+  const posee = poserBrasPendants(calees[0]);
   const auBuste = posee.os.get('thorax')!.rotation.clone().invert();
   return {
     poses: calees,

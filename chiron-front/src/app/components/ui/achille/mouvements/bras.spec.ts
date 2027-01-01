@@ -265,4 +265,27 @@ describe.each(STATUES)('$statue, bras', ({ banc }) => {
       expect(duree).toBeCloseTo(3.3, 1);
     });
   });
+
+  describe('à la pompe sur les genoux', () => {
+    const images = () => banc.rejouer(MOUVEMENTS.pompeGenoux);
+    const enBas = (jouees: Image[]) => jouees.reduce((a, b) => (epaule(b).y < epaule(a).y ? b : a));
+
+    it('effleure le sol de la poitrine, sans que le bassin y entre', () => {
+      const fin = enBas(images());
+      expect(plusBasDe(fin, ['poitrine', 'haut', 'flancs'])).toBeGreaterThan(-0.5 * CENTIMETRE);
+      expect(plusBasDe(fin, ['poitrine', 'haut', 'flancs'])).toBeLessThan(CENTIMETRE);
+      expect(plusBasDe(fin, ['bassin'])).toBeGreaterThan(-0.5 * CENTIMETRE);
+    });
+
+    it('garde les genoux posés et les mains à leur place', () => {
+      const jouees = images();
+      for (const image of jouees.filter((_, rang) => rang % UNE_IMAGE_SUR === 0)) {
+        expect(Math.abs(plusBasDe(image, ['genoux', 'jambes']))).toBeLessThan(CENTIMETRE);
+      }
+      expect(etendue(jouees.map((image) => os(image, 'jambeG').z))).toBeLessThan(CENTIMETRE);
+      for (const axe of ['x', 'y', 'z'] as const) {
+        expect(etendue(jouees.map((image) => mainG(image)[axe]))).toBeLessThan(CENTIMETRE / 2);
+      }
+    });
+  });
 });

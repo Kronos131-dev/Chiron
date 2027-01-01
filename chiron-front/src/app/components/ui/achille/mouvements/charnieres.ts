@@ -42,6 +42,9 @@ export const SOULEVER: Repetition = {
   effortAller: 'concentrique',
   effortRetour: 'excentrique',
 };
+// WHY: tout en haut, les hanches avancent d'un coup sous les épaules. Relevé trop peu souvent, ce passage
+// laisserait le coude plier entre deux jalons, là où la barre doit pendre à bras tendus.
+const SOULEVER_DU_SOL: Repetition = { ...SOULEVER, paliers: 23 };
 export const EN_DESCENDANT_D_ABORD: Repetition = {
   aller: 2,
   retour: 1.3,
@@ -325,7 +328,7 @@ export const CHARNIERES = differer({
   souleveDeTerre: () => ({
     porte: 'mains',
     azimut: 60,
-    cles: repeter(soulever(CONVENTIONNEL), SOULEVER),
+    cles: repeter(soulever(CONVENTIONNEL), SOULEVER_DU_SOL),
   }),
   souleveHalteres: () => ({
     porte: 'mains',

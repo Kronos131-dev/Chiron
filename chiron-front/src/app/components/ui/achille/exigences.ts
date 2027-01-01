@@ -89,6 +89,11 @@ function passerLeMenton(
 }
 
 function hauteurDeLaPoitrine(posee: CorpsPose, contours: Contours, squelette: Squelette) {
+  if (squelette.aUnePeau) {
+    let plusBas = Infinity;
+    squelette.parcourirLaPeau(posee, 'poitrine', ({ y }) => (plusBas = Math.min(plusBas, y)));
+    return plusBas;
+  }
   const { bas, pas, z } = contours.poitrine;
   const sousLesPectoraux = contours.jalons.basDesPectoraux - HAUT_DU_VENTRE;
   const { position, rotation } = posee.os.get('thorax')!;

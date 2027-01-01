@@ -2,7 +2,7 @@ import { MathUtils, Vector3 } from 'three';
 import type { AuFilDuGeste } from './developper';
 import { regarderA } from './lever-les-bras';
 import type { Bloc } from './peau-d-appui';
-import type { Bras, Jambe, Pose, Squelette, Triplet } from './pose';
+import type { Bras, CorpsPose, Jambe, Pose, Squelette, Triplet } from './pose';
 import { coudeDe, epauleDe } from './reperes';
 import { chercher } from './sur-le-banc';
 
@@ -17,6 +17,7 @@ export interface ReleveDeLaPompe {
   omoplates: DeBasEnHaut;
   poitrineOuverte: DeBasEnHaut;
   teteRelevee: number;
+  surLesGenoux?: boolean;
 }
 
 const REPRISES = 14;
@@ -33,6 +34,10 @@ const PIEDS_JOINTS = 0.06;
 const POITRINE_EFFLEURE = 0.002;
 const BANDEAU = 0.006;
 const PENTE_AU_PLUS: [number, number] = [0, 35];
+const PENTE_SUR_LES_GENOUX: [number, number] = [-10, 50];
+const GENOU_ENFONCE = 0.003;
+const GENOUX_ECARTES = 0.03;
+const TIBIA_RELEVE: Triplet = [0, 0.4, -1];
 const COUDE_LEVE_AU_PLUS: [number, number] = [-60, 80];
 const PRESQUE_VERTICAL = Math.tan(MathUtils.degToRad(5));
 const LA_POITRINE: Bloc[] = ['poitrine', 'haut', 'flancs'];
@@ -45,11 +50,12 @@ const avancer = (pose: Pose, avance: number): Pose => ({
   ...pose,
   bassin: plusLoin(pose.bassin, avance),
   bras: { ...pose.bras, main: plusLoin(pose.bras.main!, avance) },
-  jambe: { ...pose.jambe, pied: plusLoin(pose.jambe.pied!, avance) },
+  jambe: pose.jambe.pied ? { ...pose.jambe, pied: plusLoin(pose.jambe.pied, avance) } : pose.jambe,
 });
 
 // WHY: le corps est une planche : talons, bassin et épaules restent alignés et tout pivote autour des orteils. Le
-// pied garde son angle droit avec la jambe, si bien que la planche avance à peine en descendant.
+// pied garde son angle droit avec la jambe, si bien que la planche avance à peine en descendant. Sur les genoux, la
+// planche est plus courte et c'est le genou posé qui ne bouge plus.
 export function pousserLeSol(releve: ReleveDeLaPompe, squelette: Squelette): AuFilDuGeste {
   const carrure = squelette.auRepos('epaule', 'G').x + DE_L_ARTICULATION_A_L_ACROMION;
   let large = releve.priseEnCarrures * carrure;
@@ -67,15 +73,42 @@ export function pousserLeSol(releve: ReleveDeLaPompe, squelette: Squelette): AuF
   const brasTendu = Math.sqrt(bras ** 2 + avantBras ** 2 + 2 * bras * avantBras * verrou);
   const EN_ATTENTE: Bras = { bras: [0.7, -0.7, 0], avant: [0, -1, 0], fixe: true };
 
-  const surLesOrteils = (pente: number, cheville: number): Jambe => ({
-    pied: [PIEDS_JOINTS, 0, 0],
-    talon: 90 - pente - cheville,
-    genou: [0, -1, 0.2],
-  });
+  const penteAuPlus = releve.surLesGenoux ? PENTE_SUR_LES_GENOUX : PENTE_AU_PLUS;
+  const levier = releve.surLesGenoux ? cuisse : jambeTendue;
+
+  const poserLaJambe = (pente: number, cheville: number): Jambe => {
+    if (!releve.surLesGenoux) {
+      return { pied: [PIEDS_JOINTS, 0, 0], talon: 90 - pente - cheville, genou: [0, -1, 0.2] };
+    }
+    const angle = MathUtils.degToRad(pente);
+    return {
+      cuisse: [GENOUX_ECARTES, -Math.sin(angle), -Math.cos(angle)],
+      tibia: TIBIA_RELEVE,
+      genou: [0, -1, 0.2],
+    };
+  };
+
+  // WHY: sur les genoux, la planche arrive presque à plat. Un bassin épais toucherait le sol avant la poitrine : les
+  // hanches se lèvent juste de quoi l'effleurer, et la poitrine finit la descente.
+  const bassinEnfonce = (posee: CorpsPose): number =>
+    releve.surLesGenoux ? Math.max(0, -lePlusBas(posee, ['bassin'])) : 0;
+
+  // WHY: un genou se pose sur ses chairs, pas sur son articulation. En bas, c'est le bas de la cuisse qui touche, et
+  // une cuisse épaisse lève un peu le genou.
+  const genouPose = (posee: CorpsPose) => {
+    const genou = posee.os.get('jambeG')!.position;
+    return { y: genou.y - lePlusBas(posee, ['jambes', 'genoux']) - GENOU_ENFONCE, z: 0 };
+  };
+  const lePlusBas = (posee: CorpsPose, blocs: Bloc[]): number => {
+    let plusBas = Infinity;
+    for (const bloc of blocs) {
+      squelette.parcourirLaPeau(posee, bloc, ({ y }) => (plusBas = Math.min(plusBas, y)));
+    }
+    return Number.isFinite(plusBas) ? plusBas : 0;
+  };
 
   const gainer = (pente: number, part: number, recul: number): Gaine => {
-    const angle = MathUtils.degToRad(pente);
-    const jambe = surLesOrteils(pente, recul * part);
+    let penteDeLaCuisse = pente;
     const omoplates = MathUtils.lerp(...releve.omoplates, part);
     let corps: Gaine = {
       bassin: [0, 0.4, 0.8],
@@ -83,15 +116,17 @@ export function pousserLeSol(releve: ReleveDeLaPompe, squelette: Squelette): AuF
       haussement: EPAULES_BASSES,
       omoplates,
       dos: -MathUtils.lerp(...releve.poitrineOuverte, part),
-      jambe,
+      jambe: poserLaJambe(pente, recul * part),
     };
     for (let reprise = 0; reprise < REPRISES; reprise++) {
       const posee = squelette.poser({ ...corps, bras: EN_ATTENTE });
       const hanche = posee.os.get('cuisseHautG')!.position;
-      const cheville = posee.chevilles.G;
+      penteDeLaCuisse += MathUtils.radToDeg(bassinEnfonce(posee) / levier);
+      const angle = MathUtils.degToRad(penteDeLaCuisse);
+      const pivot = releve.surLesGenoux ? genouPose(posee) : posee.chevilles.G;
       const voulue = {
-        y: cheville.y + jambeTendue * Math.sin(angle),
-        z: cheville.z + jambeTendue * Math.cos(angle),
+        y: pivot.y + levier * Math.sin(angle),
+        z: pivot.z + levier * Math.cos(angle),
       };
       const epaule = epauleDe(posee);
       const lue = Math.atan2(epaule.y - hanche.y, epaule.z - hanche.z) * EN_DEGRES;
@@ -100,6 +135,7 @@ export function pousserLeSol(releve: ReleveDeLaPompe, squelette: Squelette): AuF
         ...corps,
         bassin: [0, y + voulue.y - hanche.y, z + voulue.z - hanche.z],
         penche: corps.penche! + AMORTI * (lue - pente),
+        jambe: poserLaJambe(penteDeLaCuisse, recul * part),
       };
     }
     return corps;
@@ -107,13 +143,9 @@ export function pousserLeSol(releve: ReleveDeLaPompe, squelette: Squelette): AuF
 
   const auSol = (corps: Gaine): number => {
     const posee = squelette.poser({ ...corps, bras: EN_ATTENTE });
-    let plusBas = Infinity;
-    for (const bloc of LA_POITRINE) {
-      squelette.parcourirLaPeau(posee, bloc, ({ y }) => (plusBas = Math.min(plusBas, y)));
-    }
-    return plusBas - BANDEAU + POITRINE_EFFLEURE;
+    return lePlusBas(posee, LA_POITRINE) - BANDEAU + POITRINE_EFFLEURE;
   };
-  const enBas = chercher((pente) => auSol(gainer(pente, 0, 0)), ...PENTE_AU_PLUS, 9);
+  const enBas = chercher((pente) => auSol(gainer(pente, 0, 0)), ...penteAuPlus, 9);
 
   const appuyer = (corps: Gaine, z: number, coude: Vector3): Pose => ({
     ...corps,
@@ -166,14 +198,15 @@ export function pousserLeSol(releve: ReleveDeLaPompe, squelette: Squelette): AuF
     return ligne;
   };
   const brasTendus = (recul: number) =>
-    chercher((pente) => versLaMain(pente, recul).length() - brasTendu, enBas, PENTE_AU_PLUS[1], 11);
+    chercher((pente) => versLaMain(pente, recul).length() - brasTendu, enBas, penteAuPlus[1], 11);
   // WHY: en remontant, la planche recule sur les orteils : c'est la cheville qui ramène les épaules au-dessus des
   // mains, puisque le corps, lui, ne plie pas.
   const surplomb = (recul: number): number => {
     const { y, z } = versLaMain(brasTendus(recul), recul);
     return z / -y + PRESQUE_VERTICAL;
   };
-  const recul = surplomb(0) >= 0 ? 0 : chercher(surplomb, ...CHEVILLE_AU_PLUS, 7);
+  const recul =
+    releve.surLesGenoux || surplomb(0) >= 0 ? 0 : chercher(surplomb, ...CHEVILLE_AU_PLUS, 7);
   const enHaut = brasTendus(recul);
   const [bas, haut] = [enBas, enHaut].map((pente) => Math.sin(MathUtils.degToRad(pente)));
 

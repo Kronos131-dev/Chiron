@@ -175,7 +175,7 @@ const surLaMachineAbdos: Chemin = (part) => {
   };
 };
 const MACHINE_ABDOS: Decor[] = [
-  { type: 'banc', de: [0, 0.4, 0.26], a: [0, 0.4, -0.2] },
+  { type: 'banc', de: [0, 0.4, 0.235], a: [0, 0.4, -0.2] },
   { type: 'banc', de: [0, 0.52, -0.2], a: [0, 0.98, -0.32], dossier: true },
   { type: 'boudin', membre: 'chevilles', devant: 0.09 },
   {
@@ -300,8 +300,7 @@ const surLeDemiBallon: Chemin = (part) => {
     tete: melanger(-4, 10, part),
     jambe: { pied: [0.3, 0, 0.56], ouverture: 20, genou: [0.5, 1, 0.3] },
   };
-  const angle = melanger(-52, -44, part);
-  const sens: Triplet = [-0.1, Math.cos(enRadians(angle)) * 0.62, 1];
+  const sens: Triplet = [-0.28, melanger(0.68, 0.5, part), 1];
   return {
     ...appui,
     bras: { ...plierLeCoude(appui, { bras: sens, flexion: 14 }), prise: PAUMES_FACE_A_FACE },
