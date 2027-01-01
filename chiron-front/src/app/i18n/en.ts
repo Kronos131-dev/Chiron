@@ -2069,6 +2069,11 @@ export const en: Record<string, string> = {
   'nouveautes.profilCoureur.aide': 'In your athlete profile, pick Running: your run is ready.',
   'nouveautes.rangement.titre': 'Find your exercise faster',
   'nouveautes.rangement.aide': 'Yours come first, then every muscle is sorted by movement.',
+  'nouveautes.gestesVerifies.titre': 'The exact movement, checked',
+  'nouveautes.gestesVerifies.aide':
+    'Presses, pulls, shoulders, arms: open an exercise and follow your statue.',
+  'nouveautes.nuqueEtMenton.titre': 'Back anchored, chin to the bar',
+  'nouveautes.nuqueEtMenton.aide': 'Watch the bench press and the pull-ups of your statue.',
   'nouveautes.machinesHorsDos.titre': 'Twelve more machines',
   'nouveautes.machinesHorsDos.aide':
     'Standing hip thrust, V-squat, vertical leg press: add them to your session.',

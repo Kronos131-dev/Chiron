@@ -31,6 +31,13 @@ export interface NouveautesManquees extends Nouveautes {
 
 export const NOUVEAUTES: Nouveautes[] = [
   {
+    version: '2.12.1',
+    points: [
+      { cle: 'gestesVerifies', icone: phosphorBarbell },
+      { cle: 'nuqueEtMenton', icone: phosphorPersonArmsSpread },
+    ],
+  },
+  {
     version: '2.12.0',
     points: [
       { cle: 'machinesHorsDos', icone: phosphorBarbell },

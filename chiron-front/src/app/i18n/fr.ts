@@ -2087,6 +2087,11 @@ export const fr: Record<string, string> = {
     'Dans ton profil sportif, choisis Course à pied : ta sortie est prête.',
   'nouveautes.rangement.titre': 'Retrouve vite ton exercice',
   'nouveautes.rangement.aide': "Tes exercices d'abord, puis chaque muscle rangé par mouvement.",
+  'nouveautes.gestesVerifies.titre': 'Le geste exact, vérifié',
+  'nouveautes.gestesVerifies.aide':
+    'Développés, tirages, épaules, bras : ouvre un exercice et suis ta statue.',
+  'nouveautes.nuqueEtMenton.titre': 'Dos ancré, menton à la barre',
+  'nouveautes.nuqueEtMenton.aide': 'Regarde le développé couché et les tractions de ta statue.',
   'nouveautes.machinesHorsDos.titre': 'Douze machines en plus',
   'nouveautes.machinesHorsDos.aide':
     'Hip thrust debout, V-squat, presse verticale : ajoute-les à ta séance.',
