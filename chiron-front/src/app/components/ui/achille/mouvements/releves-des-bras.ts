@@ -47,7 +47,7 @@ export const CURL_A_LA_POULIE: ReleveDuCoude = { ...A_LARGEUR_D_EPAULES, main: '
 export const CURL_A_LA_CORDE: ReleveDuCoude = {
   ...A_LARGEUR_D_EPAULES,
   main: 'marteau',
-  mains: { type: 'carrures', largeur: [1, 1] },
+  mains: { type: 'carrures', largeur: [0.82, 0.82] },
 };
 
 export const CURL_AU_PUPITRE: ReleveDuCoude = {
