@@ -628,12 +628,12 @@ export const JAMBES = differer({
   presseACuisses: () => ({
     azimut: 72,
     decor: SIEGE_DE_LA_PRESSE,
-    cles: entre(presse(0.823), presse(0.505), LENT_A_LA_DESCENTE),
+    cles: entre(presse(0.826), presse(0.44), LENT_A_LA_DESCENTE),
   }),
   presseSerree: () => ({
     azimut: 50,
     decor: SIEGE_DE_LA_PRESSE,
-    cles: entre(presse(0.823, PIEDS_SERRES), presse(0.505, PIEDS_SERRES), LENT_A_LA_DESCENTE),
+    cles: entre(presse(0.832, PIEDS_SERRES), presse(0.44, PIEDS_SERRES), LENT_A_LA_DESCENTE),
   }),
   presseHorizontale: () => ({
     azimut: 72,
@@ -642,7 +642,7 @@ export const JAMBES = differer({
       { type: 'banc', de: [0, 0.42, -0.18], a: [0, 1.14, -0.5], largeur: 0.4 },
       { type: 'plateau', incline: 0 },
     ],
-    cles: entre(presseAssise(0.87), presseAssise(0.46), LENT_A_LA_DESCENTE),
+    cles: entre(presseAssise(0.793), presseAssise(0.46), LENT_A_LA_DESCENTE),
   }),
   extensionJambes: () => ({
     azimut: 62,

@@ -8,7 +8,8 @@ export type Bloc =
   | 'avantBras'
   | 'poitrine'
   | 'flancs'
-  | 'jambes';
+  | 'jambes'
+  | 'genoux';
 
 export interface PeauDAppui {
   blocs: Bloc[];
@@ -54,6 +55,8 @@ const BLOC_DE_L_OS: Record<string, Bloc> = {
   brasBas: 'bras',
   avantHaut: 'avantBras',
   avantBas: 'avantBras',
+  cuisseBas: 'genoux',
+  genou: 'genoux',
   jambe: 'jambes',
   pied: 'jambes',
 };

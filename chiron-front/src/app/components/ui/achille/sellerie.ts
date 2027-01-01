@@ -19,6 +19,7 @@ const MENTON_RENTRE = 0.07;
 const PRESQUE_ASSIS = 0.6;
 const REGARD_DEVANT = 0.4;
 const TETE_LIBRE = 0.2;
+const DOSSIER_QUI_PORTE_LA_TETE = Math.PI / 4;
 export const TASSEMENT: Record<Bloc, number> = {
   bassin: 0.012,
   reins: 0.01,
@@ -30,6 +31,7 @@ export const TASSEMENT: Record<Bloc, number> = {
   poitrine: 0.003,
   flancs: 0.003,
   jambes: 0.002,
+  genoux: 0.002,
 };
 
 export type Banc = Extract<Decor, { type: 'banc' }>;
@@ -231,7 +233,11 @@ function appuyerLaNuque(
   return essayer((recule + avance) / 2);
 }
 
+// WHY: au-delà de 45° de pente, le dossier monte derrière la tête sans la porter : l'athlète regarde devant lui.
+const porteLaTete = ({ axe }: Plan) => Math.abs(axe.y) < Math.sin(DOSSIER_QUI_PORTE_LA_TETE);
+
 const estAdosse = (squelette: Squelette, posee: CorpsPose, plan: Plan): boolean => {
+  if (!porteLaTete(plan)) return false;
   const dos = toucher(squelette, posee, plan, 'haut');
   const tete = toucher(squelette, posee, plan, 'tete');
   return !!dos && !!tete && Math.abs(dos.ecart) < APPUI_CERTAIN && tete.ecart < TETE_LIBRE;
@@ -284,19 +290,23 @@ const glisserLeBassin: Deplacer = (pose, haut, devant) => {
   return { ...pose, bassin: [x, y + haut, z + devant] };
 };
 
-// WHY: à la presse, c'est la plateforme qui se règle à la taille de l'athlète, pas l'inverse. Reculer le bassin
-// contre le dossier sans elle éloignerait les pieds de plusieurs centimètres.
-const glisserAvecLaPlateforme: Deplacer = (pose, haut, devant) => {
+const avancerLesPieds = (pose: Pose, haut: number, devant: number): Pose => {
   const suivre = (jambe: Jambe): Jambe =>
     jambe.pied && !jambe.avecLeBassin
       ? { ...jambe, pied: [jambe.pied[0], jambe.pied[1] + haut, jambe.pied[2] + devant] }
       : jambe;
   return {
-    ...glisserLeBassin(pose, haut, devant),
+    ...pose,
     jambe: suivre(pose.jambe),
     ...(pose.jambeDroite && { jambeDroite: suivre(pose.jambeDroite) }),
   };
 };
+
+const hancheDe = (pose: Pose, squelette: Squelette) =>
+  squelette.poser(pose).os.get('cuisseHautG')!.position.clone();
+
+const glisserAvecLaPlateforme: Deplacer = (pose, haut, devant) =>
+  avancerLesPieds(glisserLeBassin(pose, haut, devant), haut, devant);
 
 const tenueDuTronc = ({
   bassin,
@@ -310,20 +320,30 @@ const tenueDuTronc = ({
   flanc,
 }: Pose) => JSON.stringify([bassin, penche, dos, poitrine, tete, roulis, lacet, torsion, flanc]);
 
+// WHY: à la presse, c'est la plateforme qui se règle à la taille de l'athlète, pas l'inverse. Un centimètre de
+// hanche perdu dans le dossier laisserait dix degrés de trop au genou, jambes tendues : les pieds suivent donc
+// la hanche une fois assise, pas le bassin écrit.
+function reglerLaPlateforme(
+  poses: Pose[],
+  plans: Plan[],
+  squelette: Squelette,
+  appuis: Map<string, Pose>,
+): Pose[] {
+  const [premiere] = poses;
+  const assise = poserLeCorps(premiere, plans, squelette, glisserAvecLaPlateforme);
+  const { y: haut, z: devant } = hancheDe(assise, squelette).sub(hancheDe(premiere, squelette));
+  appuis.set(tenueDuTronc(premiere), assise);
+  return poses.map((pose) => avancerLesPieds(pose, haut, devant));
+}
+
 // WHY: un tronc écrit immobile doit le rester. Recalé image par image, il glisserait d'un demi-centimètre sur
 // l'assise à chaque fois que les cuisses bougent : son appui se cherche une fois et vaut pour tout le geste.
 export function poserSurLaSellerie(poses: Pose[], geste: Geste, squelette: Squelette): Pose[] {
   const plans = sellerieDe(geste);
   if (!plans.length || !squelette.aUnePeau) return poses;
   const auPlateau = geste.decor?.some(({ type }) => type === 'plateau');
-  const deplacer = auPlateau ? glisserAvecLaPlateforme : glisserLeBassin;
-  const [premiere] = poses;
-  const assise = poserLeCorps(premiere, plans, squelette, deplacer);
-  const [recul, avancee] = [1, 2].map((axe) => assise.bassin[axe] - premiere.bassin[axe]);
-  const reglees = auPlateau
-    ? poses.map((pose) => ({ ...deplacer(pose, recul, avancee), bassin: pose.bassin }))
-    : poses;
   const appuis = new Map<string, Pose>();
+  const reglees = auPlateau ? reglerLaPlateforme(poses, plans, squelette, appuis) : poses;
   return reglees.map((pose, rang) => {
     const tenue = tenueDuTronc(pose);
     const posee = appuis.get(tenue) ?? poserLeCorps(pose, plans, squelette, glisserLeBassin);
