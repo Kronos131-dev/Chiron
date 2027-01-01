@@ -1,0 +1,215 @@
+@if (estLAccueil()) {
+  @if (faits().length) {
+    <h2 #entete tabindex="-1" class="sous-titre mt-5 outline-none">
+      {{ 'catalogue.tesExercices' | t }}
+    </h2>
+    <ng-container [ngTemplateOutlet]="apercuDesFaits" />
+  }
+  <h2 #entete tabindex="-1" class="sous-titre mt-7 outline-none">
+    {{ 'catalogue.parMuscle' | t }}
+  </h2>
+  <ul class="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:gap-3">
+    @for (muscle of muscles(); track muscle) {
+      <li>
+        <button
+          type="button"
+          class="group relative block aspect-[5/4] w-full overflow-hidden rounded-3xl bg-surface text-left transition-[scale] duration-150 ease-sortie active:scale-[0.97]"
+          (click)="aller.emit({ muscle })"
+        >
+          <img
+            [src]="imageDuMuscle(muscle)"
+            alt=""
+            decoding="async"
+            class="size-full object-cover transition-[scale] duration-500 ease-sortie group-hover:scale-105"
+          />
+          <span
+            class="absolute inset-x-0 bottom-0 bg-linear-to-t from-fond via-fond/70 to-transparent px-4 pt-10 pb-3 text-[1.0625rem] leading-tight font-bold"
+            >{{ 'muscle.' + muscle | t }}</span
+          >
+        </button>
+      </li>
+    }
+  </ul>
+  @if (aPart().length) {
+    <h2 class="sous-titre mt-7">{{ 'catalogue.aPart' | t }}</h2>
+    <ng-container [ngTemplateOutlet]="mouvementsAPart" />
+  }
+} @else {
+  <div class="-ml-2 flex items-center gap-1 pt-1">
+    <button
+      appBouton
+      type="button"
+      ton="discret"
+      taille="icone"
+      [attr.aria-label]="'common.back' | t"
+      (click)="aller.emit(parente())"
+    >
+      <ng-icon name="phosphorArrowLeft" size="1.5rem" aria-hidden="true" />
+    </button>
+    <h2 #entete tabindex="-1" class="titre min-w-0 flex-1 text-2xl text-balance outline-none">
+      {{ titre() }}
+    </h2>
+  </div>
+
+  @if (place().famille) {
+    @if (rayons().length > 1) {
+      <div
+        role="group"
+        class="-mx-5 mt-3 flex [scrollbar-width:none] gap-2 overflow-x-auto px-5 pb-1 lg:mx-0 lg:flex-wrap lg:px-0"
+        [attr.aria-label]="'catalogue.materiel' | t"
+      >
+        <button
+          type="button"
+          class="min-h-11 shrink-0 rounded-full px-4 font-semibold transition-colors"
+          [class]="materiel() ? 'bg-surface-haute hover:bg-white/12' : 'bg-encre text-fond'"
+          [attr.aria-pressed]="!materiel()"
+          (click)="materiel.set(null)"
+        >
+          {{ 'catalogue.toutLeMateriel' | t }}
+        </button>
+        @for (rayon of rayons(); track rayon.materiel) {
+          <button
+            type="button"
+            class="min-h-11 shrink-0 rounded-full px-4 font-semibold transition-colors"
+            [class]="
+              materiel() === rayon.materiel
+                ? 'bg-encre text-fond'
+                : 'bg-surface-haute hover:bg-white/12'
+            "
+            [attr.aria-pressed]="materiel() === rayon.materiel"
+            (click)="materiel.set(rayon.materiel)"
+          >
+            {{ 'equip.' + rayon.materiel | t }}
+          </button>
+        }
+      </div>
+    }
+    @for (rayon of rayonsAffiches(); track rayon.materiel) {
+      @if (rayons().length > 1) {
+        <h3 class="sous-titre mt-6">{{ 'equip.' + rayon.materiel | t }}</h3>
+      }
+      <app-lignes-exercices
+        class="mt-1"
+        [lignes]="rayon.lignes"
+        [selection]="selection()"
+        [choisis]="choisis()"
+        (choisir)="choisir.emit($event)"
+      />
+    }
+  } @else if (place().apart) {
+    <app-lignes-exercices
+      class="mt-2"
+      [lignes]="lignesAPart()"
+      [selection]="selection()"
+      [choisis]="choisis()"
+      (choisir)="choisir.emit($event)"
+    />
+  } @else if (place().pratiques) {
+    <app-lignes-exercices
+      class="mt-2"
+      [lignes]="faits()"
+      [selection]="selection()"
+      [choisis]="choisis()"
+      (choisir)="choisir.emit($event)"
+    />
+  } @else {
+    @if (faits().length) {
+      <h3 class="sous-titre mt-4">{{ 'catalogue.dejaFaits' | t }}</h3>
+      <ng-container [ngTemplateOutlet]="apercuDesFaits" />
+    }
+    @if (mouvements().courants.length) {
+      <h3 class="sous-titre mt-6">{{ 'catalogue.parMouvement' | t }}</h3>
+      <ng-container
+        [ngTemplateOutlet]="listeDeMouvements"
+        [ngTemplateOutletContext]="{ $implicit: mouvements().courants }"
+      />
+    }
+    @if (mouvements().rares.length) {
+      <h3 class="sous-titre mt-6">{{ 'catalogue.plusRares' | t }}</h3>
+      <ng-container
+        [ngTemplateOutlet]="listeDeMouvements"
+        [ngTemplateOutletContext]="{ $implicit: mouvements().rares }"
+      />
+    }
+    @if (nonRanges().length) {
+      <h3 class="sous-titre mt-6">{{ 'catalogue.autres' | t }}</h3>
+      <app-lignes-exercices
+        class="mt-1"
+        [lignes]="nonRanges()"
+        [selection]="selection()"
+        [choisis]="choisis()"
+        (choisir)="choisir.emit($event)"
+      />
+    }
+    @if (aPart().length) {
+      <h3 class="sous-titre mt-6">{{ 'catalogue.aPart' | t }}</h3>
+      <ng-container [ngTemplateOutlet]="mouvementsAPart" />
+    }
+  }
+}
+
+<ng-template #apercuDesFaits>
+  <app-lignes-exercices
+    class="mt-1"
+    [lignes]="faitsEnApercu()"
+    [selection]="selection()"
+    [choisis]="choisis()"
+    (choisir)="choisir.emit($event)"
+  />
+  @if (faits().length > faitsEnApercu().length) {
+    <button
+      type="button"
+      class="min-h-11 font-semibold text-action hover:brightness-110"
+      (click)="aller.emit({ muscle: place().muscle, pratiques: true })"
+    >
+      {{ 'catalogue.voirTesExercices' | t: { nombre: faits().length } }}
+    </button>
+  }
+</ng-template>
+
+<ng-template #listeDeMouvements let-mouvements>
+  <ul class="mt-1 grid items-start gap-x-10 lg:grid-cols-2">
+    @for (mouvement of mouvements; track mouvement.famille) {
+      <li class="border-b border-trait last:border-0">
+        <button
+          type="button"
+          class="group flex w-full items-center gap-4 py-2.5 text-left transition-[scale] active:scale-[0.985]"
+          (click)="ouvrirLeMouvement(mouvement.famille)"
+        >
+          <app-vignette-exercice class="size-18 shrink-0" decor [exercice]="mouvement.modele" />
+          <span class="min-w-0 flex-1">
+            <span class="block leading-snug font-semibold group-hover:text-action">{{
+              'famille.' + mouvement.famille | t
+            }}</span>
+            <span class="mt-0.5 block text-[0.9375rem] text-encre-douce">{{
+              contenu(mouvement)
+            }}</span>
+          </span>
+          <ng-icon
+            name="phosphorCaretRight"
+            size="1.25rem"
+            class="shrink-0 text-encre-douce"
+            aria-hidden="true"
+          />
+        </button>
+      </li>
+    }
+  </ul>
+</ng-template>
+
+<ng-template #mouvementsAPart>
+  <ul class="mt-3 flex flex-wrap gap-2">
+    @for (groupe of aPart(); track groupe.mouvement) {
+      <li>
+        <button
+          type="button"
+          class="min-h-11 rounded-full bg-surface-haute px-4 font-semibold hover:bg-white/12"
+          (click)="aller.emit({ muscle: place().muscle, apart: groupe.mouvement })"
+        >
+          {{ 'apart.' + groupe.mouvement | t }}
+          <span class="chiffres text-encre-douce">{{ groupe.nombre }}</span>
+        </button>
+      </li>
+    }
+  </ul>
+</ng-template>

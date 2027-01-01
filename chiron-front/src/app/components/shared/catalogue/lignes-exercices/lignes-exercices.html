@@ -1,0 +1,120 @@
+<ul class="grid items-start gap-x-10 lg:grid-cols-2">
+  @for (ligne of affichees(); track ligne.exercice.id) {
+    @let exercice = ligne.exercice;
+    <li class="border-b border-trait last:border-0">
+      @if (selection()) {
+        <div class="flex items-center gap-4 py-2.5">
+          @if (estDemontrable(exercice)) {
+            <button
+              type="button"
+              class="relative shrink-0 rounded-2xl transition-[scale] active:scale-95"
+              [attr.aria-label]="
+                'achille.voirDe' | t: { nom: exercice.nomFr | localize: exercice.nomEn }
+              "
+              (click)="examiner(exercice)"
+            >
+              <app-vignette-exercice class="size-18" [exercice]="exercice" />
+              <span
+                class="absolute right-1 bottom-1 grid size-6 place-items-center rounded-full bg-fond/70"
+                aria-hidden="true"
+              >
+                <ng-icon name="phosphorPlayFill" size="0.75rem" />
+              </span>
+            </button>
+          } @else {
+            <app-vignette-exercice class="size-18 shrink-0" [exercice]="exercice" />
+          }
+          <button
+            type="button"
+            class="group flex min-h-18 min-w-0 flex-1 items-center gap-4 text-left transition-[scale] active:scale-[0.985]"
+            [attr.aria-pressed]="estChoisi(exercice)"
+            (click)="choisir.emit(exercice)"
+          >
+            <ng-container
+              [ngTemplateOutlet]="texte"
+              [ngTemplateOutletContext]="{ $implicit: ligne }"
+            />
+            <span
+              class="grid size-10 shrink-0 place-items-center rounded-full transition-colors"
+              [class]="estChoisi(exercice) ? 'bg-encre text-fond' : 'bg-white/8 text-encre'"
+            >
+              <ng-icon
+                [name]="estChoisi(exercice) ? 'phosphorCheck' : 'phosphorPlus'"
+                size="1.25rem"
+                aria-hidden="true"
+              />
+            </span>
+          </button>
+        </div>
+      } @else {
+        <a
+          class="group flex items-center gap-4 py-2.5 transition-[scale] active:scale-[0.985]"
+          [routerLink]="['/exercice', exercice.id]"
+        >
+          <app-vignette-exercice class="size-18 shrink-0" [exercice]="exercice" />
+          <ng-container
+            [ngTemplateOutlet]="texte"
+            [ngTemplateOutletContext]="{ $implicit: ligne }"
+          />
+        </a>
+      }
+      @if (ligne.options.length) {
+        <ul
+          class="flex flex-wrap gap-2 pb-3 pl-22"
+          [attr.aria-label]="
+            'catalogue.optionsDe' | t: { nom: exercice.nomFr | localize: exercice.nomEn }
+          "
+        >
+          @for (option of ligne.options; track option.id) {
+            <li>
+              @if (selection()) {
+                <button
+                  type="button"
+                  class="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[0.9375rem] font-semibold transition-colors"
+                  [class]="
+                    estChoisi(option) ? 'bg-encre text-fond' : 'bg-surface-haute hover:bg-white/12'
+                  "
+                  [attr.aria-pressed]="estChoisi(option)"
+                  (click)="choisir.emit(option)"
+                >
+                  @if (estChoisi(option)) {
+                    <ng-icon name="phosphorCheck" size="1rem" aria-hidden="true" />
+                  }
+                  {{ option.optionFr | localize: option.optionEn }}
+                </button>
+              } @else {
+                <a
+                  class="inline-flex min-h-11 items-center rounded-full bg-surface-haute px-4 text-[0.9375rem] font-semibold hover:bg-white/12"
+                  [routerLink]="['/exercice', option.id]"
+                  >{{ option.optionFr | localize: option.optionEn }}</a
+                >
+              }
+            </li>
+          }
+        </ul>
+      }
+    </li>
+  }
+</ul>
+@if (affichees().length < lignes().length) {
+  <div #fin class="h-px"></div>
+}
+
+<ng-template #texte let-ligne>
+  @let exercice = ligne.exercice;
+  <span class="min-w-0 flex-1">
+    <span class="block leading-snug font-semibold group-hover:text-action">{{
+      exercice.nomFr | localize: exercice.nomEn
+    }}</span>
+    <span class="mt-0.5 block text-[0.9375rem] text-encre-douce">
+      @if (ligne.autreNom) {
+        {{ 'catalogue.aussiAppele' | t: { nom: ligne.autreNom } }}
+      } @else if (pratiques.fois().get(exercice.id); as fois) {
+        {{ 'catalogue.fois' | t: { nombre: fois } }}
+      } @else {
+        {{ 'muscle.' + exercice.musclePrincipal | t }},
+        {{ 'equip.min.' + exercice.typeEquipement | t }}
+      }
+    </span>
+  </span>
+</ng-template>

@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { GROUPES } from '../shared/catalogue';
 import { AuthService } from './auth.service';
 import { ChironApi, Sexe } from './chiron-api';
 import { OrdreMuscles } from './ordre-muscles.service';
@@ -24,11 +23,11 @@ describe('OrdreMuscles', () => {
   });
 
   it('met le bas du corps en tête pour une femme', () => {
-    expect(ordre.groupes()).toEqual(GROUPES);
+    expect(ordre.groupes()[0]).toBe('PECTORAUX');
 
     ordre.charger();
 
-    expect(ordre.groupes()[0]).toBe('FESSIERS');
+    expect(ordre.groupes()[0]).toBe('QUADRICEPS');
   });
 
   it("garde l'ordre connu quand le profil ne répond plus", () => {
@@ -36,7 +35,7 @@ describe('OrdreMuscles', () => {
     getSexe.mockReturnValue(throwError(() => new Error('503')));
     ordre.charger();
 
-    expect(ordre.groupes()[0]).toBe('FESSIERS');
+    expect(ordre.groupes()[0]).toBe('QUADRICEPS');
   });
 
   it("ne montre jamais à un athlète l'ordre du précédent", () => {
@@ -48,6 +47,6 @@ describe('OrdreMuscles', () => {
     ordre.charger();
     enRetard.next('FEMME');
 
-    expect(ordre.groupes()).toEqual(GROUPES);
+    expect(ordre.groupes()[0]).toBe('PECTORAUX');
   });
 });

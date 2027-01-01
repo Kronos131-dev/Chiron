@@ -1,5 +1,5 @@
 import { ExerciceCatalogue, Sexe } from '../service/chiron-api';
-import { Fiche, rechercher } from '../util/recherche';
+import { Fiche, Trouvaille, rechercher } from '../util/recherche';
 import { estUnMuscle } from './statue';
 
 export const GROUPES = [
@@ -22,12 +22,12 @@ export const GROUPES = [
 ] as const;
 
 const BAS_DU_CORPS: readonly string[] = [
-  'FESSIERS',
   'QUADRICEPS',
   'ISCHIO_JAMBIERS',
+  'FESSIERS',
+  'MOLLETS',
   'ADDUCTEURS',
   'ABDUCTEURS',
-  'MOLLETS',
 ];
 
 export const MATERIELS = [
@@ -87,8 +87,9 @@ export const AUCUN_FILTRE: Filtres = {
 const VARIANTES_MAX = 8;
 
 export function groupesPour(sexe: Sexe | null): readonly string[] {
-  if (sexe !== 'FEMME') return GROUPES;
-  return [...BAS_DU_CORPS, ...GROUPES.filter((groupe) => !BAS_DU_CORPS.includes(groupe))];
+  const haut = GROUPES.filter((groupe) => groupe !== 'CARDIO' && !BAS_DU_CORPS.includes(groupe));
+  const corps = sexe === 'FEMME' ? [...BAS_DU_CORPS, ...haut] : [...haut, ...BAS_DU_CORPS];
+  return [...corps, 'CARDIO'];
 }
 
 export function nombreDeFiltres({ muscles, materiels, mouvements, niveaux }: Filtres): number {
@@ -113,7 +114,10 @@ export function basculer(choisis: string[], valeur: string): string[] {
     : [...choisis, valeur];
 }
 
-export function filtrer(fiches: Fiche<ExerciceCatalogue>[], filtres: Filtres): ExerciceCatalogue[] {
+export function filtrer(
+  fiches: Fiche<ExerciceCatalogue>[],
+  filtres: Filtres,
+): Trouvaille<ExerciceCatalogue>[] {
   const { texte, muscles, materiels, mouvements, niveaux } = filtres;
   return rechercher(
     fiches.filter(
@@ -127,23 +131,31 @@ export function filtrer(fiches: Fiche<ExerciceCatalogue>[], filtres: Filtres): E
   );
 }
 
+function seRessemblent(un: ExerciceCatalogue, autre: ExerciceCatalogue): boolean {
+  if (un.famille || autre.famille) return un.famille === autre.famille;
+  return un.musclePrincipal === autre.musclePrincipal && un.mouvement === autre.mouvement;
+}
+
+function ficheDeLOption({ id, varianteDe }: ExerciceCatalogue): number {
+  return varianteDe ?? id;
+}
+
 export function variantes(
   exercice: ExerciceCatalogue,
   exercices: ExerciceCatalogue[],
 ): ExerciceCatalogue[] {
   const proches = exercices.filter(
-    (autre) =>
-      autre.id !== exercice.id &&
-      autre.musclePrincipal === exercice.musclePrincipal &&
-      autre.mouvement === exercice.mouvement,
+    (autre) => autre.id !== exercice.id && seRessemblent(autre, exercice),
   );
+  const fiche = ficheDeLOption(exercice);
+  const autresOptions = proches.filter((autre) => ficheDeLOption(autre) === fiche);
   const dejaVus = new Set([exercice.typeEquipement]);
   const autreMateriel = proches.filter(({ typeEquipement }) => {
     if (dejaVus.has(typeEquipement)) return false;
     dejaVus.add(typeEquipement);
     return true;
   });
-  return [...new Set([...autreMateriel, ...proches])].slice(0, VARIANTES_MAX);
+  return [...new Set([...autresOptions, ...autreMateriel, ...proches])].slice(0, VARIANTES_MAX);
 }
 
 export function imageDuMuscle(muscle: string | null): string {

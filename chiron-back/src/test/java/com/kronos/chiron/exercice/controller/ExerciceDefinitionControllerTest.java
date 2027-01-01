@@ -5,6 +5,7 @@ import com.kronos.chiron.core.exceptions.ErrorFactory;
 import tools.jackson.databind.json.JsonMapper;
 import com.kronos.chiron.exercice.dto.ExerciceCatalogueDto;
 import com.kronos.chiron.exercice.dto.ExerciceDefinitionDto;
+import com.kronos.chiron.exercice.model.Famille;
 import com.kronos.chiron.exercice.model.MouvementType;
 import com.kronos.chiron.exercice.model.MuscleGroup;
 import com.kronos.chiron.exercice.model.NiveauDifficulte;
@@ -69,13 +70,17 @@ class ExerciceDefinitionControllerTest {
     void catalogue_retourneLesFichesLegeresEtAutoriseLeCache() throws Exception {
         when(service.catalogue()).thenReturn(List.of(new ExerciceCatalogueDto(1L, "Squat à la barre", "Barbell Squat",
                 List.of("Back squat"), MuscleGroup.QUADRICEPS, List.of(), TypeEquipement.BARRE, MouvementType.SQUAT,
-                NiveauDifficulte.INTERMEDIAIRE, false, 1, true, null, null)));
+                NiveauDifficulte.INTERMEDIAIRE, false, 1, true, null, null, Famille.SQUAT, 12L, "Pieds serrés",
+                "Narrow stance")));
 
         mockMvc.perform(get("/api/exercices/catalogue"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "max-age=600, private"))
                 .andExpect(jsonPath("$[0].alias[0]").value("Back squat"))
-                .andExpect(jsonPath("$[0].mouvement").value("SQUAT"));
+                .andExpect(jsonPath("$[0].mouvement").value("SQUAT"))
+                .andExpect(jsonPath("$[0].famille").value("SQUAT"))
+                .andExpect(jsonPath("$[0].varianteDe").value(12))
+                .andExpect(jsonPath("$[0].optionFr").value("Pieds serrés"));
     }
 
     // ── GET /api/exercices/fiches ─────────────────────────────────────────────

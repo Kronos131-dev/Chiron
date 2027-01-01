@@ -287,6 +287,15 @@ export interface ExerciceCatalogue {
   photo: boolean;
   cardioType: string | null;
   wodType: string | null;
+  famille?: string | null;
+  varianteDe?: number | null;
+  optionFr?: string | null;
+  optionEn?: string | null;
+}
+
+export interface ExercicePratique {
+  definitionId: number;
+  fois: number;
 }
 
 /** Résumé d'une conversation pour le menu d'historique. */
@@ -446,6 +455,13 @@ export class ChironApi {
 
   situerLaSeance(seanceId: number, salleId: number | null): Observable<void> {
     return this.http.put<void>(`${this.salles}/seances/${seanceId}`, { salleId });
+  }
+
+  getPratiques(): Observable<ExercicePratique[]> {
+    return this.http.get<ExercicePratique[]>(
+      `${this.apiUrl}/journal/pratiques`,
+      deMemoireDabord({ sansTrainer: true }),
+    );
   }
 
   private adresseDuPassage(definitionId: number): string {
@@ -1410,12 +1426,15 @@ export type TypeEquipement =
   | 'ANNEAUX'
   | 'AUTRE';
 
+export type Pratique = 'MUSCULATION' | 'COURSE';
+
 export interface UserProfileSetup {
   isOnboarded: boolean;
   dateNaissance: string | null; // ISO YYYY-MM-DD
   sexe: Sexe | null;
   tailleCm: number | null;
   poidsCorps: number | null;
+  pratique: Pratique | null;
   niveauExperience: NiveauExperience | null;
   objectifPrincipal: ObjectifPrincipal | null;
   frequenceVisee: number | null;

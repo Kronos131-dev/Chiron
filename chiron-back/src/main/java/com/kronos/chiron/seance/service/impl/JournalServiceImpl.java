@@ -2,6 +2,7 @@ package com.kronos.chiron.seance.service.impl;
 
 import com.kronos.chiron.seance.dto.DureeSeanceDto;
 import com.kronos.chiron.seance.dto.ExerciceDto;
+import com.kronos.chiron.seance.dto.ExercicePratiqueDto;
 import com.kronos.chiron.seance.dto.JournalDuMoisDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
@@ -36,6 +37,7 @@ import static com.kronos.chiron.core.exceptions.ErrorFactory.notFound;
 public class JournalServiceImpl implements JournalService {
 
     private static final int SEMAINES_DE_RECUL = 6;
+    private static final int MOIS_DE_PRATIQUE = 3;
 
     private final SeanceRepository seanceRepository;
     private final ExerciceRepository exerciceRepository;
@@ -79,6 +81,16 @@ public class JournalServiceImpl implements JournalService {
         Map<Long, DureeSeanceDto> durees = dureeCompteeService.parSeance(username, seances);
         return seances.stream()
                 .map(seance -> seanceMapper.toDto(seance).avecDuree(durees.get(seance.getId()))).toList();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<ExercicePratiqueDto> getPratiques(String username) {
+        LocalDateTime derniereSeance = seanceRepository.findBornes(username).getDerniere();
+        if (derniereSeance == null) return List.of();
+        return exerciceRepository.findPratiques(username, derniereSeance.minusMonths(MOIS_DE_PRATIQUE)).stream()
+                .map(pratique -> new ExercicePratiqueDto(pratique.getDefinitionId(), pratique.getFois()))
+                .toList();
     }
 
     @Transactional(readOnly = true)

@@ -5,8 +5,10 @@ import {
   phosphorCamera,
   phosphorChatCircleText,
   phosphorDeviceMobile,
-  phosphorMagnifyingGlass,
+  phosphorHandGrabbing,
+  phosphorListMagnifyingGlass,
   phosphorPersonArmsSpread,
+  phosphorPersonSimpleRun,
   phosphorPlay,
   phosphorTag,
   phosphorUserSwitch,
@@ -29,15 +31,22 @@ export interface NouveautesManquees extends Nouveautes {
 
 export const NOUVEAUTES: Nouveautes[] = [
   {
+    version: '2.11.0',
+    points: [{ cle: 'profilCoureur', icone: phosphorPersonSimpleRun }],
+  },
+  {
+    version: '2.10.0',
+    points: [
+      { cle: 'rangement', icone: phosphorListMagnifyingGlass },
+      { cle: 'optionsExercice', icone: phosphorHandGrabbing },
+    ],
+  },
+  {
     version: '2.9.0',
     points: [
       { cle: 'machinesDeDos', icone: phosphorBarbell },
       { cle: 'nomDeLaMachine', icone: phosphorTag },
     ],
-  },
-  {
-    version: '2.8.0',
-    points: [{ cle: 'basDuCorps', icone: phosphorMagnifyingGlass }],
   },
   {
     version: '2.7.0',

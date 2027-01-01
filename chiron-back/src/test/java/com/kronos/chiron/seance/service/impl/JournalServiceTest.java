@@ -7,11 +7,13 @@ import java.time.ZoneId;
 import java.time.Clock;
 
 import com.kronos.chiron.seance.dto.DureeSeanceDto;
+import com.kronos.chiron.seance.dto.ExercicePratiqueDto;
 import com.kronos.chiron.seance.dto.JournalDuMoisDto;
 import com.kronos.chiron.seance.dto.SeanceDto;
 import com.kronos.chiron.seance.model.Seance;
 import com.kronos.chiron.seance.mapper.SeanceMapper;
 import com.kronos.chiron.seance.persistence.BornesDuJournal;
+import com.kronos.chiron.seance.persistence.ExercicePratique;
 import com.kronos.chiron.seance.persistence.ExerciceRepository;
 import com.kronos.chiron.seance.persistence.SeanceRepository;
 import com.kronos.chiron.seance.service.DureeCompteeService;
@@ -169,6 +171,38 @@ class JournalServiceTest {
         JournalDuMoisDto journal = journalService.getMois("alice", null);
 
         assertThat(journal).isEqualTo(new JournalDuMoisDto(YearMonth.now(clock), null, List.of()));
+    }
+
+    @Test
+    void getPratiques_apresUneLonguePause_compteSurLesTroisMoisAvantLaDerniereSeance() {
+        givenBornes(LocalDateTime.of(2024, 1, 12, 18, 0), LocalDateTime.of(2025, 6, 21, 18, 0));
+        when(exerciceRepository.findPratiques("alice", LocalDateTime.of(2025, 3, 21, 18, 0)))
+                .thenReturn(List.of(pratique(748L, 19), pratique(626L, 4)));
+
+        assertThat(journalService.getPratiques("alice")).containsExactly(new ExercicePratiqueDto(748L, 19),
+                new ExercicePratiqueDto(626L, 4));
+    }
+
+    @Test
+    void getPratiques_aucuneSeance_neRendRien() {
+        givenBornes(null, null);
+
+        assertThat(journalService.getPratiques("alice")).isEmpty();
+        verify(exerciceRepository, never()).findPratiques(any(), any());
+    }
+
+    private static ExercicePratique pratique(long definitionId, long fois) {
+        return new ExercicePratique() {
+            @Override
+            public Long getDefinitionId() {
+                return definitionId;
+            }
+
+            @Override
+            public long getFois() {
+                return fois;
+            }
+        };
     }
 
     private void givenBornes(LocalDateTime premiere, LocalDateTime derniere) {

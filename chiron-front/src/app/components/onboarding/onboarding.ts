@@ -8,6 +8,7 @@ import {
   ChironApi,
   NiveauExperience,
   ObjectifPrincipal,
+  Pratique,
   Sexe,
   TypeEquipement,
   UserProfileSetup,
@@ -31,6 +32,14 @@ const SEXES: OptionSegment[] = (['HOMME', 'FEMME', 'AUTRE'] satisfies Sexe[]).ma
   valeur,
   cle: `onboarding.sexe.${valeur}`,
 }));
+
+const PRATIQUES: OptionAChoisir[] = (['MUSCULATION', 'COURSE'] satisfies Pratique[]).map(
+  (valeur) => ({
+    valeur,
+    cle: `onboarding.pratique.${valeur}`,
+    aide: `onboarding.pratique.${valeur}.hint`,
+  }),
+);
 
 const NIVEAUX: OptionAChoisir[] = (
   ['DEBUTANT', 'INTERMEDIAIRE', 'AVANCE', 'EXPERT'] satisfies NiveauExperience[]
@@ -93,6 +102,7 @@ export class OnboardingComponent implements OnInit {
 
   protected readonly etapes = ETAPES;
   protected readonly sexes = SEXES;
+  protected readonly pratiques = PRATIQUES;
   protected readonly niveaux = NIVEAUX;
   protected readonly objectifs = OBJECTIFS;
   protected readonly materiels = MATERIELS;
@@ -109,6 +119,7 @@ export class OnboardingComponent implements OnInit {
   protected readonly sexe = signal<Sexe | null>(null);
   protected readonly tailleCm = signal<number | null>(null);
   protected readonly poidsCorps = signal<number | null>(null);
+  protected readonly pratique = signal<Pratique[]>([]);
   protected readonly niveau = signal<NiveauExperience[]>([]);
   protected readonly objectif = signal<ObjectifPrincipal[]>([]);
   protected readonly frequence = signal<string | null>(null);
@@ -181,6 +192,7 @@ export class OnboardingComponent implements OnInit {
       sexe: this.sexe(),
       tailleCm: this.tailleCm(),
       poidsCorps: this.poidsCorps(),
+      pratique: this.pratique()[0] ?? null,
       niveauExperience: this.niveau()[0] ?? null,
       objectifPrincipal: this.objectif()[0] ?? null,
       frequenceVisee: this.frequence() ? Number(this.frequence()) : null,
@@ -212,6 +224,7 @@ export class OnboardingComponent implements OnInit {
     if (profil.sexe) this.sexe.set(profil.sexe);
     if (profil.tailleCm !== null) this.tailleCm.set(profil.tailleCm);
     if (profil.poidsCorps !== null) this.poidsCorps.set(profil.poidsCorps);
+    if (profil.pratique) this.pratique.set([profil.pratique]);
     if (profil.niveauExperience) this.niveau.set([profil.niveauExperience]);
     if (profil.objectifPrincipal) this.objectif.set([profil.objectifPrincipal]);
     if (profil.frequenceVisee !== null) this.frequence.set(String(profil.frequenceVisee));

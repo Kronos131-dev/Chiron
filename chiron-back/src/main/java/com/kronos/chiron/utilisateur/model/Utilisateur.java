@@ -92,6 +92,10 @@ public class Utilisateur implements UserDetails {
     private Double tailleCm;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "pratique", length = 16)
+    private Pratique pratique;
+
+    @Enumerated(EnumType.STRING)
     @Column(name = "niveau_experience", length = 32)
     private NiveauExperience niveauExperience;
 

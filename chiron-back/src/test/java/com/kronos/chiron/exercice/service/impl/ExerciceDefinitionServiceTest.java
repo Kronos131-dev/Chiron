@@ -5,6 +5,7 @@ import org.springframework.web.ErrorResponseException;
 import org.springframework.http.HttpStatus;
 
 import com.kronos.chiron.exercice.model.ExerciceDefinition;
+import com.kronos.chiron.exercice.model.Famille;
 import com.kronos.chiron.exercice.model.MuscleGroup;
 import com.kronos.chiron.exercice.model.NiveauDifficulte;
 import com.kronos.chiron.exercice.model.TypeEquipement;
@@ -125,6 +126,26 @@ class ExerciceDefinitionServiceTest {
         // Then
         assertThat(catalogue).extracting(ExerciceCatalogueDto::id).containsExactly(2L, 1L);
         assertThat(catalogue).extracting(ExerciceCatalogueDto::photo).containsExactly(false, true);
+    }
+
+    @Test
+    void catalogue_optionDUneFiche_porteSaFamilleSaFicheEtSonLibelle() {
+        // Given
+        ExerciceDefinition option = buildDef(1222L, "Tirage horizontal prise large", "Wide-Grip Row", MuscleGroup.DOS);
+        option.setFamille(Famille.ROWING);
+        option.setVarianteDe(626L);
+        option.setOptionFr("Prise large");
+        option.setOptionEn("Wide grip");
+        when(repository.findAll()).thenReturn(List.of(option));
+
+        // When
+        ExerciceCatalogueDto fiche = service.catalogue().getFirst();
+
+        // Then
+        assertThat(fiche.famille()).isEqualTo(Famille.ROWING);
+        assertThat(fiche.varianteDe()).isEqualTo(626L);
+        assertThat(fiche.optionFr()).isEqualTo("Prise large");
+        assertThat(fiche.optionEn()).isEqualTo("Wide grip");
     }
 
     @Test

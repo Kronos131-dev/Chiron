@@ -45,6 +45,17 @@ public interface ExerciceRepository extends JpaRepository<Exercice, Long> {
     List<Long> findHabitudes(@Param("username") String username, @Param("depuis") java.time.LocalDateTime depuis,
             Limit limite);
 
+    @Query("""
+            SELECT e.definition.id AS definitionId, COUNT(DISTINCT s.id) AS fois
+            FROM Exercice e JOIN e.seance s
+            WHERE s.utilisateur.username = :username AND s.historique = true AND e.definition IS NOT NULL
+              AND s.startTime >= :depuis
+            GROUP BY e.definition.id
+            ORDER BY COUNT(DISTINCT s.id) DESC, MAX(s.startTime) DESC, e.definition.id
+            """)
+    List<ExercicePratique> findPratiques(@Param("username") String username,
+            @Param("depuis") java.time.LocalDateTime depuis);
+
     // WHY: un record se juge face à tout le passé. Ne lire que la meilleure charge par nombre de répétitions
     // rend quelques dizaines de lignes là où l'historique en compte des milliers.
     @Query("""
