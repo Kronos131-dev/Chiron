@@ -137,6 +137,49 @@ export const DECLINE_GUIDE: ReleveDeLaBarre = {
   ouverture: [65, 65, 65],
 };
 
+// WHY: 1, 1,4 et 1,7 fois la largeur des épaules sont les trois prises mesurées par Larsen (2021). Plus la
+// prise est large, plus le coude s'éloigne du buste ; serrée, il reste près du corps.
+const PRISE_LARGE: Plage = [1.7, 1.7];
+const PRISE_SERREE: Plage = [1, 1];
+const COUDES_ECARTES: ReleveDeLaBarre['ouverture'] = [65, 72, 75];
+const COUDES_PRES_DU_CORPS: ReleveDeLaBarre['ouverture'] = [30, 35, 40];
+
+export const COUCHE_PRISE_LARGE: ReleveDeLaBarre = {
+  ...COUCHE_A_PONTAGE_MARQUE,
+  priseEnCarrures: PRISE_LARGE,
+  ouverture: COUDES_ECARTES,
+};
+
+export const COUCHE_PRISE_SERREE: ReleveDeLaBarre = {
+  ...COUCHE_A_PONTAGE_MARQUE,
+  priseEnCarrures: PRISE_SERREE,
+  ouverture: COUDES_PRES_DU_CORPS,
+};
+
+export const COUCHE_EN_SUPINATION: ReleveDeLaBarre = {
+  ...COUCHE_PRISE_SERREE,
+  priseEnCarrures: [1.1, 1.1],
+  prise: SUPINATION,
+};
+
+export const COUCHE_GUIDE: ReleveDeLaBarre = { ...DECLINE_GUIDE, ouverture: [60, 60, 60] };
+
+export const COUCHE_GUIDE_SERRE: ReleveDeLaBarre = {
+  ...COUCHE_GUIDE,
+  priseEnCarrures: PRISE_SERREE,
+  ouverture: COUDES_PRES_DU_CORPS,
+};
+
+export const DECLINE_A_LA_BARRE: ReleveDeLaBarre = { ...DECLINE_GUIDE, trajet: 'versLEpaule' };
+
+export const DECLINE_PRISE_LARGE: ReleveDeLaBarre = {
+  ...DECLINE_A_LA_BARRE,
+  priseEnCarrures: PRISE_LARGE,
+  ouverture: COUDES_ECARTES,
+};
+
+export const INCLINE_A_LA_BARRE: ReleveDeLaBarre = { ...INCLINE_GUIDE, trajet: 'versLEpaule' };
+
 const CHARGE_LIBRE = {
   poussee: 90,
   verrou: VERROUILLE.verrou!,

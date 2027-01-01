@@ -11,7 +11,8 @@ import {
   selon,
   surLesPieds,
 } from './appuis';
-import { Dossier, PLAT, dessiner, installer } from './bancs';
+import { Dossier, PLAT, dessiner, installer, selonLeDeveloppe } from './bancs';
+import { selonLeDeveloppeAssis } from './leves';
 import {
   POUCES_DEVANT,
   POUCES_EN_HAUT,
@@ -22,6 +23,7 @@ import {
   melangerLesAxes,
 } from './membres';
 import { POUSSER } from './poussee';
+import { DEVELOPPE_ASSIS, MACHINE_ASSISE } from './releves';
 import { TABOURET, assis, jambeVers, poteau, surLeBuste } from './postures';
 import { dUnSeulBras, tigeSur } from './variantes';
 
@@ -160,7 +162,7 @@ const seLeverSousLeRouleau: Chemin = (part) => {
   };
 };
 const POSTE_DE_POUSSEE_DE_HANCHE: Decor[] = [
-  { type: 'banc', de: [0, 0.41, -0.26], a: [0, 0.41, -0.66], largeur: 0.42 },
+  { type: 'banc', de: [0, 0.425, -0.26], a: [0, 0.425, -0.66], largeur: 0.42 },
   {
     type: 'tige',
     de: [-0.28, 0.2, -0.11],
@@ -446,13 +448,15 @@ const pousserLesPectoraux = (): Geste => {
       }),
       POUSSER,
     ),
+    pourLaStatue: selonLeDeveloppe(MACHINE_ASSISE, DOSSIER_DROIT, POUSSER),
   };
 };
 const pousserAuDessus = (): Geste => {
   const axe: Sagittal = [1.33, -0.68];
+  const pivot: Triplet = [0.6, ...axe];
   return {
     porte: 'mains',
-    pivot: [0.6, ...axe],
+    pivot,
     leviers: { forme: 'sagittal', colonne: -0.68 },
     azimut: 38,
     decor: dessiner(DOSSIER_DES_EPAULES),
@@ -468,6 +472,7 @@ const pousserAuDessus = (): Geste => {
       }),
       POUSSER,
     ),
+    pourLaStatue: selonLeDeveloppeAssis(DEVELOPPE_ASSIS, pivot, POUSSER),
   };
 };
 

@@ -15,6 +15,7 @@ import {
   enPoussant,
   installer,
   presser,
+  selonLaBarre,
   selonLeDeveloppe,
 } from './bancs';
 import {
@@ -53,7 +54,7 @@ import {
   pompeAuxSangles,
   tenirLaSangle,
 } from './sangles';
-import { MACHINE_COUCHEE, MACHINE_INCLINEE } from './releves';
+import { COUCHE_EN_SUPINATION, MACHINE_COUCHEE, MACHINE_INCLINEE } from './releves';
 import { PLANCHE_SUR_LES_COUDES } from './tronc';
 import {
   CHAINES,
@@ -575,14 +576,17 @@ export const PRESSIONS = differer({
     cles: enPoussant(depuisLesButees, { enBas: 0.9, effortAller: 'explosif' }),
   }),
   developpeInverse: () =>
-    surLeBanc({
-      pont: 20,
-      ecart: 0.27,
-      touche: [-0.05, 0.2],
-      coudes: [0.4, -0.5, 0.9],
-      prise: SUPINATION,
-      priseEnBas: SUPINATION,
-    }),
+    surLeBanc(
+      {
+        pont: 20,
+        ecart: 0.27,
+        touche: [-0.05, 0.2],
+        coudes: [0.4, -0.5, 0.9],
+        prise: SUPINATION,
+        priseEnBas: SUPINATION,
+      },
+      { pourLaStatue: selonLaBarre(COUCHE_EN_SUPINATION, PLAT) },
+    ),
   developpeJm: () =>
     parLaDescente({
       porte: 'mains',

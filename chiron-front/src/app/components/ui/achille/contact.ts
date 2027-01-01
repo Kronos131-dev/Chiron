@@ -1,5 +1,14 @@
 import { MathUtils, Quaternion, Vector3 } from 'three';
-import { Contours, dehorsDe, estUnAppui, Jalon, Buste, FaceDuBuste, poserContre } from './contours';
+import {
+  Contours,
+  dehorsDe,
+  estUnAppui,
+  Jalon,
+  Buste,
+  FaceDuBuste,
+  poserContre,
+  RAYON_DE_LA_BARRE,
+} from './contours';
 import type { Contact, Geste } from './geste';
 import type { Bras, CorpsPose, Cote, Pose, Squelette, Triplet } from './pose';
 
@@ -202,4 +211,56 @@ export function mettreAuContact(poses: Pose[], geste: Geste, squelette: Squelett
     bras: gauches[rang],
     ...(pose.brasDroit && { brasDroit: droites[rang] }),
   }));
+}
+
+const SUR_LES_PECTORAUX = new Set<Contact | undefined>([
+  'basDesPectoraux',
+  'milieuDesPectoraux',
+  'hautDesPectoraux',
+]);
+const LARGEUR_DE_LA_POITRINE = 0.2;
+const DANS_LA_PEAU = 0.003;
+const SE_POSE_ENCORE = 0.004;
+const REPRISES_SUR_LA_PEAU = 3;
+
+const milieuDesPrises = ({ mains }: CorpsPose) =>
+  mains.G.prise.clone().add(mains.D.prise).multiplyScalar(0.5);
+
+function jusquALaPoitrine(squelette: Squelette, posee: CorpsPose): Vector3 {
+  const barre = milieuDesPrises(posee);
+  let proche = new Vector3(0, 0, Infinity);
+  squelette.parcourirLaPeau(posee, 'poitrine', (lieu) => {
+    if (Math.abs(lieu.x) > LARGEUR_DE_LA_POITRINE) return;
+    const ecart = new Vector3(0, lieu.y - barre.y, lieu.z - barre.z);
+    if (ecart.lengthSq() < proche.lengthSq()) proche = ecart;
+  });
+  return proche;
+}
+
+// WHY: le contour est celui du corps debout. Couché, omoplates serrées et bras sous la barre, la poitrine
+// s'en éloigne de trois à cinq centimètres : la barre s'arrêtait avant elle. On finit donc sur la peau posée,
+// et les autres moments suivent d'autant moins qu'ils sont loin du corps.
+export function finirSurLaPeau(poses: Pose[], geste: Geste, squelette: Squelette): Pose[] {
+  const droite = poses.every(({ bras, brasDroit }) => serreUnePrise(bras) && !brasDroit);
+  if (!SUR_LES_PECTORAUX.has(geste.contact) || !squelette.aUnePeau || !droite) return poses;
+  let finies = poses;
+  for (let reprise = 0; reprise < REPRISES_SUR_LA_PEAU; reprise++) {
+    const posees = finies.map((pose) => squelette.poser(pose));
+    const ecarts = posees.map((posee) => jusquALaPoitrine(squelette, posee));
+    const distances = ecarts.map((ecart) => ecart.length() - RAYON_DE_LA_BARRE + DANS_LA_PEAU);
+    const auPlusPres = Math.min(...distances);
+    if (Math.abs(auPlusPres) < SE_POSE_ENCORE) return finies;
+    const vers = ecarts[distances.indexOf(auPlusPres)].clone().setLength(auPlusPres);
+    finies = finies.map((pose, rang) => {
+      const part = proximite(Math.max(0, distances[rang] - auPlusPres));
+      const pas = vers.clone().multiplyScalar(part);
+      if (auPlusPres < 0) pas.negate();
+      const bras = pose.bras.main
+        ? pose.bras
+        : squelette.brasVuDuBuste(posees[rang], pose.bras, 'G');
+      const [x, y, z] = bras.main!;
+      return { ...pose, bras: { ...bras, main: [x, y + pas.y, z + pas.z] as Triplet } };
+    });
+  }
+  return finies;
 }

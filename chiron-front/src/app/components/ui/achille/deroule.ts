@@ -1,6 +1,6 @@
 import { Chaleurs } from '../../../shared/statue';
 import { assouplirLaColonne, contrebalancer } from './colonne';
-import { mettreAuContact } from './contact';
+import { finirSurLaPeau, mettreAuContact } from './contact';
 import { garderLesCoudesFixes } from './coudes';
 import { seCalerSurLesCuisses } from './cuisse';
 import { mettreALaCarrure, mettreALaPortee, poserLaBarreSurLeCorps } from './envergure';
@@ -180,7 +180,11 @@ function harmoniserLeCorps(ecrit: Geste, squelette: Squelette): Geste {
     squelette,
   );
   const harmonieuses = poserSurLaSellerie(leverDuSol(souples, squelette), geste, squelette);
-  const auContact = mettreAuContact(harmonieuses, geste, squelette);
+  const auContact = finirSurLaPeau(
+    mettreAuContact(harmonieuses, geste, squelette),
+    geste,
+    squelette,
+  );
   const tendues = tendreCommeLeModele(auContact, toutesLesPoses(ecrit), geste, squelette);
   const exactes = longerPuisTendre(tendues, ecrit, geste, squelette);
   const accordees = verrouillerLesCoudes(

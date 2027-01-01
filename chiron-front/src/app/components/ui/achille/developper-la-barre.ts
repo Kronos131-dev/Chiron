@@ -19,6 +19,7 @@ export interface ReleveDeLaBarre {
   poignet: number;
   touche: Endroit;
   trajet: 'versLEpaule' | 'vertical';
+  prise?: Triplet;
 }
 
 export const BAS_DES_PECTORAUX: Endroit = {
@@ -37,6 +38,7 @@ const REPRISES = 4;
 const DE_L_ARTICULATION_A_L_ACROMION = 0.022;
 const PAS_DU_COUDE = 1;
 const MAIN_AU_PLUS = 0.12;
+const PAUMES_VERS_LES_PIEDS: Triplet = [-1, 0, 0];
 
 export const niveauDe = (jalons: Record<Jalon, number>, { du, vers, part }: Endroit) =>
   MathUtils.lerp(jalons[du], jalons[vers], part);
@@ -84,7 +86,7 @@ export function surLaPoitrine(
 }
 
 const ouvertureDuBras = (u: Vector3, versLaTete: Vector3) =>
-  MathUtils.radToDeg(Math.atan2(Math.abs(u.x), -u.dot(versLaTete)));
+  MathUtils.radToDeg(Math.atan2(u.x, -u.dot(versLaTete)));
 
 const parTrois = ([bas, milieu, haut]: [number, number, number], part: number) =>
   part < 0.5 ? MathUtils.lerp(bas, milieu, part * 2) : MathUtils.lerp(milieu, haut, part * 2 - 1);
@@ -128,11 +130,12 @@ export function developperLaBarre(
     squelette.longueur('epaule', 'coude'),
     squelette.longueur('coude', 'poignet'),
   ];
+  const { prise = PAUMES_VERS_LES_PIEDS } = releve;
   const poser = (main: Triplet, ouverture: number): Pose => {
     let pose: Pose = {
       ...tronc,
       jambe,
-      bras: { main, coude: [0, -1, 0], prise: [-1, 0, 0], poignet: releve.poignet },
+      bras: { main, coude: [0, -1, 0], prise, poignet: releve.poignet },
     };
     for (let reprise = 0; reprise < REPRISES; reprise++) {
       const { os, mains } = squelette.poser(pose);
@@ -170,21 +173,21 @@ export function developperLaBarre(
   // jamais dépasser la largeur au-delà de laquelle l'épaule souffre, pour rendre les avant-bras à la verticale.
   const enBas = (carrures: number) =>
     plier([carrures * carrure, contact.hauteur, contact.devant], releve.ouverture[0]);
-  const prise =
+  const large =
     carrure *
     (enBas(usuelle) <= releve.coudeEnBasAuPlus
       ? usuelle
       : chercher((essai) => enBas(essai) - releve.coudeEnBasAuPlus, usuelle, auPlus));
   const arrivee = releve.trajet === 'vertical' ? contact.devant : epaule.z;
   const enHaut = chercher(
-    (hauteur) => releve.verrou - plier([prise, hauteur, arrivee], releve.ouverture[2]),
+    (hauteur) => releve.verrou - plier([large, hauteur, arrivee], releve.ouverture[2]),
     epaule.y + (longueurs[0] + longueurs[1]) * 0.8,
     epaule.y + longueurs[0] + longueurs[1] + MAIN_AU_PLUS,
   );
   return (part, reculVersLEpaule) =>
     poser(
       [
-        prise,
+        large,
         MathUtils.lerp(contact.hauteur, enHaut, part),
         MathUtils.lerp(contact.devant, arrivee, reculVersLEpaule),
       ],

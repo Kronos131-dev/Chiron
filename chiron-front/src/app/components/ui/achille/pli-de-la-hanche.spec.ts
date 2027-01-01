@@ -10,7 +10,7 @@ import { pliDeLaHanche } from './pli-de-la-hanche';
 const CENTIMETRE = 0.01;
 const DEMI_ROULEAU = 0.2;
 
-describe.each(['achille-v3', 'atalante-v1'])('le pli de la hanche de %s', (statue) => {
+describe.each(['achille-v4', 'atalante-v2'])('le pli de la hanche de %s', (statue) => {
   const octets = readFileSync(`public/images/achille/${statue}.bin`);
   const banc = new BancDeMesure(decoder(new Uint8Array(octets).buffer));
 
