@@ -1,5 +1,6 @@
 package com.kronos.chiron.seance.model;
 
+import com.kronos.chiron.utilisateur.model.Sexe;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -71,21 +72,48 @@ class ExerciseTypeTest {
     // seuil du 10 km est nécessairement plus bas que celui du 5 km.
     @Test
     void course10km_thresholds_areSlowerThanCourse5km() {
-        double[] cinq = ExerciseType.COURSE_5KM.getThresholds();
-        double[] dix = ExerciseType.COURSE_10KM.getThresholds();
-        for (int i = 0; i < cinq.length; i++) {
-            assertThat(dix[i]).isLessThan(cinq[i]);
+        for (Sexe sexe : Sexe.values()) {
+            double[] cinq = ExerciseType.COURSE_5KM.seuilsPour(sexe);
+            double[] dix = ExerciseType.COURSE_10KM.seuilsPour(sexe);
+            for (int i = 0; i < cinq.length; i++) {
+                assertThat(dix[i]).isLessThan(cinq[i]);
+            }
         }
     }
 
     @Test
-    void allTypes_haveSevenAscendingThresholds() {
+    void allTypes_haveSevenAscendingThresholdsForEverySex() {
         for (ExerciseType type : ExerciseType.values()) {
-            assertThat(type.getThresholds()).hasSize(7);
-            for (int i = 1; i < type.getThresholds().length; i++) {
-                assertThat(type.getThresholds()[i]).isGreaterThan(type.getThresholds()[i - 1]);
+            for (Sexe sexe : new Sexe[]{
+                    Sexe.HOMME,
+                    Sexe.FEMME,
+                    Sexe.AUTRE,
+                    null}) {
+                double[] seuils = type.seuilsPour(sexe);
+                assertThat(seuils).hasSize(7);
+                for (int i = 1; i < seuils.length; i++) {
+                    assertThat(seuils[i]).isGreaterThan(seuils[i - 1]);
+                }
             }
         }
+    }
+
+    @Test
+    void seuilsPour_autreEstEntreHommeEtFemme() {
+        for (ExerciseType type : ExerciseType.values()) {
+            double[] h = type.seuilsPour(Sexe.HOMME);
+            double[] f = type.seuilsPour(Sexe.FEMME);
+            double[] a = type.seuilsPour(Sexe.AUTRE);
+            for (int i = 0; i < h.length; i++) {
+                assertThat(a[i]).isBetween(Math.min(h[i], f[i]), Math.max(h[i], f[i]));
+            }
+        }
+    }
+
+    @Test
+    void seuilsPour_nullSeReplieSurHomme() {
+        assertThat(ExerciseType.DEVELOPPE_COUCHE.seuilsPour(null))
+                .containsExactly(ExerciseType.DEVELOPPE_COUCHE.seuilsPour(Sexe.HOMME));
     }
 
     @Test

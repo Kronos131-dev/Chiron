@@ -25,5 +25,6 @@ public class ExercisePerformanceDto {
     private String tier;
     private int tierLevel;
     private String tierCategorie;
+    private double[] seuils;
     private LocalDateTime recordedAt;
 }

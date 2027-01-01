@@ -11,10 +11,13 @@ import java.util.function.ToDoubleFunction;
 
 public final class Soulevement {
 
-    // WHY: les formules de 1RM ne sont validées que sur des séries courtes. Au-delà d'une douzaine de
-    // répétitions, celle de Brzycki s'emballe (30 répétitions à 50 kg « vaudraient » 257 kg) : une série
-    // longue compte donc comme une série de douze.
+    // WHY: Brzycki reste juste jusqu'à 5 répétitions, mais sa courbe convexe s'emballe au-delà
+    // (33 % à 10 reps, 44 % à 12). Passer sur un amortissement logarithmique plafonné à 12 garde
+    // un 1RM crédible sur les séries moyennes et longues sans casser la monotonie.
+    private static final int REPS_BRZYCKI = 5;
     private static final int REPS_SIGNIFICATIVES = 12;
+    private static final double MULTIPLICATEUR_A_CINQ = 36.0 / (37 - REPS_BRZYCKI);
+    private static final double PENTE_LOG = 0.12;
 
     private static final Set<MuscleGroup> BAS_DU_CORPS = EnumSet.of(MuscleGroup.QUADRICEPS,
             MuscleGroup.ISCHIO_JAMBIERS, MuscleGroup.FESSIERS, MuscleGroup.MOLLETS, MuscleGroup.ADDUCTEURS,
@@ -25,9 +28,18 @@ public final class Soulevement {
     private Soulevement() {
     }
 
+    public static double multiplicateur1Rm(int reps) {
+        if (reps <= 0) return 0;
+        int effectives = Math.min(reps, REPS_SIGNIFICATIVES);
+        if (effectives <= REPS_BRZYCKI) {
+            return 36.0 / (37 - effectives);
+        }
+        return MULTIPLICATEUR_A_CINQ + PENTE_LOG * Math.log((double) effectives / REPS_BRZYCKI);
+    }
+
     public static double unRepMax(double poids, int reps) {
         if (poids <= 0 || reps <= 0) return 0;
-        return poids * 36.0 / (37 - Math.min(reps, REPS_SIGNIFICATIVES));
+        return poids * multiplicateur1Rm(reps);
     }
 
     public static double tonnage(Exercice exercice) {

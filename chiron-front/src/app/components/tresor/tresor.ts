@@ -1,25 +1,16 @@
-import { unRepMax } from '../../shared/soulevement';
-import { Component, OnInit, signal, computed, HostListener } from '@angular/core';
+import { Component, HostListener, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
-import { ChironApi } from '../../service/chiron-api';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../service/auth.service';
-import { HeaderComponent } from '../shared/header/header';
+import { ChironApi } from '../../service/chiron-api';
 import { TranslatePipe } from '../../service/translate.pipe';
 import { mondeDuNiveau } from '../../shared/mondes';
+import { SexeScore, rm1PourScoreDots, scoreDots } from '../../shared/score-dots';
+import { unRepMax } from '../../shared/soulevement';
 import { tierBadgeUrl } from '../../shared/tier-badges';
 import { TIERS, Tier } from '../../shared/tiers';
-
-const THRESHOLDS: Record<string, number[]> = {
-  DEVELOPPE_COUCHE: [0.7, 0.85, 1.0, 1.15, 1.3, 1.45, 1.6],
-  SQUAT: [0.95, 1.15, 1.3, 1.5, 1.7, 1.9, 2.1],
-  SOULEVE_DE_TERRE: [1.1, 1.3, 1.5, 1.75, 2.0, 2.2, 2.4],
-  TRACTIONS: [1.05, 1.15, 1.25, 1.4, 1.55, 1.65, 1.75],
-  DIPS: [1.1, 1.2, 1.35, 1.5, 1.65, 1.8, 1.95],
-  COURSE_5KM: [8.0, 9.5, 11.0, 12.5, 14.0, 16.0, 18.0],
-  COURSE_10KM: [7.5, 9.0, 10.5, 12.0, 13.5, 15.5, 17.5],
-};
+import { HeaderComponent } from '../shared/header/header';
 
 interface ExerciseMeta {
   subtitle: string;
@@ -109,29 +100,25 @@ class Drum {
 @Component({
   selector: 'app-tresor',
   standalone: true,
-  imports: [CommonModule, FormsModule, HeaderComponent, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, HeaderComponent, TranslatePipe],
   templateUrl: './tresor.html',
   styleUrls: ['./tresor.css'],
 })
 export class Tresor implements OnInit {
-  // ── Profile state ──────────────────────────────────────────────────────────
   viewedUsername = signal<string | null>(null);
   isMyProfile = signal(true);
   myUsername = signal<string | null>(null);
   isLoading = signal(true);
   summary = signal<any>(null);
 
-  // ── Bodyweight edit ────────────────────────────────────────────────────────
   editingBodyweight = signal(false);
   bodyweightDraft = signal<number | null>(null);
   savingBodyweight = signal(false);
 
-  // ── Performance update modal ────────────────────────────────────────────────
   showModal = signal(false);
   editingExercise = signal<any>(null);
   isSaving = signal(false);
 
-  // ── Tiers scale modal ──────────────────────────────────────────────────────
   showTiersModal = signal(false);
   readonly tierGroups: { cat: Tier['cat']; tiers: Tier[] }[] = (() => {
     const order: Tier['cat'][] = ['Novice', 'Athlète', 'Légende'];
@@ -155,11 +142,12 @@ export class Tresor implements OnInit {
   private _startX = 0;
   private _startValue = 0;
 
+  sexe = computed<SexeScore>(() => (this.summary()?.sexe as SexeScore) ?? null);
+
   editedIsCourse = computed(() => this.isCourse(this.editingExercise()?.exerciseType));
 
   tempsSaisiSecondes = computed(() => this.minutesDrum.value() * 60 + this.secondesDrum.value());
 
-  // Live 1RM / tier preview
   preview1RM = computed(() => {
     const exercise = this.editingExercise();
     if (!exercise || this.editedIsCourse()) return null;
@@ -168,10 +156,8 @@ export class Tresor implements OnInit {
     if (r < 1 || r > 36) return null;
     const meta = EXERCISE_META[exercise.exerciseType];
     const bw = this.summary()?.poidsCorps ?? null;
-    // Mirror backend cap: bodyweight exercise with no added weight → cap reps at 10
-    const effectiveReps = meta?.isBodyweight && w === 0 ? Math.min(r, 10) : r;
     const effectiveWeight = meta?.isBodyweight && bw ? w + bw : w;
-    return Math.round(unRepMax({ poids: effectiveWeight, reps: effectiveReps }) * 100) / 100;
+    return Math.round(unRepMax({ poids: effectiveWeight, reps: r }) * 100) / 100;
   });
 
   previewVitesse = computed(() => {
@@ -193,14 +179,14 @@ export class Tresor implements OnInit {
     const rm1 = this.preview1RM();
     const bw = this.summary()?.poidsCorps;
     if (!rm1 || !bw) return null;
-    return Math.round((rm1 / bw) * 100) / 100;
+    return Math.round(scoreDots(rm1, bw, this.sexe()) * 100) / 100;
   });
 
   previewTier = computed(() => {
-    const ratio = this.previewRatio();
+    const score = this.previewRatio();
     const ex = this.editingExercise();
-    if (!ratio || !ex) return TIERS[0];
-    return TIERS[this.tierIndexForRatio(ex.exerciseType, ratio)];
+    if (!score || !ex) return TIERS[0];
+    return TIERS[this.tierIndexForScore(ex.seuils, score)];
   });
 
   constructor(
@@ -236,8 +222,6 @@ export class Tresor implements OnInit {
     });
   }
 
-  // ── Bodyweight ─────────────────────────────────────────────────────────────
-
   startEditBodyweight() {
     this.bodyweightDraft.set(this.summary()?.poidsCorps ?? null);
     this.editingBodyweight.set(true);
@@ -262,8 +246,6 @@ export class Tresor implements OnInit {
       error: () => this.savingBodyweight.set(false),
     });
   }
-
-  // ── Modal open/close ────────────────────────────────────────────────────────
 
   openModal(exercise: any) {
     this.editingExercise.set(exercise);
@@ -313,8 +295,6 @@ export class Tresor implements OnInit {
     });
   }
 
-  // ── Gear drum drag ──────────────────────────────────────────────────────────
-
   startDrag(event: MouseEvent | TouchEvent, drum: Drum) {
     event.preventDefault();
     this._dragging = drum;
@@ -343,8 +323,6 @@ export class Tresor implements OnInit {
     drum.set(val);
   }
 
-  // ── Helpers ─────────────────────────────────────────────────────────────────
-
   private _clientX(e: MouseEvent | TouchEvent): number {
     return 'touches' in e ? e.touches[0].clientX : e.clientX;
   }
@@ -357,16 +335,15 @@ export class Tresor implements OnInit {
     return `${mondeDuNiveau(niveau).dossier}/decor-tel.webp`;
   }
 
-  /** Image du badge associée à un niveau de palier (1-8). */
   tierBadge(level: number | null | undefined): string {
     return tierBadgeUrl(level);
   }
 
-  private tierIndexForRatio(exerciseType: string, ratio: number): number {
-    const thresholds = THRESHOLDS[exerciseType] ?? [];
+  private tierIndexForScore(thresholds: number[] | undefined, score: number): number {
+    if (!thresholds?.length) return 0;
     let index = 0;
     for (let i = 0; i < thresholds.length; i++) {
-      if (ratio >= thresholds[i]) index = i + 1;
+      if (score >= thresholds[i]) index = i + 1;
     }
     return index;
   }
@@ -375,27 +352,34 @@ export class Tresor implements OnInit {
     if (!exercise?.ratioPerformance || !exercise.exerciseType) return null;
     const level = exercise.tierLevel as number;
     if (level >= 8) return null;
-    const thresholds = THRESHOLDS[exercise.exerciseType];
-    if (!thresholds) return null;
+    const thresholds: number[] | undefined = exercise.seuils;
+    if (!thresholds?.length) return null;
     const next = thresholds[level - 1];
     const prev = level <= 1 ? 0 : thresholds[level - 2];
-    const ratio = exercise.ratioPerformance;
-    const percent = Math.min(100, Math.max(0, ((ratio - prev) / (next - prev)) * 100));
+    const score = exercise.ratioPerformance;
+    const percent = Math.min(100, Math.max(0, ((score - prev) / (next - prev)) * 100));
     return {
       percent: Math.round(percent),
       nextTier: TIERS[level].name,
-      manque: this.manqueVersSeuil(exercise, ratio, next),
+      manque: this.manqueVersSeuil(exercise, score, next),
     };
   }
 
-  private manqueVersSeuil(exercise: any, ratio: number, seuil: number): string {
+  private manqueVersSeuil(exercise: any, score: number, seuil: number): string {
     const distance = this.distanceKm(exercise.exerciseType);
-    if (!distance) {
-      return `${Math.max(0, Math.round((seuil - ratio) * 100) / 100)}×`;
+    if (distance) {
+      const secondesActuelles = Math.round((distance / score) * 3600);
+      const secondesVisees = Math.round((distance / seuil) * 3600);
+      return `−${this.formatChrono(Math.max(0, secondesActuelles - secondesVisees))}`;
     }
-    const secondesActuelles = Math.round((distance / ratio) * 3600);
-    const secondesVisees = Math.round((distance / seuil) * 3600);
-    return this.formatChrono(Math.max(0, secondesActuelles - secondesVisees));
+    const bw = this.summary()?.poidsCorps;
+    const rm1 = exercise.rm1Estime;
+    if (bw && rm1 != null) {
+      const cibleRm1 = rm1PourScoreDots(seuil, bw, this.sexe());
+      const ecartKg = Math.max(0.5, Math.ceil((cibleRm1 - rm1) * 2) / 2);
+      return `+${this.formatWeight(ecartKg)} kg`;
+    }
+    return `+${Math.max(0, Math.round((seuil - score) * 10) / 10)} pts`;
   }
 
   formatWeight(v: number | null): string {

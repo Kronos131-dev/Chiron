@@ -48,9 +48,9 @@ function conseil(
 
 describe('conseillerLaSerie', () => {
   it.each<[string, Serie, Serie, number | undefined]>([
-    ['two reps above the target', [10, 80, true], [8, 80], 85],
+    ['two reps above the target', [10, 80, true], [8, 80], 82.5],
     ['far above, one careful step at a time', [12, 100, true], [5, 100], 110],
-    ['three reps short', [5, 80, true], [8, 80], 72.5],
+    ['three reps short', [5, 80, true], [8, 80], 75],
     ['one rep short', [7, 80, true], [8, 80], undefined],
     ['the athlete already changed the load', [12, 80, true], [8, 85], undefined],
     ['long sets, where estimates mean nothing', [25, 20, true], [20, 20], undefined],

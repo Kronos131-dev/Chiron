@@ -7,6 +7,7 @@ import {
   cleUnitePoids,
   cleUniteReps,
   peutSeNoterDeDeuxFacons,
+  poidsPourReps,
   ramener,
   tonnage,
   unRepMax,
@@ -59,11 +60,19 @@ describe('charge maximale estimée', () => {
   it.each([
     [100, 1, 100],
     [100, 5, 112.5],
-    [100, 12, 144],
-    [50, 30, 72],
+    [100, 8, 118.14],
+    [100, 10, 120.82],
+    [100, 12, 123.01],
+    [50, 30, 61.5],
     [0, 10, 0],
   ])('%d kg pour %d répétitions donnent %d kg', (poids, reps, attendu) => {
     expect(unRepMax({ poids, reps })).toBeCloseTo(attendu, 2);
+  });
+
+  it('retrouve exactement la charge pour un nombre de répétitions donné', () => {
+    for (const reps of [1, 3, 5, 8, 10, 12]) {
+      expect(poidsPourReps(unRepMax({ poids: 80, reps }), reps)).toBeCloseTo(80, 2);
+    }
   });
 });
 

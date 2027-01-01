@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 
 import com.kronos.chiron.seance.model.ExerciseType;
 
+import com.kronos.chiron.utilisateur.model.Sexe;
 import com.kronos.chiron.utilisateur.model.Utilisateur;
 
 import com.kronos.chiron.performance.model.PerformanceRecord;
@@ -84,36 +85,37 @@ class PerformanceServiceTest {
 
     @Test
     void calculateRm1_bodyweightExercise_addsPoidsCorporel() {
-        // TRACTIONS: effectiveWeight = lest(0) + bodyweight(80) = 80; 10 reps capped
+        // TRACTIONS: effectiveWeight = lest(0) + bodyweight(80) = 80; 8 reps → hybrid log
         double rm1 = performanceService.calculateRm1(ExerciseType.TRACTIONS, 0.0, 8, 80.0);
-        // effectiveReps = 8 (< 10), effectiveWeight = 80; 80 * (36/(37-8)) = 80 * 36/29 ≈ 99.31
-        assertThat(rm1).isCloseTo(99.31, within(0.1));
+        // 80 * (1.125 + 0.12 * ln(8/5)) ≈ 94.51
+        assertThat(rm1).isCloseTo(94.51, within(0.1));
     }
 
     @Test
     void calculateRm1_bodyweightWithExtraWeight_addsLest() {
         // TRACTIONS: lest=20, poidsCorps=80 → effectiveWeight=100; 5 reps
         double rm1 = performanceService.calculateRm1(ExerciseType.TRACTIONS, 20.0, 5, 80.0);
-        // 100 * (36/(37-5)) = 100 * 36/32 = 112.5
         assertThat(rm1).isCloseTo(112.5, within(0.1));
     }
 
     @Test
-    void calculateRm1_bodyweightNoLest_capsAt10Reps() {
-        // 15 reps declared, but lest=0 → capped at 10
+    void calculateRm1_bodyweightLongSet_capsAt12RepsUniformly() {
         double rm1_15reps = performanceService.calculateRm1(ExerciseType.TRACTIONS, 0.0, 15, 80.0);
-        double rm1_10reps = performanceService.calculateRm1(ExerciseType.TRACTIONS, 0.0, 10, 80.0);
-        assertThat(rm1_15reps).isEqualTo(rm1_10reps);
+        double rm1_12reps = performanceService.calculateRm1(ExerciseType.TRACTIONS, 0.0, 12, 80.0);
+        assertThat(rm1_15reps).isEqualTo(rm1_12reps);
+
+        // No discontinuity between 0 kg and 0.5 kg added weight
+        double rm1_halfKg = performanceService.calculateRm1(ExerciseType.TRACTIONS, 0.5, 12, 80.0);
+        assertThat(rm1_halfKg - rm1_12reps).isLessThan(1.0);
     }
 
     @Test
     void calculateRm1_bodyweightNullBodyweight_usesOnlyLest() {
         double rm1 = performanceService.calculateRm1(ExerciseType.TRACTIONS, 30.0, 5, null);
-        // no bodyweight → effectiveWeight = poids (30) only
         assertThat(rm1).isCloseTo(30.0 * 36.0 / 32.0, within(0.01));
     }
 
-    // --- tierForRatio ---
+    // --- tierForRatio (DOTS & Sexe) ---
 
     @Test
     void tierForRatio_nullRatio_returnsEphebe() {
@@ -123,30 +125,69 @@ class PerformanceServiceTest {
 
     @Test
     void tierForRatio_belowAllThresholds_returnsEphebe() {
-        // Bench: first threshold is 0.70; ratio = 0.5
-        assertThat(performanceService.tierForRatio(ExerciseType.DEVELOPPE_COUCHE, 0.5))
+        // Bench Homme: first threshold is 38.6 DOTS
+        assertThat(performanceService.tierForRatio(ExerciseType.DEVELOPPE_COUCHE, 30.0))
                 .isEqualTo(PerformanceTier.EPHEBE);
     }
 
     @Test
     void tierForRatio_aboveFirstThreshold_returnsArgonaute() {
-        // Bench: Argonaute >= 0.70; below 0.85 for Hoplite
-        assertThat(performanceService.tierForRatio(ExerciseType.DEVELOPPE_COUCHE, 0.72))
+        // Bench Homme: Argonaute >= 38.6; below 46.9 for Hoplite
+        assertThat(performanceService.tierForRatio(ExerciseType.DEVELOPPE_COUCHE, 42.0))
                 .isEqualTo(PerformanceTier.ARGONAUTE);
     }
 
     @Test
     void tierForRatio_aboveAllThresholds_returnsOlympien() {
-        // Bench: Olympien >= 1.60
-        assertThat(performanceService.tierForRatio(ExerciseType.DEVELOPPE_COUCHE, 2.0))
+        // Bench Homme: Olympien >= 88.3
+        assertThat(performanceService.tierForRatio(ExerciseType.DEVELOPPE_COUCHE, 95.0))
                 .isEqualTo(PerformanceTier.OLYMPIEN);
     }
 
     @Test
     void tierForRatio_squat_exactThreshold_returnsTier() {
-        // Squat: Spartiate >= 1.50
-        assertThat(performanceService.tierForRatio(ExerciseType.SQUAT, 1.50))
+        // Squat Homme: Spartiate >= 82.7 DOTS
+        assertThat(performanceService.tierForRatio(ExerciseType.SQUAT, 82.7))
                 .isEqualTo(PerformanceTier.SPARTIATE);
+    }
+
+    @Test
+    void tierForRatio_femme_usesFemaleThresholdsOnStrengthAndRunning() {
+        // Bench: 40.0 DOTS is Myrmidon for Femme (>= 39.9), Argonaute for Homme (>= 38.6, < 46.9)
+        assertThat(performanceService.tierForRatio(ExerciseType.DEVELOPPE_COUCHE, 40.0,
+                Sexe.FEMME)).isEqualTo(PerformanceTier.MYRMIDON);
+        assertThat(performanceService.tierForRatio(ExerciseType.DEVELOPPE_COUCHE, 40.0,
+                Sexe.HOMME)).isEqualTo(PerformanceTier.ARGONAUTE);
+
+        // 5 km at 16.2 km/h: Olympien for Femme, Dieu for Homme
+        assertThat(performanceService.tierForRatio(ExerciseType.COURSE_5KM, 16.2,
+                Sexe.FEMME)).isEqualTo(PerformanceTier.OLYMPIEN);
+        assertThat(performanceService.tierForRatio(ExerciseType.COURSE_5KM, 16.2,
+                Sexe.HOMME)).isEqualTo(PerformanceTier.DIEU);
+    }
+
+    @Test
+    void getSummary_pullups20kgFor12RepsAt80kg_staysSpartiateNotOlympien() {
+        user.setSexe(Sexe.HOMME);
+        PerformanceRecord record = PerformanceRecord.builder()
+                .exerciseType(ExerciseType.TRACTIONS)
+                .poids(20.0)
+                .nombreReps(12)
+                .rm1Estime(144.0)
+                .ratioPerformance(1.80)
+                .recordedAt(LocalDateTime.now())
+                .build();
+        when(performanceRecordRepository.findLatestPerExerciseTypeForUsers(List.of(1L))).thenReturn(List.of(record));
+
+        PerformanceSummaryDto summary = performanceService.getSummary("athlete");
+
+        ExercisePerformanceDto tractions = summary.getExercises().stream()
+                .filter(e -> "TRACTIONS".equals(e.getExerciseType()))
+                .findFirst().orElseThrow();
+        assertThat(summary.getSexe()).isEqualTo("HOMME");
+        assertThat(tractions.getRm1Estime()).isCloseTo(123.01, within(0.05));
+        assertThat(tractions.getTier()).isEqualTo(PerformanceTier.SPARTIATE.getNom());
+        assertThat(tractions.getSeuils()).hasSize(7);
     }
 
     // --- getSummary ---
@@ -157,7 +198,7 @@ class PerformanceServiceTest {
 
         assertThat(summary.getExercises()).hasSize(ExerciseType.values().length);
         assertThat(summary.getExercises())
-                .allMatch(e -> e.getTier().equals(PerformanceTier.EPHEBE.getNom()));
+                .allMatch(e -> e.getTier().equals(PerformanceTier.EPHEBE.getNom()) && e.getSeuils().length == 7);
         assertThat(summary.getOverallTier()).isEqualTo(PerformanceTier.EPHEBE.getNom());
     }
 

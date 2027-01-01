@@ -74,7 +74,7 @@ class PassagePrecedentServiceTest {
         assertThat(passage.quand()).isEqualTo(HIER);
         assertThat(passage.exercice()).isEqualTo(dto);
         assertThat(passage.chargeMax()).isEqualTo(90);
-        assertThat(passage.meilleur1Rm()).isCloseTo(108, within(0.01));
+        assertThat(passage.meilleur1Rm()).isCloseTo(92.25, within(0.02));
     }
 
     @Test

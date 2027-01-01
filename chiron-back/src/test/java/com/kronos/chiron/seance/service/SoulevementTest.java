@@ -50,9 +50,17 @@ class SoulevementTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"100, 1, 100", "100, 5, 112.5", "100, 12, 144", "50, 30, 72", "0, 10, 0", "80, 0, 0"})
+    @CsvSource({
+            "100, 1, 100.0",
+            "100, 5, 112.5",
+            "100, 8, 118.14",
+            "100, 10, 120.82",
+            "100, 12, 123.01",
+            "50, 30, 61.50",
+            "0, 10, 0",
+            "80, 0, 0"})
     void unRepMax_resteCredibleSurLesSeriesLongues(double poids, int reps, double attendu) {
-        assertThat(Soulevement.unRepMax(poids, reps)).isCloseTo(attendu, within(0.01));
+        assertThat(Soulevement.unRepMax(poids, reps)).isCloseTo(attendu, within(0.02));
     }
 
     @Test

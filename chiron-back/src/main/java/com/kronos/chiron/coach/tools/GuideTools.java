@@ -69,15 +69,16 @@ class GuideTools implements Outillage {
         GUIDES.put(Partie.TRESOR,
                 "Le Trésor est l'écran de progression. Il s'ouvre depuis ton avatar : Progrès, puis Rangs.\n" +
                         "Pour chaque grand exercice (développé, squat, soulevé de terre, tractions,\n" +
-                        "dips), il calcule ton 1RM estimé et te place sur une échelle de 8 paliers :\n" +
+                        "dips), il calcule ton 1RM estimé puis un score DOTS adapté à ton poids de corps\n" +
+                        "et à ton sexe, et te place sur une échelle de 8 paliers :\n" +
                         "  Novice : Éphèbe, Argonaute\n" +
                         "  Athlète : Hoplite, Myrmidon, Spartiate\n" +
-                        "  Légende : Héros, Demi-Dieu, Olympien\n" +
-                        "Le palier d'une barre dépend du ratio (poids soulevé / poids corporel) : renseigne\n" +
-                        "ton poids corporel en haut de l'écran pour activer le calcul.\n" +
-                        "Deux épreuves de course, le 5 km et le 10 km, se rangent sur la même échelle. Là,\n" +
-                        "on saisit un chrono et le palier se lit sur la vitesse moyenne — le poids corporel\n" +
-                        "n'entre pas dans le calcul.");
+                        "  Légende : Héros, Dieu, Olympien\n" +
+                        "Renseigne ton poids corporel en haut de l'écran (et ton sexe dans ton profil) pour\n" +
+                        "activer le barème adapté.\n" +
+                        "Deux épreuves de course, le 5 km et le 10 km, se rangent sur la même échelle avec un\n" +
+                        "barème selon le sexe. Là, on saisit un chrono et le palier se lit sur la vitesse\n" +
+                        "moyenne — le poids corporel n'entre pas dans le calcul.");
 
         GUIDES.put(Partie.AGORA,
                 "L'onglet Agora, dans la barre du bas, liste les autres athlètes. Tu peux :\n" +

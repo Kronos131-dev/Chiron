@@ -14,7 +14,10 @@ export interface FicheDeCharge {
   unilateral?: boolean;
 }
 
+const REPS_BRZYCKI = 5;
 const REPS_SIGNIFICATIVES = 12;
+const MULTIPLICATEUR_A_CINQ = 36 / (37 - REPS_BRZYCKI);
+const PENTE_LOG = 0.12;
 const TENU_EN_MAIN = ['HALTERES', 'KETTLEBELL'];
 const SE_NOTE_DE_DEUX_FACONS = [...TENU_EN_MAIN, 'POULIE', 'MACHINE'];
 const MEMBRE_PAR_MUSCLE: Record<string, 'jambe' | 'cote'> = {
@@ -47,12 +50,24 @@ export function ramener(poids: number, de: FaconDeNoter, vers: FaconDeNoter): nu
   return avant && apres ? (poids * avant) / apres : poids;
 }
 
-// WHY: les formules de 1RM ne valent que pour des séries courtes ; au-delà de douze répétitions,
-// celle de Brzycki s'emballe. Une série longue compte donc comme une série de douze. Même règle que
+// WHY: Brzycki reste juste jusqu'à 5 répétitions, mais s'emballe au-delà ; un amortissement
+// logarithmique plafonné à 12 garde un 1RM crédible sur les séries longues. Même règle que
 // Soulevement.java, côté serveur.
+export function multiplicateur1Rm(reps: number | null | undefined): number {
+  if (!reps || reps <= 0) return 0;
+  const effectives = Math.min(reps, REPS_SIGNIFICATIVES);
+  if (effectives <= REPS_BRZYCKI) return 36 / (37 - effectives);
+  return MULTIPLICATEUR_A_CINQ + PENTE_LOG * Math.log(effectives / REPS_BRZYCKI);
+}
+
 export function unRepMax({ poids, reps }: { poids: number | null; reps: number | null }): number {
   if (!poids || !reps) return 0;
-  return (poids * 36) / (37 - Math.min(reps, REPS_SIGNIFICATIVES));
+  return poids * multiplicateur1Rm(reps);
+}
+
+export function poidsPourReps(rm1: number, reps: number): number {
+  const multiplicateur = multiplicateur1Rm(reps);
+  return rm1 > 0 && multiplicateur > 0 ? rm1 / multiplicateur : 0;
 }
 
 export function tonnage(exercices: ExerciceForm[]): number {

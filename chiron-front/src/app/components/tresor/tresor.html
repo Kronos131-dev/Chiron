@@ -1,9 +1,7 @@
 <app-header showBack [title]="'tresor.title' | t" [backRoute]="backRoute()" />
 
-<!-- ═══════════════ MAIN ═══════════════ -->
 <main class="min-h-screen sous-entete pb-32 heroic-texture px-4 md:px-8">
   <div class="max-w-xl mx-auto space-y-6">
-    <!-- Loading -->
     @if (isLoading()) {
       <div class="flex justify-center py-20">
         <span
@@ -13,7 +11,6 @@
     }
 
     @if (!isLoading() && summary()) {
-      <!-- ── POIDS CORPOREL ─────────────────────────────────────────────── -->
       <div class="bg-slate-900/60 rounded-2xl p-5 border border-secondary/15">
         <div class="flex items-center justify-between">
           <div>
@@ -83,9 +80,23 @@
             {{ 'tresor.bodyweightRequired' | t }}
           </p>
         }
+
+        @if (isMyProfile() && !summary().sexe) {
+          <p class="text-xs text-on-surface-variant mt-2 flex items-center justify-between gap-2">
+            <span class="flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-sm text-secondary">info</span>
+              {{ 'tresor.sexDefaultHint' | t }}
+            </span>
+            <a
+              routerLink="/onboarding"
+              class="shrink-0 font-semibold text-secondary hover:underline"
+            >
+              {{ 'tresor.completeProfile' | t }}
+            </a>
+          </p>
+        }
       </div>
 
-      <!-- ── PALIER GLOBAL ──────────────────────────────────────────────── -->
       <section
         class="relative isolate overflow-hidden rounded-panneau border border-(--tier-border) px-5 pt-5 pb-7 text-center"
         aria-labelledby="titre-palier"
@@ -132,7 +143,6 @@
         </div>
       </section>
 
-      <!-- ── EXERCICES ──────────────────────────────────────────────────── -->
       <h2 class="text-xs font-semibold text-on-surface-variant flex items-center gap-2 px-1">
         <span class="material-symbols-outlined text-secondary text-base">fitness_center</span>
         {{ 'tresor.perfByExercise' | t }}
@@ -145,7 +155,6 @@
           [style.border-color]="'var(--tier-border)'"
         >
           <div class="p-5">
-            <!-- Hero: badge centré + nom + palier -->
             <div class="exercise-hero flex flex-col items-center text-center">
               <img
                 [src]="tierBadge(exercise.tierLevel)"
@@ -173,7 +182,6 @@
             @if (
               exercise.tempsSecondes || (exercise.poids !== null && exercise.poids !== undefined)
             ) {
-              <!-- Performance stats -->
               <div class="grid grid-cols-3 gap-2 min-[400px]:gap-3 mb-4 mt-4">
                 @if (isCourse(exercise.exerciseType)) {
                   <div class="bg-slate-950/50 rounded-xl p-2 min-[400px]:p-3 text-center">
@@ -246,14 +254,13 @@
               </div>
 
               @if (exercise.ratioPerformance) {
-                <!-- Ratio + progress -->
                 <div class="mb-4">
                   <div class="flex items-center justify-between mb-1.5">
                     <span class="text-xs text-on-surface-variant">
                       {{
                         (isCourse(exercise.exerciseType)
                           ? 'tresor.averageSpeed'
-                          : 'tresor.ratio1rmBw'
+                          : 'tresor.scoreDots'
                         ) | t
                       }}
                     </span>
@@ -261,7 +268,7 @@
                       @if (isCourse(exercise.exerciseType)) {
                         {{ exercise.ratioPerformance }} km/h
                       } @else {
-                        {{ exercise.ratioPerformance }}×
+                        {{ exercise.ratioPerformance }} {{ 'tresor.dotsUnit' | t }}
                       }
                     </span>
                   </div>
@@ -274,7 +281,7 @@
                     <div class="flex justify-between mt-1">
                       <span class="text-xs text-on-surface-variant">{{ progress.percent }}%</span>
                       <span class="text-xs text-on-surface-variant">
-                        −{{ progress.manque }} {{ 'tresor.toward' | t }} {{ progress.nextTier }}
+                        {{ progress.manque }} {{ 'tresor.toward' | t }} {{ progress.nextTier }}
                       </span>
                     </div>
                   } @else {
@@ -293,7 +300,6 @@
                 </p>
               }
             } @else {
-              <!-- No record yet -->
               <p
                 class="text-on-surface-variant text-xs text-center py-3 bg-slate-950/40 rounded-xl border border-white/5 mb-4"
               >
@@ -301,7 +307,6 @@
               </p>
             }
 
-            <!-- Update button (own profile only) -->
             @if (isMyProfile()) {
               <button
                 (click)="openModal(exercise)"
@@ -318,21 +323,17 @@
   </div>
 </main>
 
-<!-- ═══════════════ MODAL MISE À JOUR ═══════════════ -->
 @if (showModal()) {
   <div
     class="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4"
     (click)="closeModal()"
   >
-    <!-- Overlay -->
     <div class="absolute inset-0 bg-slate-950/85"></div>
 
-    <!-- Card -->
     <div
       class="relative w-full max-w-sm max-h-[calc(100dvh-2rem)] flex flex-col bg-slate-900 border border-secondary/25 rounded-3xl overflow-hidden shadow-2xl animate-in slide-in-from-bottom-4 duration-300"
       (click)="$event.stopPropagation()"
     >
-      <!-- Header -->
       <div
         class="flex items-center justify-between shrink-0 px-6 pt-6 pb-4 border-b border-white/5"
       >
@@ -353,7 +354,6 @@
       </div>
 
       <div class="p-6 space-y-6 overflow-y-auto min-h-0">
-        <!-- Warning if no bodyweight for bodyweight exercises -->
         @if (
           isBodyweightExercise(editingExercise()?.exerciseType) &&
           !summary()?.poidsCorps &&
@@ -367,10 +367,8 @@
           </div>
         }
 
-        <!-- Wheels + inputs -->
         <div class="grid grid-cols-2 gap-4">
           @if (editedIsCourse()) {
-            <!-- MINUTES WHEEL -->
             <div class="flex flex-col gap-2">
               <p class="text-xs font-semibold text-on-surface-variant text-center">
                 {{ 'tresor.minutes' | t }}
@@ -419,7 +417,6 @@
               </div>
             </div>
 
-            <!-- SECONDES WHEEL -->
             <div class="flex flex-col gap-2">
               <p class="text-xs font-semibold text-on-surface-variant text-center">
                 {{ 'tresor.seconds' | t }}
@@ -468,7 +465,6 @@
               </div>
             </div>
           } @else {
-            <!-- POIDS WHEEL -->
             <div class="flex flex-col gap-2">
               <p class="text-xs font-semibold text-on-surface-variant text-center">
                 {{
@@ -522,7 +518,6 @@
               </div>
             </div>
 
-            <!-- REPS WHEEL -->
             <div class="flex flex-col gap-2">
               <p class="text-xs font-semibold text-on-surface-variant text-center">
                 {{ 'tresor.reps' | t }}
@@ -573,7 +568,6 @@
           }
         </div>
 
-        <!-- Hint -->
         <p
           class="text-xs text-on-surface-variant text-center flex items-center justify-center gap-1"
         >
@@ -581,7 +575,6 @@
           {{ 'tresor.dragHint' | t }}
         </p>
 
-        <!-- Live preview -->
         @if (editedIsCourse() && previewVitesse()) {
           <div class="bg-slate-950/60 rounded-2xl p-4 border border-secondary/15">
             <div class="grid grid-cols-2 gap-4 text-center">
@@ -635,7 +628,7 @@
                 </div>
                 @if (previewRatio()) {
                   <p class="text-xs text-on-surface-variant mt-1">
-                    {{ 'tresor.ratio' | t }} {{ previewRatio() }}×
+                    {{ 'tresor.scoreDots' | t }} {{ previewRatio() }} {{ 'tresor.dotsUnit' | t }}
                   </p>
                 }
               </div>
@@ -649,7 +642,6 @@
           </div>
         }
 
-        <!-- Action buttons -->
         <div class="flex gap-3">
           <button
             (click)="closeModal()"
@@ -680,7 +672,6 @@
   </div>
 }
 
-<!-- ═══════════════ MODAL ÉCHELLE DES PALIERS ═══════════════ -->
 @if (showTiersModal()) {
   <div
     class="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-4"

@@ -1,7 +1,7 @@
 import { PassagePrecedent } from '../service/chiron-api';
 import { pasDeCharge } from './charge';
 import { ExerciceForm, SerieForm } from './exercise-forms';
-import { FicheDeCharge, chargesDe, facteur, unRepMax } from './soulevement';
+import { FicheDeCharge, chargesDe, facteur, poidsPourReps, unRepMax } from './soulevement';
 
 export interface ConseilDeSerie {
   raison: 'reussi' | 'facile' | 'dur' | 'salle';
@@ -44,7 +44,7 @@ function selonLaSerieFaite(
   const ecart = faite.reps! - reps!;
   if (faite.poids !== poids || Math.abs(ecart) < ECART_PARLANT) return null;
   if (reps! > REPS_RECALCULABLES) return null;
-  const ideale = (unRepMax(faite) * (37 - reps!)) / 36;
+  const ideale = poidsPourReps(unRepMax(faite), reps!);
   const pas = pasDeCharge(fiche?.typeEquipement ?? null);
   const visee =
     ecart > 0

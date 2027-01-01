@@ -1789,11 +1789,14 @@ export interface PerformanceExercise {
   nom: string;
   poids: number | null;
   nombreReps: number | null;
+  tempsSecondes?: number | null;
+  distanceKm?: number | null;
   rm1Estime: number | null;
   ratioPerformance: number | null;
   tier: string;
   tierLevel: number;
   tierCategorie: string;
+  seuils?: number[];
   recordedAt: string | null;
 }
 
@@ -1802,6 +1805,7 @@ export interface PerformanceSummary {
   overallTierLevel: number;
   overallTierCategorie: string;
   poidsCorps: number | null;
+  sexe: string | null;
   exercises: PerformanceExercise[];
 }
 

@@ -19,13 +19,25 @@ describe('Tresor', () => {
     tempsSecondes: 1500,
     ratioPerformance: 12,
     tierLevel: 4,
+    seuils: [8.0, 9.5, 11.0, 12.5, 14.0, 16.0, 18.0],
+  };
+
+  const squat = {
+    exerciseType: 'SQUAT',
+    nom: 'Squat',
+    poids: 100,
+    nombreReps: 5,
+    rm1Estime: 112.5,
+    ratioPerformance: 77.57,
+    tierLevel: 4,
+    seuils: [52.4, 63.4, 71.7, 82.7, 93.8, 104.8, 115.8],
   };
 
   beforeEach(async () => {
     chironApi = {
       getPerformanceSummary: vi
         .fn()
-        .mockReturnValue(of({ poidsCorps: 80, exercises: [course5km] })),
+        .mockReturnValue(of({ poidsCorps: 80, sexe: 'HOMME', exercises: [course5km, squat] })),
       addPerformanceRecord: vi.fn().mockReturnValue(of({ exercises: [] })),
       updateBodyweight: vi.fn().mockReturnValue(of({})),
     };
@@ -75,6 +87,16 @@ describe('Tresor', () => {
     expect(component.previewTier().name).toBe('Myrmidon');
   });
 
+  it('calcule en direct le 1RM hybride, le score DOTS et le palier', () => {
+    component.openModal(squat);
+    component.poidsDrum.set(100);
+    component.repsDrum.set(5);
+
+    expect(component.preview1RM()).toBe(112.5);
+    expect(component.previewRatio()).toBeCloseTo(77.57, 1);
+    expect(component.previewTier().name).toBe('Myrmidon');
+  });
+
   it('envoie un chrono, jamais une charge, pour une course', () => {
     component.openModal(course5km);
     component.minutesDrum.set(24);
@@ -89,7 +111,7 @@ describe('Tresor', () => {
   });
 
   it('envoie une charge et des reps pour un exercice de barre', () => {
-    component.openModal({ exerciseType: 'SQUAT', poids: 100, nombreReps: 5, tierLevel: 3 });
+    component.openModal(squat);
     component.poidsDrum.set(120);
     component.repsDrum.set(3);
 
@@ -106,16 +128,13 @@ describe('Tresor', () => {
     const progress = component.getProgress(course5km);
 
     expect(progress?.nextTier).toBe('Spartiate');
-    expect(progress?.manque).toBe('1:00');
+    expect(progress?.manque).toBe('−1:00');
   });
 
-  it("exprime en ratio ce qui manque au palier suivant d'une barre", () => {
-    const progress = component.getProgress({
-      exerciseType: 'SQUAT',
-      ratioPerformance: 1.4,
-      tierLevel: 4,
-    });
+  it("exprime en kg de 1RM ce qui manque au palier suivant d'une barre", () => {
+    const progress = component.getProgress(squat);
 
-    expect(progress?.manque).toBe('0.1×');
+    expect(progress?.nextTier).toBe('Spartiate');
+    expect(progress?.manque).toBe('+7.5 kg');
   });
 });

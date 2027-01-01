@@ -17,5 +17,6 @@ public class PerformanceSummaryDto {
     private int overallTierLevel;
     private String overallTierCategorie;
     private Double poidsCorps;
+    private String sexe;
     private List<ExercisePerformanceDto> exercises;
 }
