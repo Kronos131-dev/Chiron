@@ -3,6 +3,7 @@ import {
   phosphorBarbell,
   phosphorBellRinging,
   phosphorCamera,
+  phosphorChartLineUp,
   phosphorChatCircleText,
   phosphorDeviceMobile,
   phosphorHandGrabbing,
@@ -11,6 +12,7 @@ import {
   phosphorPersonSimpleRun,
   phosphorPlay,
   phosphorTag,
+  phosphorTarget,
   phosphorUserSwitch,
   phosphorVideoCamera,
 } from '@ng-icons/phosphor-icons/regular';
@@ -30,6 +32,14 @@ export interface NouveautesManquees extends Nouveautes {
 }
 
 export const NOUVEAUTES: Nouveautes[] = [
+  {
+    version: '2.13.0',
+    points: [
+      { cle: 'rangsParProfil', icone: phosphorTarget },
+      { cle: 'maxSeriesLongues', icone: phosphorBarbell },
+      { cle: 'kilosVersPalier', icone: phosphorChartLineUp },
+    ],
+  },
   {
     version: '2.12.1',
     points: [

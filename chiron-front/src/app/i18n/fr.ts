@@ -2091,6 +2091,15 @@ export const fr: Record<string, string> = {
     'Dans ton profil sportif, choisis Course à pied : ta sortie est prête.',
   'nouveautes.rangement.titre': 'Retrouve vite ton exercice',
   'nouveautes.rangement.aide': "Tes exercices d'abord, puis chaque muscle rangé par mouvement.",
+  'nouveautes.rangsParProfil.titre': 'Rangs selon sexe et gabarit',
+  'nouveautes.rangsParProfil.aide':
+    "Dans Rangs, les paliers s'adaptent à ton sexe et à ton poids de corps.",
+  'nouveautes.maxSeriesLongues.titre': 'Un 1RM fiable après 5 reps',
+  'nouveautes.maxSeriesLongues.aide':
+    "Ton max estimé ne s'emballe plus au-delà de 5 reps, en séance et Rangs.",
+  'nouveautes.kilosVersPalier.titre': 'Kilos vers le palier suivant',
+  'nouveautes.kilosVersPalier.aide':
+    'Chaque exercice dans Rangs indique les kilos à gagner pour monter.',
   'nouveautes.gestesVerifies.titre': 'Le geste exact, vérifié',
   'nouveautes.gestesVerifies.aide':
     'Développés, tirages, épaules, bras : ouvre un exercice et suis ta statue.',

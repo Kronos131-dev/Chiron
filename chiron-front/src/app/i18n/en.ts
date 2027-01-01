@@ -2073,6 +2073,15 @@ export const en: Record<string, string> = {
   'nouveautes.profilCoureur.aide': 'In your athlete profile, pick Running: your run is ready.',
   'nouveautes.rangement.titre': 'Find your exercise faster',
   'nouveautes.rangement.aide': 'Yours come first, then every muscle is sorted by movement.',
+  'nouveautes.rangsParProfil.titre': 'Ranks by sex and body weight',
+  'nouveautes.rangsParProfil.aide':
+    'In Ranks, tiers adjust to your sex and body weight across every test.',
+  'nouveautes.maxSeriesLongues.titre': 'Realistic 1RM past 5 reps',
+  'nouveautes.maxSeriesLongues.aide':
+    'Your estimated max stays realistic on longer sets, in sessions and Ranks.',
+  'nouveautes.kilosVersPalier.titre': 'Kilos to your next tier',
+  'nouveautes.kilosVersPalier.aide':
+    'Each lift in Ranks shows how many kilos to add to reach the next tier.',
   'nouveautes.gestesVerifies.titre': 'The exact movement, checked',
   'nouveautes.gestesVerifies.aide':
     'Presses, pulls, shoulders, arms: open an exercise and follow your statue.',
