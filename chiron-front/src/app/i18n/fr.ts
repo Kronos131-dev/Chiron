@@ -2087,6 +2087,11 @@ export const fr: Record<string, string> = {
     'Dans ton profil sportif, choisis Course à pied : ta sortie est prête.',
   'nouveautes.rangement.titre': 'Retrouve vite ton exercice',
   'nouveautes.rangement.aide': "Tes exercices d'abord, puis chaque muscle rangé par mouvement.",
+  'nouveautes.machinesHorsDos.titre': 'Douze machines en plus',
+  'nouveautes.machinesHorsDos.aide':
+    'Hip thrust debout, V-squat, presse verticale : ajoute-les à ta séance.',
+  'nouveautes.machineUnBras.titre': 'Un seul bras à la machine',
+  'nouveautes.machineUnBras.aide': "Pectoraux et épaules : choisis « Un bras » sous l'exercice.",
   'nouveautes.optionsExercice.titre': 'Un bras ou prise serrée ?',
   'nouveautes.optionsExercice.aide':
     "La prise et le nombre de bras se choisissent sous l'exercice.",

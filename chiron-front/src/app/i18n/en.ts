@@ -2069,6 +2069,11 @@ export const en: Record<string, string> = {
   'nouveautes.profilCoureur.aide': 'In your athlete profile, pick Running: your run is ready.',
   'nouveautes.rangement.titre': 'Find your exercise faster',
   'nouveautes.rangement.aide': 'Yours come first, then every muscle is sorted by movement.',
+  'nouveautes.machinesHorsDos.titre': 'Twelve more machines',
+  'nouveautes.machinesHorsDos.aide':
+    'Standing hip thrust, V-squat, vertical leg press: add them to your session.',
+  'nouveautes.machineUnBras.titre': 'One arm on the machine',
+  'nouveautes.machineUnBras.aide': 'Chest and shoulders: pick “One arm” under the exercise.',
   'nouveautes.optionsExercice.titre': 'One arm or close grip?',
   'nouveautes.optionsExercice.aide': 'Pick the grip and number of arms right under the exercise.',
   'nouveautes.machinesDeDos.titre': 'Eight more back machines',

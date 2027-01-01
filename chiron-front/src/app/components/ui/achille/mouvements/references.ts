@@ -29,6 +29,7 @@ const MADSEN = 'https://pubmed.ncbi.nlm.nih.gov/6493018/';
 const DUFFEY = 'https://doi.org/10.1519/R-19885.1';
 const MAUSEHUND = 'https://doi.org/10.1519/JSC.0000000000004191';
 const SILVER = 'https://doi.org/10.1519/JSC.0b013e3181918949';
+const MCKENZIE = 'https://doi.org/10.3390/ijerph192013211';
 const MAEO_ISCHIOS = 'https://doi.org/10.1249/MSS.0000000000002523';
 const PRINOLD = 'https://doi.org/10.1016/j.jsams.2015.08.002';
 const POULY = 'https://doi.org/10.1080/14763141.2026.2743113';
@@ -59,6 +60,34 @@ const PUREGYM_ADDUCTEURS =
 const CONCEPT2_RAMEUR = 'https://www.concept2.com/technique';
 const CONCEPT2_SKI = 'https://www.concept2.com/training/skierg-technique';
 const CROSSFIT_CINDY = 'https://www.crossfit.com/cindy';
+
+const HAMMER_LEG_CURL_A_GENOUX =
+  'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-kneeling-leg-curl';
+const HAMMER_V_SQUAT =
+  'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-v-squat';
+const HAMMER_PRISE_LARGE =
+  'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-wide-chest';
+const HAMMER_TRES_INCLINE =
+  'https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-super-incline-press';
+const HAMMER_TIBIAL =
+  'https://www.lifefitness.com/en-eu/catalog/strength-training/plate-loaded/plate-loaded-tibia-dorsi-flexion';
+const FITNESS_VOLT_LEG_CURL = 'https://fitnessvolt.com/24005/kneeling-leg-curl/';
+const FITNESS_VOLT_TIBIAL =
+  'https://fitnessvolt.com/tibialis-raise-guide-muscles-worked-how-to-benefits-and-alternatives/';
+const FITNESS_VOLT_VIKING = 'https://fitnessvolt.com/viking-press/';
+const FITNESS_VOLT_DIPS = 'https://fitnessvolt.com/assisted-triceps-dip-kneeling-guide/';
+const BOOTY_HIP_THRUST = 'https://bootybuilder.com/product/booty-builder-standing-hip-thrust/';
+const BOOTY_ABDUCTION = 'https://bootybuilder.com/product/booty-builder-standing-abductor/';
+const STRENGTHLOG_PRESSE = 'https://www.strengthlog.com/vertical-leg-press/';
+const STRENGTHLOG_EPAULES = 'https://www.strengthlog.com/machine-shoulder-press/';
+const STRENGTHLOG_DIPS = 'https://www.strengthlog.com/assisted-dips/';
+const GARAGE_VIKING = 'https://www.garagegymreviews.com/viking-press';
+const GARAGE_PECTORAUX = 'https://www.garagegymreviews.com/how-to-use-a-chest-press-machine';
+const NASM_PECTORAUX = 'https://www.nasm.org/resource-center/exercise-library/chest-press-machine';
+const INSPIRE_V_SQUAT = 'https://www.inspireusafoundation.org/v-squat/';
+const BRAZIL = 'https://doi.org/10.1371/journal.pone.0249307';
+const BERRY = 'https://doi.org/10.2519/jospt.2015.5888';
+const KIM = 'https://doi.org/10.3390/jcm15103925';
 
 const TOUT_SAUF_LES_EPAULES: Repere[] = ['bassin', 'tete', 'pied'];
 const TOUT_LE_CORPS: Repere[] = ['bassin', 'epaule', 'tete', 'pied'];
@@ -931,5 +960,139 @@ export const REFERENCES = {
     immobile: [],
     amplitude: { coude: [5, 122], genou: [4, 137], cuisse: [-11, 82] },
     sources: [CROSSFIT_CINDY],
+  },
+  legCurlAGenoux: {
+    exercices: ['Machine Kneeling Leg Curl'],
+    depart: 'Buste penché sur les avant-bras, un genou au repos, l’autre jambe tendue.',
+    trajet: 'Le talon monte vers les fesses en arc, la cuisse reste contre le coussin.',
+    prise: 'Poignées verticales, avant-bras posés.',
+    erreur: 'Décoller la cuisse du coussin pour finir le mouvement.',
+    immobile: ['bassin', 'epaule', 'tete'],
+    amplitude: { genou: [0, 114], tronc: [53, 53] },
+    sources: [HAMMER_LEG_CURL_A_GENOUX, FITNESS_VOLT_LEG_CURL, MAEO_ISCHIOS],
+    choix: 'Les angles sont relevés sur les photos du constructeur.',
+  },
+  hipThrustDebout: {
+    exercices: ['Machine Standing Hip Thrust'],
+    depart: 'Assis au bord du banc, buste penché, rouleau dans le pli de la hanche.',
+    trajet: 'On se lève en poussant le rouleau devant soi, jusqu’à la hanche ouverte.',
+    prise: 'Poignées verticales devant soi.',
+    erreur: 'Cambrer les reins pour finir la montée.',
+    immobile: ['pied', 'main'],
+    amplitude: { hanche: [6, 110], genou: [4, 83], tronc: [1, 27] },
+    sources: [BOOTY_HIP_THRUST, BRAZIL],
+    choix: 'Les angles sont relevés sur la vidéo du constructeur.',
+  },
+  abductionMachineDebout: {
+    exercices: ['Machine Standing Hip Abduction'],
+    depart: 'Debout sur les plateaux, buste penché, genoux fléchis contre les coussins.',
+    trajet: 'Les genoux et les pieds s’écartent ensemble, tibias verticaux vus de face.',
+    prise: 'Poignées verticales devant soi.',
+    erreur: 'Redresser le buste ou revenir sans freiner.',
+    immobile: ['main'],
+    amplitude: { genou: [45, 56], tronc: [26, 26] },
+    sources: [BOOTY_ABDUCTION, BERRY],
+    choix: SANS_CHIFFRE + '35° de chaque côté.',
+  },
+  presseVerticale: {
+    exercices: ['Vertical Leg Press'],
+    depart: 'Couché sous le plateau, jambes tendues sans verrouiller, dos et hanches au tapis.',
+    trajet:
+      'Les genoux descendent vers la poitrine, puis les pieds poussent droit vers le plafond.',
+    prise: 'Poignées de chaque côté du tapis.',
+    erreur: 'Laisser le bassin décoller en bas.',
+    immobile: ['bassin', 'epaule', 'tete', 'main'],
+    amplitude: { genou: [6, 84], hanche: [96, 134] },
+    sources: [STRENGTHLOG_PRESSE, ESCAMILLA_PRESSE],
+    choix: SANS_CHIFFRE + 'le bassin au tapis, talons sur le plateau.',
+  },
+  releveDesPointesMachine: {
+    exercices: ['Machine Tibialis Raise'],
+    depart: 'Assis, genou à angle droit, coussin sur l’avant du pied, pointe basse.',
+    trajet: 'La pointe du pied monte, seule la cheville bouge.',
+    prise: 'Mains sur l’assise.',
+    erreur: 'Lever le genou pour aider la pointe.',
+    immobile: ['bassin', 'epaule', 'tete', 'pied', 'main'],
+    amplitude: { genou: [90, 90] },
+    sources: [HAMMER_TIBIAL, FITNESS_VOLT_TIBIAL],
+    choix: SANS_CHIFFRE + '35° en tout.',
+  },
+  vikingPress: {
+    exercices: ['Viking Press'],
+    depart: 'Debout, poignées à hauteur d’épaules, genoux à peine débloqués.',
+    trajet: 'Les mains montent en arc vers l’avant jusqu’aux bras tendus.',
+    prise: 'Neutre.',
+    erreur: 'S’aider des jambes ou partir en arrière.',
+    immobile: ['bassin', 'tete', 'pied'],
+    amplitude: { coude: [5, 145], bras: [32, 153], tronc: [0, 0] },
+    sources: [FITNESS_VOLT_VIKING, GARAGE_VIKING],
+    choix: 'Les machines varient d’une marque à l’autre.',
+  },
+  developpeMachineUnBras: {
+    exercices: ['Single-Arm Machine Chest Press'],
+    depart:
+      'Assis, omoplates contre le dossier, une poignée à mi-poitrine, main libre sur la cuisse.',
+    trajet: 'Le bras pousse devant sans verrouiller, le buste reste de face.',
+    prise: 'Pronation.',
+    erreur: 'Tourner le buste pour aider le bras.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [12, 121], bras: [41, 65] },
+    sources: [GARAGE_PECTORAUX, NASM_PECTORAUX],
+    choix: 'Les machines varient d’une marque à l’autre.',
+  },
+  developpeAssisMachineUnBras: {
+    exercices: ['Single-Arm Machine Shoulder Press'],
+    depart: 'Assis, une poignée à hauteur d’épaule, coude dessous, main libre sur la cuisse.',
+    trajet: 'Le bras monte jusqu’à être tendu au-dessus de l’épaule.',
+    prise: 'Pronation.',
+    erreur: 'Pencher le buste du côté opposé.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 143], bras: [24, 157] },
+    sources: [STRENGTHLOG_EPAULES, KIM],
+    choix: 'Les machines varient d’une marque à l’autre.',
+  },
+  squatEnV: {
+    exercices: ['V-Squat'],
+    depart: 'Debout sur le plateau, épaules sous les coussins, dossier légèrement en arrière.',
+    trajet:
+      'Le dossier tourne autour de l’axe arrière et finit vertical, hanche juste sous le genou.',
+    prise: 'Poignées à hauteur d’épaules.',
+    erreur: 'Décoller les talons ou le bas du dos.',
+    immobile: ['pied'],
+    amplitude: { genou: [4, 86], hanche: [25, 101], tronc: [0, 15] },
+    sources: [HAMMER_V_SQUAT, INSPIRE_V_SQUAT],
+    choix: 'Les angles sont relevés sur les photos du constructeur.',
+  },
+  dipsAssistes: {
+    exercices: ['Machine Assisted Dip'],
+    depart: 'Genoux au milieu du coussin, bras tendus, buste presque droit.',
+    trajet: 'Le corps descend jusqu’aux bras horizontaux, coudes près du corps.',
+    prise: 'Neutre, un peu plus large que les épaules.',
+    erreur: 'Ouvrir les coudes ou descendre épaules haussées.',
+    immobile: ['main'],
+    amplitude: { coude: [5, 89], tronc: [7, 24] },
+    sources: [STRENGTHLOG_DIPS, FITNESS_VOLT_DIPS, MCKENZIE],
+  },
+  developpeIsoLateralLarge: {
+    exercices: ['Wide-Grip Leverage Chest Press'],
+    depart: 'Assis, dossier à 25°, mains larges au bas de la poitrine, coudes ouverts.',
+    trajet: 'Les deux bras se rapprochent en poussant et finissent à l’horizontale.',
+    prise: 'Pronation large.',
+    erreur: 'Décoller les omoplates du dossier.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [5, 108], bras: [49, 70] },
+    sources: [HAMMER_PRISE_LARGE],
+    choix: 'Les angles sont relevés sur les photos du constructeur.',
+  },
+  developpeMachineTresIncline: {
+    exercices: ['Super Incline Leverage Press'],
+    depart: 'Assis, dossier à 27°, mains à hauteur d’épaules, coudes dessous.',
+    trajet: 'Les mains montent presque à la verticale, un peu en avant de la tête.',
+    prise: 'Pronation.',
+    erreur: 'Creuser les reins pour finir la montée.',
+    immobile: TOUT_SAUF_LES_EPAULES,
+    amplitude: { coude: [6, 137], bras: [19, 130] },
+    sources: [HAMMER_TRES_INCLINE],
+    choix: 'Les angles sont relevés sur les photos du constructeur.',
   },
 } satisfies Partial<Record<NomDeGeste, Fiche>>;
